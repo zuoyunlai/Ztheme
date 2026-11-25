@@ -131,17 +131,17 @@ const data = {
   ],
   documents: [
     {
-      name: "Data Library",
+      name: "资料库",
       url: "#",
       icon: DatabaseIcon,
     },
     {
-      name: "Reports",
+      name: "报告",
       url: "#",
       icon: ClipboardListIcon,
     },
     {
-      name: "Word Assistant",
+      name: "文档助手",
       url: "#",
       icon: FileIcon,
     },

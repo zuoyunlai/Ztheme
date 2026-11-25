@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { ZapIcon } from "lucide-react";
 
-const links = ["Products", "Solutions", "Pricing", "Company"];
+const links = ["产品", "解决方案", "定价", "公司"];
 
 export function Nav() {
   return (

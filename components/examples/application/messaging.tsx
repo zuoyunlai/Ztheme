@@ -157,7 +157,7 @@ function ChatMessage({
         )}
       >
         <div className="flex w-full items-center justify-between gap-2">
-          <span className="text-primary text-sm font-medium">{isSent ? "You" : contact.name}</span>
+          <span className="text-primary text-sm font-medium">{isSent ? "你" : contact.name}</span>
           <span className="text-muted-foreground text-xs">{timestamp}</span>
         </div>
 
