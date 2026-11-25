@@ -46,7 +46,7 @@ export function FAQ() {
             transition={{ duration: 0.5 }}
             className="lg:col-span-4"
           >
-            <h2 className="text-3xl md:text-5xl font-bold tracking-tight mb-6">
+            <h2 className="text-3xl md:text-5xl font-bold tracking-normal mb-6">
               常见问题
             </h2>
             <p className="text-muted-foreground text-lg mb-8">

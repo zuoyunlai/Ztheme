@@ -69,7 +69,7 @@ export function Features() {
             transition={{ duration: 0.5 }}
             className="flex flex-col justify-center space-y-4"
           >
-            <h2 className="text-3xl font-bold tracking-tight md:text-4xl lg:text-5xl text-left">
+            <h2 className="text-3xl font-bold tracking-normal md:text-4xl lg:text-5xl text-left">
               强大的工具， <br className="hidden lg:block" />
               <span className="text-muted-foreground">掌控每一个细节</span>
             </h2>

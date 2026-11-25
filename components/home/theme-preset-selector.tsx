@@ -36,7 +36,7 @@ export function ThemePresetSelector() {
               <span className="text-primary mr-1">✦</span> 主题预设
             </Badge>
           </div>
-          <h2 className="from-foreground to-foreground/80 bg-gradient-to-r bg-clip-text text-3xl font-bold tracking-tight text-transparent md:text-4xl">
+          <h2 className="from-foreground to-foreground/80 bg-gradient-to-r bg-clip-text text-3xl font-bold tracking-normal text-transparent md:text-4xl">
             一键提升设计质感
           </h2>
           <p className="text-muted-foreground max-w-[800px] md:text-lg">

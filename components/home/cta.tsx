@@ -25,7 +25,7 @@ export function CTA() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.5 }}
-            className="text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight"
+            className="text-3xl md:text-4xl lg:text-5xl font-bold tracking-normal"
           >
             准备好让你的组件脱颖而出？
           </motion.h2>

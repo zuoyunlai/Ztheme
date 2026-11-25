@@ -34,7 +34,7 @@ export function HowItWorks() {
             transition={{ duration: 0.5 }}
             className="max-w-2xl"
            >
-                <h2 className="text-3xl md:text-5xl font-bold tracking-tight mb-4">
+                <h2 className="text-3xl md:text-5xl font-bold tracking-normal mb-4">
                     三步成就 <br/>
                     <span className="text-primary">完美主题</span>
                 </h2>

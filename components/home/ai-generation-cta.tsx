@@ -23,7 +23,7 @@ export function AIGenerationCTA() {
                 className="space-y-8"
               >
                 <div className="justify-left relative flex flex-col items-start gap-6">
-                  <h2 className="text-foreground text-4xl font-bold tracking-tight md:text-5xl lg:text-6xl">
+                  <h2 className="text-foreground text-4xl font-bold tracking-normal md:text-5xl lg:text-6xl">
                     几秒钟 <br />
                     <span className="text-primary font-serif italic">生成你的主题</span>
                   </h2>

@@ -235,7 +235,7 @@ export function Testimonials() {
           transition={{ duration: 0.5 }}
           className="mb-16 flex flex-col items-center justify-center space-y-4 text-center"
         >
-          <h2 className="text-3xl font-bold tracking-tight md:text-5xl lg:text-6xl">
+          <h2 className="text-3xl font-bold tracking-normal md:text-5xl lg:text-6xl">
             深受 <span className="text-primary font-serif italic">开发者喜爱</span>
           </h2>
           <p className="text-muted-foreground max-w-[600px] text-lg md:text-xl">
