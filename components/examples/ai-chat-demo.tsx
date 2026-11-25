@@ -79,16 +79,16 @@ const CHAT_PLACEHOLDER_MESSAGES: ChatMessage[] = [
     parts: [
       {
         type: "text",
-        text: "Can you generate a theme from this image?",
+        text: "能根据这张图片生成一套主题吗？",
       },
     ],
     metadata: {
       promptData: {
-        content: "Generate a theme from this image.",
+        content: "根据这张图片生成一套主题。",
         mentions: [],
         images: [
           {
-            url: "/og-image.v050725.png",
+            url: "/og-image.png",
           },
         ],
       },
@@ -100,7 +100,7 @@ const CHAT_PLACEHOLDER_MESSAGES: ChatMessage[] = [
     parts: [
       {
         type: "text",
-        text: "I've generated a Midnight Bloom theme based on your image. It features deep purples and blues for a calming, modern look.",
+        text: "已经根据你的图片生成了「午夜绽放」主题：深紫配深蓝，整体安静、现代。",
       },
     ],
     metadata: {
@@ -113,7 +113,7 @@ const CHAT_PLACEHOLDER_MESSAGES: ChatMessage[] = [
     parts: [
       {
         type: "text",
-        text: "Can you generate a theme inspired by @Twitter?",
+        text: "能生成一套致敬 @Twitter 的主题吗？",
       },
     ],
   },
@@ -123,7 +123,7 @@ const CHAT_PLACEHOLDER_MESSAGES: ChatMessage[] = [
     parts: [
       {
         type: "text",
-        text: "Alright, I've whipped up a Twitter-inspired theme. Expect bright blues and clean contrasts for a social, energetic vibe.",
+        text: "好了，Twitter 风格主题完成了：明亮的蓝色配干净的对比，社交感很强。",
       },
     ],
     metadata: {
@@ -136,7 +136,7 @@ const CHAT_PLACEHOLDER_MESSAGES: ChatMessage[] = [
     parts: [
       {
         type: "text",
-        text: "How about a @Supabase theme?",
+        text: "那 @Supabase 呢？",
       },
     ],
   },
@@ -146,7 +146,7 @@ const CHAT_PLACEHOLDER_MESSAGES: ChatMessage[] = [
     parts: [
       {
         type: "text",
-        text: "I've generated a Supabase theme for you. It uses fresh greens and dark backgrounds for a modern, developer-friendly feel.",
+        text: "Supabase 主题也生成好了：清爽的绿色配深色背景，开发者友好。",
       },
     ],
     metadata: {

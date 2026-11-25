@@ -57,7 +57,7 @@ export function AIGenerationCTA() {
                     "主题预览",
                     "检查点还原",
                     "图像提取",
-                    "Text-to-Theme",
+                    "文字生成主题",
                   ].map((feature) => (
                     <div
                       key={feature}
