@@ -144,6 +144,9 @@ export const myProvider = IS_GOOGLE && google
     })
   : customProvider({ languageModels: buildDomesticModels() });
 
+/** 是否需要给结构化输出补一句「请用 JSON」——DeepSeek 的 json_object 模式硬性要求 prompt 里出现 json。 */
+export const needsJsonHint = !IS_GOOGLE;
+
 /** 当前生效的服务商与模型，供诊断/日志使用（不含密钥）。 */
 export const aiRuntimeInfo = {
   provider: RAW_PROVIDER,

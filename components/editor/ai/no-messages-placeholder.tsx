@@ -20,7 +20,7 @@ export function NoMessagesPlaceholder({
 }) {
   const { data: session } = authClient.useSession();
   const userName = session?.user.name?.split(" ")[0];
-  const heading = `What can I help you theme${userName ? `, ${userName}` : ""}?`;
+  const heading = `我能帮你做个什么主题${userName ? `，${userName}` : ""}？`;
 
   return (
     <div className="mx-auto flex max-w-lg flex-col gap-4">

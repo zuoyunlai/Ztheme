@@ -118,7 +118,7 @@ export function ChatInput({
       <BannerWrapper show={isGeneratingTheme}>
         <div className="flex size-full items-center gap-1.5">
           <LoaderIcon className="size-2.5 animate-spin" />
-          <Loader variant="text-shimmer" text="Generating..." size="sm" />
+          <Loader variant="text-shimmer" text="生成中…" size="sm" />
         </div>
       </BannerWrapper>
 

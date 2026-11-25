@@ -41,9 +41,9 @@ export function AlertBanner() {
     if (isLoggedIn && !isPro && freeProMessagesLeft > 0) {
       return (
         <span>
-          You have {freeProMessagesLeft} Free
+          免费版还剩 {freeProMessagesLeft} 次
           <span className="text-primary font-medium">{` Pro `}</span>
-          条剩余消息
+          生成机会
         </span>
       );
     }

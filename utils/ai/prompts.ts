@@ -39,12 +39,12 @@ export const CREATE_PROMPTS: Prompt[] = [
       "Create a retro terminal theme with black background (dark mode) and grayish background (light mode), use phosphorescent pure green (#22FF22 and shades of it) for text and borders. Use monospace fonts and sharp borders.",
   },
   {
-    displayContent: "Monochrome Manga-inspired theme",
+    displayContent: "黑白漫画风主题",
     prompt:
       "Create a Manga-inspired theme. Monochromatic palette only (black, off-white, grays), square corners, small contrast solid offset shadows, and high-contrast borders (black on light, off-white on dark). Use a playful font, like Architects daughter.",
   },
   {
-    displayContent: "I want a minimal Ghibli Studio vibe",
+    displayContent: "我想要吉卜力式的极简风格",
     prompt:
       "Generate a theme inspired by Studio Ghibli — soft pastels, natural greens, organic colors, and hand-drawn charm.",
   },
@@ -52,17 +52,17 @@ export const CREATE_PROMPTS: Prompt[] = [
 
 export const REMIX_PROMPTS: RemixPrompt[] = [
   {
-    displayContent: "Make @Twitter but in a slick purple",
+    displayContent: "把 @Twitter 做成时髦的紫色",
     prompt: "Make @Twitter but in a slick purple",
     basePreset: "twitter",
   },
   {
-    displayContent: "What if @Supabase was vibrant blue?",
+    displayContent: "如果 @Supabase 是明亮的蓝色？",
     prompt: "Make @Supabase but in vibrant blue",
     basePreset: "supabase",
   },
   {
-    displayContent: "I want @Doom 64 with muted colors",
+    displayContent: "我想要低饱和的 @Doom 64",
     prompt: "I want @Doom 64 with alternate colors",
     basePreset: "doom-64",
   },
@@ -70,15 +70,15 @@ export const REMIX_PROMPTS: RemixPrompt[] = [
 
 export const VARIANT_PROMPTS: Prompt[] = [
   {
-    displayContent: "Make my @Current Theme minimalistic",
+    displayContent: "把我当前的 @主题 改成极简风",
     prompt: PROMPTS.minimalStyle.prompt,
   },
   {
-    displayContent: "Flatten the colors of my @Current Theme",
+    displayContent: "把我当前 @主题 的配色压平",
     prompt: PROMPTS.flatDesign.prompt,
   },
   {
-    displayContent: "Create a brutalist variant of my @Current Theme",
+    displayContent: "给我当前的 @主题 做一个粗野风变体",
     prompt: PROMPTS.brutalist.prompt,
   },
 ];

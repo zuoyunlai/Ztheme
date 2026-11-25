@@ -74,6 +74,26 @@ AI_THINKING=on
 
 实测：关掉后流里不再有 `reasoning-delta` 事件，直接进工具调用与正文。
 
+## 结构化输出（重要）
+
+主题生成用 `streamObject` 拿 JSON。默认会发 `response_format: json_object`，而 DeepSeek 要求
+prompt 里必须出现 "json" 字样，否则 400：
+
+```
+Prompt must contain the word 'json' in some form to use 'response_format' of type 'json_object'
+```
+
+解法：用国产服务商时，给 `streamObject` 补一句 system（`needsJsonHint`），让它明确出现 "JSON"
+字样；实测带上该提示后同样的 `response_format: json_object` 请求返回 200。
+
+```
+// lib/ai/generate-theme/tools.ts
+...(needsJsonHint ? { system: "严格以 JSON 对象输出主题样式…" } : {})
+```
+
+（试过 `supportsStructuredOutputs: false` 让 AI SDK 退回工具模式取 JSON，但该路径与国产模型配合
+不稳定，最终采用「保留 response_format + 补 JSON 提示」的方案。）
+
 ## 启动期与运行期的失败方式
 
 - 缺 `AI_API_KEY`：**不阻断构建**，只在启动时打一条 `console.warn`，请求时由服务商返回 401

@@ -1,5 +1,5 @@
 import { themeStylesOutputSchema } from "@/lib/ai/generate-theme";
-import { baseProviderOptions, myProvider } from "@/lib/ai/providers";
+import { baseProviderOptions, myProvider, needsJsonHint } from "@/lib/ai/providers";
 import { AdditionalAIContext } from "@/types/ai";
 import { streamObject, tool } from "ai";
 import z from "zod";
@@ -18,6 +18,11 @@ export const THEME_GENERATION_TOOLS = {
         providerOptions: baseProviderOptions,
         schema: themeStylesOutputSchema,
         messages,
+        // DeepSeek 等国产服务在 response_format=json_object 时要求 prompt 内出现 "json"，
+        // 否则直接 400（Prompt must contain the word 'json'）。Gemini 不需要这句。
+        ...(needsJsonHint
+          ? { system: "严格以 JSON 对象输出主题样式，不要输出 Markdown 代码块或任何解释文字。" }
+          : {}),
       });
 
       for await (const chunk of partialObjectStream) {
