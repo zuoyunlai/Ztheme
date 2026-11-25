@@ -106,7 +106,16 @@ export const columns: ColumnDef<Payment>[] = [
   {
     accessorKey: "status",
     header: "状态",
-    cell: ({ row }) => <div className="capitalize">{row.getValue("status")}</div>,
+    cell: ({ row }) => {
+      const labels: Record<string, string> = {
+        pending: "待处理",
+        processing: "处理中",
+        success: "成功",
+        failed: "失败",
+      };
+      const value = String(row.getValue("status"));
+      return <div>{labels[value] ?? value}</div>;
+    },
   },
   {
     accessorKey: "email",
@@ -238,7 +247,7 @@ export function CardsPayments() {
         <div className="flex items-center justify-end gap-2">
           <div className="text-muted-foreground flex-1 text-sm">
             {table.getFilteredSelectedRowModel().rows.length} of{" "}
-            {table.getFilteredRowModel().rows.length} row(s) selected.
+            已选 {table.getFilteredRowModel().rows.length} 行
           </div>
           <div className="flex gap-2">
             <Button

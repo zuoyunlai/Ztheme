@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { themeTagLabel } from "@/utils/theme-tag-labels";
 import { useCommunityTagCounts } from "@/hooks/themes";
 import { useSessionGuard } from "@/hooks/use-guards";
 import { Separator } from "@/components/ui/separator";
@@ -80,7 +81,7 @@ export function CommunitySidebarContent({
                   : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
               )}
             >
-              <span>{tag}</span>
+              <span>{themeTagLabel(tag)}</span>
               <span
                 className={cn(
                   "text-xs tabular-nums",
