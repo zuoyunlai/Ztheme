@@ -8,7 +8,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useEditorStore } from "@/store/editor-store";
-import { MoreVertical } from "lucide-react";
+import { Contrast, MoreVertical } from "lucide-react";
 import { useState } from "react";
 import { MCPDialog } from "./mcp-dialog";
 
@@ -16,6 +16,7 @@ interface MoreOptionsProps extends React.ComponentProps<typeof DropdownMenuTrigg
 
 export function MoreOptions({ ...props }: MoreOptionsProps) {
   const [mcpDialogOpen, setMcpDialogOpen] = useState(false);
+  const [contrastDialogOpen, setContrastDialogOpen] = useState(false);
   const { themeState } = useEditorStore();
 
   return (
@@ -33,13 +34,20 @@ export function MoreOptions({ ...props }: MoreOptionsProps) {
               <span className="text-sm">AI 接入</span>
             </Button>
           </DropdownMenuItem>
-          <DropdownMenuItem onSelect={(e) => e.preventDefault()} asChild>
-            <ContrastChecker currentStyles={themeState.styles[themeState.currentMode]} />
+          <DropdownMenuItem onClick={() => setContrastDialogOpen(true)}>
+            <Contrast className="h-4 w-4" />
+            <span className="text-sm">对比度</span>
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
 
       <MCPDialog open={mcpDialogOpen} onOpenChange={setMcpDialogOpen} />
+
+      <ContrastChecker
+        open={contrastDialogOpen}
+        onOpenChange={setContrastDialogOpen}
+        currentStyles={themeState.styles[themeState.currentMode]}
+      />
     </>
   );
 }

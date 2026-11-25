@@ -7,12 +7,11 @@ import {
   ResponsiveDialogDescription,
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
-  ResponsiveDialogTrigger,
 } from "@/components/ui/revola";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { ThemeStyleProps } from "@/types/theme";
-import { AlertTriangle, Check, Contrast, Moon, Sun } from "lucide-react";
+import { AlertTriangle, Check, Moon, Sun } from "lucide-react";
 import { useState } from "react";
 import { useContrastChecker } from "../../hooks/use-contrast-checker";
 import { Button } from "../ui/button";
@@ -20,6 +19,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
 
 type ContrastCheckerProps = {
   currentStyles: ThemeStyleProps;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 };
 
 const MIN_CONTRAST_RATIO = 4.5;
@@ -36,7 +37,7 @@ type ColorPair = {
   category: ColorCategory;
 };
 
-const ContrastChecker = ({ currentStyles }: ContrastCheckerProps) => {
+const ContrastChecker = ({ currentStyles, open, onOpenChange }: ContrastCheckerProps) => {
   const [filter, setFilter] = useState<"all" | "issues">("all");
   const { theme, toggleTheme } = useTheme();
 
@@ -186,13 +187,7 @@ const ContrastChecker = ({ currentStyles }: ContrastCheckerProps) => {
     .filter((group) => group.pairs.length > 0);
 
   return (
-    <ResponsiveDialog>
-      <ResponsiveDialogTrigger asChild>
-        <Button variant="ghost" size="sm" className="w-full justify-start px-2">
-          <Contrast className="h-4 w-4" />
-          <span className="text-sm">对比度</span>
-        </Button>
-      </ResponsiveDialogTrigger>
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="flex max-h-[95dvh] flex-col gap-0 space-y-6 overflow-hidden shadow-lg sm:max-h-[min(700px,85dvh)] sm:w-[calc(100%-2rem)] sm:max-w-4xl sm:pt-6">
         <div className="flex flex-col items-end justify-between gap-4 px-6 sm:flex-row">
           <ResponsiveDialogHeader className="text-left">
