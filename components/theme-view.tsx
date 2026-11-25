@@ -72,7 +72,7 @@ export default function ThemeView({ theme, communityData }: ThemeViewProps) {
   };
 
   const handleShare = () => {
-    const url = `https://tweakcn.com/themes/${theme.id}`;
+    const url = `${window.location.origin}/themes/${theme.id}`;
     navigator.clipboard.writeText(url);
     toast({
       title: "主题链接已复制到剪贴板！",
