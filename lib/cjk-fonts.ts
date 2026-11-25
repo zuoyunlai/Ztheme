@@ -19,6 +19,8 @@ export type CjkFontDefinition = FontInfo & {
   cssUrl?: string;
   /** 非 Google 字体且只有单文件时：注入 @font-face */
   fontFace?: { url: string; weight?: string; style?: string };
+  /** 系统自带（苹方/微软雅黑/宋体…）：不注入任何 CSS，靠设备上已装的字体 */
+  system?: boolean;
 };
 
 const CJK_FALLBACK = '"PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif';
@@ -119,7 +121,80 @@ export const CJK_FONTS: CjkFontDefinition[] = [
   },
 ];
 
-const CJK_BY_FAMILY = new Map(CJK_FONTS.map((font) => [font.family, font]));
+/**
+ * 系统自带中文字体：不下载、不注入 CSS，直接写 font-family 名。
+ * 每个条目都把「另一个平台的对应字体」放进回退链，所以同一份主题在
+ * Windows / macOS / iOS 上都能落到各自最像的那一款。
+ */
+export const SYSTEM_CJK_FONTS: CjkFontDefinition[] = [
+  {
+    family: "PingFang SC",
+    label: "苹方（苹果系统）",
+    aliases: ["苹方", "pingfang"],
+    category: "sans-serif",
+    variants: ["400", "600"],
+    variable: false,
+    system: true,
+  },
+  {
+    family: "Microsoft YaHei",
+    label: "微软雅黑（Windows）",
+    aliases: ["微软雅黑", "雅黑", "yahei"],
+    category: "sans-serif",
+    variants: ["400", "700"],
+    variable: false,
+    system: true,
+  },
+  {
+    family: "SimSun",
+    label: "宋体（Windows）",
+    aliases: ["宋体", "simsun"],
+    category: "serif",
+    variants: ["400"],
+    variable: false,
+    system: true,
+  },
+  {
+    family: "Songti SC",
+    label: "宋体（苹果系统）",
+    aliases: ["宋体", "songti"],
+    category: "serif",
+    variants: ["400", "700"],
+    variable: false,
+    system: true,
+  },
+  {
+    family: "FangSong",
+    label: "仿宋（Windows）",
+    aliases: ["仿宋", "fangsong"],
+    category: "serif",
+    variants: ["400"],
+    variable: false,
+    system: true,
+  },
+  {
+    family: "KaiTi",
+    label: "楷体（Windows）",
+    aliases: ["楷体", "kaiti"],
+    category: "serif",
+    variants: ["400"],
+    variable: false,
+    system: true,
+  },
+  {
+    family: "STSong",
+    label: "华文宋体（粗宋）",
+    aliases: ["华文宋体", "粗宋", "stsong"],
+    category: "serif",
+    variants: ["400", "700"],
+    variable: false,
+    system: true,
+  },
+];
+
+const ALL_CJK = [...CJK_FONTS, ...SYSTEM_CJK_FONTS];
+
+const CJK_BY_FAMILY = new Map(ALL_CJK.map((font) => [font.family, font]));
 
 export function getCjkFont(family: string): CjkFontDefinition | undefined {
   return CJK_BY_FAMILY.get(family);

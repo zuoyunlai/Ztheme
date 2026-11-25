@@ -222,8 +222,12 @@ export function FontPicker({
     return allFonts.filter((font) => !popularFamilies.has(font.family));
   }, [allFonts, popularFonts]);
 
-  // 中文与拉丁分两组展示：中文清单是我们自己补的（带 label），拉丁来自 Google 目录
-  const cjkFonts = useMemo(() => remainingFonts.filter((font) => !!font.label), [remainingFonts]);
+  // 列表分四组：中文网页字体 / 系统自带中文字体 / 热门 / 拉丁与其他
+  const webCjkFonts = useMemo(
+    () => remainingFonts.filter((font) => !!font.label && !font.system),
+    [remainingFonts]
+  );
+  const systemFonts = useMemo(() => remainingFonts.filter((font) => !!font.system), [remainingFonts]);
   const latinFonts = useMemo(() => remainingFonts.filter((font) => !font.label), [remainingFonts]);
 
   // Intersection Observer ref callback for infinite scroll
@@ -373,6 +377,36 @@ export function FontPicker({
               <CommandEmpty>未找到字体。</CommandEmpty>
             ) : (
               <CommandList className="scrollbar-thin size-full p-1" ref={scrollRef}>
+                {webCjkFonts.length > 0 && (
+                  <CommandGroup heading="中文（网页字体）">
+                    {webCjkFonts.map((font: FontInfo) => (
+                      <FontItem
+                        key={font.family}
+                        font={font}
+                        isSelected={font.family === value}
+                        isLoading={loadingFont === font.family}
+                        onSelect={handleFontSelect}
+                        selectedRef={font.family === value ? selectedFontRef : null}
+                      />
+                    ))}
+                  </CommandGroup>
+                )}
+
+                {systemFonts.length > 0 && (
+                  <CommandGroup heading="系统字体（无需下载）">
+                    {systemFonts.map((font: FontInfo) => (
+                      <FontItem
+                        key={font.family}
+                        font={font}
+                        isSelected={font.family === value}
+                        isLoading={loadingFont === font.family}
+                        onSelect={handleFontSelect}
+                        selectedRef={font.family === value ? selectedFontRef : null}
+                      />
+                    ))}
+                  </CommandGroup>
+                )}
+
                 {popularFonts.length > 0 && (
                   <CommandGroup heading="热门">
                     {popularFonts.map((font) => (
@@ -388,22 +422,7 @@ export function FontPicker({
                   </CommandGroup>
                 )}
 
-                {cjkFonts.length > 0 && (
-                  <CommandGroup heading="中文">
-                    {cjkFonts.map((font: FontInfo) => (
-                      <FontItem
-                        key={font.family}
-                        font={font}
-                        isSelected={font.family === value}
-                        isLoading={loadingFont === font.family}
-                        onSelect={handleFontSelect}
-                        selectedRef={font.family === value ? selectedFontRef : null}
-                      />
-                    ))}
-                  </CommandGroup>
-                )}
-
-                <CommandGroup heading={cjkFonts.length > 0 ? "拉丁与其他" : undefined}>
+                <CommandGroup heading={webCjkFonts.length > 0 || systemFonts.length > 0 ? "拉丁与其他" : undefined}>
                   {latinFonts.map((font: FontInfo) => (
                     <FontItem
                       key={font.family}

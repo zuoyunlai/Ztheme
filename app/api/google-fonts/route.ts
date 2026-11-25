@@ -1,6 +1,6 @@
 import { PaginatedFontsResponse } from "@/types/fonts";
 import { FALLBACK_FONTS } from "@/utils/fonts";
-import { CJK_FONTS } from "@/lib/cjk-fonts";
+import { CJK_FONTS, SYSTEM_CJK_FONTS } from "@/lib/cjk-fonts";
 import { fetchGoogleFonts } from "@/utils/fonts/google-fonts";
 import { unstable_cache } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
@@ -35,7 +35,8 @@ export async function GET(request: NextRequest) {
     // 中文字体不按 category 过滤：一个字体槽只能选一个类别，而「中文手写/标题」
     // 类字体在 无衬线/衬线/等宽 三个槽里都没有入口，用户会以为字体没加上。
     // 所以只要匹配搜索词，11 款中文就在每个槽里都能看到。
-    const cjkMatching = CJK_FONTS.filter(matchesQuery);
+    // 中文在前：先自带的网页字体，再系统字体，最后才是拉丁
+    const cjkMatching = [...CJK_FONTS, ...SYSTEM_CJK_FONTS].filter(matchesQuery);
 
     // 拉丁字体仍按中文分类逻辑过滤（沿用 Google 目录的 category）
     const latinMatching = googleFonts.filter((font) => {

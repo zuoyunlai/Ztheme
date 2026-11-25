@@ -37,6 +37,8 @@ export type FontInfo = {
   variable: boolean;
   /** 中文显示名（中文字体才有） */
   label?: string;
+  /** 系统自带字体：不需要也不应该去 CDN 加载 */
+  system?: boolean;
 };
 
 export type PaginatedFontsResponse = {

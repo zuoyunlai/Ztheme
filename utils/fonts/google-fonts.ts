@@ -64,6 +64,10 @@ export function loadGoogleFont(family: string, weights: string[] = ["400", "700"
 
   // 中文字体不在 Google 目录里：霞鹜文楷给整份 CSS，得意黑给单文件
   const cjk = getCjkFont(family);
+  if (cjk?.system) {
+    // 系统自带字体：设备上本来就有，注入反而会 404
+    return;
+  }
   if (cjk) {
     if (cjk.cssUrl) {
       injectLink(cjk.cssUrl, "cjk:" + cjk.family);
