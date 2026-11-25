@@ -164,7 +164,6 @@ function DynamicWebsitePreviewProvider({
   });
 
   const statusRef = useRef<IframeStatus>(status);
-  // eslint-disable-next-line
   statusRef.current = status;
 
   useEffect(() => {

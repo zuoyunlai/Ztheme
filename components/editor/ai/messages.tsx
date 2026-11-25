@@ -60,10 +60,9 @@ export function Messages({
 
     previousUserMsgLength.current = currentUserMsgCount;
     requestAnimationFrame(() => {
-      console.log("scrolling to end");
       scrollEndElement.scrollIntoView({ behavior: "smooth", block: "start" });
     });
-  }, [messages, status]);
+  }, [messages, status, scrollEndRef]);
 
   const visibleMessages = useMemo(() => filterMessagesToDisplay(messages), [messages]);
 

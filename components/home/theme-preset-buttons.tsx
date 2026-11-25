@@ -33,7 +33,7 @@ export function ThemePresetButtons({
   applyThemePreset,
 }: ThemePresetButtonsProps) {
   // Use the intended slice of presets
-  const presetsToShow = presetNames || [];
+  const presetsToShow = useMemo(() => presetNames ?? [], [presetNames]);
   const numUniquePresets = presetsToShow.length;
 
   // --- Configuration ---

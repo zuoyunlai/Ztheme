@@ -230,6 +230,8 @@ export function FontPicker({
   const systemFonts = useMemo(() => remainingFonts.filter((font) => !!font.system), [remainingFonts]);
   const latinFonts = useMemo(() => remainingFonts.filter((font) => !font.label), [remainingFonts]);
 
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = fontQuery;
+
   // Intersection Observer ref callback for infinite scroll
   const loadMoreRefCallback = useCallback(
     (node: HTMLDivElement | null) => {
@@ -238,8 +240,8 @@ export function FontPicker({
       const observer = new IntersectionObserver(
         (entries) => {
           const entry = entries[0];
-          if (entry.isIntersecting && fontQuery.hasNextPage && !fontQuery.isFetchingNextPage) {
-            fontQuery.fetchNextPage();
+          if (entry.isIntersecting && hasNextPage && !isFetchingNextPage) {
+            fetchNextPage();
           }
         },
         {
@@ -252,7 +254,7 @@ export function FontPicker({
       observer.observe(node);
       return () => observer.unobserve(node);
     },
-    [fontQuery.hasNextPage, fontQuery.isFetchingNextPage, fontQuery.fetchNextPage]
+    [hasNextPage, isFetchingNextPage, fetchNextPage]
   );
 
   const handleFontSelect = useCallback(
