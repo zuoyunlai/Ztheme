@@ -1,6 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { LinkedinIcon, TwitterIcon, ZapIcon } from "lucide-react";
+import { ZapIcon } from "lucide-react";
 
 const navigation = [
   {
@@ -72,10 +72,6 @@ export function Footer() {
           </a>
 
           <div className="flex flex-col gap-4 md:flex-row md:items-center">
-            <div className="flex items-center gap-3 md:gap-4">
-              <LinkedinIcon className="size-4" />
-              <TwitterIcon className="size-4" />
-            </div>
             <p className="text-muted-foreground text-sm">
               © 2025 星海集团 版权所有。
             </p>

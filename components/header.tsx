@@ -1,10 +1,8 @@
 "use client";
 
-import DiscordIcon from "@/assets/discord.svg";
 import FigmaIcon from "@/assets/figma.svg";
 import GitHubIcon from "@/assets/github.svg";
 import Logo from "@/assets/logo.svg";
-import TwitterIcon from "@/assets/twitter.svg";
 import { FigmaExportDialog } from "@/components/figma-export-dialog";
 import { SocialLink } from "@/components/social-link";
 import { Button } from "@/components/ui/button";
@@ -40,16 +38,6 @@ export function Header() {
             {stargazersCount > 0 && formatCompactNumber(stargazersCount)}
           </SocialLink>
           <Separator orientation="vertical" className="h-8" />
-          <div className="flex items-center gap-3.5">
-            <div className="hidden items-center gap-3.5 md:flex">
-              <SocialLink href="https://discord.gg/Phs4u2NM3n">
-                <DiscordIcon className="size-5" />
-              </SocialLink>
-            </div>
-            <SocialLink href="https://x.com/iamsahaj_xyz">
-              <TwitterIcon className="size-4" />
-            </SocialLink>
-          </div>
           <Separator orientation="vertical" className="h-8" />
           <Button
             onClick={() => setFigmaDialogOpen(true)}

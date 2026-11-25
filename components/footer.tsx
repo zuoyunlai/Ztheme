@@ -1,8 +1,6 @@
 import Link from "next/link";
 import Logo from "@/assets/logo.svg";
 import GitHubIcon from "@/assets/github.svg";
-import TwitterIcon from "@/assets/twitter.svg";
-import DiscordIcon from "@/assets/discord.svg";
 
 export function Footer() {
   return (
@@ -24,20 +22,6 @@ export function Footer() {
               >
                 <GitHubIcon className="size-5" />
                 <span className="sr-only">GitHub</span>
-              </a>
-              <a
-                href="https://discord.gg/Phs4u2NM3n"
-                className="text-muted-foreground hover:text-foreground transition-colors"
-              >
-                <DiscordIcon className="size-5" />
-                <span className="sr-only">Discord</span>
-              </a>
-              <a
-                href="https://x.com/iamsahaj_xyz"
-                className="text-muted-foreground hover:text-foreground transition-colors"
-              >
-                <TwitterIcon className="size-5" />
-                <span className="sr-only">Twitter</span>
               </a>
             </div>
           </div>
@@ -79,22 +63,6 @@ export function Footer() {
                   className="text-muted-foreground hover:text-foreground transition-colors"
                 >
                   GitHub
-                </a>
-              </li>
-              <li>
-                <a
-                  href="https://discord.gg/Phs4u2NM3n"
-                  className="text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  Discord
-                </a>
-              </li>
-              <li>
-                <a
-                  href="https://x.com/messages/compose?recipient_id=1426676644152889345"
-                  className="text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  联系我们
                 </a>
               </li>
             </ul>
