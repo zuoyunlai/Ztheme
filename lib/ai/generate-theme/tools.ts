@@ -1,8 +1,17 @@
 import { themeStylesOutputSchema } from "@/lib/ai/generate-theme";
 import { baseProviderOptions, myProvider, needsJsonHint } from "@/lib/ai/providers";
 import { AdditionalAIContext } from "@/types/ai";
-import { streamObject, tool } from "ai";
+import { parsePartialJson, streamObject, streamText, tool } from "ai";
 import z from "zod";
+import { zodToJsonSchema } from "zod-to-json-schema";
+
+/** 从模型输出里抠出 JSON 主体：去掉 ```json 围栏与前后多余文字 */
+function extractJsonCandidate(text: string): string {
+  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/);
+  const body = (fenced ? fenced[1] : text).trim();
+  const start = body.search(/[[{]/);
+  return start >= 0 ? body.slice(start) : body;
+}
 
 export const THEME_GENERATION_TOOLS = {
   generateTheme: tool({
@@ -12,17 +21,74 @@ export const THEME_GENERATION_TOOLS = {
     execute: async (_input, { messages, abortSignal, toolCallId, experimental_context }) => {
       const { writer } = experimental_context as AdditionalAIContext;
 
+      // 国产服务商（DeepSeek 等）：只支持 response_format=json_object，且要求 prompt 里出现 "json"，
+      // 不支持 json_schema。因此这里不走 streamObject，改成「提示词约定 Schema + 流式 JSON 解析」。
+      if (needsJsonHint) {
+        const schemaJson = zodToJsonSchema(themeStylesOutputSchema, { $refStrategy: "none" });
+        const system = [
+          "你是一个主题生成器。只输出一个 JSON 对象：不要解释、不要 Markdown 代码块包裹、不要多余文字。",
+          "JSON 必须符合下面的 JSON Schema：",
+          JSON.stringify(schemaJson),
+        ].join("\n\n");
+
+        const result = streamText({
+          abortSignal,
+          model: myProvider.languageModel("theme-generation"),
+          providerOptions: baseProviderOptions,
+          messages,
+          system,
+        });
+
+        let acc = "";
+        for await (const delta of result.textStream) {
+          acc += delta;
+          const { value } = await parsePartialJson(extractJsonCandidate(acc));
+          if (value) {
+            writer.write({
+              id: toolCallId,
+              type: "data-generated-theme-styles",
+              data: {
+                status: "streaming",
+                themeStyles: value as unknown as z.infer<typeof themeStylesOutputSchema>,
+              },
+              transient: true,
+            });
+          }
+        }
+
+        const { value } = await parsePartialJson(extractJsonCandidate(acc));
+        const parsed = themeStylesOutputSchema.safeParse(value);
+        if (!parsed.success) {
+          // 把原始输出打出来，方便在 dev 日志里定位是「没吐 JSON」还是「字段缺失」
+          console.error(
+            "[theme-generation] JSON 校验失败",
+            JSON.stringify({
+              issues: parsed.error.issues.slice(0, 3).map((i) => ({ path: i.path.join("."), message: i.message })),
+              raw: acc.slice(0, 600),
+            })
+          );
+          throw new Error(
+            `模型返回的主题 JSON 不符合 Schema：${parsed.error.issues[0]?.message ?? "未知错误"}`
+          );
+        }
+
+        writer.write({
+          id: toolCallId,
+          type: "data-generated-theme-styles",
+          data: { status: "ready", themeStyles: parsed.data },
+          transient: true,
+        });
+
+        return parsed.data;
+      }
+
+      // Gemini：原生支持结构化输出
       const { partialObjectStream, object } = streamObject({
         abortSignal,
         model: myProvider.languageModel("theme-generation"),
         providerOptions: baseProviderOptions,
         schema: themeStylesOutputSchema,
         messages,
-        // DeepSeek 等国产服务在 response_format=json_object 时要求 prompt 内出现 "json"，
-        // 否则直接 400（Prompt must contain the word 'json'）。Gemini 不需要这句。
-        ...(needsJsonHint
-          ? { system: "严格以 JSON 对象输出主题样式，不要输出 Markdown 代码块或任何解释文字。" }
-          : {}),
       });
 
       for await (const chunk of partialObjectStream) {
