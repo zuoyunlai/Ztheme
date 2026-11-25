@@ -1,25 +1,146 @@
 import "server-only";
 
 import { createGoogleGenerativeAI, GoogleGenerativeAIProviderOptions } from "@ai-sdk/google";
-import { customProvider } from "ai";
+import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
+import { customProvider, type JSONValue } from "ai";
 
-const google = createGoogleGenerativeAI({
-  apiKey: process.env.GOOGLE_API_KEY,
-});
+/**
+ * AI 服务商选择（env 驱动）：
+ *
+ *   AI_PROVIDER=google    沿用 Gemini（默认，保持原有行为）
+ *   AI_PROVIDER=deepseek  DeepSeek      https://api.deepseek.com/v1
+ *   AI_PROVIDER=qwen      阿里通义千问   dashscope 兼容模式
+ *   AI_PROVIDER=kimi      Moonshot Kimi
+ *   AI_PROVIDER=glm       智谱 GLM
+ *   AI_PROVIDER=doubao    火山方舟豆包   （需要填 AI_MODEL 为推理接入点 ID）
+ *   AI_PROVIDER=custom    任意 OpenAI 兼容服务，必须给 AI_BASE_URL + AI_MODEL
+ *
+ * 国产模型统一走 OpenAI 兼容协议，所以只用一个 createOpenAICompatible 实现。
+ * 关键差异是「视觉」：从图片生成主题需要多模态模型，DeepSeek/Moonshot 文本模型不支持，
+ * 因此 base / theme-generation 用 vision 模型，prompt-enhancement（纯文本）用普通模型。
+ */
 
-export const baseProviderOptions = {
-  google: {
-    thinkingConfig: {
-      includeThoughts: false,
-      thinkingBudget: 128,
-    },
-  } satisfies GoogleGenerativeAIProviderOptions,
+type DomesticProvider = "deepseek" | "qwen" | "kimi" | "glm" | "doubao" | "custom";
+
+type Preset = {
+  name: string;
+  baseURL: string;
+  /** 文本模型 */
+  model: string;
+  /** 多模态模型（能读图片）；缺省则沿用 model */
+  visionModel?: string;
 };
 
-export const myProvider = customProvider({
-  languageModels: {
-    base: google("gemini-2.5-flash"),
-    "theme-generation": google("gemini-3-flash-preview"),
-    "prompt-enhancement": google("gemini-2.5-flash"),
+const PRESETS: Record<Exclude<DomesticProvider, "custom">, Preset> = {
+  deepseek: {
+    name: "deepseek",
+    baseURL: "https://api.deepseek.com/v1",
+    model: "deepseek-chat",
   },
-});
+  qwen: {
+    name: "qwen",
+    baseURL: "https://dashscope.aliyuncs.com/compatible-mode/v1",
+    model: "qwen-plus",
+    visionModel: "qwen-vl-max-latest",
+  },
+  kimi: {
+    name: "kimi",
+    baseURL: "https://api.moonshot.cn/v1",
+    model: "moonshot-v1-32k",
+    visionModel: "moonshot-v1-8k-vision-preview",
+  },
+  glm: {
+    name: "glm",
+    baseURL: "https://open.bigmodel.cn/api/paas/v4",
+    model: "glm-4-plus",
+    visionModel: "glm-4v-plus",
+  },
+  doubao: {
+    name: "doubao",
+    // 火山方舟要求 model 填「推理接入点 ID」（ep-xxxx），所以这里没有默认值
+    baseURL: "https://ark.cn-beijing.volces.com/api/v3",
+    model: process.env.AI_MODEL ?? "",
+  },
+};
+
+const RAW_PROVIDER = (process.env.AI_PROVIDER ?? "google").toLowerCase();
+const IS_GOOGLE = RAW_PROVIDER === "google";
+
+const google = IS_GOOGLE
+  ? createGoogleGenerativeAI({ apiKey: process.env.GOOGLE_API_KEY })
+  : null;
+
+type ProviderOptions = Record<string, Record<string, JSONValue>>;
+
+/** Google 专有的 thinkingConfig 只对 Gemini 生效；其它服务商传空对象。 */
+export const baseProviderOptions: ProviderOptions = IS_GOOGLE
+  ? {
+      google: {
+        thinkingConfig: {
+          includeThoughts: false,
+          thinkingBudget: 128,
+        },
+      } satisfies GoogleGenerativeAIProviderOptions as Record<string, JSONValue>,
+    }
+  : {};
+
+function buildDomesticModels() {
+  const preset = PRESETS[RAW_PROVIDER as Exclude<DomesticProvider, "custom">];
+
+  const baseURL = process.env.AI_BASE_URL ?? preset?.baseURL ?? "";
+  const apiKey = process.env.AI_API_KEY;
+  if (!baseURL) {
+    throw new Error(
+      `AI_PROVIDER="${RAW_PROVIDER}" 缺少 base URL：请设置 AI_BASE_URL（OpenAI 兼容地址）`
+    );
+  }
+  if (!apiKey) {
+    // 不在模块加载期抛错：保留原有「请求时才失败」的行为，避免构建被阻断
+    console.warn(`[ai] AI_PROVIDER="${RAW_PROVIDER}" 未配置 AI_API_KEY，AI 请求将失败`);
+  }
+
+  const provider = createOpenAICompatible({
+    name: preset?.name ?? RAW_PROVIDER,
+    baseURL,
+    apiKey: apiKey ?? "missing",
+  });
+
+  const textModel = process.env.AI_MODEL ?? preset?.model ?? "";
+  const visionModel = process.env.AI_VISION_MODEL ?? preset?.visionModel ?? textModel;
+  if (!textModel) {
+    throw new Error(
+      `AI_PROVIDER="${RAW_PROVIDER}" 缺少模型名：请设置 AI_MODEL（如 ep-xxxxxxxx）`
+    );
+  }
+
+  return {
+    // 生成主题要读图片，走多模态模型
+    base: provider(visionModel),
+    "theme-generation": provider(visionModel),
+    // 提示词润色是纯文本
+    "prompt-enhancement": provider(textModel),
+  };
+}
+
+export const myProvider = IS_GOOGLE && google
+  ? customProvider({
+      languageModels: {
+        base: google("gemini-2.5-flash"),
+        "theme-generation": google("gemini-3-flash-preview"),
+        "prompt-enhancement": google("gemini-2.5-flash"),
+      },
+    })
+  : customProvider({ languageModels: buildDomesticModels() });
+
+/** 当前生效的服务商与模型，供诊断/日志使用（不含密钥）。 */
+export const aiRuntimeInfo = {
+  provider: RAW_PROVIDER,
+  baseURL: process.env.AI_BASE_URL ?? (IS_GOOGLE ? "—" : PRESETS[RAW_PROVIDER as Exclude<DomesticProvider, "custom">]?.baseURL ?? ""),
+  textModel: IS_GOOGLE ? "gemini-2.5-flash" : process.env.AI_MODEL ?? PRESETS[RAW_PROVIDER as Exclude<DomesticProvider, "custom">]?.model ?? "",
+  visionModel: IS_GOOGLE
+    ? "gemini-2.5-flash"
+    : process.env.AI_VISION_MODEL ??
+      PRESETS[RAW_PROVIDER as Exclude<DomesticProvider, "custom">]?.visionModel ??
+      process.env.AI_MODEL ??
+      "",
+};
