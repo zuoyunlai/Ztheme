@@ -13,6 +13,7 @@ import { SliderWithInput } from "@/components/editor/slider-with-input";
 import ThemePresetSelect from "@/components/editor/theme-preset-select";
 import TabsTriggerPill from "@/components/editor/theme-preview/tabs-trigger-pill";
 import { HorizontalScrollArea } from "@/components/horizontal-scroll-area";
+import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList } from "@/components/ui/tabs";
@@ -137,6 +138,25 @@ const ThemeControlPanel = ({ styles, currentMode, onChange }: ThemeControlPanelP
 
               <ControlSection title="字体族" expanded>
                 <div className="space-y-1.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="text-muted-foreground pt-1 text-[11px] leading-tight">
+                      三个槽互相独立：标题/正文用的槽不同，只改一个不会全页变
+                    </p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-6 shrink-0 px-2 text-[11px]"
+                      onClick={() => {
+                        const sans = getAppliedThemeFont(themeState, "font-sans");
+                        if (!sans) return;
+                        updateStyle("font-serif", sans);
+                        updateStyle("font-mono", sans);
+                      }}
+                    >
+                      三处统一
+                    </Button>
+                  </div>
                   <div className="flex items-center gap-2">
                     <Label htmlFor="font-sans" className="text-muted-foreground w-16 shrink-0 text-[11px] font-medium">
                       无衬线
