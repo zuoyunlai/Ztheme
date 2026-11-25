@@ -8,6 +8,6 @@ export function initPostHog() {
       api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST,
     });
   } else {
-    console.warn("PostHog key is missing, skipping initialization.");
+    console.warn("缺少 PostHog key，跳过初始化。");
   }
 }

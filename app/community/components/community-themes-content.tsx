@@ -48,9 +48,9 @@ const popularOptions: {
   timeRange: CommunityTimeRange;
   label: string;
 }[] = [
-    { timeRange: "all", label: "All Time" },
-    { timeRange: "monthly", label: "This Month" },
-    { timeRange: "weekly", label: "This Week" },
+    { timeRange: "all", label: "全部时间" },
+    { timeRange: "monthly", label: "本月" },
+    { timeRange: "weekly", label: "本周" },
   ];
 
 const otherSortOptions: {
@@ -152,10 +152,10 @@ export function CommunityThemesContent() {
         <div className="p-4">
           <Link href="/community" className="block">
             <h1 className="text-lg font-semibold tracking-tight">
-              Community Themes
+              社区主题
             </h1>
             <p className="text-muted-foreground mt-1 text-xs">
-              Discover themes by the community
+              发现社区创作的主题
             </p>
           </Link>
         </div>
@@ -192,7 +192,7 @@ export function CommunityThemesContent() {
                 </SheetTrigger>
                 <SheetContent side="left" className="w-72 p-0">
                   <SheetHeader className="border-b px-6 py-4">
-                    <SheetTitle>Community Themes</SheetTitle>
+                    <SheetTitle>社区主题</SheetTitle>
                   </SheetHeader>
                   <div className="p-4">
                     <CommunitySidebarContent {...sidebarProps} />
@@ -208,7 +208,7 @@ export function CommunityThemesContent() {
                     className="gap-1.5"
                   >
                     {sort === "popular"
-                      ? `Popular / ${popularOptions.find((o) => o.timeRange === timeRange)?.label ?? "All Time"}`
+                      ? `Popular / ${popularOptions.find((o) => o.timeRange === timeRange)?.label ?? "全部时间"}`
                       : sort === "newest"
                         ? "Newest"
                         : "Oldest"}
@@ -216,7 +216,7 @@ export function CommunityThemesContent() {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="w-44">
-                  <DropdownMenuLabel>Popular</DropdownMenuLabel>
+                  <DropdownMenuLabel>热门</DropdownMenuLabel>
                   {popularOptions.map((option) => {
                     const isActive =
                       sort === "popular" && timeRange === option.timeRange;
@@ -262,16 +262,16 @@ export function CommunityThemesContent() {
                   className="text-muted-foreground gap-1.5 text-xs"
                 >
                   <Info className="size-3.5" />
-                  <span className="hidden sm:inline">How to publish</span>
+                  <span className="hidden sm:inline">如何发布</span>
                 </Button>
               </PopoverTrigger>
               <PopoverContent align="end" className="w-72 p-0">
                 <div className="p-4">
-                  <p className="text-sm font-medium">Publish your theme</p>
+                  <p className="text-sm font-medium">发布你的主题</p>
                   <p className="text-muted-foreground mt-1.5 text-xs leading-relaxed">
                     After saving a theme, click the{" "}
                     <span className="text-foreground font-medium">
-                      Publish
+                      发布
                     </span>{" "}
                     button in the editor to share it.
                   </p>
@@ -284,7 +284,7 @@ export function CommunityThemesContent() {
                       href="/settings/themes"
                       className="text-foreground font-medium underline underline-offset-2"
                     >
-                      Settings
+                      设置
                     </Link>
                     .
                   </p>
@@ -315,17 +315,17 @@ export function CommunityThemesContent() {
               </div>
               <h3 className="mb-2 text-lg font-semibold">
                 {filter === "mine"
-                  ? "No published themes"
+                  ? "还没有发布的主题"
                   : filter === "liked"
-                    ? "No liked themes"
-                    : "No themes yet"}
+                    ? "还没有喜欢的主题"
+                    : "还没有主题"}
               </h3>
               <p className="text-muted-foreground mx-auto max-w-sm">
                 {filter === "mine"
-                  ? "You haven't published any themes yet. Save a theme in the editor, then publish it."
+                  ? "你还没有发布任何主题。在编辑器里保存主题，然后再发布。"
                   : filter === "liked"
-                    ? "You haven't liked any themes yet. Browse community themes and like your favorites."
-                    : "Be the first to publish a theme to the community! Save a theme in the editor, then publish it from your settings."}
+                    ? "你还没有喜欢任何主题。浏览社区主题，把喜欢的收藏起来。"
+                    : "成为第一个向社区发布主题的人！在编辑器里保存主题，然后在设置中发布。"}
               </p>
             </div>
           ) : (

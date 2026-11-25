@@ -60,7 +60,7 @@ export async function validateSubscriptionAndUsage(userId: string): Promise<Subs
       requestsRemaining,
     };
   } catch (error) {
-    console.error("Error validating subscription:", error);
+    console.error("校验订阅失败：", error);
     throw error;
   }
 }

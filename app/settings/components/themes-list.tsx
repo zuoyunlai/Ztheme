@@ -58,7 +58,7 @@ export function ThemesList({ themes }: ThemesListProps) {
         <div className="relative w-fit">
           <Search className="text-muted-foreground absolute top-2.5 left-2.5 size-4" />
           <Input
-            placeholder="Search themes..."
+            placeholder="搜索主题…"
             className="w-full pl-8"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -67,12 +67,12 @@ export function ThemesList({ themes }: ThemesListProps) {
         <Select value={sortOption} onValueChange={setSortOption}>
           <SelectTrigger className="w-[80px] gap-2 md:w-[180px]">
             <ArrowUpDown className="text-muted-foreground h-4 w-4" />
-            {!isMobile && <SelectValue placeholder="Sort by" />}
+            {!isMobile && <SelectValue placeholder="排序方式" />}
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="newest">Newest First</SelectItem>
-            <SelectItem value="oldest">Oldest First</SelectItem>
-            <SelectItem value="name">Name (A-Z)</SelectItem>
+            <SelectItem value="newest">最新优先</SelectItem>
+            <SelectItem value="oldest">最早优先</SelectItem>
+            <SelectItem value="name">名称（A-Z）</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -81,7 +81,7 @@ export function ThemesList({ themes }: ThemesListProps) {
         {filteredThemes.length === 0 && searchTerm ? (
           <div className="py-12 text-center">
             <Search className="text-muted-foreground mx-auto mb-4 size-12" />
-            <h3 className="mb-1 text-lg font-medium">No themes found</h3>
+            <h3 className="mb-1 text-lg font-medium">未找到主题</h3>
             <p className="text-muted-foreground text-pretty">
               No themes match your search term &quot;{searchTerm}&quot;.
             </p>

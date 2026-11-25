@@ -15,7 +15,7 @@ export function UserInfo() {
         {session?.user.name}{" "}
         {isPro && (
           <span className="bg-accent text-accent-foreground inline-flex w-fit items-center gap-1 rounded-md px-1 py-0.5 text-xs leading-tight font-medium">
-            <Gem className="size-2.5" /> Pro
+            <Gem className="size-2.5" />  专业版
           </span>
         )}
       </p>

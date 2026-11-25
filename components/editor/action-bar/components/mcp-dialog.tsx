@@ -48,9 +48,9 @@ export function MCPDialog({ open, onOpenChange }: MCPDialogProps) {
       <ResponsiveDialogContent className="flex max-h-[90dvh] flex-col overflow-hidden shadow-lg sm:w-[calc(100%-2rem)] sm:max-w-2xl">
         <div className="space-y-6 p-6 pt-0 sm:p-6">
           <ResponsiveDialogHeader className="text-left">
-            <ResponsiveDialogTitle>Setup MCP</ResponsiveDialogTitle>
+            <ResponsiveDialogTitle>配置 MCP</ResponsiveDialogTitle>
             <ResponsiveDialogDescription>
-              Use the code below to configure the registry in your IDE.
+              使用下面的代码在你的 IDE 中配置该注册表。
             </ResponsiveDialogDescription>
           </ResponsiveDialogHeader>
 
@@ -99,12 +99,12 @@ export function MCPDialog({ open, onOpenChange }: MCPDialogProps) {
                   {hasCopied ? (
                     <>
                       <Check className="size-4" />
-                      <span className="sr-only md:not-sr-only">Copied</span>
+                      <span className="sr-only md:not-sr-only">已复制</span>
                     </>
                   ) : (
                     <>
                       <Copy className="size-4" />
-                      <span className="sr-only md:not-sr-only">Copy</span>
+                      <span className="sr-only md:not-sr-only">复制</span>
                     </>
                   )}
                 </Button>

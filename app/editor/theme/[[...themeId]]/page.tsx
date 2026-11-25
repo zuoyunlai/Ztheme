@@ -5,7 +5,7 @@ import { Metadata } from "next";
 export const metadata: Metadata = {
   title: "tweakcn — Theme Generator for shadcn/ui",
   description:
-    "Easily customize and preview your shadcn/ui theme with tweakcn. Modify colors, fonts, and styles in real-time.",
+    "用 tweakcn 轻松定制并预览你的 shadcn/ui 主题，实时修改颜色、字体与样式。",
 };
 
 export default async function EditorPage({ params }: { params: Promise<{ themeId: string[] }> }) {

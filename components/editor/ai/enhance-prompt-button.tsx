@@ -18,7 +18,7 @@ export function EnhancePromptButton({
   ...props
 }: EnhancePromptButtonProps) {
   return (
-    <TooltipWrapper label={isEnhancing ? "Stop" : "Enhance prompt"} asChild>
+    <TooltipWrapper label={isEnhancing ? "Stop" : "优化提示词"} asChild>
       <Button
         size="icon"
         variant={isEnhancing ? "destructive" : "outline"}

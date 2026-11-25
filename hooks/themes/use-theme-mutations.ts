@@ -23,20 +23,20 @@ function handleMutationError(error: Error, operation: string) {
         errorName,
       });
     } catch (posthogError) {
-      console.error("Failed to log to PostHog:", posthogError);
+      console.error("记录到 PostHog 失败：", posthogError);
     }
   }
 
   const getErrorMessage = (error: Error) => {
     switch (error.name) {
       case "UnauthorizedError":
-        return "Please sign in to continue.";
+        return "请先登录再继续。";
       case "ValidationError":
-        return error.message || "Invalid input provided.";
+        return error.message || "输入无效。";
       case "ThemeNotFoundError":
-        return "Theme not found.";
+        return "未找到主题。";
       default:
-        return "An unexpected error occurred. Please try again.";
+        return "发生意外错误，请重试。";
     }
   };
 
@@ -62,7 +62,7 @@ export function useCreateTheme() {
       if (!result.success) {
         if (result.error.code === ErrorCode.THEME_LIMIT_REACHED) {
           toast({
-            title: "Theme limit reached",
+            title: "已达主题数量上限",
             description: `You have reached the limit of ${MAX_FREE_THEMES} themes.`,
             variant: "destructive",
           });
@@ -87,7 +87,7 @@ export function useCreateTheme() {
       });
 
       toast({
-        title: "Theme created",
+        title: "主题已创建",
         description: `"${data.name}" has been created successfully.`,
       });
     },
@@ -148,7 +148,7 @@ export function useUpdateTheme() {
       });
 
       toast({
-        title: "Theme updated",
+        title: "主题已更新",
         description: `"${data.name}" has been updated successfully.`,
       });
     },
@@ -190,7 +190,7 @@ export function useDeleteTheme() {
       queryClient.removeQueries({ queryKey: themeKeys.detail(themeId) });
 
       toast({
-        title: "Theme deleted",
+        title: "主题已删除",
         description: `"${data.name}" has been deleted successfully.`,
       });
       router.refresh();

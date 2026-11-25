@@ -58,7 +58,7 @@ export function ColorSelectorPopover({ currentColor, onChange }: ColorSelectorPo
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <TooltipWrapper asChild label="Tailwind Colors">
+        <TooltipWrapper asChild label="Tailwind 颜色">
           <Button
             variant="ghost"
             size="sm"
@@ -96,10 +96,10 @@ export function ColorSelectorPopover({ currentColor, onChange }: ColorSelectorPo
 
           <TabsContent value="list" className="my-0 min-w-[300px]">
             <Command className="flex h-84 flex-col">
-              <CommandInput className="h-10" placeholder="Search Tailwind colors..." />
+              <CommandInput className="h-10" placeholder="搜索 Tailwind 颜色…" />
               <ScrollArea className="flex-1 overflow-hidden">
                 <CommandEmpty className="text-muted-foreground p-4 text-center">
-                  No Tailwind color found.
+                  未找到 Tailwind 颜色。
                 </CommandEmpty>
 
                 {Object.entries(TAILWIND_PALETTE).map(([key, colors]) => {

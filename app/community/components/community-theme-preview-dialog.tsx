@@ -107,7 +107,7 @@ export function CommunityThemePreviewDialog({
     const url = `https://tweakcn.com/themes/${theme.themeId}`;
     navigator.clipboard.writeText(url);
     toast({
-      title: "Theme URL copied to clipboard!",
+      title: "主题链接已复制到剪贴板！",
     });
   };
 
@@ -134,7 +134,7 @@ export function CommunityThemePreviewDialog({
           <button
             onClick={goToPrev}
             className="absolute -left-14 top-1/2 -translate-y-1/2 rounded-full border bg-background/80 p-2 text-foreground shadow-lg backdrop-blur-sm transition-all hover:bg-background hover:scale-110"
-            aria-label="Previous theme"
+            aria-label="上一个主题"
           >
             <ChevronLeft className="size-5" />
           </button>
@@ -143,7 +143,7 @@ export function CommunityThemePreviewDialog({
           <button
             onClick={goToNext}
             className="absolute -right-14 top-1/2 -translate-y-1/2 rounded-full border bg-background/80 p-2 text-foreground shadow-lg backdrop-blur-sm transition-all hover:bg-background hover:scale-110"
-            aria-label="Next theme"
+            aria-label="下一个主题"
           >
             <ChevronRight className="size-5" />
           </button>
@@ -177,7 +177,7 @@ export function CommunityThemePreviewDialog({
           {/* Toolbar */}
           <div className="flex shrink-0 items-center justify-between px-4 py-1">
             <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground/70">
-              Preview
+              预览
             </span>
             <div className="flex items-center gap-1">
               <button
@@ -188,7 +188,7 @@ export function CommunityThemePreviewDialog({
                     ? "bg-red-500/10 text-red-500 hover:bg-red-500/20"
                     : "text-muted-foreground hover:bg-accent hover:text-foreground"
                 )}
-                title={theme.isLikedByMe ? "Unlike theme" : "Like theme"}
+                title={theme.isLikedByMe ? "取消喜欢" : "喜欢这个主题"}
               >
                 <Heart
                   className={cn(
@@ -201,14 +201,14 @@ export function CommunityThemePreviewDialog({
               <button
                 onClick={handleShare}
                 className="rounded-md p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                title="Share theme"
+                title="分享主题"
               >
                 <Share2 className="size-4" />
               </button>
               <button
                 onClick={handleToggleTheme}
                 className="rounded-md p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                title="Toggle light/dark mode"
+                title="切换浅色/深色模式"
               >
                 {currentMode === "dark" ? (
                   <Sun className="size-4" />
@@ -218,7 +218,7 @@ export function CommunityThemePreviewDialog({
               </button>
               <div className="h-4 w-px bg-border mr-2" />
               <Button variant="link" className="p-0 text-foreground font-semibold" onClick={handleViewDetails}>
-                View
+                查看
                 <ArrowUpRight className="size-4" />
               </Button>
             </div>

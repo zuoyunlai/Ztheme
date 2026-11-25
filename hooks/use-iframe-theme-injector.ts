@@ -124,7 +124,7 @@ export const useIframeThemeInjector = ({
           } else {
             setStatus("unsupported");
             setThemeInjectionError(
-              "Live theme preview requires shadcn/ui setup. Please make sure that the basic shadcn/ui variables are configured correctly."
+              "实时主题预览需要 shadcn/ui 环境，请确认基础的 shadcn/ui 变量已正确配置。"
             );
           }
           break;

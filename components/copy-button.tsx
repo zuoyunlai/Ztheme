@@ -19,7 +19,7 @@ export function CopyButton({ textToCopy, successMessage, className, ...props }: 
   const { copyToClipboard, hasCopied } = useCopyToClipboard();
 
   return (
-    <TooltipWrapper label="Copy" asChild>
+    <TooltipWrapper label="复制" asChild>
       <Button
         size="icon"
         variant="ghost"
@@ -28,7 +28,7 @@ export function CopyButton({ textToCopy, successMessage, className, ...props }: 
         {...props}
       >
         {hasCopied ? <CopyCheck /> : <Copy />}
-        <span className="sr-only">Copy</span>
+        <span className="sr-only">复制</span>
       </Button>
     </TooltipWrapper>
   );

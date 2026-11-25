@@ -29,18 +29,18 @@ function getContextualCopy(actionType?: PostLoginActionType | null) {
   switch (actionType) {
     case "SAVE_THEME":
       return {
-        title: "Sign in to Save",
-        description: "Sign in to save your theme and access it from anywhere",
+        title: "登录后保存",
+        description: "登录即可保存主题，随时随地访问",
       };
     case "SAVE_THEME_FOR_SHARE":
       return {
-        title: "Sign in to Share",
-        description: "Sign in to save and share your theme with others",
+        title: "登录后分享",
+        description: "登录即可保存主题并分享给他人",
       };
     case "SAVE_THEME_FOR_V0":
       return {
-        title: "Sign in to open in v0",
-        description: "Sign in to save your theme and open it in v0",
+        title: "登录后在 v0 中打开",
+        description: "登录即可保存主题并在 v0 中打开",
       };
     case "AI_GENERATE_FROM_PAGE":
     case "AI_GENERATE_FROM_CHAT":
@@ -48,13 +48,13 @@ function getContextualCopy(actionType?: PostLoginActionType | null) {
     case "AI_GENERATE_EDIT":
     case "AI_GENERATE_RETRY":
       return {
-        title: "Sign in for AI",
-        description: "Sign in to use AI-powered theme generation",
+        title: "登录后使用 AI",
+        description: "登录即可使用 AI 主题生成",
       };
     case "CHECKOUT":
       return {
-        title: "Sign in to continue",
-        description: "Sign in to complete your purchase",
+        title: "登录以继续",
+        description: "登录以完成购买",
       };
     default:
       return null;
@@ -96,7 +96,7 @@ export function AuthDialog({
         callbackURL: getCallbackUrl(),
       });
     } catch (error) {
-      console.error("Google Sign In Error:", error);
+      console.error("Google 登录出错：", error);
       // Handle error appropriately (e.g., show a toast notification)
     }
   };
@@ -109,7 +109,7 @@ export function AuthDialog({
         callbackURL: getCallbackUrl(),
       });
     } catch (error) {
-      console.error("GitHub Sign In Error:", error);
+      console.error("GitHub 登录出错：", error);
       // Handle error appropriately
     }
   };
@@ -125,13 +125,13 @@ export function AuthDialog({
         <div className="space-y-4">
           <ResponsiveDialogHeader className="sm:pt-8">
             <ResponsiveDialogTitle className="text-center text-2xl font-bold">
-              {contextualCopy?.title ?? (isSignIn ? "Welcome back" : "Create account")}
+              {contextualCopy?.title ?? (isSignIn ? "欢迎回来" : "创建账号")}
             </ResponsiveDialogTitle>
             <p className="text-muted-foreground text-center">
               {contextualCopy?.description ??
                 (isSignIn
-                  ? "Sign in to your account to continue"
-                  : "Sign up to get started with tweakcn")}
+                  ? "登录账号以继续"
+                  : "注册即可开始使用 tweakcn")}
             </p>
           </ResponsiveDialogHeader>
 
@@ -145,7 +145,7 @@ export function AuthDialog({
                 disabled={isGoogleLoading || isGithubLoading}
               >
                 <Google className="h-5 w-5" />
-                <span className="font-medium">Continue with Google</span>
+                <span className="font-medium">使用 Google 继续</span>
                 {isGoogleLoading && <Loader2 className="h-4 w-4 animate-spin" />}
               </Button>
 
@@ -157,7 +157,7 @@ export function AuthDialog({
                 disabled={isGoogleLoading || isGithubLoading}
               >
                 <Github className="h-5 w-5" />
-                <span className="font-medium">Continue with GitHub</span>
+                <span className="font-medium">使用 GitHub 继续</span>
                 {isGithubLoading && <Loader2 className="h-4 w-4 animate-spin" />}
               </Button>
             </div>
@@ -169,7 +169,7 @@ export function AuthDialog({
                 </div>
                 <div className="relative flex justify-center text-xs uppercase">
                   <span className="bg-background text-muted-foreground px-2">
-                    {isSignIn ? "New to tweakcn?" : "Already have an account?"}
+                    {isSignIn ? "初次使用 tweakcn？" : "已有账号？"}
                   </span>
                 </div>
               </div>
@@ -179,7 +179,7 @@ export function AuthDialog({
                   onClick={toggleMode}
                   className="text-primary focus:ring-primary text-sm font-medium hover:underline focus:ring-2 focus:ring-offset-2 focus:outline-none"
                 >
-                  {isSignIn ? "Create an account" : "Sign in to your account"}
+                  {isSignIn ? "创建账号" : "登录你的账号"}
                 </button>
               </div>
             </div>

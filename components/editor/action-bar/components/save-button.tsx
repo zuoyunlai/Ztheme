@@ -9,7 +9,7 @@ interface SaveButtonProps extends React.ComponentProps<typeof Button> {
 
 export function SaveButton({ isSaving, disabled, className, ...props }: SaveButtonProps) {
   return (
-    <TooltipWrapper label="Save theme" asChild>
+    <TooltipWrapper label="保存主题" asChild>
       <Button
         variant="ghost"
         size="sm"
@@ -18,7 +18,7 @@ export function SaveButton({ isSaving, disabled, className, ...props }: SaveButt
         {...props}
       >
         {isSaving ? <Loader2 className="size-3.5 animate-spin" /> : <Heart className="size-3.5" />}
-        <span className="hidden text-sm md:block">Save</span>
+        <span className="hidden text-sm md:block">保存</span>
       </Button>
     </TooltipWrapper>
   );

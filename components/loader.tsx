@@ -41,7 +41,7 @@ export function CircularLoader({
         className
       )}
     >
-      <span className="sr-only">Loading</span>
+      <span className="sr-only">加载中</span>
     </div>
   );
 }
@@ -86,7 +86,7 @@ export function ClassicLoader({
           />
         ))}
       </div>
-      <span className="sr-only">Loading</span>
+      <span className="sr-only">加载中</span>
     </div>
   );
 }
@@ -107,7 +107,7 @@ export function PulseLoader({
   return (
     <div className={cn("relative", sizeClasses[size], className)}>
       <div className="border-primary absolute inset-0 animate-[thin-pulse_1.5s_ease-in-out_infinite] rounded-full border-2" />
-      <span className="sr-only">Loading</span>
+      <span className="sr-only">加载中</span>
     </div>
   );
 }
@@ -133,7 +133,7 @@ export function PulseDotLoader({
         className
       )}
     >
-      <span className="sr-only">Loading</span>
+      <span className="sr-only">加载中</span>
     </div>
   );
 }
@@ -171,7 +171,7 @@ export function DotsLoader({
           }}
         />
       ))}
-      <span className="sr-only">Loading</span>
+      <span className="sr-only">加载中</span>
     </div>
   );
 }
@@ -206,7 +206,7 @@ export function TypingLoader({
           }}
         />
       ))}
-      <span className="sr-only">Loading</span>
+      <span className="sr-only">加载中</span>
     </div>
   );
 }

@@ -100,16 +100,16 @@ const ThemeControlPanel = ({ styles, currentMode, onChange }: ThemeControlPanelP
         >
           <HorizontalScrollArea className="mt-2 mb-1 px-4">
             <TabsList className="bg-background text-muted-foreground inline-flex w-fit items-center justify-center rounded-full px-0">
-              <TabsTriggerPill value="colors">Colors</TabsTriggerPill>
-              <TabsTriggerPill value="typography">Typography</TabsTriggerPill>
-              <TabsTriggerPill value="other">Other</TabsTriggerPill>
+              <TabsTriggerPill value="colors">颜色</TabsTriggerPill>
+              <TabsTriggerPill value="typography">排版</TabsTriggerPill>
+              <TabsTriggerPill value="other">其他</TabsTriggerPill>
               <TabsTriggerPill
                 value="ai"
                 className="data-[state=active]:[--effect:var(--secondary-foreground)] data-[state=active]:[--foreground:var(--muted-foreground)] data-[state=active]:[--muted-foreground:var(--effect)]"
               >
                 <Sparkle className="mr-1 size-3.5 text-current" />
                 <span className="animate-text via-foreground from-muted-foreground to-muted-foreground flex items-center gap-1 bg-gradient-to-r from-50% via-60% to-100% bg-[200%_auto] bg-clip-text text-sm text-transparent">
-                  Generate
+                  生成
                 </span>
               </TabsTriggerPill>
             </TabsList>
@@ -130,22 +130,22 @@ const ThemeControlPanel = ({ styles, currentMode, onChange }: ThemeControlPanelP
                     target="_blank"
                     className="text-foreground/70 hover:text-foreground underline underline-offset-2 transition-colors"
                   >
-                    Learn more
+                    了解更多
                   </a>
                 </p>
               </div>
 
-              <ControlSection title="Font Family" expanded>
+              <ControlSection title="字体族" expanded>
                 <div className="space-y-1.5">
                   <div className="flex items-center gap-2">
                     <Label htmlFor="font-sans" className="text-muted-foreground w-16 shrink-0 text-[11px] font-medium">
-                      Sans-Serif
+                      无衬线
                     </Label>
                     <div className="min-w-0 flex-1">
                       <FontPicker
                         value={getAppliedThemeFont(themeState, "font-sans") || undefined}
                         category="sans-serif"
-                        placeholder="Sans-serif font..."
+                        placeholder="无衬线字体…"
                         onSelect={(font: FontInfo) => {
                           const fontFamily = buildFontFamily(font.family, font.category);
                           updateStyle("font-sans", fontFamily);
@@ -156,13 +156,13 @@ const ThemeControlPanel = ({ styles, currentMode, onChange }: ThemeControlPanelP
 
                   <div className="flex items-center gap-2">
                     <Label htmlFor="font-serif" className="text-muted-foreground w-16 shrink-0 text-[11px] font-medium">
-                      Serif
+                      衬线
                     </Label>
                     <div className="min-w-0 flex-1">
                       <FontPicker
                         value={getAppliedThemeFont(themeState, "font-serif") || undefined}
                         category="serif"
-                        placeholder="Serif font..."
+                        placeholder="衬线字体…"
                         onSelect={(font: FontInfo) => {
                           const fontFamily = buildFontFamily(font.family, font.category);
                           updateStyle("font-serif", fontFamily);
@@ -173,13 +173,13 @@ const ThemeControlPanel = ({ styles, currentMode, onChange }: ThemeControlPanelP
 
                   <div className="flex items-center gap-2">
                     <Label htmlFor="font-mono" className="text-muted-foreground w-16 shrink-0 text-[11px] font-medium">
-                      Mono
+                      等宽
                     </Label>
                     <div className="min-w-0 flex-1">
                       <FontPicker
                         value={getAppliedThemeFont(themeState, "font-mono") || undefined}
                         category="monospace"
-                        placeholder="Monospace font..."
+                        placeholder="等宽字体…"
                         onSelect={(font: FontInfo) => {
                           const fontFamily = buildFontFamily(font.family, font.category);
                           updateStyle("font-mono", fontFamily);
@@ -190,7 +190,7 @@ const ThemeControlPanel = ({ styles, currentMode, onChange }: ThemeControlPanelP
                 </div>
               </ControlSection>
 
-              <ControlSection title="Letter Spacing" expanded>
+              <ControlSection title="字间距" expanded>
                 <SliderWithInput
                   value={parseFloat(currentStyles["letter-spacing"]?.replace("em", ""))}
                   onChange={(value) => updateStyle("letter-spacing", `${value}em`)}
@@ -198,7 +198,7 @@ const ThemeControlPanel = ({ styles, currentMode, onChange }: ThemeControlPanelP
                   max={0.5}
                   step={0.025}
                   unit="em"
-                  label="Tracking"
+                  label="字距"
                 />
               </ControlSection>
             </ScrollArea>
@@ -206,11 +206,11 @@ const ThemeControlPanel = ({ styles, currentMode, onChange }: ThemeControlPanelP
 
           <TabsContent value="other" className="mt-1 size-full overflow-hidden">
             <ScrollArea className="h-full px-4">
-              <ControlSection title="HSL Adjustments" expanded>
+              <ControlSection title="HSL 调整" expanded>
                 <HslAdjustmentControls />
               </ControlSection>
 
-              <ControlSection title="Radius" expanded>
+              <ControlSection title="圆角" expanded>
                 <SliderWithInput
                   value={radius}
                   onChange={(value) => updateStyle("radius", `${value}rem`)}
@@ -218,11 +218,11 @@ const ThemeControlPanel = ({ styles, currentMode, onChange }: ThemeControlPanelP
                   max={5}
                   step={0.025}
                   unit="rem"
-                  label="Radius"
+                  label="圆角"
                 />
               </ControlSection>
 
-              <ControlSection title="Spacing">
+              <ControlSection title="间距">
                 <SliderWithInput
                   value={parseFloat(currentStyles?.spacing?.replace("rem", "") || "0")}
                   onChange={(value) => updateStyle("spacing", `${value}rem`)}
@@ -230,11 +230,11 @@ const ThemeControlPanel = ({ styles, currentMode, onChange }: ThemeControlPanelP
                   max={0.35}
                   step={0.01}
                   unit="rem"
-                  label="Spacing"
+                  label="间距"
                 />
               </ControlSection>
 
-              <ControlSection title="Shadow">
+              <ControlSection title="阴影">
                 <ShadowControl
                   shadowColor={currentStyles["shadow-color"]}
                   shadowOpacity={parseFloat(currentStyles["shadow-opacity"])}

@@ -8,29 +8,29 @@ import { motion } from "motion/react";
 
 const faqs = [
   {
-    question: "What is tweakcn?",
+    question: "tweakcn 是什么？",
     answer:
       "tweakcn is a visual theme editor for shadcn/ui components. It allows you to customize your theme visually and export the code for your project.",
   },
   {
-    question: "Is it free?",
+    question: "免费吗？",
     answer:
-      "Yes, the core features are completely free. We offer a Pro plan for advanced AI features.",
+      "是的，核心功能完全免费。我们另外提供面向进阶 AI 功能的专业版。",
   },
   {
-    question: "What's included in Pro?",
+    question: "专业版包含什么？",
     answer:
-      "Pro includes AI theme generation from images and prompts, as well as cloud saving for multiple themes.",
+      "专业版包含基于图片与提示词的 AI 主题生成，以及多主题云端保存。",
   },
   {
-    question: "Supports Tailwind v4?",
+    question: "支持 Tailwind v4 吗？",
     answer:
-      "Yes! We support both Tailwind CSS v3 and v4, along with OKLCH, HSL, and other color formats.",
+      "支持！我们同时支持 Tailwind CSS v3 与 v4，并提供 OKLCH、HSL 等色彩格式。",
   },
   {
-    question: "Can I use with existing projects?",
+    question: "能用在已有项目里吗？",
     answer:
-      "Absolutely. Just copy the generated configuration into your existing project.",
+      "当然可以，把生成的配置复制进你的项目即可。",
   },
 ];
 
@@ -47,13 +47,13 @@ export function FAQ() {
             className="lg:col-span-4"
           >
             <h2 className="text-3xl md:text-5xl font-bold tracking-tight mb-6">
-              FAQ
+              常见问题
             </h2>
             <p className="text-muted-foreground text-lg mb-8">
-              Got questions? We&apos;ve got answers. If you can&apos;t find what you&apos;re looking for, feel free to reach out.
+              有疑问？这里都有答案。如果没找到你想要的内容，欢迎直接联系我们。
             </p>
             <div className="text-sm text-muted-foreground">
-              <p>Contact us at <a href="#" className="text-primary underline">sahaj@tweakcn.com</a></p>
+              <p>联系我们： <a href="#" className="text-primary underline">sahaj@tweakcn.com</a></p>
             </div>
           </motion.div>
 

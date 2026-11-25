@@ -69,7 +69,7 @@ export function useWebsitePreview({ allowCrossOrigin = false }: UseWebsitePrevie
     dispatch({
       type: "SET_LOAD_ERROR",
       payload:
-        "Failed to load website. This could be due to CORS restrictions or the site blocking iframes.",
+        "网站加载失败，可能是 CORS 限制或站点禁止了 iframe 嵌入。",
     });
   }, []);
 
@@ -79,7 +79,7 @@ export function useWebsitePreview({ allowCrossOrigin = false }: UseWebsitePrevie
       loadingTimeoutRef.current = setTimeout(() => {
         dispatch({
           type: "SET_LOAD_ERROR",
-          payload: "Loading timeout - the website may be taking too long to respond",
+          payload: "加载超时 —— 网站响应太慢",
         });
         loadingTimeoutRef.current = null;
       }, LOADING_TIMEOUT_MS);
@@ -97,7 +97,7 @@ export function useWebsitePreview({ allowCrossOrigin = false }: UseWebsitePrevie
 
   const loadUrl = useCallback(() => {
     if (!inputUrl.trim()) {
-      dispatch({ type: "SET_LOAD_ERROR", payload: "Please enter a valid URL" });
+      dispatch({ type: "SET_LOAD_ERROR", payload: "请输入有效网址" });
       return;
     }
 

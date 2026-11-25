@@ -90,44 +90,44 @@ const ThemePreviewPanel = ({
         >
           <HorizontalScrollArea className="mt-2 mb-1 flex w-full items-center justify-between px-4">
             <TabsList className="bg-background text-muted-foreground inline-flex w-fit items-center justify-center rounded-full px-0">
-              <TabsTriggerPill value="custom">Custom</TabsTriggerPill>
-              <TabsTriggerPill value="cards">Cards</TabsTriggerPill>
+              <TabsTriggerPill value="custom">自定义</TabsTriggerPill>
+              <TabsTriggerPill value="cards">卡片</TabsTriggerPill>
 
               <div className="hidden md:flex">
-                <TabsTriggerPill value="dashboard">Dashboard</TabsTriggerPill>
-                <TabsTriggerPill value="application">Application</TabsTriggerPill>
+                <TabsTriggerPill value="dashboard">仪表盘</TabsTriggerPill>
+                <TabsTriggerPill value="application">应用</TabsTriggerPill>
               </div>
-              <TabsTriggerPill value="marketing">Marketing</TabsTriggerPill>
+              <TabsTriggerPill value="marketing">营销</TabsTriggerPill>
 
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <TooltipWrapper label="More previews" asChild>
+                  <TooltipWrapper label="更多预览" asChild>
                     <Button variant="ghost" size="icon">
                       <MoreVertical />
                     </Button>
                   </TooltipWrapper>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem onClick={() => handleTabChange("mail")}>Mail</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => handleTabChange("mail")}>邮件</DropdownMenuItem>
                   <DropdownMenuItem onClick={() => handleTabChange("typography")}>
-                    Typography
+                    排版
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => handleTabChange("colors")}>
-                    Color Palette
+                    调色板
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             </TabsList>
 
             <div className="flex items-center gap-0.5">
-              <TooltipWrapper label="Open theme in v0" asChild>
+              <TooltipWrapper label="在 v0 中打开主题" asChild>
                 <Button
                   variant="ghost"
                   onClick={() => handleOpenInV0(themeId, themeName)}
                   className="group px-2.5"
                 >
                   <span className="flex items-center justify-center gap-1 transition-all group-hover:scale-110">
-                    Open in <V0Logo className="mb-0.5 !size-5" />
+                    在  <V0Logo className="mb-0.5 !size-5" />
                   </span>
                 </Button>
               </TooltipWrapper>
@@ -139,7 +139,7 @@ const ThemePreviewPanel = ({
                 />
               )}
               {/* Inspector toggle button */}
-              <TooltipWrapper label="Toggle Inspector" asChild>
+              <TooltipWrapper label="切换检查器" asChild>
                 <Button
                   variant="ghost"
                   size="sm"
@@ -154,7 +154,7 @@ const ThemePreviewPanel = ({
                 </Button>
               </TooltipWrapper>
               <TooltipWrapper
-                label={isFullscreen ? "Exit full screen" : "Full screen"}
+                label={isFullscreen ? "退出全屏" : "全屏"}
                 className="hidden md:inline-flex"
                 asChild
               >

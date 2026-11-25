@@ -3,38 +3,38 @@ import { motion } from "motion/react";
 
 const features = [
   {
-    title: "Color Control",
+    title: "颜色控制",
     description:
-      "Customize background, text, and border colors with an intuitive color picker interface.",
+      "借助直观的取色器界面，自定义背景色、文字色与边框色。",
     icon: <Paintbrush className="size-6" />,
   },
   {
-    title: "Typography Settings",
-    description: "Fine-tune font size, weight, and text transform to create the perfect look.",
+    title: "排版设置",
+    description: "精细调整字号、字重与大小写变换，打造理想观感。",
     icon: <FileCode className="size-6" />,
   },
   {
-    title: "Tailwind v4 & v3",
+    title: "Tailwind v4 与 v3",
     description:
-      "Seamlessly switch between Tailwind versions with support for OKLCH & HSL formats.",
+      "在 Tailwind 版本之间无缝切换，支持 OKLCH 与 HSL 格式。",
     icon: <Code className="size-6" />,
   },
   {
-    title: "Detailed Properties",
+    title: "细节属性",
     description:
-      "Fine-tune every aspect including radius, spacing, shadows, and other properties.",
+      "细调圆角、间距、阴影等每一项属性。",
     icon: <Layers className="size-6" />,
   },
   {
-    title: "Contrast Checker",
+    title: "对比度检查",
     description:
-      "Ensure designs meet accessibility standards with built-in contrast ratio checking.",
+      "内置对比度检查，确保设计符合无障碍标准。",
     icon: <Contrast className="size-6" />,
   },
   {
-    title: "AI Theme Generation",
+    title: "AI 主题生成",
     description:
-      "Create stunning, ready-to-use themes in seconds. Just provide an image or prompt.",
+      "只需一张图片或一段提示词，几秒内生成可直接使用的主题。",
     icon: <BrainCircuit className="size-6" />,
     pro: true,
   },
@@ -70,11 +70,11 @@ export function Features() {
             className="flex flex-col justify-center space-y-4"
           >
             <h2 className="text-3xl font-bold tracking-tight md:text-4xl lg:text-5xl text-left">
-              Powerful Tools <br className="hidden lg:block" />
-              <span className="text-muted-foreground">For Total Control</span>
+              强大的工具， <br className="hidden lg:block" />
+              <span className="text-muted-foreground">掌控每一个细节</span>
             </h2>
             <p className="text-muted-foreground max-w-[400px] text-lg">
-              Everything you need to customize your shadcn/ui components and make them unique.
+              定制 shadcn/ui 组件所需的一切，让你的界面与众不同。
             </p>
           </motion.div>
 

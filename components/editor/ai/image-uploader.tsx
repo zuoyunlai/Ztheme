@@ -35,12 +35,12 @@ export function ImageUploader({
         size={MAX_IMAGE_FILE_SIZE}
         accept={ALLOWED_IMAGE_TYPES.join(",")}
         className="hidden"
-        aria-label="Upload image for theme generation"
+        aria-label="上传用于生成主题的图片"
         ref={fileInputRef}
         onChange={handleImagesUpload}
         disabled={disabled}
       />
-      <TooltipWrapper label="Attach image" asChild>
+      <TooltipWrapper label="添加图片" asChild>
         <Button
           variant="outline"
           size="sm"
@@ -52,7 +52,7 @@ export function ImageUploader({
           disabled={disabled}
           {...props}
         >
-          <ImagePlus /> <span className="hidden @[350px]/form:inline-flex">Image</span>
+          <ImagePlus /> <span className="hidden @[350px]/form:inline-flex">图片</span>
         </Button>
       </TooltipWrapper>
     </>

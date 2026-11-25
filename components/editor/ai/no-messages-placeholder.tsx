@@ -33,15 +33,15 @@ export function NoMessagesPlaceholder({
           <TabsList className="m-0 bg-transparent p-0">
             <TabsTriggerPill value="create-prompts" className="flex items-center gap-1">
               <PaintRoller className="size-3.5" aria-hidden="true" />
-              Create
+              创建
             </TabsTriggerPill>
             <TabsTriggerPill value="variant-prompts" className="flex items-center gap-1">
               <Blend className="size-3.5" aria-hidden="true" />
-              Remix
+              改造
             </TabsTriggerPill>
             <TabsTriggerPill value="tweak-prompts" className="flex items-center gap-1">
               <WandSparkles className="size-3.5" aria-hidden="true" />
-              Tweak
+              微调
             </TabsTriggerPill>
           </TabsList>
         </HorizontalScrollArea>

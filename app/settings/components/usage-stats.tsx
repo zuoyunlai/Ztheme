@@ -29,9 +29,9 @@ interface ChartDataPoint {
 }
 
 const timeframeLabels = {
-  "1d": "Last 24 hours",
-  "7d": "Last 7 days",
-  "30d": "Last 30 days",
+  "1d": "最近 24 小时",
+  "7d": "最近 7 天",
+  "30d": "最近 30 天",
 };
 
 const chartConfig = {
@@ -58,7 +58,7 @@ export function UsageStats() {
         setStats(statsData);
         setChartData(chartDataResponse);
       } catch (error) {
-        console.error("Error fetching usage data:", error);
+        console.error("获取用量数据失败：", error);
       } finally {
         setLoading(false);
       }
@@ -83,9 +83,9 @@ export function UsageStats() {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="1d">Last 24 hours</SelectItem>
-            <SelectItem value="7d">Last 7 days</SelectItem>
-            <SelectItem value="30d">Last 30 days</SelectItem>
+            <SelectItem value="1d">最近 24 小时</SelectItem>
+            <SelectItem value="7d">最近 7 天</SelectItem>
+            <SelectItem value="30d">最近 30 天</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -142,9 +142,9 @@ export function UsageStats() {
           ) : (
             <div className="flex h-[200px] items-center justify-center">
               <div className="text-center">
-                <p className="text-muted-foreground text-sm">No usage data available</p>
+                <p className="text-muted-foreground text-sm">暂无用量数据</p>
                 <p className="text-muted-foreground mt-1 text-xs">
-                  Make some AI requests to see your usage statistics
+                  发起几次 AI 请求后即可查看用量统计
                 </p>
               </div>
             </div>

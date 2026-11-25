@@ -15,7 +15,7 @@ export function ShareButton({
   ...props
 }: ShareButtonProps) {
   return (
-    <TooltipWrapper label="Share theme" asChild>
+    <TooltipWrapper label="分享主题" asChild>
       <Button
         variant="ghost"
         size="sm"
@@ -29,7 +29,7 @@ export function ShareButton({
         ) : (
           <Share2 className="size-3.5" />
         )}
-        <span className="hidden text-sm md:block">Share</span>
+        <span className="hidden text-sm md:block">分享</span>
       </Button>
     </TooltipWrapper>
   );

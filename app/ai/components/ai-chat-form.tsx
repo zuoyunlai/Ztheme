@@ -142,7 +142,7 @@ export function AIChatForm({
                 className={cn("flex items-center gap-1", "@max-[350px]/form:w-8")}
               >
                 <StopCircle />
-                <span className="hidden @[350px]/form:inline-flex">Stop</span>
+                <span className="hidden @[350px]/form:inline-flex">停止</span>
               </Button>
             ) : (
               <Button

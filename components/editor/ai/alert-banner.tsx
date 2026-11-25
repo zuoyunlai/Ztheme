@@ -43,7 +43,7 @@ export function AlertBanner() {
         <span>
           You have {freeProMessagesLeft} Free
           <span className="text-primary font-medium">{` Pro `}</span>
-          messages left.
+          条剩余消息
         </span>
       );
     }
@@ -51,8 +51,7 @@ export function AlertBanner() {
     if (isLoggedIn && !isPro && freeProMessagesLeft <= 0) {
       return (
         <span>
-          Upgrade to <span className="text-primary font-medium">Pro</span> to unlock unlimited
-          requests.
+          升级到  <span className="text-primary font-medium">专业版</span>  即可解锁无限次请求。
         </span>
       );
     }
@@ -69,7 +68,7 @@ export function AlertBanner() {
         <div className="ml-auto flex items-center gap-1">
           <Link href="/pricing">
             <Button variant="link" size="sm" className="h-fit @2xl/alert-banner:text-sm">
-              Upgrade
+              升级
             </Button>
           </Link>
 

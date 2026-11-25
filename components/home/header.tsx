@@ -19,7 +19,7 @@ interface HeaderProps {
 
 const navbarItems = [
   {
-    label: "Features",
+    label: "功能",
     href: "#features",
   },
   {
@@ -27,15 +27,15 @@ const navbarItems = [
     href: "/ai",
   },
   {
-    label: "Pricing",
+    label: "定价",
     href: "/pricing",
   },
   {
-    label: "Community",
+    label: "社区",
     href: "/community",
   },
   {
-    label: "FAQ",
+    label: "常见问题",
     href: "#faq",
   },
 ];
@@ -122,7 +122,7 @@ export function Header({ isScrolled, mobileMenuOpen, setMobileMenuOpen }: Header
           >
             <Link href="/editor/theme" prefetch>
               <Button className="cursor-pointer rounded-full font-medium transition-transform hover:scale-105">
-                Try It Now
+                立即体验
                 <ChevronRight className="ml-1 size-4" />
               </Button>
             </Link>
@@ -132,7 +132,7 @@ export function Header({ isScrolled, mobileMenuOpen, setMobileMenuOpen }: Header
           <ThemeToggle variant="ghost" size="icon" />
           <Button variant="ghost" size="icon" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
             {mobileMenuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
-            <span className="sr-only">Toggle menu</span>
+            <span className="sr-only">切换菜单</span>
           </Button>
         </div>
       </div>
@@ -170,7 +170,7 @@ export function Header({ isScrolled, mobileMenuOpen, setMobileMenuOpen }: Header
             >
               <Link href="/editor/theme" onClick={() => setMobileMenuOpen(false)}>
                 <Button className="w-full rounded-full">
-                  Try It Now
+                  立即体验
                   <ChevronRight className="ml-2 size-4" />
                 </Button>
               </Link>

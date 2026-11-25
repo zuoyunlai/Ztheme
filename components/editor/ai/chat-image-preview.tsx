@@ -27,7 +27,7 @@ export function ChatImagePreview({ name, src, className, alt, ...props }: ChatIm
               "h-auto max-h-[250px] w-auto max-w-[250px] object-cover object-center",
               className
             )}
-            alt={alt || "Image preview"}
+            alt={alt || "图片预览"}
             title={name}
             {...props}
           />
@@ -43,13 +43,13 @@ export function ChatImagePreview({ name, src, className, alt, ...props }: ChatIm
         className="size-fit max-h-[80dvh] overflow-hidden sm:max-w-[80vw]"
       >
         <ResponsiveDialogHeader className="sr-only">
-          <ResponsiveDialogTitle>Image Preview</ResponsiveDialogTitle>
+          <ResponsiveDialogTitle>图片预览</ResponsiveDialogTitle>
         </ResponsiveDialogHeader>
         <Image
           src={src}
           width={500}
           height={500}
-          alt="Full image preview"
+          alt="查看原图"
           className="size-auto max-h-[80vh] max-w-[80vw] object-contain"
         />
       </ResponsiveDialogContent>

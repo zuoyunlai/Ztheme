@@ -26,7 +26,7 @@ function isApiErrorCode(value: unknown): value is ApiErrorCode {
 
 export function parseAiSdkTransportError(
   error: unknown,
-  fallbackMessage = "An unexpected error occurred."
+  fallbackMessage = "发生了一个意外错误。"
 ): ParsedAiSdkTransportError {
   const defaultResult: ParsedAiSdkTransportError = { message: fallbackMessage };
 

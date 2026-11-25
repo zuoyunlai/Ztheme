@@ -83,7 +83,7 @@ const COLOR_GROUPS: ColorGroup[] = [
     ],
   },
   {
-    title: "Border & Input",
+    title: "边框与输入框",
     colors: [
       { key: "border", name: "border", label: "Border" },
       { key: "input", name: "input", label: "Input" },
@@ -93,11 +93,11 @@ const COLOR_GROUPS: ColorGroup[] = [
   {
     title: "Chart",
     colors: [
-      { key: "chart-1", name: "chart-1", label: "Chart 1" },
-      { key: "chart-2", name: "chart-2", label: "Chart 2" },
-      { key: "chart-3", name: "chart-3", label: "Chart 3" },
-      { key: "chart-4", name: "chart-4", label: "Chart 4" },
-      { key: "chart-5", name: "chart-5", label: "Chart 5" },
+      { key: "chart-1", name: "chart-1", label: "图表 1" },
+      { key: "chart-2", name: "chart-2", label: "图表 2" },
+      { key: "chart-3", name: "chart-3", label: "图表 3" },
+      { key: "chart-4", name: "chart-4", label: "图表 4" },
+      { key: "chart-5", name: "chart-5", label: "图表 5" },
     ],
   },
   {
@@ -106,9 +106,9 @@ const COLOR_GROUPS: ColorGroup[] = [
       { key: "sidebar", name: "sidebar", label: "Background" },
       { key: "sidebar-foreground", name: "sidebar-foreground", label: "Foreground" },
       { key: "sidebar-primary", name: "sidebar-primary", label: "Primary" },
-      { key: "sidebar-primary-foreground", name: "sidebar-primary-foreground", label: "Primary FG" },
+      { key: "sidebar-primary-foreground", name: "sidebar-primary-foreground", label: "主色前景" },
       { key: "sidebar-accent", name: "sidebar-accent", label: "Accent" },
-      { key: "sidebar-accent-foreground", name: "sidebar-accent-foreground", label: "Accent FG" },
+      { key: "sidebar-accent-foreground", name: "sidebar-accent-foreground", label: "强调色前景" },
       { key: "sidebar-border", name: "sidebar-border", label: "Border" },
       { key: "sidebar-ring", name: "sidebar-ring", label: "Ring" },
     ],
@@ -209,7 +209,7 @@ export function ColorsTabContent({ currentStyles, updateStyle, updateStyles }: C
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search colors..."
+            placeholder="搜索颜色…"
             className="text-foreground placeholder:text-muted-foreground h-9 min-w-0 flex-1 bg-transparent text-sm outline-none"
           />
           {search && (
@@ -225,7 +225,7 @@ export function ColorsTabContent({ currentStyles, updateStyle, updateStyles }: C
 
       <ScrollArea className="min-h-0 flex-1 px-4">
         {filteredGroups.length === 0 && (
-          <p className="text-muted-foreground py-8 text-center text-xs">No colors found</p>
+          <p className="text-muted-foreground py-8 text-center text-xs">未找到颜色</p>
         )}
         {filteredGroups.map((group) => (
           <ControlSection
@@ -235,7 +235,7 @@ export function ColorsTabContent({ currentStyles, updateStyle, updateStyles }: C
             headerAction={
               group.title === "Sidebar" ? (
                 <TooltipWrapper
-                  label="Sync sidebar colors to their base counterparts (e.g. sidebar background → background)"
+                  label="将侧栏颜色同步到对应的基础色（例如 侧栏背景 → 背景）"
                   asChild
                 >
                   <Button
@@ -256,7 +256,7 @@ export function ColorsTabContent({ currentStyles, updateStyle, updateStyles }: C
                       )}
                     />
                     <span className="uppercase tracking-wider">
-                      {sidebarSyncEnabled ? "Sync on" : "Sync"}
+                      {sidebarSyncEnabled ? "同步开启" : "Sync"}
                     </span>
                   </Button>
                 </TooltipWrapper>

@@ -9,7 +9,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
 const SCOPE_LABELS: Record<string, string> = {
-  "themes:read": "Read your saved themes",
+  "themes:read": "读取你保存的主题",
   "profile:read": "Read your profile (name, email)",
 };
 
@@ -31,7 +31,7 @@ export default function OAuthAuthorizePage() {
 
   useEffect(() => {
     if (!clientId) {
-      setError("Missing client_id parameter");
+      setError("缺少 client_id 参数");
       return;
     }
 
@@ -39,12 +39,12 @@ export default function OAuthAuthorizePage() {
       .then((res) => res.json())
       .then((data) => {
         if (data.error) {
-          setError(data.error_description ?? "Invalid application");
+          setError(data.error_description ?? "无效的应用");
         } else {
           setAppName(data.name);
         }
       })
-      .catch(() => setError("Failed to validate application"));
+      .catch(() => setError("应用校验失败"));
   }, [clientId]);
 
   useEffect(() => {
@@ -92,7 +92,7 @@ export default function OAuthAuthorizePage() {
     <div className="flex min-h-svh items-center justify-center bg-background px-4">
       <div className="w-full max-w-sm">
         <div className="mb-8 text-center">
-          <p className="text-sm text-muted-foreground">Sign in to</p>
+          <p className="text-sm text-muted-foreground">登录以</p>
           <h1 className="mt-1 text-lg font-semibold text-foreground">
             {appName}
           </h1>
@@ -125,7 +125,7 @@ export default function OAuthAuthorizePage() {
         {scopes.length > 0 && (
           <div className="mt-6 border-t pt-4">
             <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Permissions requested
+              请求的权限
             </p>
             <ul className="space-y-1.5 text-sm text-muted-foreground">
               {scopes.map((scope) => (

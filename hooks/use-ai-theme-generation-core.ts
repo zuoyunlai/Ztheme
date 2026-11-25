@@ -6,7 +6,7 @@ export function useAIThemeGenerationCore() {
   const isGeneratingTheme = status === "submitted" || status === "streaming";
 
   const generateThemeCore = async (promptData?: AIPromptData) => {
-    if (!promptData) throw new Error("Failed to generate theme. Please try again.");
+    if (!promptData) throw new Error("主题生成失败，请重试。");
 
     sendMessage({
       text: promptData.content,

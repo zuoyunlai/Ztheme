@@ -17,7 +17,7 @@ import { Metadata } from "next";
 import { Testimonials } from "@/components/home/testimonials";
 
 export const metadata: Metadata = {
-  title: "Pricing — tweakcn",
+  title: "定价 — tweakcn",
   robots: "index, follow",
 };
 
@@ -34,10 +34,10 @@ export default function PricingPage() {
         {/* Header Section */}
         <section className="space-y-2 text-center">
           <h1 className="from-foreground to-foreground/50 bg-gradient-to-r bg-clip-text text-5xl font-bold tracking-tight text-pretty text-transparent md:text-6xl">
-            Choose your perfect plan
+            选择适合你的套餐
           </h1>
           <p className="text-muted-foreground mx-auto max-w-3xl text-base text-balance md:text-lg">
-            Start building beautiful themes for free. Upgrade to Pro when you&apos;re ready.
+            免费开始打造精美的主题，准备好后再升级到专业版。
           </p>
         </section>
 
@@ -47,13 +47,13 @@ export default function PricingPage() {
           <Card className="group relative flex flex-col overflow-hidden border-2 transition-all duration-300">
             <CardHeader className="space-y-2 border-b">
               <div className="flex items-center gap-3">
-                <CardTitle className="text-4xl font-medium">Free</CardTitle>
+                <CardTitle className="text-4xl font-medium">免费版</CardTitle>
               </div>
               <div className="flex items-baseline">
                 <span className="text-4xl font-bold tracking-tight lg:text-5xl">$0</span>
                 <span className="text-muted-foreground text-lg">/month</span>
               </div>
-              <p className="text-muted-foreground text-sm">No credit card required</p>
+              <p className="text-muted-foreground text-sm">无需信用卡</p>
             </CardHeader>
             <CardContent className="flex-1 pt-6">
               <ul className="space-y-3">
@@ -78,7 +78,7 @@ export default function PricingPage() {
                 className="hover:bg-muted/50 h-12 w-full text-base font-medium transition-all duration-200"
                 size="lg"
               >
-                <Link href="/editor/theme">Get Started Free</Link>
+                <Link href="/editor/theme">免费开始使用</Link>
               </Button>
             </CardFooter>
           </Card>
@@ -90,17 +90,17 @@ export default function PricingPage() {
                 <NoiseEffect />
 
                 <div className="flex items-center gap-3">
-                  <CardTitle className="text-4xl font-medium">Pro</CardTitle>
+                  <CardTitle className="text-4xl font-medium">专业版</CardTitle>
                 </div>
                 <div className="flex items-baseline">
                   <span className="text-4xl font-bold tracking-tight lg:text-5xl">$8</span>
                   <span className="text-muted-foreground text-lg">/month</span>
                 </div>
-                <p className="text-muted-foreground text-sm">Billed monthly • Cancel anytime</p>
+                <p className="text-muted-foreground text-sm">按月计费 • 随时可取消</p>
               </CardHeader>
               <CardContent className="flex-1 pt-6">
                 <p className="text-muted-foreground mb-4 text-sm font-medium">
-                  Everything in Free, plus:
+                  包含免费版全部功能，另加：
                 </p>
                 <ul className="space-y-3">
                   {PRO_SUB_FEATURES.map((feature, index) => (
@@ -144,12 +144,12 @@ export default function PricingPage() {
         <section className="mx-auto max-w-3xl space-y-8">
           <div className="space-y-2 text-center">
             <h2 className="from-foreground to-foreground/80 bg-gradient-to-r bg-clip-text text-3xl font-bold tracking-tight text-transparent md:text-4xl">
-              FAQs
+              常见问题
             </h2>
             <p className="text-muted-foreground mx-auto max-w-2xl text-base text-balance md:text-lg">
               Here&apos;s everything you may want to know. For any other info, just{" "}
               <Link href="mailto:sahaj@tweakcn.com" className="text-primary hover:underline">
-                reach us
+                联系我们
               </Link>
               .
             </p>
@@ -174,12 +174,12 @@ export default function PricingPage() {
         <div className="text-center">
           <div className="mx-auto max-w-2xl space-y-2">
             <p className="text-muted-foreground text-pretty">
-              Need something custom or have questions?
+              需要定制或有疑问？
             </p>
             <Link href="mailto:sahaj@tweakcn.com">
               <Button variant="link">
                 <Mail className="size-4" />
-                Get in touch
+                与我们联系
               </Button>
             </Link>
           </div>
@@ -195,20 +195,20 @@ const PRICING_FAQS = [
     answer: `You get unlimited AI-generated themes, AI theme generation from images, unlimited saved themes, priority support, and more features coming soon. We're developing new features for Pro users!`,
   },
   {
-    question: "Can I still use tweakcn for free?",
+    question: "我还能免费使用 tweakcn 吗？",
     answer: `Yes! tweakcn provides a comprehensive free tier that includes theme customization, access to preset themes, and up to ${AI_REQUEST_FREE_TIER_LIMIT} free AI-generated themes. You can build and export themes without any payment required.`,
   },
   {
-    question: "Does tweakcn offer a free trial for the Pro plan?",
+    question: "专业版提供免费试用吗？",
     answer: `No, there are no free trials. However, you get access to generate up to ${AI_REQUEST_FREE_TIER_LIMIT} themes with AI, plus unlimited manual theme customization using the free visual editor.`,
   },
   {
-    question: "What happens to saved themes when downgrading to free?",
+    question: "降级到免费版后，已保存的主题会怎样？",
     answer:
-      "All your created themes remain yours forever. When you downgrade from Pro, you keep full access to all themes you've built, but you'll be limited to the free tier's AI generation quota and features.",
+      "你创建的所有主题永远归你所有。从专业版降级后，你仍可完整访问自己创建的主题，只是 AI 生成额度和功能会回到免费版的限制。",
   },
   {
-    question: "Can I cancel or switch at any time?",
+    question: "可以随时取消或切换套餐吗？",
     answer:
       "Yes! You have complete control over your subscription. Cancel anytime through your account settings, and you'll retain Pro access until your current billing period ends before automatically switching to the free tier.",
   },

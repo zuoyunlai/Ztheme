@@ -21,7 +21,7 @@ export function ShareDialog({ open, onOpenChange, url }: ShareDialogProps) {
 
   const handleCopy = async () => {
     await copyToClipboard(url, {
-      title: "Theme URL copied to clipboard!",
+      title: "主题链接已复制到剪贴板！",
     });
   };
 

@@ -162,7 +162,7 @@ export async function requireAuth(
   if (!tokenData) {
     return {
       tokenData: null,
-      error: oauthError("invalid_token", "Invalid or expired access token", 401),
+      error: oauthError("invalid_token", "访问令牌无效或已过期", 401),
     };
   }
 

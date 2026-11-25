@@ -51,8 +51,8 @@ export function ChatInterface() {
       regenerate({ messageId: messageToRetry.id });
     } else {
       toast({
-        title: "Cannot retry this message",
-        description: "Seems like this message is not longer available.",
+        title: "无法重试这条消息",
+        description: "这条消息似乎已不存在。",
         variant: "destructive",
       });
     }

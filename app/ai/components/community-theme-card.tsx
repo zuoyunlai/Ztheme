@@ -34,10 +34,10 @@ export function CommunityThemeCard({ themePreset }: { themePreset: ThemePreset }
       <div className="group/preview relative flex h-56 overflow-hidden rounded-lg border">
         <div className="from-foreground/20 to-foreground-10 absolute inset-0 z-1 flex flex-col items-center justify-center gap-2 bg-gradient-to-b opacity-0 transition-opacity duration-300 ease-in-out group-hover/preview:opacity-100">
           <Button variant="outline" size="sm" className="w-28 drop-shadow">
-            View Details
+            查看详情
           </Button>
           <Button size="sm" className="w-28 drop-shadow">
-            View in Editor
+            在编辑器中打开
           </Button>
         </div>
 
@@ -93,7 +93,7 @@ export function CommunityThemeCard({ themePreset }: { themePreset: ThemePreset }
         <div className="flex flex-col gap-1">
           <h3 className="line-clamp-1 text-sm leading-none font-medium">{themePreset.label}</h3>
           <p className="text-muted-foreground line-clamp-1 text-xs">
-            {themePreset.createdAt ?? "Unknown creation date"}
+            {themePreset.createdAt ?? "创建时间未知"}
           </p>
         </div>
 

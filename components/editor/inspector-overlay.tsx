@@ -65,7 +65,7 @@ const InspectorOverlay = ({ inspector, enabled, rootRef }: InspectorOverlayProps
       >
         <div className="text-muted-foreground flex items-center gap-1.5 px-2 pt-2 text-sm">
           <Inspect className="size-4" />
-          Inspector
+          检查器
         </div>
         <Separator className="my-1" />
         <div className="flex flex-col gap-1 px-1 pb-2">

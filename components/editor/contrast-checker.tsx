@@ -125,7 +125,7 @@ const ContrastChecker = ({ currentStyles }: ContrastCheckerProps) => {
       backgroundId: "sidebar",
       foreground: currentStyles?.["sidebar-foreground"],
       background: currentStyles?.["sidebar"],
-      label: "Sidebar Base",
+      label: "侧栏基础色",
       category: "functional",
     },
     {
@@ -134,7 +134,7 @@ const ContrastChecker = ({ currentStyles }: ContrastCheckerProps) => {
       backgroundId: "sidebar-primary",
       foreground: currentStyles?.["sidebar-primary-foreground"],
       background: currentStyles?.["sidebar-primary"],
-      label: "Sidebar Primary",
+      label: "侧栏主色",
       category: "functional",
     },
     {
@@ -143,7 +143,7 @@ const ContrastChecker = ({ currentStyles }: ContrastCheckerProps) => {
       backgroundId: "sidebar-accent",
       foreground: currentStyles?.["sidebar-accent-foreground"],
       background: currentStyles?.["sidebar-accent"],
-      label: "Sidebar Accent",
+      label: "侧栏强调色",
       category: "functional",
     },
   ];
@@ -172,9 +172,9 @@ const ContrastChecker = ({ currentStyles }: ContrastCheckerProps) => {
 
   // Group color pairs by category
   const categoryLabels: Record<ColorCategory, string> = {
-    content: "Content & Containers",
-    interactive: "Interactive Elements",
-    functional: "Navigation & Functional",
+    content: "内容与容器",
+    interactive: "交互元素",
+    functional: "导航与功能色",
   };
 
   const categories: ColorCategory[] = ["content", "interactive", "functional"];
@@ -191,13 +191,13 @@ const ContrastChecker = ({ currentStyles }: ContrastCheckerProps) => {
       <ResponsiveDialogTrigger asChild>
         <Button variant="ghost" size="sm" className="w-full justify-start px-2">
           <Contrast className="h-4 w-4" />
-          <span className="text-sm">Contrast</span>
+          <span className="text-sm">对比度</span>
         </Button>
       </ResponsiveDialogTrigger>
       <ResponsiveDialogContent className="flex max-h-[95dvh] flex-col gap-0 space-y-6 overflow-hidden shadow-lg sm:max-h-[min(700px,85dvh)] sm:w-[calc(100%-2rem)] sm:max-w-4xl sm:pt-6">
         <div className="flex flex-col items-end justify-between gap-4 px-6 sm:flex-row">
           <ResponsiveDialogHeader className="text-left">
-            <ResponsiveDialogTitle>Contrast Checker</ResponsiveDialogTitle>
+            <ResponsiveDialogTitle>对比度检查</ResponsiveDialogTitle>
             <ResponsiveDialogDescription>
               WCAG 2.0 AA requires a contrast ratio of at least {MIN_CONTRAST_RATIO}:1{" • "}
               <a
@@ -206,7 +206,7 @@ const ContrastChecker = ({ currentStyles }: ContrastCheckerProps) => {
                 rel="noopener noreferrer"
                 className="text-primary hover:text-primary/80 underline transition-colors"
               >
-                Learn more
+                了解更多
               </a>
             </ResponsiveDialogDescription>
           </ResponsiveDialogHeader>
@@ -227,7 +227,7 @@ const ContrastChecker = ({ currentStyles }: ContrastCheckerProps) => {
                 </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom">
-                <p className="text-xs">Toggle theme</p>
+                <p className="text-xs">切换主题</p>
               </TooltipContent>
             </Tooltip>
             <Button
@@ -235,7 +235,7 @@ const ContrastChecker = ({ currentStyles }: ContrastCheckerProps) => {
               size="sm"
               onClick={() => setFilter("all")}
             >
-              All
+              全部
             </Button>
             <Button
               size="sm"
@@ -313,7 +313,7 @@ const ContrastChecker = ({ currentStyles }: ContrastCheckerProps) => {
                                   className="h-12 w-12 flex-shrink-0 rounded-md border shadow-sm"
                                 ></div>
                                 <div className="flex flex-col">
-                                  <span className="text-xs font-medium">Background</span>
+                                  <span className="text-xs font-medium">背景</span>
                                   <span className="text-muted-foreground font-mono text-xs">
                                     {pair.background}
                                   </span>
@@ -327,7 +327,7 @@ const ContrastChecker = ({ currentStyles }: ContrastCheckerProps) => {
                                   className="h-12 w-12 flex-shrink-0 rounded-md border shadow-sm"
                                 ></div>
                                 <div className="flex flex-col">
-                                  <span className="text-xs font-medium">Foreground</span>
+                                  <span className="text-xs font-medium">前景</span>
                                   <span className="text-muted-foreground font-mono text-xs">
                                     {pair.foreground}
                                   </span>
@@ -352,11 +352,11 @@ const ContrastChecker = ({ currentStyles }: ContrastCheckerProps) => {
                                     style={{ color: pair.foreground }}
                                     className="text-sm font-medium"
                                   >
-                                    Sample Text
+                                    示例文字
                                   </p>
                                 </div>
                               ) : (
-                                <p className="text-muted-foreground text-xs">Preview</p>
+                                <p className="text-muted-foreground text-xs">预览</p>
                               )}
                             </div>
                           </div>

@@ -28,7 +28,7 @@ export function ClosableSuggestedPillActions({
   return (
     <div className="relative flex flex-col items-center justify-center">
       <div className="text-muted-foreground flex w-full items-center justify-between gap-4">
-        <h3 className="text-xs">Suggestions</h3>
+        <h3 className="text-xs">建议</h3>
         <Button
           variant="ghost"
           size="icon"

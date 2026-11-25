@@ -33,5 +33,5 @@ export function handleError(error: unknown, context: Record<string, unknown> = {
   }
 
   logError(error as Error, context);
-  return new Response("Internal Server Error", { status: 500 });
+  return new Response("服务器内部错误", { status: 500 });
 }

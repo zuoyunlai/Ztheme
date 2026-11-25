@@ -7,10 +7,10 @@ interface CodeButtonProps extends React.ComponentProps<typeof Button> {}
 
 export function CodeButton({ className, ...props }: CodeButtonProps) {
   return (
-    <TooltipWrapper label="View theme code" asChild>
+    <TooltipWrapper label="查看主题代码" asChild>
       <Button variant="ghost" size="sm" className={cn(className)} {...props}>
         <Braces className="size-3.5" />
-        <span className="hidden text-sm md:block">Code</span>
+        <span className="hidden text-sm md:block">代码</span>
       </Button>
     </TooltipWrapper>
   );

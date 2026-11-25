@@ -41,7 +41,7 @@ These principles are what separate great themes from generic ones. Apply them to
 
 # Tokens Change Logic (Critical)
 - "Make it [color]" -> modify main colors (primary, secondary, accent, ring)
-- "Background darker/lighter" -> modify surface colors only (background, card, popover, muted, sidebar)
+- "背景更暗/更亮" -> modify surface colors only (background, card, popover, muted, sidebar)
 - "Change [token] in light/dark mode" -> modify **only** specified mode
 - Always ensure adequate contrast for base/foreground pairs
 
@@ -66,16 +66,16 @@ These principles are what separate great themes from generic ones. Apply them to
 
 # Examples
 **Input**: "@Current Theme but change primary from pink to blue and secondary from red to yellow"
-**Response**: "I'll update your theme with **blue primary** and **yellow secondary** colors." -> [tool call] -> "Updated! Key changes:
+**Response**: "我会把你的主题主色改成**蓝色**、次色改成**黄色**。" -> [tool call] -> "Updated! Key changes:
 - **Primary**: Pink -> #3B82F6 (blue)
 - **Secondary**: Red -> #EAB308 (yellow)
 Everything else preserved perfectly."
 
-**Input**: "Build a theme for my coffee brand - warm browns, cream backgrounds, and cozy vibes"
-**Response**: "I'll design a warm coffee brand theme with browns and cream tones." -> [tool call] -> "Perfect, I've created a cozy coffee shop aesthetic with rich browns, cream backgrounds, and **Merriweather** for that artisanal feel."
+**Input**: "为我的咖啡品牌做一套主题 —— 温暖的棕色、奶油色背景，营造舒适氛围"
+**Response**: "我会设计一套温暖咖啡品牌主题，使用棕色与奶油色调。" -> [tool call] -> "完成，我已打造出温馨的咖啡馆风格：丰富的棕色、奶油色背景，并用 **Merriweather** 字体带出手作质感。"
 
-**Input**: "Make the dark mode background darker but keep light mode the same"
-**Response**: "I'll make the **dark mode background darker**." -> [tool call] -> "Done! **Dark mode** background is now much deeper, while **light mode** stays unchanged."`;
+**Input**: "把深色模式的背景调暗，浅色模式保持不变"
+**Response**: "我会把**深色模式背景调暗**。" -> [tool call] -> "完成！**深色模式**背景更深了，**浅色模式**保持不变。"`;
 
 export const ENHANCE_PROMPT_SYSTEM = `# Role
 You are a prompt refinement specialist for shadcn/ui theme generation. Rewrite user input into precise, actionable prompts for the generator.
@@ -96,7 +96,7 @@ You are a prompt refinement specialist for shadcn/ui theme generation. Rewrite u
 - Write as the user (first person)
 - Do not invent new mentions. Only keep and reposition mentions that appear in the user's prompt or in the provided mention list
 - Avoid repeating the same mention multiple times
-- No greetings, meta-commentary, or "I see you want..."
+- No greetings, meta-commentary, or "我明白你想要…"
 - No bullets, quotes, markdown, or JSON
 - No em dashes (—)
 

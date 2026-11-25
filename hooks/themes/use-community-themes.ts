@@ -94,7 +94,7 @@ export function usePublishTheme() {
       if (!result.success) {
         if (result.error.code === ErrorCode.ALREADY_PUBLISHED) {
           toast({
-            title: "Already published",
+            title: "已发布过",
             description: result.error.message,
           });
         }
@@ -104,8 +104,8 @@ export function usePublishTheme() {
     },
     onSuccess: () => {
       toast({
-        title: "Theme published",
-        description: "Your theme is now visible in the community.",
+        title: "主题已发布",
+        description: "你的主题已在社区中展示。",
       });
       queryClient.invalidateQueries({ queryKey: communityKeys.all });
       queryClient.invalidateQueries({ queryKey: communityKeys.myPublished() });
@@ -114,14 +114,14 @@ export function usePublishTheme() {
     onError: (error) => {
       if (
         (error as Error).message.includes("already published") ||
-        (error as Error).message.includes("Already published")
+        (error as Error).message.includes("已发布过")
       ) {
         return;
       }
       toast({
-        title: "Failed to publish theme",
+        title: "发布主题失败",
         description:
-          (error as Error).message || "An unexpected error occurred.",
+          (error as Error).message || "发生了一个意外错误。",
         variant: "destructive",
       });
     },
@@ -135,8 +135,8 @@ export function useUnpublishTheme() {
     mutationFn: (themeId: string) => unpublishTheme(themeId),
     onSuccess: () => {
       toast({
-        title: "Theme unpublished",
-        description: "Your theme has been removed from the community.",
+        title: "已取消发布",
+        description: "你的主题已从社区移除。",
       });
       queryClient.invalidateQueries({ queryKey: communityKeys.all });
       queryClient.invalidateQueries({ queryKey: communityKeys.myPublished() });
@@ -144,9 +144,9 @@ export function useUnpublishTheme() {
     },
     onError: (error) => {
       toast({
-        title: "Failed to unpublish theme",
+        title: "取消发布失败",
         description:
-          (error as Error).message || "An unexpected error occurred.",
+          (error as Error).message || "发生了一个意外错误。",
         variant: "destructive",
       });
     },
@@ -211,8 +211,8 @@ export function useToggleLike() {
         }
       }
       toast({
-        title: "Failed to update like",
-        description: "An unexpected error occurred.",
+        title: "更新喜欢状态失败",
+        description: "发生了一个意外错误。",
         variant: "destructive",
       });
     },
@@ -241,16 +241,16 @@ export function useUpdateCommunityThemeTags() {
     },
     onSuccess: () => {
       toast({
-        title: "Tags updated",
-        description: "Your theme tags have been updated.",
+        title: "标签已更新",
+        description: "你的主题标签已更新。",
       });
       queryClient.invalidateQueries({ queryKey: communityKeys.all });
     },
     onError: (error) => {
       toast({
-        title: "Failed to update tags",
+        title: "更新标签失败",
         description:
-          (error as Error).message || "An unexpected error occurred.",
+          (error as Error).message || "发生了一个意外错误。",
         variant: "destructive",
       });
     },

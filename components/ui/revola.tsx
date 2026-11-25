@@ -163,7 +163,7 @@ const ResponsiveDialogClose = ({
 
   return (
     <ResponsiveDialogClose
-      aria-label="Close"
+      aria-label="关闭"
       {...(shouldPreventClose && { disabled: true })}
       {...(shouldPreventClose && { "aria-disabled": true })}
       {...(shouldPreventClose && { onClick: (e) => e.preventDefault() })}
@@ -289,7 +289,7 @@ const ResponsiveDialogContent = React.forwardRef<
               )}
             >
               <X className="size-4" />
-              <span className="sr-only">close</span>
+              <span className="sr-only">关闭</span>
             </ResponsiveDialogClose>
           )}
         </ResponsiveDialogContent>

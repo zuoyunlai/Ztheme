@@ -3,7 +3,7 @@ import { FontCategory, FontInfo } from "@/types/fonts";
 // Categories mapped to their display names and common fallbacks
 export const FONT_CATEGORIES = {
   "sans-serif": {
-    label: "Sans Serif",
+    label: "无衬线",
     fallback: "ui-sans-serif, system-ui, sans-serif",
   },
   serif: {

@@ -38,7 +38,7 @@ export function useImageUpload({ maxFiles, maxFileSize, images, dispatch }: UseI
 
     if (totalImages + fileArray.length > maxFiles) {
       toast({
-        title: "Image upload limit reached",
+        title: "已达图片上传上限",
         description: `You can only upload up to ${maxFiles} images.`,
       });
       fileArray = fileArray.slice(0, maxFiles - totalImages);
@@ -48,7 +48,7 @@ export function useImageUpload({ maxFiles, maxFileSize, images, dispatch }: UseI
     const validFiles = fileArray.filter((file) => {
       if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
         toast({
-          title: "Unsupported file type",
+          title: "不支持的文件类型",
           description: `"${file.name}" is not supported. Please use JPG, PNG, WebP, or SVG files.`,
         });
         return false;
@@ -56,7 +56,7 @@ export function useImageUpload({ maxFiles, maxFileSize, images, dispatch }: UseI
 
       if (file.size > maxFileSize) {
         toast({
-          title: "File too large",
+          title: "文件过大",
           description: `Image "${file.name}" exceeds the ${maxFileSize / 1024 / 1024}MB size limit.`,
         });
         return false;
@@ -81,7 +81,7 @@ export function useImageUpload({ maxFiles, maxFileSize, images, dispatch }: UseI
 
       const handleError = () => {
         toast({
-          title: "File read error",
+          title: "文件读取失败",
           description: `Failed to read "${file.name}". Please try again.`,
         });
 
@@ -112,7 +112,7 @@ export function useImageUpload({ maxFiles, maxFileSize, images, dispatch }: UseI
           const isValidSvg = validateSvgContent(result);
           if (!isValidSvg) {
             toast({
-              title: "Potentially unsafe SVG",
+              title: "SVG 可能存在安全风险",
               description: `"${file.name}" may contain unsafe content but will be processed anyway.`,
             });
           }

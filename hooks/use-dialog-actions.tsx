@@ -21,15 +21,15 @@ function getSaveDialogCopy(pendingAction: PendingAction) {
   switch (pendingAction) {
     case "share":
       return {
-        title: "Save to share",
-        description: "Save your theme first to share it with others.",
-        ctaLabel: "Save & Share",
+        title: "保存后分享",
+        description: "先保存主题，才能分享给他人。",
+        ctaLabel: "保存并分享",
       };
     case "v0":
       return {
-        title: "Save to open in v0",
-        description: "Save your theme first to open it in v0.",
-        ctaLabel: "Save & Open in v0",
+        title: "保存后在 v0 中打开",
+        description: "先保存主题，才能在 v0 中打开。",
+        ctaLabel: "保存并在 v0 中打开",
       };
     default:
       return {};
@@ -116,8 +116,8 @@ function useDialogActionsStore(): DialogActionsContextType {
     });
 
     toast({
-      title: "CSS imported",
-      description: "Your custom CSS has been imported successfully",
+      title: "CSS 已导入",
+      description: "自定义 CSS 导入成功",
     });
   };
 
@@ -249,7 +249,7 @@ function useDialogActionsStore(): DialogActionsContextType {
         setSaveDialogOpen(false);
       }
     } catch (error) {
-      console.error("Failed to update theme:", error);
+      console.error("更新主题失败：", error);
     }
   };
 

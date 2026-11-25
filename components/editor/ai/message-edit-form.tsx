@@ -121,7 +121,7 @@ export function MessageEditForm({
         />
 
         <div className="flex items-center gap-2">
-          <TooltipWrapper label="Cancel edit" asChild>
+          <TooltipWrapper label="取消编辑" asChild>
             <Button
               variant="outline"
               size="sm"
@@ -132,7 +132,7 @@ export function MessageEditForm({
             </Button>
           </TooltipWrapper>
 
-          <TooltipWrapper label="Confirm edit" asChild>
+          <TooltipWrapper label="确认编辑" asChild>
             <Button
               variant="secondary"
               size="sm"

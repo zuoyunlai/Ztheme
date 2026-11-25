@@ -10,7 +10,7 @@ export function UndoRedoButtons({ disabled, ...props }: UndoRedoButtonsProps) {
 
   return (
     <div className="flex items-center gap-1">
-      <TooltipWrapper label="Undo" asChild>
+      <TooltipWrapper label="撤销" asChild>
         <Button
           variant="ghost"
           size="icon"
@@ -22,7 +22,7 @@ export function UndoRedoButtons({ disabled, ...props }: UndoRedoButtonsProps) {
         </Button>
       </TooltipWrapper>
 
-      <TooltipWrapper label="Redo" asChild>
+      <TooltipWrapper label="重做" asChild>
         <Button
           variant="ghost"
           size="icon"

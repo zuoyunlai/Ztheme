@@ -23,21 +23,21 @@ export default async function ThemesPage() {
 
   return (
     <div>
-      <SettingsHeader title="Your Themes" description="View and manage your themes" />
+      <SettingsHeader title="你的主题" description="查看并管理你的主题" />
       {sortedThemes.length === 0 ? (
         <Card className="flex flex-col items-center justify-center p-4 py-12 text-center">
           <div className="bg-primary/10 mb-6 rounded-full p-4">
             <Palette className="text-primary size-12" />
           </div>
-          <h2 className="mb-2 text-xl font-semibold md:text-2xl">No themes created yet</h2>
+          <h2 className="mb-2 text-xl font-semibold md:text-2xl">还没有创建主题</h2>
           <p className="text-muted-foreground mb-6 max-w-md text-pretty">
-            Create your first custom theme to personalize your projects with unique color palettes.
+            创建你的第一个自定义主题，用独特的配色为项目增添个性。
           </p>
           <div className="w-full max-w-md">
             <Link href="/editor/theme">
               <Button size="lg" className="w-full gap-2">
                 <Plus className="size-4" />
-                Create Your First Theme
+                创建你的第一个主题
               </Button>
             </Link>
           </div>

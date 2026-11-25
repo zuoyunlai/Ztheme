@@ -23,7 +23,7 @@ type NavItem =
 
 const BASE_NAV_ITEMS: NavItem[] = [
   { type: "link", href: "/settings/themes", label: "Themes", icon: Palette },
-  { type: "link", href: "/settings/usage", label: "AI Usage", icon: ChartNoAxesCombined },
+  { type: "link", href: "/settings/usage", label: "AI 用量", icon: ChartNoAxesCombined },
   { type: "separator", id: "account-separator" },
   { type: "link", href: "/settings/account", label: "Account", icon: UserCog },
 ];
@@ -33,7 +33,7 @@ const getSubscriptionNavItems = (): NavItem[] => [
   {
     type: "link",
     href: "/settings/portal",
-    label: "Manage Subscription",
+    label: "管理订阅",
     icon: CreditCard,
     isExternal: true,
   },

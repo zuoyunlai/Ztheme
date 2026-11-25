@@ -70,7 +70,7 @@ export function SuggestedPillActions({
           disabled={isGeneratingTheme}
           style={{ display: "none" }}
         />
-        <ImageIcon /> From an Image
+        <ImageIcon />  从图片
       </PillActionButton>
 
       {Object.entries(PROMPTS).map(([key, { label, prompt }]) => (

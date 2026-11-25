@@ -55,7 +55,7 @@ const Editor: React.FC<EditorProps> = ({ themePromise }) => {
   if (initialTheme && !isThemeStyles(initialTheme.styles)) {
     return (
       <div className="text-destructive flex h-full items-center justify-center">
-        Fetched theme data is invalid.
+        获取到的主题数据无效。
       </div>
     );
   }
@@ -72,10 +72,10 @@ const Editor: React.FC<EditorProps> = ({ themePromise }) => {
               <TabsList className="w-full rounded-none">
                 <TabsTrigger value="controls" className="flex-1">
                   <Sliders className="mr-2 h-4 w-4" />
-                  Controls
+                  控件
                 </TabsTrigger>
                 <TabsTrigger value="preview" className="flex-1">
-                  Preview
+                  预览
                 </TabsTrigger>
               </TabsList>
               <TabsContent value="controls" className="mt-0 h-[calc(100%-2.5rem)]">

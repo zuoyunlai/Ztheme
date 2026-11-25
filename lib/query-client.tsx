@@ -6,7 +6,7 @@ import { useState, ReactNode } from "react";
 import posthog from "posthog-js";
 
 function logClientError(error: Error, context: Record<string, unknown>) {
-  console.error("Query error:", error, context);
+  console.error("查询错误：", error, context);
 
   if (error.name !== "UnauthorizedError" && error.name !== "ValidationError") {
     try {
@@ -17,7 +17,7 @@ function logClientError(error: Error, context: Record<string, unknown>) {
         ...context,
       });
     } catch (posthogError) {
-      console.error("Failed to log to PostHog:", posthogError);
+      console.error("记录到 PostHog 失败：", posthogError);
     }
   }
 }

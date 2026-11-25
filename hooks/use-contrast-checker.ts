@@ -41,7 +41,7 @@ export function useContrastChecker(colorPairs: ColorPair[]) {
 
         setContrastResults(results);
       } catch (error) {
-        console.error("Error checking contrast:", error);
+        console.error("对比度计算出错：", error);
         setContrastResults([]);
       }
     }, 750),

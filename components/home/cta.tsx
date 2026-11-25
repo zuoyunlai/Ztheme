@@ -27,7 +27,7 @@ export function CTA() {
             transition={{ duration: 0.5 }}
             className="text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight"
           >
-            Ready to Make Your Components Stand Out?
+            准备好让你的组件脱颖而出？
           </motion.h2>
           <motion.p
             initial={{ opacity: 0, y: 20 }}
@@ -36,8 +36,7 @@ export function CTA() {
             transition={{ duration: 0.5, delay: 0.1 }}
             className="mx-auto max-w-[700px] text-primary-foreground/80 md:text-xl"
           >
-            Start customizing your shadcn/ui components today and create a unique
-            look for your application.
+            现在就定制你的 shadcn/ui 组件，为应用打造独一无二的外观。
           </motion.p>
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -52,7 +51,7 @@ export function CTA() {
                 variant="secondary"
                 className="rounded-full h-12 px-8 text-base cursor-pointer shadow-md hover:shadow-lg transition-all duration-300 hover:translate-y-[-2px]"
               >
-                Try It Now
+                立即体验
                 <ArrowRight className="ml-2 size-4" />
               </Button>
             </Link>
@@ -62,7 +61,7 @@ export function CTA() {
                 variant="outline"
                 className="rounded-full bg-transparent h-12 px-8 text-base transition-all duration-300 hover:translate-y-[-2px]"
               >
-                View on GitHub
+                在 GitHub 上查看
               </Button>
             </Link>
           </motion.div>
@@ -73,7 +72,7 @@ export function CTA() {
             transition={{ duration: 0.5, delay: 0.3 }}
             className="text-sm text-primary-foreground/80 mt-4"
           >
-            No login required. Free to use. Open source.
+            无需登录，免费使用，完全开源。
           </motion.p>
         </motion.div>
       </div>

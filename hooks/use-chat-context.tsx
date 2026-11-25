@@ -42,11 +42,11 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       }),
     }),
     onError: (error) => {
-      const defaultMessage = "Failed to generate theme. Please try again.";
+      const defaultMessage = "主题生成失败，请重试。";
       const normalizedError = parseAiSdkTransportError(error, defaultMessage);
 
       toast({
-        title: "An error occurred",
+        title: "发生错误",
         description: normalizedError.message,
         variant: "destructive",
       });

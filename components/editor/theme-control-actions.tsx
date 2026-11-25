@@ -59,22 +59,22 @@ const ThemeControlActions = ({
   const menuItems: MenuItemProps[] = [
     {
       icon: FileCode,
-      label: "Import from CSS file",
+      label: "从 CSS 文件导入",
       onClick: onImportClick,
     },
     {
       icon: RefreshCw,
-      label: "Reset to Current Preset",
+      label: "恢复为当前预设",
       onClick: onResetToPreset,
       disabled: !hasPresetChanges,
-      title: hasPresetChanges ? "Reset to current preset" : "No changes from preset",
+      title: hasPresetChanges ? "恢复为当前预设" : "与预设相比没有变化",
     },
     {
       icon: Undo2,
-      label: "Reset to Default Theme",
+      label: "恢复默认主题",
       onClick: onReset,
       disabled: !hasChanges,
-      title: hasChanges ? "Reset to base theme" : "No changes to reset",
+      title: hasChanges ? "恢复基础主题" : "没有可重置的改动",
     },
   ];
 

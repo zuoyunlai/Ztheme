@@ -49,9 +49,9 @@ export default function FigmaPage() {
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "Product",
-    name: "Shadcncraft Figma UI Kit - tweakcn Integration",
+    name: "Shadcncraft Figma UI Kit - tweakcn 集成",
     description:
-      "Professional Figma UI kit with 51 components, 44 blocks, dark mode support, and seamless tweakcn theme integration",
+      "专业 Figma UI 套件，含 51 个组件、44 个区块，支持深色模式，并与 tweakcn 主题无缝集成",
     image: "https://tweakcn.com/figma-onboarding/shadcraft-preview.jpg",
     brand: {
       "@type": "Brand",
@@ -120,13 +120,13 @@ export default function FigmaPage() {
           <header className="p-8 pb-5">
             <div className="flex items-center justify-center gap-2">
               <div className="flex items-center gap-2">
-                <Logo className="h-6 w-6" alt="tweakcn logo" />
+                <Logo className="h-6 w-6" alt="tweakcn 标志" />
                 <div className="text-lg font-bold">tweakcn</div>
               </div>
               <X className="h-4 w-4" aria-hidden="true" />
               <Link href={FIGMA_CONSTANTS.shadcncraftUrl} target="_blank" rel="noopener noreferrer">
                 <div className="flex items-center gap-2">
-                  <Shadcncraft className="h-6 w-6" alt="Shadcncraft logo" />
+                  <Shadcncraft className="h-6 w-6" alt="Shadcncraft 标志" />
                   <div className="text-lg font-bold">shadcncraft</div>
                 </div>
               </Link>
@@ -137,27 +137,27 @@ export default function FigmaPage() {
             {/* Hero Section */}
             <section className="space-y-6 text-center">
               <h1 className="text-5xl leading-12 font-semibold tracking-tight">
-                Apply your theme to the ultimate Figma UI kit
+                把你的主题应用到终极 Figma UI 套件
               </h1>
 
               <div className="flex justify-center gap-3.5">
                 <Button size="lg" className="h-10 px-8" onClick={handleGetStarted}>
-                  Get started
+                  开始使用
                 </Button>
                 <Link href={FIGMA_CONSTANTS.previewUrl} target="_blank" rel="noopener noreferrer">
                   <Button variant="outline" size="lg" className="h-10 gap-2 px-8">
                     <FigmaIcon className="h-4 w-4" />
-                    Preview
+                    预览
                   </Button>
                 </Link>
               </div>
 
               <div className="space-y-1.5 pt-1">
-                <p className="text-muted-foreground text-sm">Trusted by top designers</p>
+                <p className="text-muted-foreground text-sm">深受顶尖设计师信赖</p>
                 <div
                   className="flex justify-center -space-x-3"
                   role="group"
-                  aria-label="Designer avatars"
+                  aria-label="设计师头像"
                 >
                   {FIGMA_CONSTANTS.designers.map((designer, index) => (
                     <Avatar key={index} className="border-background h-8 w-8 border-2">
@@ -171,7 +171,7 @@ export default function FigmaPage() {
 
             {/* How it works */}
             <section className="space-y-4">
-              <h2 className="text-center text-2xl font-semibold">How it works</h2>
+              <h2 className="text-center text-2xl font-semibold">工作原理</h2>
               <div className="border-border rounded-2xl border px-6">
                 <div className="divide-border grid grid-cols-3 divide-x">
                   {steps.map((step, index) => (
@@ -195,10 +195,10 @@ export default function FigmaPage() {
             <section className="space-y-6 text-center">
               <div className="mx-auto max-w-sm space-y-1.5">
                 <h2 className="text-2xl font-semibold">
-                  Top quality Figma UI kit for professionals
+                  面向专业人士的高品质 Figma UI 套件
                 </h2>
                 <p className="text-muted-foreground">
-                  Shadcncraft is packed with top quality components, true to the shadcn/ui ethos.
+                  Shadcncraft 内置大量高品质组件，忠于 shadcn/ui 的设计理念。
                 </p>
               </div>
 
@@ -206,7 +206,7 @@ export default function FigmaPage() {
               <figure className="border-border relative overflow-hidden rounded-2xl border">
                 <img
                   src="/figma-onboarding/shadcraft-preview.jpg"
-                  alt="Shadcncraft Figma UI Kit Preview showing various components and design blocks"
+                  alt="Shadcncraft Figma UI Kit 预览，展示各类组件与设计区块"
                   className="h-auto w-full"
                   loading="lazy"
                   width="600"
@@ -216,7 +216,7 @@ export default function FigmaPage() {
 
               <Link href={FIGMA_CONSTANTS.shadcncraftUrl} target="_blank" rel="noopener noreferrer">
                 <Button variant="link" className="gap-1 text-sm">
-                  More on Shadcncraft
+                  了解更多 Shadcncraft
                   <ArrowUpRight className="h-3 w-3" />
                 </Button>
               </Link>
@@ -224,10 +224,10 @@ export default function FigmaPage() {
 
             {/* Pricing */}
             <section className="space-y-6">
-              <h2 className="text-center text-2xl font-semibold">Pricing</h2>
+              <h2 className="text-center text-2xl font-semibold">定价</h2>
 
               <Card className="p-6">
-                <h3 className="mb-4 font-semibold">What you get with Shadcncraft</h3>
+                <h3 className="mb-4 font-semibold">Shadcncraft 包含什么</h3>
                 <div className="grid gap-7 md:grid-cols-2">
                   <div className="space-y-4">
                     <ul className="space-y-2" role="list">
@@ -248,7 +248,7 @@ export default function FigmaPage() {
                     </div>
                     <div className="flex gap-2">
                       <Button className="flex-1" onClick={handleGetStarted}>
-                        Get started
+                        开始使用
                       </Button>
                       <Link
                         href={FIGMA_CONSTANTS.previewUrl}
@@ -257,14 +257,14 @@ export default function FigmaPage() {
                       >
                         <Button variant="outline" className="gap-2">
                           <FigmaIcon className="h-4 w-4" />
-                          Preview
+                          预览
                         </Button>
                       </Link>
                     </div>
                   </div>
                 </div>
               </Card>
-              <p className="text-muted-foreground text-center text-xs">Prices in USD</p>
+              <p className="text-muted-foreground text-center text-xs">价格以美元计</p>
             </section>
           </div>
         </main>

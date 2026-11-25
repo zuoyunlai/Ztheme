@@ -3,36 +3,36 @@ export const FIGMA_CONSTANTS = {
   previewUrl:
     "https://www.figma.com/design/AowV2WsmEZ4NXBlHlrsBg8/shadcncraft-Pro-%E2%80%A2-v3.0.2-Beta-%E2%80%A2-Preview?node-id=7053-59081",
   designers: [
-    { name: "Designer 1", avatar: "/figma-onboarding/avatar-1.png", fallback: "D1" },
-    { name: "Designer 2", avatar: "/figma-onboarding/avatar-2.png", fallback: "D2" },
-    { name: "Designer 3", avatar: "/figma-onboarding/avatar-3.png", fallback: "D3" },
-    { name: "Designer 4", avatar: "/figma-onboarding/avatar-4.png", fallback: "D4" },
-    { name: "Designer 5", avatar: "/figma-onboarding/avatar-5.png", fallback: "D5" },
+    { name: "设计师 1", avatar: "/figma-onboarding/avatar-1.png", fallback: "D1" },
+    { name: "设计师 2", avatar: "/figma-onboarding/avatar-2.png", fallback: "D2" },
+    { name: "设计师 3", avatar: "/figma-onboarding/avatar-3.png", fallback: "D3" },
+    { name: "设计师 4", avatar: "/figma-onboarding/avatar-4.png", fallback: "D4" },
+    { name: "设计师 5", avatar: "/figma-onboarding/avatar-5.png", fallback: "D5" },
   ],
   steps: [
     {
-      step: "Step 1",
-      title: "Download the kit",
-      description: "Get the comprehensive shadcncraft Figma UI kit",
+      step: "第 1 步",
+      title: "下载套件",
+      description: "获取完整的 shadcncraft Figma UI 套件",
     },
     {
-      step: "Step 2",
-      title: "Open the plugin",
-      description: "Launch the shadcncraft Figma plugin",
+      step: "第 2 步",
+      title: "打开插件",
+      description: "启动 shadcncraft Figma 插件",
     },
     {
-      step: "Step 3",
-      title: "Apply your theme",
-      description: "Transform components with your custom theme",
+      step: "第 3 步",
+      title: "应用你的主题",
+      description: "用自定义主题改造组件",
     },
   ],
   features: [
-    "All shadcn/ui Figma Kit official blocks & components",
+    "shadcn/ui Figma Kit 全部官方区块与组件",
     "121 Pro Blocks",
     "242 Pro Components",
     "14 Pro Pages, 1 Site",
-    "Figma plugin",
-    "Fast support",
+    "Figma 插件",
+    "快速支持",
   ],
 };
 

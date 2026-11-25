@@ -14,8 +14,8 @@ export default async function AccountPage() {
   return (
     <div>
       <SettingsHeader
-        title="Account"
-        description="Manage your account settings"
+        title="账号"
+        description="管理你的账号设置"
       />
       <DeleteAccountSection />
     </div>

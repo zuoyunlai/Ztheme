@@ -33,14 +33,14 @@ export function ThemePresetSelector() {
               className="rounded-full px-4 py-1.5 text-sm font-medium shadow-sm"
               variant="secondary"
             >
-              <span className="text-primary mr-1">✦</span> Theme Presets
+              <span className="text-primary mr-1">✦</span> 主题预设
             </Badge>
           </div>
           <h2 className="from-foreground to-foreground/80 bg-gradient-to-r bg-clip-text text-3xl font-bold tracking-tight text-transparent md:text-4xl">
-            Elevate Your Design Instantly
+            一键提升设计质感
           </h2>
           <p className="text-muted-foreground max-w-[800px] md:text-lg">
-            Apply theme presets with a single click. See how each option enhances the look.
+            一次点击即可套用主题预设，直观对比每套方案带来的变化。
           </p>
         </motion.div>
 

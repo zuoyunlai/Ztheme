@@ -145,7 +145,7 @@ export function ChatInput({
           isStreamingContent={isEnhancingPrompt}
         />
         <div className="@container/form flex items-center justify-between gap-2">
-          <TooltipWrapper label="Create new chat" asChild>
+          <TooltipWrapper label="新建对话" asChild>
             <Button
               variant="outline"
               size="sm"
@@ -156,7 +156,7 @@ export function ChatInput({
               className="flex items-center gap-1.5 shadow-none"
             >
               <Plus />
-              <span>New chat</span>
+              <span>新对话</span>
             </Button>
           </TooltipWrapper>
 
@@ -184,7 +184,7 @@ export function ChatInput({
             />
 
             {isGeneratingTheme ? (
-              <TooltipWrapper label="Cancel generation" asChild>
+              <TooltipWrapper label="取消生成" asChild>
                 <Button
                   variant="destructive"
                   size="sm"
@@ -192,11 +192,11 @@ export function ChatInput({
                   className={cn("flex items-center gap-1.5 shadow-none", "@max-[350px]/form:w-8")}
                 >
                   <StopCircle />
-                  <span className="hidden @[350px]/form:inline-flex">Stop</span>
+                  <span className="hidden @[350px]/form:inline-flex">停止</span>
                 </Button>
               </TooltipWrapper>
             ) : (
-              <TooltipWrapper label="Send message" asChild>
+              <TooltipWrapper label="发送消息" asChild>
                 <Button
                   size="sm"
                   className="size-8 shadow-none"

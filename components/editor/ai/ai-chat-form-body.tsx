@@ -77,7 +77,7 @@ export function AIChatFormBody({
         </div>
       )}
       <div>
-        <label className="sr-only">Chat Input</label>
+        <label className="sr-only">对话输入框</label>
         <div className="relative isolate min-h-[50px] overflow-hidden" aria-disabled={disabled}>
           <CustomTextarea
             key={textareaKey}

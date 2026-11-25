@@ -50,7 +50,7 @@ export function MessageActions({
       )}
     >
       {onRetry && (
-        <TooltipWrapper label="Retry" asChild>
+        <TooltipWrapper label="重试" asChild>
           <Button
             size="icon"
             variant="ghost"
@@ -64,7 +64,7 @@ export function MessageActions({
       )}
 
       {onEdit && isUser && (
-        <TooltipWrapper label="Edit" asChild>
+        <TooltipWrapper label="编辑" asChild>
           <Button
             size="icon"
             variant="ghost"

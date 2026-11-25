@@ -16,7 +16,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Beautiful themes for shadcn/ui — tweakcn | Theme Editor & Generator",
   description:
-    "Customize theme for shadcn/ui with tweakcn's interactive editor. Supports Tailwind CSS v4, Shadcn UI, and custom styles. Modify properties, preview changes, and get the code in real time.",
+    "使用 tweakcn 的交互式编辑器定制 shadcn/ui 主题。支持 Tailwind CSS v4、Shadcn UI 与自定义样式，可实时修改属性、预览效果并获取代码。",
   keywords:
     "theme editor, theme generator, shadcn, ui, components, react, tailwind, button, editor, visual editor, component editor, web development, frontend, design system, UI components, React components, Tailwind CSS, shadcn/ui themes",
   authors: [{ name: "Sahaj Jain" }],

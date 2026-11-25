@@ -75,7 +75,7 @@ export default function ThemeView({ theme, communityData }: ThemeViewProps) {
     const url = `https://tweakcn.com/themes/${theme.id}`;
     navigator.clipboard.writeText(url);
     toast({
-      title: "Theme URL copied to clipboard!",
+      title: "主题链接已复制到剪贴板！",
     });
   };
 
@@ -137,11 +137,11 @@ export default function ThemeView({ theme, communityData }: ThemeViewProps) {
             />
             <Button variant="outline" size="default" onClick={handleShare}>
               <Share2 className="size-4" />
-              Share
+              分享
             </Button>
             <Button variant="outline" size="default" onClick={handleOpenInEditor}>
               <Edit className="size-4" />
-              Open in Editor
+              在编辑器中打开
             </Button>
           </div>
         </div>

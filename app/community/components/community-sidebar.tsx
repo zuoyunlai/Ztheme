@@ -15,9 +15,9 @@ interface CommunitySidebarProps {
 }
 
 const filterItems = [
-  { value: "all" as const, label: "All Themes" },
-  { value: "mine" as const, label: "My Themes" },
-  { value: "liked" as const, label: "Liked Themes" },
+  { value: "all" as const, label: "全部主题" },
+  { value: "mine" as const, label: "我的主题" },
+  { value: "liked" as const, label: "我喜欢的主题" },
 ];
 
 export function CommunitySidebarContent({
@@ -57,7 +57,7 @@ export function CommunitySidebarContent({
       <Separator className="!my-3" />
       <div className="px-3 py-1">
         <span className="text-muted-foreground text-xs font-semibold uppercase tracking-wider">
-          Tags
+          标签
         </span>
       </div>
 

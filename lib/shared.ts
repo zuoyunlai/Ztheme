@@ -29,12 +29,12 @@ export async function getCurrentUser(req?: NextRequest): Promise<User> {
 }
 
 export function logError(error: Error, context?: Record<string, unknown>) {
-  console.error("Action error:", error, context);
+  console.error("操作错误：", error, context);
 
   if (error.name === "UnauthorizedError" || error.name === "ValidationError") {
-    console.warn("Expected error:", { error: error.message, context });
+    console.warn("预期内的错误：", { error: error.message, context });
   } else {
-    console.error("Unexpected error:", {
+    console.error("意外错误：", {
       error: error.message,
       stack: error.stack,
       context,

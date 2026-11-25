@@ -65,10 +65,10 @@ export function UserProfileDropdown() {
             onClick={() => openAuthDialog("signin")}
             className="text-foreground hover:text-primary hidden h-8 px-0 hover:no-underline md:inline-flex"
           >
-            Sign In
+            登录
           </Button>
           <Button onClick={() => openAuthDialog("signup")} className="h-8">
-            Sign Up
+            注册
           </Button>
         </motion.div>
       ) : (
@@ -102,7 +102,7 @@ export function UserProfileDropdown() {
                     {session.user.name}{" "}
                     {isPro && (
                       <span className="bg-accent text-accent-foreground inline-flex w-fit items-center gap-1 rounded-md px-1 py-0.5 text-xs leading-tight font-medium">
-                        <Gem className="size-2.5" /> Pro
+                        <Gem className="size-2.5" />  专业版
                       </span>
                     )}
                   </p>
@@ -114,7 +114,7 @@ export function UserProfileDropdown() {
               <DropdownMenuSeparator className="bg-border opacity-80" />
               <DropdownMenuItem asChild>
                 <Link href="/settings">
-                  <Settings /> Settings
+                  <Settings />  设置
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem
@@ -123,7 +123,7 @@ export function UserProfileDropdown() {
               >
                 <div className="flex items-center gap-2">
                   {theme === "dark" ? <Moon className="size-4" /> : <Sun className="size-4" />}
-                  <span>Theme</span>
+                  <span>主题</span>
                 </div>
                 <SwitchPrimitives.Root
                   checked={theme === "dark"}
@@ -149,14 +149,14 @@ export function UserProfileDropdown() {
               <DropdownMenuItem asChild>
                 <Link href="/privacy-policy">
                   <BookLock />
-                  Privacy Policy
+                  隐私政策
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem 
                 onClick={handleLogOut}
                 className="text-destructive focus:text-destructive"
               >
-                <LogOut /> Log out
+                <LogOut />  退出登录
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

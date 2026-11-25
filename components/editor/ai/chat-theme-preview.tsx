@@ -68,7 +68,7 @@ export function ChatThemePreview({
           <div className="bg-destructive flex size-7 items-center justify-center rounded-sm">
             <AlertCircle className="text-destructive-foreground size-4" />
           </div>
-          <span className="text-foreground/90 text-sm">Generation cancelled or failed.</span>
+          <span className="text-foreground/90 text-sm">生成已取消或失败。</span>
         </div>
       </Card>
     );
@@ -127,13 +127,13 @@ export function ChatThemePreview({
               onClick={handleApplyTheme}
             >
               <Zap className="size-3.5!" />
-              Apply
+              应用
             </Button>
 
             <button
               type="button"
               className="text-foreground/75 group-hover/control:text-foreground ml-auto transition-colors"
-              aria-label={isExpanded ? "Collapse section" : "Expand section"}
+              aria-label={isExpanded ? "收起" : "展开"}
             >
               <ChevronsUpDown className="size-4" />
             </button>
@@ -159,9 +159,9 @@ export function ChatThemePreview({
 }
 
 const FEEDBACK_MESSAGES = [
-  "Generating your theme...",
-  "Tweaking color tokens...",
-  "Making a good theme takes time...",
-  "Still working on your theme...",
-  "Almost there...",
+  "正在生成你的主题…",
+  "正在微调颜色变量…",
+  "打造一套好主题需要一点时间…",
+  "仍在处理你的主题…",
+  "马上就好…",
 ];

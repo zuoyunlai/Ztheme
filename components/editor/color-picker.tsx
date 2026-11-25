@@ -122,7 +122,7 @@ const ColorPicker = ({ color, onChange, label, name }: ColorPickerProps) => {
           defaultValue={color}
           onChange={handleTextInputChange}
           className="bg-muted/50 text-muted-foreground focus:text-foreground focus:border-ring h-7 w-full min-w-0 rounded border px-2 text-xs font-mono transition-colors outline-none"
-          placeholder="hex or tailwind"
+          placeholder="十六进制或 tailwind"
         />
         <ColorSelectorPopover currentColor={color} onChange={onChange} />
       </div>

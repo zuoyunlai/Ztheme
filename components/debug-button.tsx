@@ -13,7 +13,7 @@ export function DebugButton({ className, debug = isDevMode, ...props }: DebugBut
   if (!debug) return null;
 
   return (
-    <TooltipWrapper label="Debug" asChild>
+    <TooltipWrapper label="调试" asChild>
       <Button variant="ghost" size="icon" className={cn("", className)} {...props}>
         <Bug />
       </Button>

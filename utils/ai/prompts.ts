@@ -1,11 +1,11 @@
 export const PROMPTS = {
   flatDesign: {
-    label: "Flat Design",
+    label: "扁平设计",
     prompt:
-      "I want a flat design. Make the surface color tokens use the same color value, preferably the same as the 'background' color. Remove shadows completely. Default 'border' styles are okay.",
+      "我想要扁平设计。让所有表面色使用同一个颜色，最好与「背景」色一致。完全去掉阴影。默认的「边框」样式可以保留。",
   },
   minimalStyle: {
-    label: "Minimal Style",
+    label: "极简风格",
     prompt:
       "Generate a minimalist theme palette. All surfaces color tokens should use subtle variations of the same base color, with enough contrast to distinguish them when they are next to each other. For brand colors, keep original color palette. Minimize borders and shadows. For borders, use a subtle grayscale color. Typography should be clean, modern, and easy to read.",
   },
@@ -29,12 +29,12 @@ interface Prompt {
 
 export const CREATE_PROMPTS: Prompt[] = [
   {
-    displayContent: "JavaScript/TypeScript Advent of Code playground",
+    displayContent: "JavaScript/TypeScript 版 Advent of Code 演练场",
     prompt:
-      "Create a retro JavaScript Advent of Code theme. Use a grayish background with JavaScript yellow and TypeScript blue as primary/secondary colors. Change all fonts to monospace. Make borders sharp.",
+      "做一个复古的 JavaScript Advent of Code 主题：灰色背景，主色用 JavaScript 黄、次色用 TypeScript 蓝，所有字体改为等宽，边框做成直角。",
   },
   {
-    displayContent: "Retro Terminal UI, green phosphor glow",
+    displayContent: "复古终端界面，绿色荧光",
     prompt:
       "Create a retro terminal theme with black background (dark mode) and grayish background (light mode), use phosphorescent pure green (#22FF22 and shades of it) for text and borders. Use monospace fonts and sharp borders.",
   },

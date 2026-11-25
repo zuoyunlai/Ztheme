@@ -35,7 +35,7 @@ export function PublishButton({
 
   if (isPublished) {
     return (
-      <TooltipWrapper label="Published to community" asChild>
+      <TooltipWrapper label="已发布到社区" asChild>
         <Button
           variant="ghost"
           size="sm"
@@ -43,7 +43,7 @@ export function PublishButton({
           disabled
         >
           <Globe className="size-3.5" />
-          <span className="hidden text-sm md:block">Published</span>
+          <span className="hidden text-sm md:block">已发布</span>
         </Button>
       </TooltipWrapper>
     );
@@ -63,7 +63,7 @@ export function PublishButton({
 
   return (
     <>
-      <TooltipWrapper label="Publish to community" asChild>
+      <TooltipWrapper label="发布到社区" asChild>
         <Button
           variant="ghost"
           size="sm"
@@ -76,17 +76,16 @@ export function PublishButton({
           ) : (
             <Globe className="size-3.5" />
           )}
-          <span className="hidden text-sm md:block">Publish</span>
+          <span className="hidden text-sm md:block">发布</span>
         </Button>
       </TooltipWrapper>
 
       <Dialog open={showDialog} onOpenChange={setShowDialog}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Publish to the community?</DialogTitle>
+            <DialogTitle>发布到社区？</DialogTitle>
             <DialogDescription>
-              Your theme will be publicly visible on the community page. You can
-              unpublish it at any time.
+              你的主题将在社区页面公开展示，你可以随时取消发布。
             </DialogDescription>
           </DialogHeader>
           <TagSelector
@@ -96,7 +95,7 @@ export function PublishButton({
           />
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowDialog(false)}>
-              Cancel
+              取消
             </Button>
             <Button
               onClick={handleConfirmPublish}
@@ -105,7 +104,7 @@ export function PublishButton({
               {publishMutation.isPending ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Publishing...
+                  发布中…
                 </>
               ) : (
                 "Publish"

@@ -4,7 +4,7 @@ export const GOOGLE_FONTS_API_URL = "https://www.googleapis.com/webfonts/v1/webf
 
 export async function fetchGoogleFonts(googleFontsApiKey: string | undefined): Promise<FontInfo[]> {
   try {
-    if (!googleFontsApiKey) throw new Error("Google Fonts API key is required");
+    if (!googleFontsApiKey) throw new Error("需要 Google Fonts API key");
 
     const response = await fetch(`${GOOGLE_FONTS_API_URL}?key=${googleFontsApiKey}`);
 
@@ -25,7 +25,7 @@ export async function fetchGoogleFonts(googleFontsApiKey: string | undefined): P
     console.log(`✅ Fetched ${fonts.length} fonts from Google Fonts API`);
     return fonts;
   } catch (error) {
-    console.error("Failed to fetch Google Fonts:", error);
+    console.error("获取 Google Fonts 失败：", error);
     throw error;
   }
 }

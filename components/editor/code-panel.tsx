@@ -86,7 +86,7 @@ const CodePanel: React.FC<CodePanelProps> = ({ themeEditorState, themeId }) => {
       setTimeout(() => setRegistryCopied(false), 2000);
       captureCopyEvent("COPY_REGISTRY_COMMAND");
     } catch (err) {
-      console.error("Failed to copy text:", err);
+      console.error("复制失败：", err);
     }
   };
 
@@ -106,7 +106,7 @@ const CodePanel: React.FC<CodePanelProps> = ({ themeEditorState, themeId }) => {
       setTimeout(() => setCopied(false), 2000);
       captureCopyEvent("COPY_CODE");
     } catch (err) {
-      console.error("Failed to copy text:", err);
+      console.error("复制失败：", err);
     }
   };
 
@@ -138,7 +138,7 @@ const CodePanel: React.FC<CodePanelProps> = ({ themeEditorState, themeId }) => {
     <div className="flex h-full flex-col">
       <div className="mb-4 flex-none">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-lg font-semibold">Theme Code</h2>
+          <h2 className="text-lg font-semibold">主题代码</h2>
         </div>
         <div className="mt-4 overflow-hidden rounded-md border">
           <PackageManagerHeader
@@ -149,7 +149,7 @@ const CodePanel: React.FC<CodePanelProps> = ({ themeEditorState, themeId }) => {
                   size="sm"
                   onClick={copyRegistryCommand}
                   className="ml-auto h-8"
-                  aria-label={registryCopied ? "Copied to clipboard" : "Copy to clipboard"}
+                  aria-label={registryCopied ? "已复制到剪贴板" : "复制到剪贴板"}
                 >
                   {registryCopied ? <Check className="size-4" /> : <Copy className="size-4" />}
                 </Button>
@@ -159,10 +159,10 @@ const CodePanel: React.FC<CodePanelProps> = ({ themeEditorState, themeId }) => {
                   size="sm"
                   onClick={() => handleSaveClick()}
                   className="ml-auto h-8 gap-1"
-                  aria-label="Save theme"
+                  aria-label="保存主题"
                 >
                   <Heart className="size-4" />
-                  <span className="sr-only sm:not-sr-only">Save</span>
+                  <span className="sr-only sm:not-sr-only">保存</span>
                 </Button>
               )
             }
@@ -177,7 +177,7 @@ const CodePanel: React.FC<CodePanelProps> = ({ themeEditorState, themeId }) => {
               </ScrollArea>
             ) : (
               <div className="text-muted-foreground text-sm">
-                Save your theme to get the registry command
+                保存主题后可获得 registry 命令
               </div>
             )}
           </div>
@@ -258,12 +258,12 @@ const CodePanel: React.FC<CodePanelProps> = ({ themeEditorState, themeId }) => {
               {copied ? (
                 <>
                   <Check className="size-4" />
-                  <span className="sr-only md:not-sr-only">Copied</span>
+                  <span className="sr-only md:not-sr-only">已复制</span>
                 </>
               ) : (
                 <>
                   <Copy className="size-4" />
-                  <span className="sr-only md:not-sr-only">Copy</span>
+                  <span className="sr-only md:not-sr-only">复制</span>
                 </>
               )}
             </Button>

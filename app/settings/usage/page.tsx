@@ -13,7 +13,7 @@ export default async function UsagePage() {
 
   return (
     <div>
-      <SettingsHeader title="AI Usage" description="Track your AI theme generation requests" />
+      <SettingsHeader title="AI 用量" description="追踪你的 AI 主题生成请求" />
       <UsageStats />
     </div>
   );

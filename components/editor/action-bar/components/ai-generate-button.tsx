@@ -22,11 +22,11 @@ export function AIGenerateButton({ onClick }: AIGenerateButtonProps) {
         >
           <Sparkles className="size-3.5" />
           <span className="text-sm hidden md:block animate-text bg-gradient-to-r from-muted-foreground via-foreground to-muted-foreground bg-[200%_auto] bg-clip-text text-transparent">
-            Generate
+            生成
           </span>
         </Button>
       </TooltipTrigger>
-      <TooltipContent>Generate theme with AI</TooltipContent>
+      <TooltipContent>用 AI 生成主题</TooltipContent>
     </Tooltip>
   );
 }

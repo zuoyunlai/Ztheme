@@ -21,7 +21,7 @@ export const parseCssInput = (input: string) => {
       parseColorVariables(darkContent, darkColors, variableNames);
     }
   } catch (error) {
-    console.error("Error parsing CSS input:", error);
+    console.error("解析 CSS 输入出错：", error);
   }
 
   return { lightColors, darkColors };

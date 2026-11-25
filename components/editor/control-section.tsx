@@ -21,7 +21,7 @@ const ControlSection = ({ title, children, expanded = false, className, headerAc
             type="button"
             className="group/section flex items-center transition-colors"
             onClick={() => setIsExpanded(!isExpanded)}
-            aria-label={isExpanded ? "Collapse section" : "Expand section"}
+            aria-label={isExpanded ? "收起" : "展开"}
           >
             <div className="bg-muted group-hover/section:bg-muted/80 group-has-focus-within/accordion:bg-muted/70 flex items-center gap-1 rounded-md border border-transparent px-2 py-0.5 transition-all group-has-focus-within/accordion:border-ring/50">
               <ChevronRight

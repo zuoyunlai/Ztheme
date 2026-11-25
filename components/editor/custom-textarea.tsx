@@ -47,7 +47,7 @@ export default function CustomTextarea({
         suggestion: suggestion,
       }),
       Placeholder.configure({
-        placeholder: "Describe your theme...",
+        placeholder: "描述你想要的风格…",
         emptyEditorClass:
           "cursor-text before:content-[attr(data-placeholder)] before:absolute before:inset-x-1 before:top-1 before:opacity-50 before-pointer-events-none",
       }),
@@ -74,7 +74,7 @@ export default function CustomTextarea({
           const mentionPluginKey = Mention.options.suggestion.pluginKey;
 
           if (!mentionPluginKey) {
-            console.error("Mention plugin key not found.");
+            console.error("未找到 mention 插件配置。");
             return false;
           }
 
@@ -121,7 +121,7 @@ export default function CustomTextarea({
         if (totalCharacters > characterLimit) {
           event.preventDefault();
           toast({
-            title: "Text too long",
+            title: "文字过长",
             description: `The pasted content would exceed the ${characterLimit} character limit.`,
             variant: "destructive",
           });

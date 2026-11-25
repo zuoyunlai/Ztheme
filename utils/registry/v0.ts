@@ -281,13 +281,13 @@ export default function Page() {
       {/* Color Palette */}
       <div className="border-t border-border bg-muted/30">
         <div className="max-w-5xl mx-auto px-6 py-16">
-          <h2 className="text-2xl font-semibold mb-2">Color Palette</h2>
-          <p className="text-muted-foreground mb-10">All the design tokens included in this theme.</p>
+          <h2 className="text-2xl font-semibold mb-2">调色板</h2>
+          <p className="text-muted-foreground mb-10">该主题包含的全部设计变量。</p>
 
           <div className="grid gap-10">
             {/* Core Colors */}
             <div>
-              <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-4">Core</h3>
+              <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-4">核心</h3>
               <div className="grid grid-cols-4 md:grid-cols-8 gap-4">
                 <ColorSwatch name="background" bgClass="bg-background" />
                 <ColorSwatch name="foreground" bgClass="bg-foreground" />
@@ -302,7 +302,7 @@ export default function Page() {
 
             {/* UI Colors */}
             <div>
-              <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-4">UI Elements</h3>
+              <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-4">UI 元素</h3>
               <div className="grid grid-cols-4 md:grid-cols-8 gap-4">
                 <ColorSwatch name="card" bgClass="bg-card" />
                 <ColorSwatch name="card-fg" bgClass="bg-card-foreground" />
@@ -317,7 +317,7 @@ export default function Page() {
 
             {/* Status & Chart */}
             <div>
-              <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-4">Status & Charts</h3>
+              <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-4">状态与图表</h3>
               <div className="grid grid-cols-4 md:grid-cols-8 gap-4">
                 <ColorSwatch name="destructive" bgClass="bg-destructive" />
                 <ColorSwatch name="ring" bgClass="bg-ring" />
@@ -331,7 +331,7 @@ export default function Page() {
 
             {/* Sidebar */}
             <div>
-              <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-4">Sidebar</h3>
+              <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-4">侧栏</h3>
               <div className="grid grid-cols-4 md:grid-cols-8 gap-4">
                 <ColorSwatch name="sidebar" bgClass="bg-sidebar" />
                 <ColorSwatch name="sidebar-fg" bgClass="bg-sidebar-foreground" />
@@ -348,7 +348,7 @@ export default function Page() {
       {/* Footer */}
       <footer className="border-t border-border py-8">
         <div className="max-w-5xl mx-auto px-6 flex items-center justify-between">
-          <p className="text-sm text-muted-foreground">Built with tweakcn</p>
+          <p className="text-sm text-muted-foreground">由 tweakcn 构建</p>
         </div>
       </footer>
     </main>

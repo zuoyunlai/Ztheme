@@ -12,6 +12,6 @@ export const openCheckout = async (link: string) => {
     // Now you can interact with the checkout instance
     return checkout;
   } catch (error) {
-    console.error("Failed to open checkout", error);
+    console.error("打开结账失败", error);
   }
 };

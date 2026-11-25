@@ -46,7 +46,7 @@ export function CheckoutButton({ disabled, className, ...props }: CheckoutButton
       if ("error" in res || !res.url) {
         toast({
           title: "Error",
-          description: res.error || "Failed to create checkout",
+          description: res.error || "创建结账失败",
           variant: "destructive",
         });
         return;
@@ -68,7 +68,7 @@ export function CheckoutButton({ disabled, className, ...props }: CheckoutButton
       {isPending ? (
         <div className="flex items-center gap-2">
           <Loader className="size-4 animate-spin" />
-          Redirecting to Checkout
+          正在跳转到结账
         </div>
       ) : isPro ? (
         <span className="flex items-center gap-1.5">

@@ -16,7 +16,7 @@ export function useAIEnhancePrompt() {
   const { complete, completion, isLoading, stop, setCompletion } = useCompletion({
     api: "/api/enhance-prompt",
     onError: (error) => {
-      const defaultMessage = "Failed to enhance prompt. Please try again.";
+      const defaultMessage = "优化提示词失败，请重试。";
       const normalized = parseAiSdkTransportError(error, defaultMessage);
 
       try {
@@ -32,7 +32,7 @@ export function useAIEnhancePrompt() {
       }
 
       toast({
-        title: "An error occurred",
+        title: "发生错误",
         description: normalized.message,
         variant: "destructive",
       });

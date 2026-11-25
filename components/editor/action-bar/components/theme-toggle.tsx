@@ -14,7 +14,7 @@ export function ThemeToggle() {
 
   return (
     <div className="px-2">
-      <TooltipWrapper label="Toggle light/dark mode" asChild>
+      <TooltipWrapper label="切换浅色/深色模式" asChild>
         <SwitchPrimitives.Root
           checked={theme === "dark"}
           onClick={handleThemeToggle}

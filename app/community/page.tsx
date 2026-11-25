@@ -3,21 +3,21 @@ import { CommunityThemesContent } from "./components/community-themes-content";
 import { COMMUNITY_THEME_TAGS } from "@/lib/constants";
 
 export const metadata: Metadata = {
-  title: "Community Themes - tweakcn",
+  title: "社区主题 - tweakcn",
   description:
-    "Discover and explore beautiful shadcn/ui themes created by the community.",
+    "发现并探索社区创作的优秀 shadcn/ui 主题。",
   keywords: [...COMMUNITY_THEME_TAGS, "shadcn", "theme", "ui"],
   openGraph: {
-    title: "Community Themes - tweakcn",
+    title: "社区主题 - tweakcn",
     description:
-      "Discover and explore beautiful shadcn/ui themes created by the community.",
+      "发现并探索社区创作的优秀 shadcn/ui 主题。",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Community Themes - tweakcn",
+    title: "社区主题 - tweakcn",
     description:
-      "Discover and explore beautiful shadcn/ui themes created by the community.",
+      "发现并探索社区创作的优秀 shadcn/ui 主题。",
   },
 };
 

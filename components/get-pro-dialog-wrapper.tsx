@@ -39,7 +39,7 @@ export function GetProDialog({ isOpen, onClose }: GetProDialogProps) {
           {/* Left section: content */}
           <section className="w-full space-y-8 border-r md:w-1/2">
             <ResponsiveDialogHeader className="sm:p-6 sm:pb-0">
-              <ResponsiveDialogTitle>Get Pro</ResponsiveDialogTitle>
+              <ResponsiveDialogTitle>升级专业版</ResponsiveDialogTitle>
               <ResponsiveDialogDescription>{`Unlock all of tweakcn's features`}</ResponsiveDialogDescription>
             </ResponsiveDialogHeader>
 
@@ -73,11 +73,11 @@ export function GetProDialog({ isOpen, onClose }: GetProDialogProps) {
             <ResponsiveDialogFooter className="bg-muted/30 relative flex-col border-t p-6">
               <Button asChild className="grow">
                 <Link href="/pricing" onNavigate={onClose}>
-                  Upgrade to Pro
+                  升级到专业版
                 </Link>
               </Button>
               <Button variant="ghost" onClick={onClose}>
-                Maybe Later
+                以后再说
               </Button>
             </ResponsiveDialogFooter>
           </section>

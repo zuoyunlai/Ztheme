@@ -80,7 +80,7 @@ export function Messages({
 
   const errorText = useMemo(() => {
     if (!error) return undefined;
-    const defaultMessage = "Failed to generate theme. Please try again.";
+    const defaultMessage = "主题生成失败，请重试。";
     const normalized = parseAiSdkTransportError(error, defaultMessage);
     return normalized.message ?? defaultMessage;
   }, [error]);
@@ -148,7 +148,7 @@ export function Messages({
                 >
                   <p className="text-xs">{errorText}</p>
 
-                  <TooltipWrapper label="Clear error" asChild>
+                  <TooltipWrapper label="清除错误" asChild>
                     <Button
                       variant="ghost"
                       size="icon"

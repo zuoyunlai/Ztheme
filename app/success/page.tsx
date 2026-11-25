@@ -26,13 +26,12 @@ export default function SuccessPage() {
 
           <CardTitle>
             <h1 className="text-foreground text-xl font-bold tracking-tight md:text-3xl">
-              Payment Successful!
+              支付成功！
             </h1>
           </CardTitle>
           <CardDescription>
             <p className="text-muted-foreground text-center text-base text-pretty md:text-lg">
-              Welcome to <span className="text-foreground font-semibold">tweakcn Pro</span>! Your
-              subscription is now active and you have access to all premium features.
+              欢迎使用  <span className="text-foreground font-semibold">tweakcn 专业版</span>！你的订阅已生效，现在可以使用全部高级功能。
             </p>
           </CardDescription>
         </CardHeader>
@@ -40,14 +39,14 @@ export default function SuccessPage() {
         <CardContent className="space-y-4 text-center">
           <Button asChild size="lg" className="group w-full">
             <Link href="/editor/theme" className="flex items-center justify-center gap-2">
-              Continue Editing
+              继续编辑
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
             </Link>
           </Button>
 
           <Button asChild size="lg" variant="outline" className="group w-full">
             <Link href="/settings">
-              Go to Settings
+              前往设置
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
             </Link>
           </Button>
@@ -58,7 +57,7 @@ export default function SuccessPage() {
           <p className="text-muted-foreground w-full text-center text-sm">
             Need help?{" "}
             <Link href="mailto:sahaj@tweakcn.com" className="text-primary hover:underline">
-              Contact us
+              联系我们
             </Link>
           </p>
         </CardFooter>

@@ -46,7 +46,7 @@ const HSL_PRESETS = [
   { label: "Hue (-60°)", hueShift: -60, saturationScale: 1, lightnessScale: 1 },
   { label: "Hue (+60°)", hueShift: 60, saturationScale: 1, lightnessScale: 1 },
   { label: "Hue (+120°)", hueShift: 120, saturationScale: 1, lightnessScale: 1 },
-  { label: "Hue Invert", hueShift: 180, saturationScale: 1, lightnessScale: 1 },
+  { label: "色相反转", hueShift: 180, saturationScale: 1, lightnessScale: 1 },
 
   // Saturation Adjustments
   { label: "Grayscale", hueShift: 0, saturationScale: 0, lightnessScale: 1 },
@@ -201,7 +201,7 @@ const HslAdjustmentControls = () => {
           className="text-muted-foreground mb-2 flex w-full items-center justify-center text-xs"
           onClick={() => setIsExpanded(!isExpanded)}
         >
-          {isExpanded ? "Hide" : "Show more"} presets
+          {isExpanded ? "Hide" : "显示更多"} presets
           <ChevronDown
             className={cn(
               "ml-1 h-4 w-4 transition-transform duration-200",
@@ -218,7 +218,7 @@ const HslAdjustmentControls = () => {
         min={-180}
         max={180}
         step={1}
-        label="Hue"
+        label="色相"
       />
       <SliderWithInput
         value={currentHslAdjustments.saturationScale}
@@ -227,7 +227,7 @@ const HslAdjustmentControls = () => {
         min={0}
         max={2}
         step={0.01}
-        label="Saturation"
+        label="饱和度"
       />
       <SliderWithInput
         value={currentHslAdjustments.lightnessScale}
@@ -236,7 +236,7 @@ const HslAdjustmentControls = () => {
         min={0.2}
         max={2}
         step={0.01}
-        label="Lightness"
+        label="明度"
       />
     </div>
   );

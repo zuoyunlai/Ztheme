@@ -30,7 +30,7 @@ export function Hero() {
             transition={{ duration: 0.5, delay: 0.1 }}
             className="max-w-4xl bg-gradient-to-br from-foreground via-foreground/90 to-foreground/70 bg-clip-text text-5xl font-bold tracking-tight text-transparent sm:text-6xl md:text-7xl lg:text-8xl"
           >
-            Design Your <span className="font-serif italic font-light text-foreground">Perfect</span>{" "}
+            设计属于你的 <span className="font-serif italic font-light text-foreground">完美</span>{" "}
             <span className="relative inline-block">
               <span className="absolute -inset-1 rounded-lg bg-primary/10 blur-xl opacity-50"></span>
               <span className="relative text-primary inline-flex items-center gap-2">
@@ -47,8 +47,7 @@ export function Hero() {
             transition={{ duration: 0.5, delay: 0.2 }}
             className="mt-6 max-w-2xl text-lg text-muted-foreground md:text-xl leading-relaxed"
           >
-            Customize colors, typography, and layouts with a real-time preview. No signup
-            required.
+            实时预览下定制配色、排版与布局，无需注册即可上手。
           </motion.p>
 
           {/* Buttons */}
@@ -63,7 +62,7 @@ export function Hero() {
                 size="lg"
                 className="h-12 min-w-[180px] rounded-full px-8 text-base shadow-lg shadow-primary/20 transition-all hover:scale-105 hover:shadow-primary/40"
               >
-                Start Customizing
+                开始定制
                 <ArrowRight className="ml-2 size-4" />
               </Button>
             </Link>
@@ -73,7 +72,7 @@ export function Hero() {
                 variant="outline"
                 className="h-12 min-w-[180px] rounded-full border-primary/20 bg-background/50 px-8 text-base backdrop-blur-sm transition-all hover:bg-accent/50 hover:border-primary/50"
               >
-                Browse Community
+                浏览社区
               </Button>
             </a>
           </motion.div>
@@ -89,19 +88,19 @@ export function Hero() {
               <div className="rounded-full bg-primary/10 p-1">
                 <Check className="size-3 text-primary" />
               </div>
-              <span>Real-time Preview</span>
+              <span>实时预览</span>
             </div>
             <div className="flex items-center gap-2">
               <div className="rounded-full bg-primary/10 p-1">
                 <Check className="size-3 text-primary" />
               </div>
-              <span>Export to Tailwind</span>
+              <span>导出 Tailwind 配置</span>
             </div>
             <div className="flex items-center gap-2">
               <div className="rounded-full bg-primary/10 p-1">
                 <Check className="size-3 text-primary" />
               </div>
-              <span>Beautiful Presets</span>
+              <span>精美预设</span>
             </div>
           </motion.div>
 

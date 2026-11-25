@@ -18,14 +18,14 @@ export default function ThemeError({
   return (
     <main className="bg-background flex min-h-screen items-center justify-center">
       <div className="text-center">
-        <h1 className="mb-4 text-4xl font-bold">Something went wrong!</h1>
+        <h1 className="mb-4 text-4xl font-bold">出错了！</h1>
         <p className="text-muted-foreground mb-8">
-          There was an error loading this theme. Please try again later.
+          加载这个主题时出错，请稍后重试。
         </p>
         <div className="space-x-4">
-          <Button onClick={reset}>Try again</Button>
+          <Button onClick={reset}>重试</Button>
           <Button variant="outline" asChild>
-            <Link href="/settings">Return to Settings</Link>
+            <Link href="/settings">返回设置</Link>
           </Button>
         </div>
       </div>

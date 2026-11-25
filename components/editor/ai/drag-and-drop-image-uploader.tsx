@@ -41,7 +41,7 @@ export function DragAndDropImageUploader({
         <input {...getInputProps()} />
         <div className="flex w-full items-center justify-center gap-2">
           <Upload className="text-muted-foreground size-4" />
-          <span className="text-muted-foreground text-sm font-medium">Drop images here</span>
+          <span className="text-muted-foreground text-sm font-medium">把图片拖到这里</span>
         </div>
       </div>
     </>

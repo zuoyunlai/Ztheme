@@ -49,7 +49,7 @@ export function attachCurrentThemeMention(promptData: AIPromptData): AIPromptDat
 
   const mentionReference: MentionReference = {
     id: "editor:current-changes",
-    label: "Current Theme",
+    label: "当前主题",
     themeData: currentThemeData,
   };
 
@@ -65,7 +65,7 @@ export function createCurrentThemePrompt({ prompt }: { prompt: string }): AIProm
 
   const mentionReference: MentionReference = {
     id: "editor:current-changes",
-    label: "Current Theme",
+    label: "当前主题",
     themeData: currentThemeData,
   };
 
@@ -84,7 +84,7 @@ export function createPromptDataFromMentions(content: string, mentionIds: string
     if (id === "editor:current-changes") {
       return {
         id,
-        label: "Current Theme",
+        label: "当前主题",
         themeData: useEditorStore.getState().themeState.styles,
       };
     }

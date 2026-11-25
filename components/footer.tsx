@@ -15,8 +15,7 @@ export function Footer() {
               <span>tweakcn</span>
             </Link>
             <p className="text-muted-foreground text-sm">
-              A powerful visual theme editor for shadcn/ui components with Tailwind CSS support.
-              Make your components stand out.
+              面向 shadcn/ui 组件的可视化主题编辑器，支持 Tailwind CSS，让你的组件脱颖而出。
             </p>
             <div className="flex gap-4">
               <a
@@ -43,14 +42,14 @@ export function Footer() {
             </div>
           </div>
           <div className="space-y-4">
-            <h4 className="text-sm font-bold">Product</h4>
+            <h4 className="text-sm font-bold">产品</h4>
             <ul className="space-y-2 text-sm">
               <li>
                 <Link
                   href="/#features"
                   className="text-muted-foreground hover:text-foreground transition-colors"
                 >
-                  Features
+                  功能
                 </Link>
               </li>
               <li>
@@ -58,7 +57,7 @@ export function Footer() {
                   href="/community"
                   className="text-muted-foreground hover:text-foreground transition-colors"
                 >
-                  Examples
+                  示例
                 </Link>
               </li>
               <li>
@@ -66,13 +65,13 @@ export function Footer() {
                   href="/#roadmap"
                   className="text-muted-foreground hover:text-foreground transition-colors"
                 >
-                  Roadmap
+                  路线图
                 </Link>
               </li>
             </ul>
           </div>
           <div className="space-y-4">
-            <h4 className="text-sm font-bold">Resources</h4>
+            <h4 className="text-sm font-bold">资源</h4>
             <ul className="space-y-2 text-sm">
               <li>
                 <a
@@ -95,7 +94,7 @@ export function Footer() {
                   href="https://x.com/messages/compose?recipient_id=1426676644152889345"
                   className="text-muted-foreground hover:text-foreground transition-colors"
                 >
-                  Contact
+                  联系我们
                 </a>
               </li>
             </ul>
@@ -107,7 +106,7 @@ export function Footer() {
             &copy; {new Date().getFullYear()} tweakcn. All rights reserved.
           </p>
           <p className="text-muted-foreground text-xs">
-            <Link href="/privacy-policy">Privacy Policy</Link>
+            <Link href="/privacy-policy">隐私政策</Link>
           </p>
         </div>
       </div>

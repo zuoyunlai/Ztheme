@@ -18,13 +18,13 @@ export async function CommunityThemes() {
     <>
       <div className="flex flex-col gap-1">
         <div className="flex items-center justify-between">
-          <h2 className="font-semibold">From the Community</h2>
+          <h2 className="font-semibold">来自社区</h2>
           <Button variant="link" className="h-fit gap-1 p-0 [&>svg]:size-3">
-            View All <ChevronRight />
+            查看全部 <ChevronRight />
           </Button>
         </div>
         <p className="text-muted-foreground text-sm">
-          Explore the themes the community is creating with tweakcn.
+          浏览社区用 tweakcn 创作的主题。
         </p>
       </div>
 

@@ -13,7 +13,7 @@ export default async function SettingsLayout({ children }: { children: React.Rea
       <div className="container mx-auto flex w-full max-w-7xl items-center justify-between gap-2 px-4 pt-8 pb-4 md:justify-start md:px-6">
         <Button variant="ghost" asChild>
           <Link href="/editor/theme">
-            <ArrowLeft /> Back to Editor
+            <ArrowLeft />  返回编辑器
           </Link>
         </Button>
 

@@ -24,12 +24,11 @@ export function AIGenerationCTA() {
               >
                 <div className="justify-left relative flex flex-col items-start gap-6">
                   <h2 className="text-foreground text-4xl font-bold tracking-tight md:text-5xl lg:text-6xl">
-                    Generate Themes in <br />
-                    <span className="text-primary font-serif italic">Seconds</span>
+                    几秒钟 <br />
+                    <span className="text-primary font-serif italic">生成你的主题</span>
                   </h2>
                   <p className="text-muted-foreground max-w-lg text-lg leading-relaxed md:text-xl">
-                    Just provide an image or text prompt, and our AI will create a stunning,
-                    production-ready theme for you.
+                    只需提供一张图片或一段文字提示，AI 就会为你生成一套精美、可直接投入生产的主题。
                   </p>
                 </div>
 
@@ -39,7 +38,7 @@ export function AIGenerationCTA() {
                       size="lg"
                       className="hover:shadow-primary/25 h-14 rounded-full px-8 text-lg shadow-lg transition-all hover:scale-105"
                     >
-                      Generate with AI <ArrowRight className="ml-2 size-5" />
+                      用 AI 生成 <ArrowRight className="ml-2 size-5" />
                     </Button>
                   </Link>
                   <Link href="/pricing">
@@ -48,16 +47,16 @@ export function AIGenerationCTA() {
                       variant="outline"
                       className="border-primary/20 bg-background/50 hover:bg-accent/50 h-14 rounded-full px-8 text-lg backdrop-blur-sm"
                     >
-                      View Pricing
+                      查看定价
                     </Button>
                   </Link>
                 </div>
 
                 <div className="grid grid-cols-1 gap-4 pt-4 sm:grid-cols-2">
                   {[
-                    "Theme Preview",
-                    "Checkpoint Restoration",
-                    "Image Extraction",
+                    "主题预览",
+                    "检查点还原",
+                    "图像提取",
                     "Text-to-Theme",
                   ].map((feature) => (
                     <div

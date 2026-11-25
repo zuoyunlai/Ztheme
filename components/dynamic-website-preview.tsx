@@ -35,10 +35,10 @@ import React, { useEffect, useRef } from "react";
  * Usage Examples:
  *
  * // Same-origin mode (default) - direct DOM theme injection
- * <DynamicWebsitePreview name="Local Preview" />
+ * <DynamicWebsitePreview name="本地预览" />
  *
  * // Cross-origin mode - requires external sites to include embed script
- * <DynamicWebsitePreview name="External Preview" allowCrossOrigin />
+ * <DynamicWebsitePreview name="外部预览" allowCrossOrigin />
  *
  * The allowCrossOrigin flag must be explicitly set to true to enable
  * external website theming via the embed script.
@@ -284,7 +284,7 @@ function Controls() {
         />
 
         {(currentUrl || inputUrl) && (
-          <TooltipWrapper asChild label="Reset">
+          <TooltipWrapper asChild label="重置">
             <Button
               variant="ghost"
               size="icon"
@@ -297,7 +297,7 @@ function Controls() {
         )}
       </div>
 
-      <TooltipWrapper asChild label="Refresh website">
+      <TooltipWrapper asChild label="刷新网站">
         <Button
           variant="outline"
           size="icon"
@@ -311,7 +311,7 @@ function Controls() {
         </Button>
       </TooltipWrapper>
 
-      <TooltipWrapper asChild label="Open in new tab">
+      <TooltipWrapper asChild label="在新标签页打开">
         <Button
           variant="outline"
           size="icon"
@@ -341,20 +341,19 @@ function NoWebsitePreviewLoaded() {
         </div>
 
         <h3 className="text-foreground text-center text-lg font-medium md:text-2xl">
-          Preview your Website in tweakcn
+          在 tweakcn 中预览你的网站
         </h3>
 
         <div className="text-muted-foreground space-y-2 text-left text-sm">
           <div className="flex gap-2">
             <span className="text-foreground font-semibold">1.</span>
-            <span>Add the script below to your website based on your framework</span>
+            <span>根据你的框架，把下面的脚本添加到网站中</span>
           </div>
           <div className="flex gap-2">
             <span className="text-foreground font-semibold">2.</span>
             <span>
               Paste your website&apos;s URL (e.g.,{" "}
-              <code className="code-inline">http://localhost:3000</code>) above to preview it with
-              the theme applied in real-time
+              <code className="code-inline">http://localhost:3000</code>）即可实时预览应用主题后的效果
             </span>
           </div>
         </div>
@@ -367,13 +366,13 @@ function NoWebsitePreviewLoaded() {
             <div className="scrollbar-thin flex items-center justify-between overflow-x-auto rounded-lg border p-1">
               <TabsList className="m-0 h-fit bg-transparent p-0">
                 <TabsTrigger value="script" className="h-7 px-3 text-xs font-medium">
-                  Script Tag
+                  脚本标签
                 </TabsTrigger>
                 <TabsTrigger value="next-app" className="h-7 px-3 text-xs font-medium">
-                  Next.js (App)
+                  Next.js（App）
                 </TabsTrigger>
                 <TabsTrigger value="next-pages" className="h-7 px-3 text-xs font-medium">
-                  Next.js (Pages)
+                  Next.js（Pages）
                 </TabsTrigger>
                 <TabsTrigger value="vite" className="h-7 px-3 text-xs font-medium">
                   Vite
@@ -391,7 +390,7 @@ function NoWebsitePreviewLoaded() {
                   language="html"
                   className="rounded-none border-none bg-transparent"
                 >
-                  <CodeBlockCopyButton aria-label="Copy HTML snippet" />
+                  <CodeBlockCopyButton aria-label="复制 HTML 代码" />
                 </CodeBlock>
               </TabsContent>
 
@@ -401,7 +400,7 @@ function NoWebsitePreviewLoaded() {
                   language="tsx"
                   className="rounded-none border-none bg-transparent"
                 >
-                  <CodeBlockCopyButton aria-label="Copy Next.js App snippet" />
+                  <CodeBlockCopyButton aria-label="复制 Next.js App 代码" />
                 </CodeBlock>
               </TabsContent>
 
@@ -411,7 +410,7 @@ function NoWebsitePreviewLoaded() {
                   language="tsx"
                   className="rounded-none border-none bg-transparent"
                 >
-                  <CodeBlockCopyButton aria-label="Copy Next.js Pages snippet" />
+                  <CodeBlockCopyButton aria-label="复制 Next.js Pages 代码" />
                 </CodeBlock>
               </TabsContent>
 
@@ -421,7 +420,7 @@ function NoWebsitePreviewLoaded() {
                   language="html"
                   className="rounded-none border-none bg-transparent"
                 >
-                  <CodeBlockCopyButton aria-label="Copy Vite snippet" />
+                  <CodeBlockCopyButton aria-label="复制 Vite 代码" />
                 </CodeBlock>
               </TabsContent>
 
@@ -431,7 +430,7 @@ function NoWebsitePreviewLoaded() {
                   language="tsx"
                   className="rounded-none border-none bg-transparent"
                 >
-                  <CodeBlockCopyButton aria-label="Copy Remix snippet" />
+                  <CodeBlockCopyButton aria-label="复制 Remix 代码" />
                 </CodeBlock>
               </TabsContent>
             </div>
@@ -450,7 +449,7 @@ function WebsitePreviewLoading() {
           <LoadingLogo />
         </div>
 
-        <span className="text-muted-foreground animate-pulse text-sm">Loading website</span>
+        <span className="text-muted-foreground animate-pulse text-sm">正在加载网站</span>
       </div>
     </div>
   );
@@ -466,7 +465,7 @@ function WebsitePreviewError({ error }: { error: string }) {
 
         <div className="space-y-2">
           <h3 className="text-foreground text-center text-lg font-medium md:text-2xl">
-            Error Loading Website Preview
+            加载网站预览失败
           </h3>
           <span className="text-muted-foreground max-w-md text-sm text-balance">{error}</span>
         </div>
@@ -503,7 +502,7 @@ function WebsitePreview({ name }: { name: string }) {
       <iframe
         ref={iframeRef}
         src={currentUrl}
-        title="Dynamic Website Preview"
+        title="动态网站预览"
         className="size-full"
         onLoad={handleIframeLoad}
         onError={handleIframeError}
@@ -610,7 +609,7 @@ const ConnectionStatus = React.memo(
                   <div className="space-y-2">
                     <div className="flex items-center gap-1">
                       <Info className="size-3" />
-                      <p className="text-xs font-medium">Error details:</p>
+                      <p className="text-xs font-medium">错误详情：</p>
                     </div>
 
                     <p className="text-muted-foreground text-xs text-pretty">{errorMsg}</p>
@@ -636,7 +635,7 @@ const ConnectionStatus = React.memo(
               className="h-6 px-2 text-xs shadow-none"
               onClick={retryValidation}
             >
-              Retry
+              重试
             </Button>
           </div>
         )}

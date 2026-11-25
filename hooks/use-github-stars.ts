@@ -10,7 +10,7 @@ async function fetchGithubStars(
 ): Promise<GitHubStarsResponse> {
   const response = await fetch(`https://api.github.com/repos/${owner}/${repo}`);
   if (!response.ok) {
-    throw new Error("Failed to fetch stargazers count");
+    throw new Error("获取 Star 数失败");
   }
   return response.json();
 }

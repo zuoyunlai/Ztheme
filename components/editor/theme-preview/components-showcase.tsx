@@ -36,25 +36,25 @@ const ComponentsShowcase = ({ styles, currentMode }: ComponentsShowcaseProps) =>
       {/* Button showcase */}
       <section className="space-y-3">
         <h3 className="text-sm font-medium border-b pb-2">
-          Buttons & Interactive Elements
+          按钮与交互元素
         </h3>
         <div className="space-y-4">
           <div className="flex flex-wrap gap-3">
-            <Button variant="default">Primary</Button>
-            <Button variant="secondary">Secondary</Button>
-            <Button variant="outline">Outline</Button>
-            <Button variant="ghost">Ghost</Button>
-            <Button variant="link">Link</Button>
-            <Button variant="destructive">Delete</Button>
+            <Button variant="default">主要</Button>
+            <Button variant="secondary">次要</Button>
+            <Button variant="outline">描边</Button>
+            <Button variant="ghost">幽灵</Button>
+            <Button variant="link">链接</Button>
+            <Button variant="destructive">删除</Button>
           </div>
           <div className="flex items-center space-x-4">
             <div className="flex items-center space-x-2">
               <Switch id="notifications" />
-              <label htmlFor="notifications">Notifications</label>
+              <label htmlFor="notifications">通知</label>
             </div>
             <div className="flex items-center space-x-2">
               <Switch id="darkmode" />
-              <label htmlFor="darkmode">Dark Mode</label>
+              <label htmlFor="darkmode">深色模式</label>
             </div>
           </div>
         </div>
@@ -62,24 +62,23 @@ const ComponentsShowcase = ({ styles, currentMode }: ComponentsShowcaseProps) =>
 
       {/* Cards & Containers */}
       <section className="space-y-3">
-        <h3 className="text-sm font-medium border-b pb-2">Cards & Containers</h3>
+        <h3 className="text-sm font-medium border-b pb-2">卡片与容器</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Card>
             <CardHeader>
-              <CardTitle>Feature Card</CardTitle>
+              <CardTitle>功能卡片</CardTitle>
               <CardDescription>
-                Card description with muted foreground color
+                使用弱化前景色的卡片描述
               </CardDescription>
             </CardHeader>
             <CardContent>
               <p className="text-sm">
-                This card demonstrates the card background and foreground colors,
-                with content showing regular text.
+                这张卡片展示了卡片背景色与前景色，内容使用常规正文。
               </p>
             </CardContent>
             <CardFooter className="flex justify-between">
-              <Button variant="ghost">Cancel</Button>
-              <Button>Continue</Button>
+              <Button variant="ghost">取消</Button>
+              <Button>继续</Button>
             </CardFooter>
           </Card>
 
@@ -92,9 +91,9 @@ const ComponentsShowcase = ({ styles, currentMode }: ComponentsShowcaseProps) =>
                 border: `1px solid ${styles[currentMode].border}`,
               }}
             >
-              <h4 className="text-sm font-medium mb-2">Popover Container</h4>
+              <h4 className="text-sm font-medium mb-2">浮层容器</h4>
               <p className="text-xs">
-                This container shows popover colors and styling.
+                该容器展示了浮层的配色与样式。
               </p>
             </div>
 
@@ -105,9 +104,9 @@ const ComponentsShowcase = ({ styles, currentMode }: ComponentsShowcaseProps) =>
                 color: styles[currentMode]["muted-foreground"],
               }}
             >
-              <h4 className="text-sm font-medium mb-2">Muted Container</h4>
+              <h4 className="text-sm font-medium mb-2">弱化容器</h4>
               <p className="text-xs">
-                Container with muted background and foreground colors.
+                使用弱化背景与前景色的容器。
               </p>
             </div>
           </div>
@@ -117,31 +116,31 @@ const ComponentsShowcase = ({ styles, currentMode }: ComponentsShowcaseProps) =>
       {/* Status Indicators */}
       <section className="space-y-3">
         <h3 className="text-sm font-medium border-b pb-2">
-          Status Indicators & Alerts
+          状态指示与提示
         </h3>
         <div className="space-y-4">
           <div className="flex flex-wrap gap-2">
-            <Badge>Default Badge</Badge>
-            <Badge variant="secondary">Secondary</Badge>
-            <Badge variant="outline">Outline</Badge>
-            <Badge variant="destructive">Error</Badge>
-            <Badge className="bg-blue-500 hover:bg-blue-600">Custom</Badge>
+            <Badge>默认徽章</Badge>
+            <Badge variant="secondary">次要</Badge>
+            <Badge variant="outline">描边</Badge>
+            <Badge variant="destructive">错误</Badge>
+            <Badge className="bg-blue-500 hover:bg-blue-600">自定义</Badge>
           </div>
 
           <div className="space-y-3">
             <Alert>
               <Info className="h-4 w-4" />
-              <AlertTitle>Information</AlertTitle>
+              <AlertTitle>信息</AlertTitle>
               <AlertDescription>
-                Standard alert with default styling.
+                使用默认样式的标准提示。
               </AlertDescription>
             </Alert>
 
             <Alert variant="destructive">
               <AlertTriangle className="h-4 w-4" />
-              <AlertTitle>Error</AlertTitle>
+              <AlertTitle>错误</AlertTitle>
               <AlertDescription>
-                Destructive alert showcasing error state colors.
+                展示错误状态配色的危险提示。
               </AlertDescription>
             </Alert>
 
@@ -154,9 +153,9 @@ const ComponentsShowcase = ({ styles, currentMode }: ComponentsShowcaseProps) =>
             >
               <Star className="h-5 w-5 text-yellow-500 shrink-0" />
               <div>
-                <h5 className="font-medium text-sm">Success Alert</h5>
+                <h5 className="font-medium text-sm">成功提示</h5>
                 <p className="text-xs mt-1">
-                  Custom alert using accent colors with an opacity modifier.
+                  使用强调色与不透明度修饰的自定义提示。
                 </p>
               </div>
             </div>
@@ -166,14 +165,14 @@ const ComponentsShowcase = ({ styles, currentMode }: ComponentsShowcaseProps) =>
 
       {/* Data Display */}
       <section className="space-y-3">
-        <h3 className="text-sm font-medium border-b pb-2">Data Display</h3>
+        <h3 className="text-sm font-medium border-b pb-2">数据展示</h3>
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>User</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Role</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+              <TableHead>用户</TableHead>
+              <TableHead>状态</TableHead>
+              <TableHead>角色</TableHead>
+              <TableHead className="text-right">操作</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -181,10 +180,10 @@ const ComponentsShowcase = ({ styles, currentMode }: ComponentsShowcaseProps) =>
               <TableCell className="font-medium">Alex Johnson</TableCell>
               <TableCell>
                 <Badge variant="outline" className="bg-green-500/10 text-green-600">
-                  Active
+                  启用
                 </Badge>
               </TableCell>
-              <TableCell>Admin</TableCell>
+              <TableCell>管理员</TableCell>
               <TableCell className="text-right">
                 <Button variant="ghost" size="sm">
                   <Settings className="h-4 w-4" />
@@ -198,10 +197,10 @@ const ComponentsShowcase = ({ styles, currentMode }: ComponentsShowcaseProps) =>
                   variant="outline"
                   className="bg-destructive/10 text-destructive"
                 >
-                  Inactive
+                  停用
                 </Badge>
               </TableCell>
-              <TableCell>User</TableCell>
+              <TableCell>用户</TableCell>
               <TableCell className="text-right">
                 <Button variant="ghost" size="sm">
                   <Settings className="h-4 w-4" />

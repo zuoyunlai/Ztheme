@@ -100,7 +100,7 @@ export function ThemeCard({
     const url = `https://tweakcn.com/themes/${theme.id}`;
     navigator.clipboard.writeText(url);
     toast({
-      title: "Theme URL copied to clipboard!",
+      title: "主题链接已复制到剪贴板！",
     });
   };
 
@@ -168,7 +168,7 @@ export function ThemeCard({
                   variant="secondary"
                   className="text-[10px] px-1.5 py-0"
                 >
-                  Published
+                  已发布
                 </Badge>
               )}
             </div>
@@ -190,23 +190,23 @@ export function ThemeCard({
           <DropdownMenuContent align="end" className="bg-popover w-48">
             <DropdownMenuItem onClick={handleQuickApply} className="gap-2">
               <Zap className="h-4 w-4" />
-              Quick Apply
+              快速应用
             </DropdownMenuItem>
             <DropdownMenuItem asChild className="gap-2">
               <Link href={`/themes/${theme.id}`} target="_blank">
                 <ExternalLink className="h-4 w-4" />
-                Open Theme
+                打开主题
               </Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild className="gap-2">
               <Link href={`/editor/theme/${theme.id}`}>
                 <Edit className="h-4 w-4" />
-                Edit Theme
+                编辑主题
               </Link>
             </DropdownMenuItem>
             <DropdownMenuItem onClick={handleShare} className="gap-2">
               <Copy className="h-4 w-4" />
-              Copy URL
+              复制链接
             </DropdownMenuItem>
             <DropdownMenuSeparator className="mx-2" />
             {isPublished ? (
@@ -216,7 +216,7 @@ export function ThemeCard({
                   className="gap-2"
                 >
                   <Tag className="h-4 w-4" />
-                  Edit Tags
+                  编辑标签
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={handleUnpublish}
@@ -276,7 +276,7 @@ export function ThemeCard({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>取消</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleConfirmDelete}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
@@ -285,7 +285,7 @@ export function ThemeCard({
               {deleteThemeMutation.isPending ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Deleting...
+                  删除中…
                 </>
               ) : (
                 "Delete"
@@ -302,8 +302,7 @@ export function ThemeCard({
               Publish &quot;{theme.name}&quot; to the community?
             </DialogTitle>
             <DialogDescription>
-              Your theme will be publicly visible on the community page. You can
-              unpublish it at any time.
+              你的主题将在社区页面公开展示，你可以随时取消发布。
             </DialogDescription>
           </DialogHeader>
           <TagSelector
@@ -316,7 +315,7 @@ export function ThemeCard({
               variant="outline"
               onClick={() => setShowPublishDialog(false)}
             >
-              Cancel
+              取消
             </Button>
             <Button
               onClick={handleConfirmPublish}
@@ -325,7 +324,7 @@ export function ThemeCard({
               {publishMutation.isPending ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Publishing...
+                  发布中…
                 </>
               ) : (
                 "Publish"
@@ -338,7 +337,7 @@ export function ThemeCard({
       <Dialog open={showEditTagsDialog} onOpenChange={setShowEditTagsDialog}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Edit Tags</DialogTitle>
+            <DialogTitle>编辑标签</DialogTitle>
             <DialogDescription>
               Update the tags for &quot;{theme.name}&quot;.
             </DialogDescription>
@@ -353,7 +352,7 @@ export function ThemeCard({
               variant="outline"
               onClick={() => setShowEditTagsDialog(false)}
             >
-              Cancel
+              取消
             </Button>
             <Button
               onClick={handleConfirmEditTags}
@@ -362,10 +361,10 @@ export function ThemeCard({
               {updateTagsMutation.isPending ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Saving...
+                  保存中…
                 </>
               ) : (
-                "Save Tags"
+                "保存标签"
               )}
             </Button>
           </DialogFooter>

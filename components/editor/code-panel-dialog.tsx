@@ -21,9 +21,9 @@ export function CodePanelDialog({ open, onOpenChange, themeEditorState, themeId 
       <ResponsiveDialogContent className="h-[90dvh] max-h-[90dvh] overflow-hidden shadow-lg sm:h-[80dvh] sm:max-h-[min(700px,90dvh)] sm:w-[calc(100%-2rem)] sm:max-w-4xl">
         <div className="h-full space-y-6 overflow-auto px-6 pb-6 sm:py-6">
           <ResponsiveDialogHeader className="sr-only">
-            <ResponsiveDialogTitle>Theme Code</ResponsiveDialogTitle>
+            <ResponsiveDialogTitle>主题代码</ResponsiveDialogTitle>
             <ResponsiveDialogDescription>
-              View and copy the code for your theme.
+              查看并复制你的主题代码。
             </ResponsiveDialogDescription>
           </ResponsiveDialogHeader>
           <CodePanel themeEditorState={themeEditorState} themeId={themeId} />

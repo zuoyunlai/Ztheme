@@ -22,14 +22,14 @@ export default function NotFound() {
             <Button
               variant="ghost"
               size="sm"
-              aria-label="Toggle theme"
+              aria-label="切换主题"
               onClick={(e) => toggleTheme({ x: e.clientX, y: e.clientY })}
             >
               {theme === "light" ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
             </Button>
           </TooltipTrigger>
           <TooltipContent side="bottom">
-            <p className="text-xs">Toggle theme</p>
+            <p className="text-xs">切换主题</p>
           </TooltipContent>
         </Tooltip>
       </div>
@@ -37,16 +37,16 @@ export default function NotFound() {
       <span className="text-muted-foreground mb-6 text-[6rem] leading-none font-extrabold select-none">
         404
       </span>
-      <h1 className="text-foreground mb-2 text-3xl font-bold">Oops, Lost in Space?</h1>
+      <h1 className="text-foreground mb-2 text-3xl font-bold">哎呀，走丢了？</h1>
       <p className="text-muted-foreground mb-8 max-w-md text-center text-lg">
-        Go home or try switching the theme!
+        回到首页，或者试试切换主题！
       </p>
 
       <Link
         href="/"
         className="bg-primary text-primary-foreground hover:bg-primary/80 mb-10 rounded-md px-6 py-2 font-semibold shadow transition-colors"
       >
-        Back to Home
+        返回首页
       </Link>
 
       <div className="flex w-full justify-center">

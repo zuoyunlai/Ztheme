@@ -78,7 +78,7 @@ const ThemeControls = () => {
     <div className="flex gap-1">
       <ThemeToggle variant="ghost" size="icon" className="size-6 p-1" />
 
-      <TooltipWrapper label="Random theme" asChild>
+      <TooltipWrapper label="随机主题" asChild>
         <Button variant="ghost" size="sm" className="size-6 p-1" onClick={randomize}>
           <Shuffle className="h-3.5 w-3.5" />
         </Button>
@@ -113,7 +113,7 @@ const ThemeCycleButton: React.FC<ThemeCycleButtonProps> = ({
         )}
       </Button>
     </TooltipTrigger>
-    <TooltipContent>{direction === "prev" ? "Previous theme" : "Next theme"}</TooltipContent>
+    <TooltipContent>{direction === "prev" ? "上一个主题" : "下一个主题"}</TooltipContent>
   </Tooltip>
 );
 
@@ -293,7 +293,7 @@ const ThemePresetSelect: React.FC<ThemePresetSelectProps> = ({
               <div className="flex w-full items-center border-b px-3 py-1">
                 <Search className="size-4 shrink-0 opacity-50" />
                 <Input
-                  placeholder="Search themes..."
+                  placeholder="搜索主题…"
                   className="border-0 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
@@ -309,7 +309,7 @@ const ThemePresetSelect: React.FC<ThemePresetSelectProps> = ({
             </div>
             <Separator />
             <CommandList className="max-h-[500px]">
-              <CommandEmpty>No themes found.</CommandEmpty>
+              <CommandEmpty>未找到主题。</CommandEmpty>
 
               {/* Saved Themes Group */}
               {filteredSavedThemes.length > 0 && (
@@ -317,14 +317,14 @@ const ThemePresetSelect: React.FC<ThemePresetSelectProps> = ({
                   <CommandGroup
                     heading={
                       <div className="flex w-full items-center justify-between">
-                        <span>Saved Themes</span>
+                        <span>已保存主题</span>
                         <Link href="/settings/themes">
                           <Button
                             variant="link"
                             size="sm"
                             className="text-muted-foreground hover:text-foreground flex items-center gap-1.5 p-0 text-xs"
                           >
-                            <span>Manage</span>
+                            <span>管理</span>
                             <Settings className="size-3.5!" />
                           </Button>
                         </Link>
@@ -350,7 +350,7 @@ const ThemePresetSelect: React.FC<ThemePresetSelectProps> = ({
                             </span>
                             {presets[presetName] && isThemeNew(presets[presetName]) && (
                               <Badge variant="secondary" className="rounded-full text-xs">
-                                New
+                                新建
                               </Badge>
                             )}
                           </div>
@@ -369,9 +369,9 @@ const ThemePresetSelect: React.FC<ThemePresetSelectProps> = ({
                   <div className="text-muted-foreground flex items-center gap-1.5 px-3 py-2 text-xs font-medium">
                     <div className="bg-muted flex items-center gap-1 rounded-md border px-2 py-0.5">
                       <Heart className="fill-muted-foreground size-3" />
-                      <span>Save</span>
+                      <span>保存</span>
                     </div>
-                    <span className="text-muted-foreground">a theme to find it here.</span>
+                    <span className="text-muted-foreground">主题后即可在这里找到它。</span>
                   </div>
                   <Separator />
                 </>
@@ -379,7 +379,7 @@ const ThemePresetSelect: React.FC<ThemePresetSelectProps> = ({
 
               {/* Default Theme Group */}
               {filteredDefaultThemes.length > 0 && (
-                <CommandGroup heading="Built-in Themes">
+                <CommandGroup heading="内置主题">
                   {filteredDefaultThemes.map((presetName, index) => (
                     <CommandItem
                       key={`${presetName}-${index}`}
@@ -397,7 +397,7 @@ const ThemePresetSelect: React.FC<ThemePresetSelectProps> = ({
                         </span>
                         {presets[presetName] && isThemeNew(presets[presetName]) && (
                           <Badge variant="secondary" className="rounded-full text-xs">
-                            New
+                            新建
                           </Badge>
                         )}
                       </div>
@@ -416,7 +416,7 @@ const ThemePresetSelect: React.FC<ThemePresetSelectProps> = ({
                     size="sm"
                     className="text-muted-foreground hover:text-foreground w-full justify-center text-xs"
                   >
-                    Discover more themes →
+                    发现更多主题 →
                   </Button>
                 </Link>
               </div>

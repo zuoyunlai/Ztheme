@@ -89,8 +89,8 @@ export function TagSelector({
           >
             <span className="text-muted-foreground">
               {selectedTags.length >= MAX_TAGS_PER_THEME
-                ? "Max tags selected"
-                : "Search tags..."}
+                ? "已达标签数量上限"
+                : "搜索标签…"}
             </span>
             <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
           </button>
@@ -102,7 +102,7 @@ export function TagSelector({
         >
           <Command shouldFilter={true}>
             <CommandInput
-              placeholder="Search tags..."
+              placeholder="搜索标签…"
               value={search}
               onValueChange={setSearch}
             />
@@ -110,7 +110,7 @@ export function TagSelector({
               className="max-h-[200px]"
               onWheelCapture={(e) => e.stopPropagation()}
             >
-              <CommandEmpty>No tags found.</CommandEmpty>
+              <CommandEmpty>未找到标签。</CommandEmpty>
               <CommandGroup>
                 {COMMUNITY_THEME_TAGS.map((tag) => {
                   const isSelected = selectedTags.includes(tag);

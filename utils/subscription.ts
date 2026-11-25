@@ -6,19 +6,19 @@ type Feature = {
 };
 
 export const FREE_SUB_FEATURES: Feature[] = [
-  { description: "Full theme customization", status: "done" },
+  { description: "完整的主题定制", status: "done" },
   { description: `${AI_REQUEST_FREE_TIER_LIMIT} AI generated themes`, status: "done" },
   { description: `Save and share up to ${MAX_FREE_THEMES} themes`, status: "done" },
-  { description: "Import theme using CSS variables", status: "done" },
-  { description: "Export theme via CSS variables", status: "done" },
-  { description: "Export theme via Shadcn Registry Command", status: "done" },
-  { description: "Contrast checker", status: "done" },
+  { description: "通过 CSS 变量导入主题", status: "done" },
+  { description: "通过 CSS 变量导出主题", status: "done" },
+  { description: "通过 Shadcn Registry 命令导出主题", status: "done" },
+  { description: "对比度检查", status: "done" },
 ];
 
 export const PRO_SUB_FEATURES: Feature[] = [
-  { description: "Save and share unlimited themes", status: "done" },
-  { description: "Unlimited AI generated themes", status: "done" },
-  { description: "Generate themes from images using AI", status: "done" },
-  { description: "Priority support", status: "done" },
-  { description: "Save your own fonts and colors", status: "pending" },
+  { description: "无限保存与分享主题", status: "done" },
+  { description: "无限次 AI 生成主题", status: "done" },
+  { description: "用 AI 从图片生成主题", status: "done" },
+  { description: "优先支持", status: "done" },
+  { description: "保存自己的字体与配色", status: "pending" },
 ];

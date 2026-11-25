@@ -3,19 +3,19 @@ import { motion } from "motion/react";
 const steps = [
   {
     step: "01",
-    title: "Select Preset",
-    description: "Start with a pre-made theme from our library.",
+    title: "选择预设",
+    description: "从预设库中挑一套现成的主题开始。",
   },
   {
     step: "02",
     title: "Customize",
     description:
-      "Adjust colors, radius, and typography visually.",
+      "可视化调整配色、圆角与排版。",
   },
   {
     step: "03",
-    title: "Export Code",
-    description: "Copy the Tailwind CSS config to your project.",
+    title: "导出代码",
+    description: "把 Tailwind CSS 配置复制到你的项目。",
   },
 ];
 
@@ -35,11 +35,11 @@ export function HowItWorks() {
             className="max-w-2xl"
            >
                 <h2 className="text-3xl md:text-5xl font-bold tracking-tight mb-4">
-                    Three Steps to <br/>
-                    <span className="text-primary">Perfection</span>
+                    三步成就 <br/>
+                    <span className="text-primary">完美主题</span>
                 </h2>
                 <p className="text-muted-foreground text-lg md:text-xl max-w-[600px]">
-                    We&apos;ve simplified the theming process so you can focus on building your app.
+                    我们把主题定制流程简化了，让你专注于构建应用。
                 </p>
            </motion.div>
         </div>

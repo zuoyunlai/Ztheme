@@ -17,7 +17,7 @@ export function ThemeToggle({ className, ...props }: ThemeToggleProps) {
   };
 
   return (
-    <TooltipWrapper label="Toggle theme" asChild>
+    <TooltipWrapper label="切换主题" asChild>
       <Button className={cn("cursor-pointer", className)} {...props} onClick={handleThemeToggle}>
         {theme === "light" ? <Sun /> : <Moon />}
       </Button>

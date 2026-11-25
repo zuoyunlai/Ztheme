@@ -134,7 +134,7 @@ function FontItem({
           {font.variable && (
             <span className="inline-flex items-center gap-1">
               <span>•</span>
-              <span>Variable</span>
+              <span>可变</span>
             </span>
           )}
         </div>
@@ -148,7 +148,7 @@ export function FontPicker({
   value,
   category,
   onSelect,
-  placeholder = "Search fonts...",
+  placeholder = "搜索字体…",
   className,
 }: FontPickerProps) {
   const [open, setOpen] = useState(false);
@@ -316,13 +316,13 @@ export function FontPicker({
             <div className="relative">
               <CommandInput
                 className="h-10 w-full border-none p-0 pr-10"
-                placeholder="Search Google fonts..."
+                placeholder="搜索 Google 字体…"
                 value={inputValue}
                 onValueChange={setInputValue}
               />
 
               {inputValue && (
-                <TooltipWrapper asChild label="Clear search">
+                <TooltipWrapper asChild label="清除搜索">
                   <Button
                     variant="ghost"
                     size="sm"
@@ -344,12 +344,12 @@ export function FontPicker({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All Fonts</SelectItem>
-                  <SelectItem value="sans-serif">Sans Serif Fonts</SelectItem>
-                  <SelectItem value="serif">Serif Fonts</SelectItem>
-                  <SelectItem value="monospace">Monospace Fonts</SelectItem>
-                  <SelectItem value="display">Display Fonts</SelectItem>
-                  <SelectItem value="handwriting">Handwriting Fonts</SelectItem>
+                  <SelectItem value="all">全部字体</SelectItem>
+                  <SelectItem value="sans-serif">无衬线字体</SelectItem>
+                  <SelectItem value="serif">衬线字体</SelectItem>
+                  <SelectItem value="monospace">等宽字体</SelectItem>
+                  <SelectItem value="display">展示字体</SelectItem>
+                  <SelectItem value="handwriting">手写字体</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -361,10 +361,10 @@ export function FontPicker({
             {fontQuery.isLoading ? (
               <div className="absolute inset-0 flex size-full items-center justify-center gap-2 text-center">
                 <Loader2 className="size-4 animate-spin" />
-                <span className="text-muted-foreground text-sm">Loading fonts...</span>
+                <span className="text-muted-foreground text-sm">正在加载字体…</span>
               </div>
             ) : allFonts.length === 0 ? (
-              <CommandEmpty>No fonts found.</CommandEmpty>
+              <CommandEmpty>未找到字体。</CommandEmpty>
             ) : (
               <CommandList className="scrollbar-thin size-full p-1" ref={scrollRef}>
                 {popularFonts.length > 0 && (
@@ -382,7 +382,7 @@ export function FontPicker({
                   </CommandGroup>
                 )}
 
-                <CommandGroup heading={popularFonts.length > 0 ? "All Fonts" : undefined}>
+                <CommandGroup heading={popularFonts.length > 0 ? "全部字体" : undefined}>
                   {remainingFonts.map((font: FontInfo) => (
                     <FontItem
                       key={font.family}
@@ -402,7 +402,7 @@ export function FontPicker({
                 {fontQuery.isFetchingNextPage && (
                   <div className="flex items-center justify-center gap-2 p-2">
                     <Loader2 className="size-4 animate-spin" />
-                    <span className="text-muted-foreground text-sm">Loading more fonts...</span>
+                    <span className="text-muted-foreground text-sm">加载更多字体…</span>
                   </div>
                 )}
               </CommandList>

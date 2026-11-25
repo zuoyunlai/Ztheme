@@ -121,7 +121,7 @@ export const MentionList = forwardRef<MentionListRef, MentionListProps>((props, 
             "text-muted-foreground relative flex cursor-default items-center rounded-sm p-1.5 text-xs select-none"
           )}
         >
-          No result
+          无结果
         </div>
       )}
     </div>

@@ -48,7 +48,7 @@ async function decodeImageFile(file: File): Promise<ImageBitmap | HTMLImageEleme
 function canvasToBlob(canvas: HTMLCanvasElement, type: string, quality: number): Promise<Blob> {
   return new Promise((resolve, reject) => {
     canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error("Failed to encode image"))),
+      (blob) => (blob ? resolve(blob) : reject(new Error("图片编码失败"))),
       type,
       quality
     );
@@ -61,10 +61,10 @@ function blobToDataUrl(blob: Blob): Promise<string> {
     reader.onload = () => {
       const result = reader.result;
       if (typeof result === "string") resolve(result);
-      else reject(new Error("Failed to read encoded image"));
+      else reject(new Error("读取编码后的图片失败"));
     };
-    reader.onerror = () => reject(new Error("Failed to read encoded image"));
-    reader.onabort = () => reject(new Error("Failed to read encoded image"));
+    reader.onerror = () => reject(new Error("读取编码后的图片失败"));
+    reader.onabort = () => reject(new Error("读取编码后的图片失败"));
     reader.readAsDataURL(blob);
   });
 }
@@ -94,7 +94,7 @@ export async function compressImageToDataUrl(file: File): Promise<string> {
       canvas.height = Math.max(1, Math.round(height * scale));
 
       const ctx = canvas.getContext("2d");
-      if (!ctx) throw new Error("Canvas is not available");
+      if (!ctx) throw new Error("Canvas 不可用");
 
       if (mimeType === "image/jpeg") {
         // JPEG has no alpha channel, so transparent pixels would render black

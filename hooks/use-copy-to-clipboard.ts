@@ -16,10 +16,10 @@ export function useCopyToClipboard() {
 
       if (successMessage) {
         toast({
-          title: successMessage.title || "Copied to clipboard",
+          title: successMessage.title || "已复制到剪贴板",
           description:
             successMessage.description ||
-            "Text has been copied to your clipboard",
+            "文字已复制到你的剪贴板",
         });
       }
 
@@ -28,10 +28,10 @@ export function useCopyToClipboard() {
         setHasCopied(false);
       }, 2000);
     } catch (error) {
-      console.error("Failed to copy:", error);
+      console.error("复制失败：", error);
       toast({
-        title: "Copy failed",
-        description: "Could not copy to clipboard",
+        title: "复制失败",
+        description: "无法复制到剪贴板",
         variant: "destructive",
       });
     } finally {

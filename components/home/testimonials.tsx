@@ -71,7 +71,7 @@ Grab  the CSS → drop into Bolt = cohesive design`,
     name: "Tanpreet Jolly 🌂",
     tag: "JollyTanpreet",
     description:
-      "I just tried tweakcn and seems like you nailed it. This is what I have been looking for, awesome job!",
+      "刚试了 tweakcn，感觉你们一出手就正中靶心。这就是我一直在找的东西，干得漂亮！",
     href: "https://x.com/JollyTanpreet/status/1926923858721808484",
   },
   {
@@ -85,7 +85,7 @@ Grab  the CSS → drop into Bolt = cohesive design`,
     image: "https://pbs.twimg.com/profile_images/1942939901994893312/epjxuhCr_400x400.jpg",
     name: "Emir",
     tag: "emirthedev",
-    description: "Started using tweakcn for client projects too. This is a real game changer",
+    description: "现在给客户项目也用上 tweakcn 了，真是颠覆性的改变。",
     href: "https://x.com/emirthedev/status/1919418644183843211",
   },
   {
@@ -236,10 +236,10 @@ export function Testimonials() {
           className="mb-16 flex flex-col items-center justify-center space-y-4 text-center"
         >
           <h2 className="text-3xl font-bold tracking-tight md:text-5xl lg:text-6xl">
-            Loved by <span className="text-primary font-serif italic">developers</span>
+            深受 <span className="text-primary font-serif italic">开发者喜爱</span>
           </h2>
           <p className="text-muted-foreground max-w-[600px] text-lg md:text-xl">
-            Join thousands of developers building beautiful interfaces.
+            加入数千名正在打造精美界面的开发者。
           </p>
         </motion.div>
 

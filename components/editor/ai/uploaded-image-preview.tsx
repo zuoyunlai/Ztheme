@@ -41,11 +41,11 @@ export function UploadedImagePreview({
             width={40}
             height={40}
             src={src}
-            alt="Image preview"
+            alt="图片预览"
             className="size-full rounded-sm object-cover"
           />
 
-          <TooltipWrapper label="Remove image" asChild>
+          <TooltipWrapper label="移除图片" asChild>
             <Button
               variant="destructive"
               size="icon"
@@ -65,7 +65,7 @@ export function UploadedImagePreview({
               width={300}
               height={300}
               src={src}
-              alt="Image preview"
+              alt="图片预览"
               className="h-auto max-h-[300px] w-auto max-w-[300px] object-contain"
             />
           </div>

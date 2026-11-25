@@ -53,17 +53,16 @@ export function DeleteAccountSection() {
   return (
     <>
       <div className="border-destructive/50 rounded-lg border p-6">
-        <h3 className="text-lg font-semibold text-destructive">Danger Zone</h3>
+        <h3 className="text-lg font-semibold text-destructive">危险操作区</h3>
         <p className="text-muted-foreground mt-1 text-sm">
-          Permanently delete your account and all associated data. This action
-          cannot be undone.
+          永久删除你的账号及所有关联数据，此操作不可撤销。
         </p>
         <Button
           variant="destructive"
           className="mt-4"
           onClick={() => setOpen(true)}
         >
-          Delete Account
+          删除账号
         </Button>
       </div>
 
@@ -77,28 +76,26 @@ export function DeleteAccountSection() {
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2">
               <AlertTriangle className="size-5 text-destructive" />
-              Delete your account
+              删除你的账号
             </AlertDialogTitle>
             <AlertDialogDescription asChild>
               <div className="space-y-3">
                 <p>
-                  This will permanently delete your account and all associated
-                  data, including:
+                  这将永久删除你的账号及全部关联数据，包括：
                 </p>
                 <ul className="list-disc space-y-1 pl-5">
-                  <li>All saved themes</li>
-                  <li>Community published themes</li>
-                  <li>AI usage history</li>
-                  <li>Active subscription (if any)</li>
+                  <li>所有已保存的主题</li>
+                  <li>已发布到社区的主题</li>
+                  <li>AI 使用记录</li>
+                  <li>生效中的订阅（如有）</li>
                 </ul>
-                <p className="font-medium">This action cannot be undone.</p>
+                <p className="font-medium">此操作不可撤销。</p>
                 <div className="pt-1">
                   <label
                     htmlFor="confirm-delete"
                     className="text-sm font-medium"
                   >
-                    Type <span className="font-mono font-bold">{CONFIRMATION_TEXT}</span> to
-                    confirm
+                     输入  <span className="font-mono font-bold">{CONFIRMATION_TEXT}</span>  以确认
                   </label>
                   <Input
                     id="confirm-delete"
@@ -114,7 +111,7 @@ export function DeleteAccountSection() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={isDeleting}>取消</AlertDialogCancel>
             <Button
               variant="destructive"
               onClick={handleDelete}

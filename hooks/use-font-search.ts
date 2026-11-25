@@ -33,7 +33,7 @@ export function useFontSearch({
       const response = await fetch(`/api/google-fonts?${searchParams}`);
 
       if (!response.ok) {
-        throw new Error("Failed to fetch fonts");
+        throw new Error("获取字体失败");
       }
 
       return response.json() as Promise<PaginatedFontsResponse>;

@@ -26,7 +26,7 @@ import {
 } from "../ui/revola";
 
 const formSchema = z.object({
-  themeName: z.string().min(1, "Theme name cannot be empty."),
+  themeName: z.string().min(1, "主题名称不能为空。"),
 });
 
 interface ThemeSaveDialogProps {
@@ -98,7 +98,7 @@ export function ThemeSaveDialog({
                 {isUpdating ? (
                   <>
                     <Loader2 className="mr-1 size-4 animate-spin" />
-                    Updating
+                    更新中
                   </>
                 ) : (
                   <>Update &ldquo;{existingThemeName}&rdquo;</>
@@ -107,7 +107,7 @@ export function ThemeSaveDialog({
 
               <div className="flex items-center gap-3">
                 <Separator className="flex-1" />
-                <span className="text-muted-foreground text-xs">or save as a new theme</span>
+                <span className="text-muted-foreground text-xs">或另存为新主题</span>
                 <Separator className="flex-1" />
               </div>
             </>
@@ -120,9 +120,9 @@ export function ThemeSaveDialog({
                 name="themeName"
                 render={({ field }) => (
                   <FormItem className="grid">
-                    <FormLabel>Name</FormLabel>
+                    <FormLabel>名称</FormLabel>
                     <FormControl>
-                      <Input placeholder="My Awesome Theme" {...field} />
+                      <Input placeholder="我的主题" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -138,7 +138,7 @@ export function ThemeSaveDialog({
             variant="ghost"
             onClick={() => onOpenChange(false)}
           >
-            Cancel
+            取消
           </Button>
           <Button
             size="sm"
@@ -151,10 +151,10 @@ export function ThemeSaveDialog({
             {isSaving || form.formState.isSubmitting ? (
               <>
                 <Loader2 className="mr-1 size-4 animate-spin" />
-                Saving
+                保存中
               </>
             ) : hasUpdateOption ? (
-              "Save as New"
+              "另存为新主题"
             ) : (
               ctaLabel
             )}
