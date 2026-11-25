@@ -15,6 +15,8 @@ node cli/ztheme.mjs list                        # 列出 42 套
 node cli/ztheme.mjs show modern-minimal         # 打印单套 JSON
 node cli/ztheme.mjs add modern-minimal          # 生成 ztheme/modern-minimal.css
 node cli/ztheme.mjs add modern-minimal --print   # 直接输出到 stdout
+node cli/ztheme.mjs add modern-minimal --patch globals.css           # 写进标记块（幂等）
+node cli/ztheme.mjs add modern-minimal --patch globals.css --dry-run # 只报告会改什么
 node cli/ztheme.mjs check bold-tech --strict     # 亮暗成对 + 对比度自查
 ```
 
@@ -24,12 +26,46 @@ node cli/ztheme.mjs check bold-tech --strict     # 亮暗成对 + 对比度自�
 ## 为什么这么小
 
 - **零依赖**：只用 Node 内置 `fetch` 与 `node:fs`，不引入 commander / chalk 之类
-- **不改你的文件**：只生成新文件并打印 import 行，不猜你的 `globals.css` 结构
-  （自动 patch 会因 Tailwind v3/v4 布局差异而错，后续可加 `--patch` 但需 dry-run）
+- **改文件只改自己那块**：默认只生成新文件；`--patch` 用
+  `/* ztheme:begin <slug> */ … /* ztheme:end <slug> */` 标记块定位，
+  重复执行替换同名块、不会重复追加，也不碰标记外的内容
 - **数据面与站点同一套**：`/r/themes/<slug>` 的 `cssVars` 就是站点门禁校验过的产物
 
 ## 尚未做
 
-- 发布到 npm（需要定包名、跑 tarball 安装验证）
-- `--patch` 直接改 globals.css（要做 `:root`/`.dark` 定位与幂等标记）
 - `init` 脚手架（写 import、提示 Tailwind v4 的 `@theme inline` 映射）
+
+## 发版（维护者）
+
+本机 `~/.npmrc` 默认 `registry=https://registry.npmmirror.com`（国内镜像）。
+**所有写操作必须显式指向官方 registry**，否则请求打到镜像并返回
+`401 Unauthorized … Login first`——那不是没登录，是镜像不提供写接口：
+
+```bash
+cd cli
+npm publish --registry=https://registry.npmjs.org
+```
+
+账号是 `auth-and-writes` 2FA 时，写操作会要求一次性密码：
+
+```
+npm error code EOTP
+npm error Open this URL in your browser to authenticate:
+```
+
+在**能交互的终端**里跑，按提示打开 URL 或输入 6 位 OTP。CI / 非交互环境
+要绕过这道门，得用 npmjs.com 生成的 **Automation** token（该类 token 不受
+OTP 拦截），写进 `~/.npmrc` 的 `//registry.npmjs.org/:_authToken`。
+
+发布后用官方 registry 核对，别信 `npm view` 的默认值（可能命中镜像或本地缓存）：
+
+```bash
+curl -s https://registry.npmjs.org/ztheme-cli | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const j=JSON.parse(s);console.log(j['dist-tags'].latest,Object.keys(j.versions).join(','))})"
+```
+
+`versions` 里应只剩你发过的版本；`time` 字段会保留历史版本名，那不是没删干净。
+删除版本同样要 `--registry` + OTP：
+
+```bash
+npm unpublish ztheme-cli@<version> --force --registry=https://registry.npmjs.org
+```
