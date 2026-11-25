@@ -24,7 +24,7 @@ import {
   Shuffle,
 } from "lucide-react";
 import Link from "next/link";
-import React, { useCallback, useEffect, useMemo } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { ThemeToggle } from "../theme-toggle";
 import { TooltipWrapper } from "../tooltip-wrapper";
 
@@ -182,6 +182,12 @@ const ThemePresetSelect: React.FC<ThemePresetSelectProps> = ({
   const themeState = useEditorStore((store) => store.themeState);
   const applyThemePreset = useEditorStore((store) => store.applyThemePreset);
   const hasUnsavedChanges = useEditorStore((store) => store.hasUnsavedChanges);
+
+  // hasUnsavedChanges() 读的是持久化 store：服务端渲染恒为 false，客户端可能为 true
+  // （上次关闭前有未保存改动），直接渲染 "*" 就会造成 hydration 不匹配。
+  // 用 mounted 门控，让首帧与 SSR 保持一致。
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   const currentPreset = themeState.preset;
   const mode = themeState.currentMode;
 
@@ -274,6 +280,7 @@ const ThemePresetSelect: React.FC<ThemePresetSelectProps> = ({
               {currentPresetName !== "default" &&
                 currentPresetName &&
                 isSavedTheme(currentPresetName) &&
+                mounted &&
                 !hasUnsavedChanges() && (
                   <div className="bg-muted rounded-full p-1">
                     <Heart
@@ -287,7 +294,7 @@ const ThemePresetSelect: React.FC<ThemePresetSelectProps> = ({
                 {presets[currentPresetName || "default"]?.label ||
                   currentPresetName ||
                   "default"}
-                {hasUnsavedChanges() && "*"}
+                {mounted && hasUnsavedChanges() && "*"}
               </span>
               {presetNameZh(currentPresetName || "default") && (
                 <span className="text-muted-foreground truncate text-xs">
