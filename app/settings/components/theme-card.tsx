@@ -98,8 +98,10 @@ export function ThemeCard({
   };
 
   const handleShare = () => {
-    const url = `https://tweakcn.com/themes/${theme.id}`;
-    navigator.clipboard.writeText(url);
+    // 同上：分享链接跟随当前站点，而不是上游 tweakcn.com
+    const origin = (process.env.NEXT_PUBLIC_SITE_URL ?? window.location.origin).replace(/\/$/, "");
+    const url = `${origin}/themes/${theme.id}`;
+    void navigator.clipboard.writeText(url);
     toast({
       title: "主题链接已复制到剪贴板！",
     });
