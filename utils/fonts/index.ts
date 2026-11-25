@@ -175,6 +175,51 @@ export const FALLBACK_FONTS: FontInfo[] = [
     variants: ["400", "600", "700"],
     variable: true,
   },
+  // ---- 中文字体（Google Fonts 上的开源字族，OFL 授权）----
+  // 只会在用户显式选中时，通过 lib/fonts-cdn 的 CSS 地址加载；CJK 字形是整包文件
+  // （Noto Sans SC 的 TTF 在 10MB 量级），绝不下发到默认字体栈——默认栈用系统字体。
+  {
+    family: "Noto Sans SC",
+    category: "sans-serif",
+    variants: ["400", "500", "700"],
+    variable: true,
+  },
+  {
+    family: "Noto Serif SC",
+    category: "serif",
+    variants: ["400", "500", "700"],
+    variable: true,
+  },
+  {
+    family: "Noto Sans TC",
+    category: "sans-serif",
+    variants: ["400", "500", "700"],
+    variable: true,
+  },
+  {
+    family: "ZCOOL XiaoWei",
+    category: "serif",
+    variants: ["400"],
+    variable: false,
+  },
+  {
+    family: "ZCOOL QingKe HuangYou",
+    category: "display",
+    variants: ["400"],
+    variable: false,
+  },
+  {
+    family: "Ma Shan Zheng",
+    category: "handwriting",
+    variants: ["400"],
+    variable: false,
+  },
+  {
+    family: "Long Cang",
+    category: "handwriting",
+    variants: ["400"],
+    variable: false,
+  },
 ];
 
 // Build font-family value for CSS
