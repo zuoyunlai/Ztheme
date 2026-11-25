@@ -30,12 +30,11 @@ export async function fetchGoogleFonts(googleFontsApiKey: string | undefined): P
   }
 }
 
-// Build Google Fonts CSS API URL
-export function buildFontCssUrl(family: string, weights: string[] = ["400"]): string {
-  const encodedFamily = encodeURIComponent(family);
-  const weightsParam = weights.join(";"); // Use semicolon for Google Fonts API v2
-  return `https://fonts.googleapis.com/css2?family=${encodedFamily}:wght@${weightsParam}&display=swap`;
-}
+// CSS 主机与 URL 构造统一在 lib/fonts-cdn.ts（默认境内镜像，可用环境变量覆盖）。
+// 这里 import 进本地作用域（本文件仍要调用它），再原样导出以兼容既有 import。
+import { buildFontCssUrl } from "@/lib/fonts-cdn";
+
+export { buildFontCssUrl };
 
 // Simple font loading using native browser APIs
 // Just use a <link> tag - seems to be the recommended approach

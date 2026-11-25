@@ -1,6 +1,7 @@
 "use client";
 
 import { defaultDarkThemeStyles, defaultLightThemeStyles } from "@/config/theme";
+import { FONT_CSS_ORIGIN } from "@/lib/fonts-cdn";
 
 export function ThemeScript() {
   const scriptContent = `
@@ -25,7 +26,7 @@ export function ThemeScript() {
       weights = weights || DEFAULT_FONT_WEIGHTS;
       const encodedFamily = encodeURIComponent(family);
       const weightsParam = weights.join(";"); 
-      return \`https://fonts.googleapis.com/css2?family=\${encodedFamily}:wght@\${weightsParam}&display=swap\`;
+      return \`${FONT_CSS_ORIGIN}/css2?family=\${encodedFamily}:wght@\${weightsParam}&display=swap\`;
     }
 
     function loadGoogleFont(family, weights) {
