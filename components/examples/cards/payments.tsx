@@ -105,12 +105,12 @@ export const columns: ColumnDef<Payment>[] = [
   },
   {
     accessorKey: "status",
-    header: "Status",
+    header: "状态",
     cell: ({ row }) => <div className="capitalize">{row.getValue("status")}</div>,
   },
   {
     accessorKey: "email",
-    header: "Email",
+    header: "邮箱",
     cell: ({ row }) => <div className="lowercase">{row.getValue("email")}</div>,
   },
   {

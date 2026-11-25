@@ -20,37 +20,37 @@ const teamMembers = [
     name: "苏菲",
     email: "m@example.com",
     avatar: "/avatars/01.png",
-    role: "Owner",
+    role: "所有者",
   },
   {
     name: "李俊豪",
     email: "p@example.com",
     avatar: "/avatars/02.png",
-    role: "Developer",
+    role: "开发者",
   },
   {
     name: "阮静怡",
     email: "i@example.com",
     avatar: "/avatars/03.png",
-    role: "Billing",
+    role: "账单",
   },
 ];
 
 const roles = [
   {
-    name: "Viewer",
+    name: "查看者",
     description: "可查看并评论。",
   },
   {
-    name: "Developer",
+    name: "开发者",
     description: "可查看、评论和编辑。",
   },
   {
-    name: "Billing",
+    name: "账单",
     description: "可查看、评论并管理账单。",
   },
   {
-    name: "Owner",
+    name: "所有者",
     description: "对所有资源的管理员级权限。",
   },
 ];

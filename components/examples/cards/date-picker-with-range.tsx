@@ -1,6 +1,7 @@
 "use client";
 
 import { addDays, format } from "date-fns";
+import { zhCN } from "date-fns/locale";
 import { Calendar as CalendarIcon } from "lucide-react";
 import * as React from "react";
 import { DateRange } from "react-day-picker";
@@ -39,10 +40,11 @@ export function DatePickerWithRange({ className }: React.HTMLAttributes<HTMLDivE
               {date?.from ? (
                 date.to ? (
                   <>
-                    {format(date.from, "LLL dd, y")} - {format(date.to, "LLL dd, y")}
+                    {format(date.from, "yyyy 年 M 月 d 日", { locale: zhCN })} -{" "}
+                    {format(date.to, "yyyy 年 M 月 d 日", { locale: zhCN })}
                   </>
                 ) : (
-                  format(date.from, "LLL dd, y")
+                  format(date.from, "yyyy 年 M 月 d 日", { locale: zhCN })
                 )
               ) : (
                 <span>选择日期</span>
