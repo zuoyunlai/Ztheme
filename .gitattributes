@@ -1,0 +1,31 @@
+# 统一换行符：仓库存 LF，检出也按 LF（Windows 上亦然）。
+# 目的：避免"一次编辑把整文件改成 CRLF"产生几百行假 diff——这类改动 tsc/lint 全绿，只有 diff 能看出来。
+* text=auto eol=lf
+
+# Windows 批处理对 CRLF 敏感，单独保留
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# 二进制显式标注，永远不要当文本处理
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.avif binary
+*.ico binary
+*.icns binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.eot binary
+*.zip binary
+*.gz binary
+*.tgz binary
+*.pdf binary
+*.mp4 binary
+*.webm binary
+*.mp3 binary
+*.wasm binary
+*.pglite binary
