@@ -42,7 +42,7 @@ export function DeleteAccountSection() {
       router.push("/");
     } else {
       toast({
-        title: "Failed to delete account",
+        title: "删除账号失败",
         description: result.error.message,
         variant: "destructive",
       });

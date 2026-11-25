@@ -1,16 +1,16 @@
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Apply Your Ztheme Theme to Shadcncraft Figma UI Kit | Professional Design System",
+  title: "把你的 Ztheme 主题应用到 Shadcncraft Figma UI Kit | 专业设计系统",
   description:
-    "Transform your Ztheme themes into stunning Figma designs with Shadcncraft's premium UI kit. 51 components, 44 blocks, dark mode support, and 1500+ icons. Professional Figma design system for shadcn/ui themes.",
+    "用 Shadcncraft 的高级 UI Kit 把 Ztheme 主题落成 Figma 设计稿：51 个组件、44 个区块、深色模式与 1500+ 图标，面向 shadcn/ui 主题的专业设计系统。",
   keywords:
     "figma ui kit, shadcn ui figma, Ztheme themes, figma design system, ui components figma, design tokens figma, figma plugin, shadcncraft, figma templates, design system integration",
   authors: [{ name: "Ztheme Team" }],
   openGraph: {
-    title: "Apply Your Ztheme Theme to Shadcncraft Figma UI Kit",
+    title: "把你的 Ztheme 主题应用到 Shadcncraft Figma UI Kit",
     description:
-      "Professional Figma UI kit with 51 components, 44 blocks, and seamless Ztheme theme integration. Get the ultimate design system for your projects.",
+      "包含 51 个组件、44 个区块的专业 Figma UI Kit，可与 Ztheme 主题无缝衔接。",
     url: "https://tweakcn.com/figma",
     siteName: "Ztheme",
     images: [
@@ -18,16 +18,15 @@ export const metadata: Metadata = {
         url: "https://tweakcn.com/figma-onboarding/shadcraft-preview.jpg",
         width: 1200,
         height: 630,
-        alt: "Shadcncraft Figma UI Kit Preview",
+        alt: "Shadcncraft Figma UI Kit 预览",
       },
     ],
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Apply Your Ztheme Theme to Shadcncraft Figma UI Kit",
-    description:
-      "Professional Figma UI kit with 51 components, 44 blocks, and seamless Ztheme theme integration.",
+    title: "把你的 Ztheme 主题应用到 Shadcncraft Figma UI Kit",
+    description: "包含 51 个组件、44 个区块的专业 Figma UI Kit，可与 Ztheme 主题无缝衔接。",
     images: ["https://tweakcn.com/figma-onboarding/shadcraft-preview.jpg"],
   },
   robots: "index, follow",

@@ -42,27 +42,27 @@ function adjustColorByHsl(
 // Preset HSL adjustment values
 const HSL_PRESETS = [
   // Hue Adjustments
-  { label: "Hue (-120°)", hueShift: -120, saturationScale: 1, lightnessScale: 1 },
-  { label: "Hue (-60°)", hueShift: -60, saturationScale: 1, lightnessScale: 1 },
-  { label: "Hue (+60°)", hueShift: 60, saturationScale: 1, lightnessScale: 1 },
-  { label: "Hue (+120°)", hueShift: 120, saturationScale: 1, lightnessScale: 1 },
+  { label: "色相 (-120°)", hueShift: -120, saturationScale: 1, lightnessScale: 1 },
+  { label: "色相 (-60°)", hueShift: -60, saturationScale: 1, lightnessScale: 1 },
+  { label: "色相 (+60°)", hueShift: 60, saturationScale: 1, lightnessScale: 1 },
+  { label: "色相 (+120°)", hueShift: 120, saturationScale: 1, lightnessScale: 1 },
   { label: "色相反转", hueShift: 180, saturationScale: 1, lightnessScale: 1 },
 
   // Saturation Adjustments
-  { label: "Grayscale", hueShift: 0, saturationScale: 0, lightnessScale: 1 },
-  { label: "Muted", hueShift: 0, saturationScale: 0.6, lightnessScale: 1 },
-  { label: "Vibrant", hueShift: 0, saturationScale: 1.4, lightnessScale: 1 },
+  { label: "去色", hueShift: 0, saturationScale: 0, lightnessScale: 1 },
+  { label: "低饱和", hueShift: 0, saturationScale: 0.6, lightnessScale: 1 },
+  { label: "高饱和", hueShift: 0, saturationScale: 1.4, lightnessScale: 1 },
 
   // Lightness Adjustments
-  { label: "Dimmer", hueShift: 0, saturationScale: 1, lightnessScale: 0.8 },
-  { label: "Brighter", hueShift: 0, saturationScale: 1, lightnessScale: 1.2 },
+  { label: "变暗", hueShift: 0, saturationScale: 1, lightnessScale: 0.8 },
+  { label: "变亮", hueShift: 0, saturationScale: 1, lightnessScale: 1.2 },
 
   // Combined Adjustments
-  { label: "H(+30) S(-50) L(-5%)", hueShift: 30, saturationScale: 0.5, lightnessScale: 0.95 },
-  { label: "H(-20) S(+20) L(+5%)", hueShift: -20, saturationScale: 1.2, lightnessScale: 1.05 },
-  { label: "H(+20) S(-30) L(-5%)", hueShift: 20, saturationScale: 0.7, lightnessScale: 0.95 },
-  { label: "H(-10) S(-25) L(+10%)", hueShift: -10, saturationScale: 0.75, lightnessScale: 1.1 },
-  { label: "H(+60) S(+50) L(+10%)", hueShift: 60, saturationScale: 1.5, lightnessScale: 1.1 },
+  { label: "色相+30 饱和-50 明度-5%", hueShift: 30, saturationScale: 0.5, lightnessScale: 0.95 },
+  { label: "色相-20 饱和+20 明度+5%", hueShift: -20, saturationScale: 1.2, lightnessScale: 1.05 },
+  { label: "色相+20 饱和-30 明度-5%", hueShift: 20, saturationScale: 0.7, lightnessScale: 0.95 },
+  { label: "色相-10 饱和-25 明度+10%", hueShift: -10, saturationScale: 0.75, lightnessScale: 1.1 },
+  { label: "色相+60 饱和+50 明度+10%", hueShift: 60, saturationScale: 1.5, lightnessScale: 1.1 },
 ];
 
 const HslAdjustmentControls = () => {

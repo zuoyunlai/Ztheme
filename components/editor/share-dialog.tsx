@@ -30,7 +30,7 @@ export function ShareDialog({ open, onOpenChange, url }: ShareDialogProps) {
       <ResponsiveDialogContent className="overflow-hidden shadow-lg sm:max-w-100">
         <div className="space-y-6 p-6">
           <ResponsiveDialogHeader>
-            <ResponsiveDialogTitle>Share Theme</ResponsiveDialogTitle>
+            <ResponsiveDialogTitle>分享主题</ResponsiveDialogTitle>
             <ResponsiveDialogDescription>
               Anyone with this URL will be able to view this theme.
             </ResponsiveDialogDescription>

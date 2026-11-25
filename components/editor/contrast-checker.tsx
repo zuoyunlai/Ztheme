@@ -87,7 +87,7 @@ const ContrastChecker = ({ currentStyles }: ContrastCheckerProps) => {
       backgroundId: "primary",
       foreground: currentStyles?.["primary-foreground"],
       background: currentStyles?.["primary"],
-      label: "Primary",
+      label: "主色",
       category: "interactive",
     },
     {
@@ -96,7 +96,7 @@ const ContrastChecker = ({ currentStyles }: ContrastCheckerProps) => {
       backgroundId: "secondary",
       foreground: currentStyles?.["secondary-foreground"],
       background: currentStyles?.["secondary"],
-      label: "Secondary",
+      label: "次色",
       category: "interactive",
     },
     {
@@ -105,7 +105,7 @@ const ContrastChecker = ({ currentStyles }: ContrastCheckerProps) => {
       backgroundId: "accent",
       foreground: currentStyles?.["accent-foreground"],
       background: currentStyles?.["accent"],
-      label: "Accent",
+      label: "强调色",
       category: "interactive",
     },
 
@@ -116,7 +116,7 @@ const ContrastChecker = ({ currentStyles }: ContrastCheckerProps) => {
       backgroundId: "destructive",
       foreground: currentStyles?.["destructive-foreground"],
       background: currentStyles?.["destructive"],
-      label: "Destructive",
+      label: "危险",
       category: "functional",
     },
     {

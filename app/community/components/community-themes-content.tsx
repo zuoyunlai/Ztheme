@@ -57,8 +57,8 @@ const otherSortOptions: {
   sort: "newest" | "oldest";
   label: string;
 }[] = [
-    { sort: "newest", label: "Newest" },
-    { sort: "oldest", label: "Oldest" },
+    { sort: "newest", label: "最新" },
+    { sort: "oldest", label: "最早" },
   ];
 
 export function CommunityThemesContent() {

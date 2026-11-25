@@ -37,7 +37,7 @@ const timeframeLabels = {
 
 const chartConfig = {
   totalRequests: {
-    label: "Requests",
+    label: "请求数",
     color: "var(--primary)",
   },
 };

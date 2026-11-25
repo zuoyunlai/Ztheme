@@ -1,0 +1,103 @@
+#!/usr/bin/env node
+/**
+ * 界面文案英文残留扫描（静态，不依赖浏览器）。
+ *
+ * 只挑「像 UI 文案」的位置，避免全量字符串带来的误报：
+ *   1. JSX 文本节点：      <h2>Customize</h2>
+ *   2. 展示型 props：      label: "Themes" / title="Themes" / placeholder="Select ..."
+ *
+ * 判定：含 3 个以上连续英文字母、且整串不含中文、且不在 allowlist 里。
+ *
+ * 用法：
+ *   node scripts/i18n-scan.mjs            只报告（默认 exit 0）
+ *   node scripts/i18n-scan.mjs --strict   有命中即 exit 1
+ */
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
+
+const allowlist = JSON.parse(readFileSync("scripts/i18n-allowlist.json", "utf8"));
+const TERMS = new Set(allowlist.terms.map((t) => t.toLowerCase()));
+const PATH_IGNORE = allowlist.pathIgnore ?? [];
+const LINE_SKIP = allowlist.lineSkip ?? [];
+
+const ROOTS = ["app", "components"];
+const SKIP_DIRS = new Set(["node_modules", ".next", ".git"]);
+const EXT = /\.(tsx?|jsx?)$/;
+const CJK = /[\u4e00-\u9fa5]/;
+const HAS_WORD = /[A-Za-z]{3,}/;
+
+function walk(dir, out) {
+  let entries;
+  try { entries = readdirSync(dir); } catch { return; }
+  for (const name of entries) {
+    if (SKIP_DIRS.has(name)) continue;
+    const path = join(dir, name);
+    let st;
+    try { st = statSync(path); } catch { continue; }
+    if (st.isDirectory()) walk(path, out);
+    else if (EXT.test(name)) out.push(path);
+  }
+}
+
+/** 从一行里挑出「像 UI 文案」的候选。 */
+function candidates(line) {
+  const out = [];
+  // JSX 文本节点
+  const jsx = line.matchAll(/>([^<>{}]{2,})</g);
+  for (const m of jsx) out.push(m[1]);
+  // 展示型 props / 对象字段
+  const props = line.matchAll(/(label|title|description|placeholder|aria-label|alt)\s*[:=]\s*["'`]([^"'`]{2,})["'`]/g);
+  for (const m of props) out.push(m[2]);
+  return out;
+}
+
+function isEnglishCopy(raw) {
+  // 模板插值 / JSX 表达式 / 代码运算符，都不是文案
+  if (/\$\{|&&|\|\||=>|===|!==|[=<>]\s*\w+\s*[=<>]/.test(raw)) return false;
+  const text = raw.replace(/&[a-z]+;/gi, " ").replace(/\s+/g, " ").trim();
+  if (!text || text.length < 3) return false;
+  if (CJK.test(text)) return false;
+  if (!HAS_WORD.test(text)) return false;
+  // 去掉首尾标点后如果整串就是白名单词，放过
+  const normalized = text.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, "");
+  if (TERMS.has(normalized.toLowerCase())) return false;
+  // 纯标识符/类名风格：kebab-case、snake_case、单点路径、含冒号数量等
+  if (/^[a-z0-9]+(-[a-z0-9]+)+$/.test(normalized)) return false;
+  if (/^[a-z0-9]+(_[a-z0-9]+)+$/.test(normalized)) return false;
+  if (/^[a-z]+\.[a-z0-9.]+$/i.test(normalized)) return false;
+  if (/^\d+([.,]\d+)?\s*(px|rem|em|%|ms|s)?$/.test(normalized)) return false;
+  // 全是白名单词的组合（如 "shadcn/ui themes"）放过
+  const words = normalized.split(/\s+/).map((w) => w.replace(/[，,。.:：;；!?！？]$/, ""));
+  if (words.every((w) => TERMS.has(w.toLowerCase()))) return false;
+  return true;
+}
+
+const files = [];
+for (const root of ROOTS) walk(root, files);
+
+const findings = [];
+for (const file of files) {
+  const rel = relative(process.cwd(), file).replace(/\\/g, "/");
+  if (PATH_IGNORE.some((p) => rel.includes(p))) continue;
+  const lines = readFileSync(file, "utf8").split(/\r?\n/);
+  lines.forEach((line, index) => {
+    if (LINE_SKIP.some((s) => line.includes(s))) return;
+    for (const raw of candidates(line)) {
+      if (!isEnglishCopy(raw)) continue;
+      findings.push({ file: rel, line: index + 1, text: raw.trim().slice(0, 90) });
+    }
+  });
+}
+
+const byFile = new Map();
+for (const f of findings) {
+  if (!byFile.has(f.file)) byFile.set(f.file, []);
+  byFile.get(f.file).push(f);
+}
+
+console.log("扫描文件 " + files.length + " 个（跳过 " + PATH_IGNORE.join("、") + "），命中 " + findings.length + " 处英文文案\n");
+for (const [file, list] of [...byFile.entries()].sort((a, b) => b[1].length - a[1].length).slice(0, 15)) {
+  console.log(file + "  (" + list.length + ")");
+  for (const item of list.slice(0, 4)) console.log("   " + item.line + ": " + item.text);
+}
+if (process.argv.includes("--strict") && findings.length > 0) process.exit(1);

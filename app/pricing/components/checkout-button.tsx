@@ -45,7 +45,7 @@ export function CheckoutButton({ disabled, className, ...props }: CheckoutButton
 
       if ("error" in res || !res.url) {
         toast({
-          title: "Error",
+          title: "出错了",
           description: res.error || "创建结账失败",
           variant: "destructive",
         });

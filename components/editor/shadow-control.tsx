@@ -26,7 +26,7 @@ const ShadowControl: React.FC<ShadowControlProps> = ({
       <ColorPicker
         color={shadowColor}
         onChange={(color) => onChange("shadow-color", color)}
-        label="Color"
+        label="颜色"
       />
 
       <SliderWithInput
@@ -36,7 +36,7 @@ const ShadowControl: React.FC<ShadowControlProps> = ({
         max={1}
         step={0.01}
         unit=""
-        label="Opacity"
+        label="不透明度"
       />
 
       <SliderWithInput
@@ -46,7 +46,7 @@ const ShadowControl: React.FC<ShadowControlProps> = ({
         max={50}
         step={0.5}
         unit="px"
-        label="Blur"
+        label="模糊"
       />
 
       <SliderWithInput
@@ -56,7 +56,7 @@ const ShadowControl: React.FC<ShadowControlProps> = ({
         max={50}
         step={0.5}
         unit="px"
-        label="Spread"
+        label="扩散"
       />
 
       <SliderWithInput
@@ -66,7 +66,7 @@ const ShadowControl: React.FC<ShadowControlProps> = ({
         max={50}
         step={0.5}
         unit="px"
-        label="Offset X"
+        label="水平偏移"
       />
 
       <SliderWithInput
@@ -76,7 +76,7 @@ const ShadowControl: React.FC<ShadowControlProps> = ({
         max={50}
         step={0.5}
         unit="px"
-        label="Offset Y"
+        label="垂直偏移"
       />
     </div>
   );

@@ -3,7 +3,7 @@ import Editor from "@/components/editor/editor";
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Ztheme — Theme Generator for shadcn/ui",
+  title: "Ztheme — 面向 shadcn/ui 的主题生成器",
   description:
     "用 Ztheme 轻松定制并预览你的 shadcn/ui 主题，实时修改颜色、字体与样式。",
 };
