@@ -1,0 +1,67 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+/**
+ * 私有主题的访问令牌：只给「用户自己的 AI」一条短时只读链接。
+ *
+ * 取舍说明：
+ * - 只做**短时签名 URL**（默认 1 小时），暂不做长期 PAT。
+ *   URL 一定会被复制进聊天记录、截图、终端日志；长期密钥一旦流出等于永久后门，
+ *   要长期接入应该走 Authorization: Bearer，而不是把密钥塞进地址里。
+ * - 密钥只读 AUTH_SECRET / BETTER_AUTH_SECRET，**不回落到任何默认值**——
+ *   有默认值就意味着任何人都能伪造令牌读别人的私有主题。
+ */
+const DEFAULT_TTL_SECONDS = 60 * 60;
+
+function getSecret(): string {
+  const value = process.env.AUTH_SECRET ?? process.env.BETTER_AUTH_SECRET;
+  if (!value) {
+    throw new Error("缺少 AUTH_SECRET（或 BETTER_AUTH_SECRET），无法签发私有主题令牌");
+  }
+  return value;
+}
+
+function sign(payload: string): string {
+  return createHmac("sha256", getSecret()).update(payload).digest("base64url");
+}
+
+export interface ThemeAccessToken {
+  userId: string;
+  expiresAt: number;
+  token: string;
+}
+
+export function createThemeAccessToken(
+  userId: string,
+  ttlSeconds: number = DEFAULT_TTL_SECONDS
+): ThemeAccessToken {
+  const expiresAt = Math.floor(Date.now() / 1000) + ttlSeconds;
+  const uid = Buffer.from(userId, "utf8").toString("base64url");
+  const payload = `v1.${uid}.${expiresAt}`;
+  return { userId, expiresAt, token: `${payload}.${sign(payload)}` };
+}
+
+/** 校验令牌，失败一律返回 null（调用方据此回 401/404，不要区分原因）。 */
+export function verifyThemeAccessToken(token: string | null): { userId: string } | null {
+  if (!token) return null;
+
+  const parts = token.split(".");
+  if (parts.length !== 4 || parts[0] !== "v1") return null;
+
+  const [version, uid, expRaw, sig] = parts;
+  const payload = `${version}.${uid}.${expRaw}`;
+  const expected = sign(payload);
+
+  const given = Buffer.from(sig, "utf8");
+  const computed = Buffer.from(expected, "utf8");
+  if (given.length !== computed.length || !timingSafeEqual(given, computed)) return null;
+
+  const expiresAt = Number(expRaw);
+  if (!Number.isFinite(expiresAt) || expiresAt * 1000 < Date.now()) return null;
+
+  try {
+    const userId = Buffer.from(uid, "base64url").toString("utf8");
+    return userId ? { userId } : null;
+  } catch {
+    return null;
+  }
+}

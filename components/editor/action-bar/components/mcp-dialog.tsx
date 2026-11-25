@@ -7,6 +7,7 @@ import {
   ResponsiveDialogTitle,
 } from "@/components/ui/revola";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
+import { useEditorStore } from "@/store/editor-store";
 import { Check, Copy } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -26,23 +27,74 @@ export function MCPDialog({ open, onOpenChange }: MCPDialogProps) {
   const [origin, setOrigin] = useState("");
   // 每一行各自记「谁刚被复制」：共用 hook 的 hasCopied 会让四行同时变 ✓
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  // 当前正在编辑的预设：有了它，「单个主题」就能直接给出真实地址，不用让 agent 去索引里猜
+  const currentPreset = useEditorStore((state) => state.themeState.preset);
+  // 主题数量不写死：直接读公开索引，加预设/发布主题后这里自然跟着变
+  const [publicCount, setPublicCount] = useState<number | null>(null);
+  const [privateUrl, setPrivateUrl] = useState<string | null>(null);
+  const [privateError, setPrivateError] = useState<string | null>(null);
+  const [privateLoading, setPrivateLoading] = useState(false);
 
   useEffect(() => {
     setOrigin(process.env.NEXT_PUBLIC_SITE_URL ?? window.location.origin);
   }, []);
 
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+
+    fetch("/r/themes/registry.json")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data) return;
+        setPublicCount(Array.isArray(data.items) ? data.items.length : null);
+      })
+      .catch(() => {
+        // 拿不到就退回不带数字的文案，不阻塞弹窗
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
+
+  const handlePrivateLink = async () => {
+    setPrivateLoading(true);
+    setPrivateError(null);
+    try {
+      const res = await fetch("/api/theme-access");
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        setPrivateError(typeof data.error === "string" ? data.error : "生成失败，请稍后再试");
+        return;
+      }
+
+      setPrivateUrl(typeof data.indexUrl === "string" ? data.indexUrl : null);
+    } catch {
+      setPrivateError("生成失败，请检查网络后重试");
+    } finally {
+      setPrivateLoading(false);
+    }
+  };
+
   const rows = [
     {
       key: "index",
       label: "全部主题索引",
-      hint: "42 套主题的 slug 与主色，agent 用它做检索",
+      hint:
+        publicCount !== null
+          ? `${publicCount} 套主题的 slug 与主色，agent 用它做检索`
+          : "所有公开主题的 slug 与主色，agent 用它做检索",
       value: origin + "/r/themes/registry.json",
     },
     {
       key: "one",
-      label: "单个主题",
-      hint: "把 <slug> 换成上面索引里的任意一项",
-      value: origin + "/r/themes/<slug>",
+      label: currentPreset ? `当前主题（${currentPreset}）` : "单个主题",
+      hint: currentPreset
+        ? "已填入你当前正在编辑的预设，可直接复制"
+        : "把 <slug> 换成上面索引里的任意一项（手动调过的配色不绑定预设）",
+      value: currentPreset ? origin + "/r/themes/" + currentPreset : origin + "/r/themes/<slug>",
     },
     {
       key: "full",
@@ -66,6 +118,9 @@ export function MCPDialog({ open, onOpenChange }: MCPDialogProps) {
             <ResponsiveDialogTitle>AI 接入</ResponsiveDialogTitle>
             <ResponsiveDialogDescription>
               不需要安装任何命令行工具，也不依赖 shadcn 的 MCP。把任意一条地址交给你的 AI 助手即可。
+              <span className="mt-1 block">
+                这些地址只包含内置预设与已发布到社区的主题；你未发布的私有主题不在其中。
+              </span>
             </ResponsiveDialogDescription>
           </ResponsiveDialogHeader>
 
@@ -100,6 +155,53 @@ export function MCPDialog({ open, onOpenChange }: MCPDialogProps) {
                 </pre>
               </div>
             ))}
+          </div>
+
+          <div className="rounded-lg border border-dashed">
+            <div className="flex items-center justify-between gap-3 px-4 py-3">
+              <div className="min-w-0">
+                <p className="text-foreground text-sm font-medium">私有主题（仅本人）</p>
+                <p className="text-muted-foreground text-xs">
+                  生成一条 1 小时的只读链接，只列出你自己的主题。别公开分享这条地址。
+                </p>
+              </div>
+              <Button
+                size="sm"
+                variant="outline"
+                className="shrink-0"
+                disabled={privateLoading}
+                onClick={handlePrivateLink}
+              >
+                {privateLoading ? "生成中…" : privateUrl ? "重新生成" : "生成链接"}
+              </Button>
+            </div>
+
+            {privateError ? (
+              <p className="text-destructive px-4 pb-3 text-xs">{privateError}</p>
+            ) : null}
+
+            {privateUrl ? (
+              <div className="flex items-center gap-2 px-4 pb-3">
+                <pre className="text-muted-foreground min-w-0 flex-1 overflow-x-auto text-xs">{privateUrl}</pre>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="shrink-0"
+                  data-row-key="private"
+                  onClick={() => {
+                    copyToClipboard(privateUrl);
+                    setCopiedKey("private");
+                    setTimeout(() => setCopiedKey((k) => (k === "private" ? null : k)), 1500);
+                  }}
+                >
+                  {hasCopied && copiedKey === "private" ? (
+                    <Check className="h-4 w-4" />
+                  ) : (
+                    <Copy className="h-4 w-4" />
+                  )}
+                </Button>
+              </div>
+            ) : null}
           </div>
 
           <p className="text-muted-foreground text-xs leading-relaxed">
