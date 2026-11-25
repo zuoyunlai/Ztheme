@@ -32,6 +32,7 @@ export function MCPDialog({ open, onOpenChange }: MCPDialogProps) {
   // 主题数量不写死：直接读公开索引，加预设/发布主题后这里自然跟着变
   const [publicCount, setPublicCount] = useState<number | null>(null);
   const [privateUrl, setPrivateUrl] = useState<string | null>(null);
+  const [longToken, setLongToken] = useState<string | null>(null);
   const [privateError, setPrivateError] = useState<string | null>(null);
   const [privateLoading, setPrivateLoading] = useState(false);
 
@@ -71,6 +72,26 @@ export function MCPDialog({ open, onOpenChange }: MCPDialogProps) {
       }
 
       setPrivateUrl(typeof data.indexUrl === "string" ? data.indexUrl : null);
+    } catch {
+      setPrivateError("生成失败，请检查网络后重试");
+    } finally {
+      setPrivateLoading(false);
+    }
+  };
+
+  const handleLongToken = async () => {
+    setPrivateLoading(true);
+    setPrivateError(null);
+    try {
+      const res = await fetch("/api/theme-access?kind=long");
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        setPrivateError(typeof data.error === "string" ? data.error : "生成失败，请稍后再试");
+        return;
+      }
+
+      setLongToken(typeof data.token === "string" ? data.token : null);
     } catch {
       setPrivateError("生成失败，请检查网络后重试");
     } finally {
@@ -165,19 +186,47 @@ export function MCPDialog({ open, onOpenChange }: MCPDialogProps) {
                   生成一条 1 小时的只读链接，只列出你自己的主题。别公开分享这条地址。
                 </p>
               </div>
-              <Button
-                size="sm"
-                variant="outline"
-                className="shrink-0"
-                disabled={privateLoading}
-                onClick={handlePrivateLink}
-              >
-                {privateLoading ? "生成中…" : privateUrl ? "重新生成" : "生成链接"}
-              </Button>
+              <div className="flex shrink-0 gap-2">
+                <Button size="sm" variant="outline" disabled={privateLoading} onClick={handlePrivateLink}>
+                  {privateUrl ? "重新生成链接" : "生成链接"}
+                </Button>
+                <Button size="sm" variant="ghost" disabled={privateLoading} onClick={handleLongToken}>
+                  {longToken ? "重新生成令牌" : "长期令牌"}
+                </Button>
+              </div>
             </div>
 
             {privateError ? (
               <p className="text-destructive px-4 pb-3 text-xs">{privateError}</p>
+            ) : null}
+
+            {longToken ? (
+              <div className="space-y-2 border-t px-4 py-3">
+                <p className="text-muted-foreground text-xs">
+                  长期令牌只放请求头（90 天）：<code className="bg-muted rounded px-1">Authorization: Bearer &lt;token&gt;</code>
+                  ，不要贴进 URL。轮换 AUTH_SECRET 会让全部令牌失效。
+                </p>
+                <div className="flex items-center gap-2">
+                  <pre className="text-muted-foreground min-w-0 flex-1 overflow-x-auto text-xs">{longToken}</pre>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="shrink-0"
+                    data-row-key="long"
+                    onClick={() => {
+                      copyToClipboard(longToken);
+                      setCopiedKey("long");
+                      setTimeout(() => setCopiedKey((k) => (k === "long" ? null : k)), 1500);
+                    }}
+                  >
+                    {hasCopied && copiedKey === "long" ? (
+                      <Check className="h-4 w-4" />
+                    ) : (
+                      <Copy className="h-4 w-4" />
+                    )}
+                  </Button>
+                </div>
+              </div>
             ) : null}
 
             {privateUrl ? (

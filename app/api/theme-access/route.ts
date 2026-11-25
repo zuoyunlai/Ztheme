@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 
 import { auth } from "@/lib/auth";
-import { createThemeAccessToken } from "@/lib/theme-access-token";
+import { createLongLivedToken, createThemeAccessToken } from "@/lib/theme-access-token";
 
 /**
  * 给「AI 接入」面板签发一条短时私有链接。
@@ -16,8 +16,22 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "请先登录" }, { status: 401 });
   }
 
-  const { token, expiresAt } = createThemeAccessToken(session.user.id);
+  const kind = new URL(request.url).searchParams.get("kind");
+  const { token, expiresAt } =
+    kind === "long" ? createLongLivedToken(session.user.id) : createThemeAccessToken(session.user.id);
   const origin = (process.env.NEXT_PUBLIC_SITE_URL ?? new URL(request.url).origin).replace(/\/$/, "");
+
+  if (kind === "long") {
+    return NextResponse.json(
+      {
+        token,
+        expiresAt,
+        header: `Authorization: Bearer ${token}`,
+        note: "长期令牌只放请求头，不要放进 URL；90 天后失效，轮换 AUTH_SECRET 会让全部令牌失效。",
+      },
+      { headers: { "Cache-Control": "no-store" } }
+    );
+  }
 
   return NextResponse.json(
     {

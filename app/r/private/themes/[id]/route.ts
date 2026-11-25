@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 
 import { db } from "@/db";
 import { theme as themeTable } from "@/db/schema";
-import { verifyThemeAccessToken } from "@/lib/theme-access-token";
+import { verifyBearerToken, verifyThemeAccessToken } from "@/lib/theme-access-token";
 import { generateThemeRegistryItemFromStyles } from "@/utils/registry/themes";
 
 /**
@@ -14,7 +14,7 @@ import { generateThemeRegistryItemFromStyles } from "@/utils/registry/themes";
  */
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const url = new URL(request.url);
-  const access = verifyThemeAccessToken(url.searchParams.get("t"));
+  const access = verifyThemeAccessToken(url.searchParams.get("t")) ?? verifyBearerToken(request);
 
   if (!access) {
     return NextResponse.json({ error: "链接无效或已过期" }, { status: 401 });

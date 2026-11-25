@@ -10,7 +10,15 @@ import { createHmac, timingSafeEqual } from "node:crypto";
  * - 密钥只读 AUTH_SECRET / BETTER_AUTH_SECRET，**不回落到任何默认值**——
  *   有默认值就意味着任何人都能伪造令牌读别人的私有主题。
  */
+/** 短时链接：给「复制一条丢给 AI」用，泄漏面小。 */
 const DEFAULT_TTL_SECONDS = 60 * 60;
+
+/**
+ * 长期令牌（PAT）：只接受 Authorization: Bearer，**不接受放在 URL 里**。
+ * 90 天，签名式、不入库，因此无法单独吊销——吊销手段是轮换 AUTH_SECRET（会让全部令牌失效）。
+ * 要支持逐个吊销就得建表存 hash，那是后一步的事。
+ */
+const LONG_TTL_SECONDS = 60 * 60 * 24 * 90;
 
 function getSecret(): string {
   const value = process.env.AUTH_SECRET ?? process.env.BETTER_AUTH_SECRET;
@@ -38,6 +46,24 @@ export function createThemeAccessToken(
   const uid = Buffer.from(userId, "utf8").toString("base64url");
   const payload = `v1.${uid}.${expiresAt}`;
   return { userId, expiresAt, token: `${payload}.${sign(payload)}` };
+}
+
+export function createLongLivedToken(userId: string): ThemeAccessToken {
+  return createThemeAccessToken(userId, LONG_TTL_SECONDS);
+}
+
+/**
+ * 从 Authorization 头取 Bearer 令牌并校验。
+ * 只认这一种载体——把 90 天令牌塞进 URL 会随聊天记录、截图、日志外泄。
+ */
+export function verifyBearerToken(request: Request): { userId: string } | null {
+  const header = request.headers.get("authorization") ?? request.headers.get("Authorization");
+  if (!header) return null;
+
+  const [scheme, value] = header.split(" ");
+  if (!scheme || scheme.toLowerCase() !== "bearer" || !value) return null;
+
+  return verifyThemeAccessToken(value.trim());
 }
 
 /** 校验令牌，失败一律返回 null（调用方据此回 401/404，不要区分原因）。 */
