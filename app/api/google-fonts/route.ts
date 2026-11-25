@@ -1,5 +1,6 @@
 import { PaginatedFontsResponse } from "@/types/fonts";
 import { FALLBACK_FONTS } from "@/utils/fonts";
+import { CJK_FONTS } from "@/lib/cjk-fonts";
 import { fetchGoogleFonts } from "@/utils/fonts/google-fonts";
 import { unstable_cache } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
@@ -26,10 +27,14 @@ export async function GET(request: NextRequest) {
     }
 
     // Filter fonts based on search query and category
-    let filteredFonts = googleFonts;
+    // 中文字体固定在前面：它们不在 Google Fonts 目录里，但用户最常想选的就是这些
+    let filteredFonts = [...CJK_FONTS, ...googleFonts];
 
     if (query) {
-      filteredFonts = filteredFonts.filter((font) => font.family.toLowerCase().includes(query));
+      filteredFonts = filteredFonts.filter((font) => {
+        const haystack = [font.family, font.label ?? ""].join(" ").toLowerCase();
+        return haystack.includes(query);
+      });
     }
 
     if (category && category !== "all") {

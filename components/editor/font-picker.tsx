@@ -126,11 +126,11 @@ function FontItem({
     >
       <div className="line-clamp-1 inline-flex w-full flex-1 flex-col justify-between">
         <span className="inline-flex items-center gap-2 truncate" style={{ fontFamily }}>
-          {font.family}
+          {font.label ?? font.family}
           {isLoading && <Loader2 className="size-3 animate-spin" />}
         </span>
         <div className="flex items-center gap-1 text-xs font-normal opacity-70">
-          <span>{font.category}</span>
+          <span>{font.label ? font.family : font.category}</span>
           {font.variable && (
             <span className="inline-flex items-center gap-1">
               <span>•</span>
@@ -299,7 +299,7 @@ export function FontPicker({
                     fontFamily: buildFontFamily(currentFont.family, currentFont.category),
                   }}
                 >
-                  {currentFont.family}
+                  {currentFont.label ?? currentFont.family}
                 </span>
               </span>
             ) : (
@@ -316,7 +316,7 @@ export function FontPicker({
             <div className="relative">
               <CommandInput
                 className="h-10 w-full border-none p-0 pr-10"
-                placeholder="搜索 Google 字体…"
+                placeholder="搜索字体（含中文字体）…"
                 value={inputValue}
                 onValueChange={setInputValue}
               />

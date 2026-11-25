@@ -35,6 +35,8 @@ export type FontInfo = {
   category: FontCategory;
   variants: string[];
   variable: boolean;
+  /** 中文显示名（中文字体才有） */
+  label?: string;
 };
 
 export type PaginatedFontsResponse = {

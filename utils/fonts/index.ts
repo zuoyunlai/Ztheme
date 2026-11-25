@@ -1,4 +1,5 @@
 import { FontCategory, FontInfo } from "@/types/fonts";
+import { cjkFallbackFor, isCjkFamily } from "@/lib/cjk-fonts";
 
 // Categories mapped to their display names and common fallbacks
 export const FONT_CATEGORIES = {
@@ -225,7 +226,11 @@ export const FALLBACK_FONTS: FontInfo[] = [
 // Build font-family value for CSS
 // e.g., font: "Inter", category: "sans-serif" -> "Inter, ui-sans-serif, system-ui, sans-serif"
 export function buildFontFamily(fontFamily: string, category: FontCategory): string {
-  return `${fontFamily}, ${SYSTEM_FONTS_FALLBACKS[category]}`;
+  // 中文字体补一条简体回退链，避免只声明一个家族时落到系统默认宋体
+  const fallback = isCjkFamily(fontFamily)
+    ? cjkFallbackFor(category)
+    : SYSTEM_FONTS_FALLBACKS[category];
+  return `${fontFamily}, ${fallback}`;
 }
 
 // Extract font family name from CSS font-family value
