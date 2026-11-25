@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { formatShortDate, formatTime } from "@/utils/format-date";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import {
   Select,
@@ -67,12 +68,8 @@ export function UsageStats() {
     fetchData();
   }, [timeframe]);
 
-  const formatDate = (dateString: string, timeframe: Timeframe) => {
-    const date = new Date(dateString);
-    if (timeframe === "1d") {
-      return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    }
-    return date.toLocaleDateString([], { month: "short", day: "numeric" });
+  const formatAxisLabel = (dateString: string, timeframe: Timeframe) => {
+    return timeframe === "1d" ? formatTime(dateString) : formatShortDate(dateString);
   };
 
   return (
@@ -122,7 +119,7 @@ export function UsageStats() {
               <BarChart data={chartData}>
                 <XAxis
                   dataKey="date"
-                  tickFormatter={(value) => formatDate(value, timeframe)}
+                  tickFormatter={(value) => formatAxisLabel(value, timeframe)}
                   axisLine={false}
                   tickLine={false}
                   className="text-xs"
@@ -130,7 +127,7 @@ export function UsageStats() {
                 <YAxis hide />
                 <ChartTooltip
                   content={<ChartTooltipContent />}
-                  labelFormatter={(value) => formatDate(value, timeframe)}
+                  labelFormatter={(value) => formatAxisLabel(value, timeframe)}
                 />
                 <Bar
                   dataKey="totalRequests"

@@ -1,6 +1,7 @@
 "use client";
 
 import { Theme } from "@/types/theme";
+import { formatDate } from "@/utils/format-date";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -173,11 +174,7 @@ export function ThemeCard({
               )}
             </div>
             <p className="text-muted-foreground text-xs">
-              {new Date(theme.createdAt).toLocaleDateString("en-US", {
-                day: "numeric",
-                month: "short",
-                year: "numeric",
-              })}
+              {formatDate(theme.createdAt, { day: "numeric", month: "short", year: "numeric" })}
             </p>
           </div>
         </div>

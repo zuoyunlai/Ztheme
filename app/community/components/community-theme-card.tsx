@@ -5,6 +5,8 @@ import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { Heart } from "lucide-react";
 
+import { formatShortDate } from "@/utils/format-date";
+
 import { useTheme } from "@/components/theme-provider";
 import { useToggleLike } from "@/hooks/themes";
 import { useSessionGuard } from "@/hooks/use-guards";
@@ -50,10 +52,7 @@ export function CommunityThemeCard({ theme, onPreview }: CommunityThemeCardProps
     .slice(0, 2)
     .toUpperCase();
 
-  const publishedDate = new Date(theme.publishedAt).toLocaleDateString(
-    "en-US",
-    { day: "numeric", month: "short" }
-  );
+  const publishedDate = formatShortDate(theme.publishedAt);
 
   return (
     <div

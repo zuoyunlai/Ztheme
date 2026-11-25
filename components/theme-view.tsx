@@ -1,6 +1,7 @@
 "use client";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { formatDate } from "@/utils/format-date";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/use-toast";
@@ -80,11 +81,7 @@ export default function ThemeView({ theme, communityData }: ThemeViewProps) {
   };
 
   const publishedDate = communityData
-    ? new Date(communityData.publishedAt).toLocaleDateString("en-US", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      })
+    ? formatDate(communityData.publishedAt, { day: "numeric", month: "long", year: "numeric" })
     : null;
 
   return (

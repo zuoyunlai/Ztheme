@@ -3,6 +3,7 @@
 import * as React from "react"
 import { TrendingUp } from "lucide-react"
 import { Label, Pie, PieChart } from "recharts"
+import { formatNumber } from "@/utils/format-date"
 
 import {
   Card,
@@ -95,7 +96,7 @@ export function ChartPieDonut() {
                           y={viewBox.cy}
                           className="fill-foreground text-3xl font-bold"
                         >
-                          {totalVisitors.toLocaleString()}
+                          {formatNumber(totalVisitors)}
                         </tspan>
                         <tspan
                           x={viewBox.cx}
