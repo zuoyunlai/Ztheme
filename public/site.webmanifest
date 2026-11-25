@@ -1,0 +1,22 @@
+{
+  "name": "Ztheme — shadcn/ui 可视化主题编辑器",
+  "short_name": "Ztheme",
+  "description": "用可视化编辑器定制 shadcn/ui 主题，实时预览并导出代码。",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0a0a0a",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "/favicon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/favicon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
