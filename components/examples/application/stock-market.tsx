@@ -87,12 +87,12 @@ export function StockMarket() {
 }
 
 const chartData = [
-  { month: "January", stock: 186000 },
-  { month: "February", stock: 301000 },
-  { month: "March", stock: 237000 },
-  { month: "April", stock: 73000 },
-  { month: "May", stock: 209000 },
-  { month: "June", stock: 214000 },
+  { month: "1 月", stock: 186000 },
+  { month: "2 月", stock: 301000 },
+  { month: "3 月", stock: 237000 },
+  { month: "4 月", stock: 73000 },
+  { month: "5 月", stock: 209000 },
+  { month: "6 月", stock: 214000 },
 ];
 
 const chartConfig = {

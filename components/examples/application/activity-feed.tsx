@@ -40,7 +40,7 @@ const activityItems: ActivityItem[] = [
     action: "booked a call tomorrow at",
     target: "4:00 PM - 5:00 PM",
     badge: "团队会议",
-    timestamp: "2 mins ago",
+    timestamp: "2 分钟前",
   },
   {
     type: "task-completed",
@@ -48,7 +48,7 @@ const activityItems: ActivityItem[] = [
     action: "completed",
     target: "第 12 个迭代",
     badge: "所有任务已完成",
-    timestamp: "9 mins ago",
+    timestamp: "9 分钟前",
   },
   {
     type: "file-upload",
@@ -56,7 +56,7 @@ const activityItems: ActivityItem[] = [
     action: "uploaded a file to",
     target: "法务文件夹",
     badge: "Report.pdf",
-    timestamp: "10 mins ago",
+    timestamp: "10 分钟前",
   },
   {
     type: "file-upload",
@@ -64,7 +64,7 @@ const activityItems: ActivityItem[] = [
     action: "uploaded a file to",
     target: "设计资源",
     badge: "Homepage_v3.fig",
-    timestamp: "24 mins ago",
+    timestamp: "24 分钟前",
   },
   {
     type: "event-scheduled",
@@ -72,7 +72,7 @@ const activityItems: ActivityItem[] = [
     action: "scheduled a review on Friday at",
     target: "10:00 AM - 11:00 AM",
     badge: "季度复盘",
-    timestamp: "1 hour ago",
+    timestamp: "1 小时前",
   },
   {
     type: "task-completed",
@@ -80,7 +80,7 @@ const activityItems: ActivityItem[] = [
     action: "completed",
     target: "入职流程",
     badge: "所有任务已完成",
-    timestamp: "2 hours ago",
+    timestamp: "2 小时前",
   },
 ];
 

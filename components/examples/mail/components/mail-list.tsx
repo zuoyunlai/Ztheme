@@ -1,5 +1,6 @@
 import { ComponentProps } from "react";
 import { formatDistanceToNow } from "date-fns";
+import { zhCN } from "date-fns/locale";
 
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
@@ -44,6 +45,7 @@ export function MailList({ items }: MailListProps) {
                   )}
                 >
                   {formatDistanceToNow(new Date(item.date), {
+                  locale: zhCN,
                     addSuffix: true,
                   })}
                 </div>
