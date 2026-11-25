@@ -14,6 +14,7 @@
     "start": "next start",
     "lint": "next lint",
     "verify": "tsc --noEmit && next lint && npm run check:text && npm run i18n:scan:strict",
+    "check:presets": "node scripts/check-presets.mjs",
     "check:text": "node scripts/check-text-conventions.mjs --strict",
     "i18n:scan": "node scripts/i18n-scan.mjs",
     "i18n:scan:strict": "node scripts/i18n-scan.mjs --strict",
