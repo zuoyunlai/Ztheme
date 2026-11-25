@@ -27,7 +27,11 @@ export async function GET() {
   const rows = Object.entries(defaultPresets).map(([slug, preset]) => {
     const light = preset.styles.light as Record<string, string>;
     const parts = KEY_TOKENS.map((k) => k + "=" + String(light[k] ?? "-"));
-    return "- 【" + preset.label + "】" + slug + "｜" + parts.join("｜") + "｜JSON " + SITE + "/r/themes/" + slug;
+    return (
+      "- 【" + preset.label + "】" + slug + "｜" + parts.join("｜") +
+      "｜JSON " + SITE + "/r/themes/" + slug +
+      "｜规则 " + SITE + "/r/themes/" + slug + "/rules"
+    );
   });
 
   const body = [
@@ -41,6 +45,7 @@ export async function GET() {
     "- 单个主题：" + SITE + "/r/themes/<slug>",
     "- 完整清单与令牌：" + SITE + "/llms-full.txt",
     "- 变量形态：CSS 变量（--background、--foreground、--primary …），亮暗各一套",
+    "- 用法规则：/r/themes/<slug>/rules（圆角语义、字重搭配、阴影层级、禁用组合；未编写时 rules 为 null）",
     "",
     "## 主题",
     "",
