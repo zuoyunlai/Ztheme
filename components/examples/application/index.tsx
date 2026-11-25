@@ -7,18 +7,6 @@ import { Transactions } from "@/components/examples/application/transactions";
 export default function ApplicationDemo() {
   return (
     <div className="flex flex-col gap-4 **:data-[slot=card]:shadow-none">
-      <p className="text-muted-foreground text-xs">
-        Application blocks from{" "}
-        <a
-          href="https://shadcncraft.com?atp=Ztheme&src=application-preview"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="hover:text-foreground underline underline-offset-4"
-        >
-          shadcncraft 专业版
-        </a>
-      </p>
-
       <TickerStrip />
 
       <div className="grid items-start gap-4 @3xl:grid-cols-2 @6xl:grid-cols-3">
