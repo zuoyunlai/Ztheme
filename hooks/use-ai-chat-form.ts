@@ -1,13 +1,13 @@
 "use client";
 
 import { useAILocalDraftStore } from "@/store/ai-local-draft-store";
-import { useImageUpload } from "@/hooks/use-image-upload";
-import { createSyncedImageUploadReducer } from "@/hooks/use-image-upload-reducer";
+import { ImageUploadAction, useImageUpload } from "@/hooks/use-image-upload";
+import { imageUploadReducer } from "@/hooks/use-image-upload-reducer";
 import { MAX_IMAGE_FILES, MAX_IMAGE_FILE_SIZE } from "@/lib/constants";
 import { useDocumentDragAndDropIntent } from "@/hooks/use-document-drag-and-drop-intent";
 import { convertJSONContentToPromptData } from "@/utils/ai/ai-prompt";
 import { JSONContent } from "@tiptap/react";
-import { useReducer, useEffect, useRef, useTransition } from "react";
+import { useCallback, useReducer, useEffect, useRef, useTransition } from "react";
 
 export function useAIChatForm() {
   const {
@@ -21,10 +21,31 @@ export function useAIChatForm() {
   const [isInitializing, startTransition] = useTransition();
   const hasInitialized = useRef(false);
 
-  const [uploadedImages, dispatch] = useReducer(
-    createSyncedImageUploadReducer(setImagesDraft),
+  const [uploadedImages, rawDispatch] = useReducer(
+    imageUploadReducer,
     [] // Always start with empty array to avoid stale initial state
   );
+
+  // reducer 必须保持纯粹。原来把 zustand 写操作（setImagesDraft）放在 reducer 里，
+  // React 会在渲染期调用 reducer（eager 计算下一个 state），于是这个写操作落在
+  // ChatInput 的渲染过程中，触发 store 通知 → 报
+  // "Cannot update a component (ChatInput) while rendering a different component"。
+  // 现在只在「用户动作」时标记需要同步，真正的写盘放到 commit 之后的 effect 里。
+  const shouldSyncDraft = useRef(false);
+  const dispatch = useCallback((action: ImageUploadAction) => {
+    shouldSyncDraft.current =
+      action.type === "UPDATE_URL" ||
+      action.type === "REMOVE" ||
+      action.type === "REMOVE_BY_URL" ||
+      action.type === "CLEAR";
+    rawDispatch(action);
+  }, []);
+
+  useEffect(() => {
+    if (!shouldSyncDraft.current) return;
+    shouldSyncDraft.current = false;
+    setImagesDraft(uploadedImages.filter((img) => !img.loading).map(({ url }) => ({ url })));
+  }, [uploadedImages, setImagesDraft]);
 
   // Initialize uploadedImages from persisted draft once
   useEffect(() => {
