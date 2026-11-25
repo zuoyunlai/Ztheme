@@ -1,5 +1,8 @@
 # ztheme CLI
 
+> 许可边界：**本目录（CLI）独立采用 MIT**（见 `cli/LICENSE`）；仓库其余部分沿用根目录的 Apache-2.0。
+> CLI 是本仓原创代码，与 upstream tweakcn 无关。
+
 不依赖 shadcn 的主题 CLI。只走 HTTP，不需要 shadcn CLI、不需要 MCP、不需要登录。
 
 ## 用法
