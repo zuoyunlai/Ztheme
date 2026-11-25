@@ -12,13 +12,13 @@ export function GithubCard() {
       <CardHeader>
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-1.5">
-            <CardTitle>tweakcn</CardTitle>
+            <CardTitle>Ztheme</CardTitle>
             <CardDescription>
               面向 shadcn/ui 组件的可视化编辑器，内置精美主题。易用、可定制、开源。
             </CardDescription>
           </div>
           <div className="bg-secondary text-secondary-foreground flex min-w-20 shrink-0 items-center space-x-1 rounded-md">
-            <Link href="https://github.com/jnsahaj/tweakcn">
+            <Link href="https://github.com/zuoyunlai/Ztheme">
               <Button variant="secondary" className="flex items-center gap-2 px-3 shadow-none">
                 <Star />
                 星标

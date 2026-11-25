@@ -31,7 +31,7 @@ export default function SuccessPage() {
           </CardTitle>
           <CardDescription>
             <p className="text-muted-foreground text-center text-base text-pretty md:text-lg">
-              欢迎使用  <span className="text-foreground font-semibold">tweakcn 专业版</span>！你的订阅已生效，现在可以使用全部高级功能。
+              欢迎使用  <span className="text-foreground font-semibold">Ztheme 专业版</span>！你的订阅已生效，现在可以使用全部高级功能。
             </p>
           </CardDescription>
         </CardHeader>

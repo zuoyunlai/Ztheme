@@ -49,9 +49,9 @@ export default function FigmaPage() {
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "Product",
-    name: "Shadcncraft Figma UI Kit - tweakcn 集成",
+    name: "Shadcncraft Figma UI Kit - Ztheme 集成",
     description:
-      "专业 Figma UI 套件，含 51 个组件、44 个区块，支持深色模式，并与 tweakcn 主题无缝集成",
+      "专业 Figma UI 套件，含 51 个组件、44 个区块，支持深色模式，并与 Ztheme 主题无缝集成",
     image: "https://tweakcn.com/figma-onboarding/shadcraft-preview.jpg",
     brand: {
       "@type": "Brand",
@@ -120,8 +120,8 @@ export default function FigmaPage() {
           <header className="p-8 pb-5">
             <div className="flex items-center justify-center gap-2">
               <div className="flex items-center gap-2">
-                <Logo className="h-6 w-6" alt="tweakcn 标志" />
-                <div className="text-lg font-bold">tweakcn</div>
+                <Logo className="h-6 w-6" alt="Ztheme 标志" />
+                <div className="text-lg font-bold">Ztheme</div>
               </div>
               <X className="h-4 w-4" aria-hidden="true" />
               <Link href={FIGMA_CONSTANTS.shadcncraftUrl} target="_blank" rel="noopener noreferrer">

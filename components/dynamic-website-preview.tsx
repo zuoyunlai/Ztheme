@@ -341,7 +341,7 @@ function NoWebsitePreviewLoaded() {
         </div>
 
         <h3 className="text-foreground text-center text-lg font-medium md:text-2xl">
-          在 tweakcn 中预览你的网站
+          在 Ztheme 中预览你的网站
         </h3>
 
         <div className="text-muted-foreground space-y-2 text-left text-sm">

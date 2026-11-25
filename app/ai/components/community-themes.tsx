@@ -24,7 +24,7 @@ export async function CommunityThemes() {
           </Button>
         </div>
         <p className="text-muted-foreground text-sm">
-          浏览社区用 tweakcn 创作的主题。
+          浏览社区用 Ztheme 创作的主题。
         </p>
       </div>
 

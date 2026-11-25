@@ -10,7 +10,7 @@ export default function ApplicationDemo() {
       <p className="text-muted-foreground text-xs">
         Application blocks from{" "}
         <a
-          href="https://shadcncraft.com?atp=tweakcn&src=application-preview"
+          href="https://shadcncraft.com?atp=Ztheme&src=application-preview"
           target="_blank"
           rel="noopener noreferrer"
           className="hover:text-foreground underline underline-offset-4"

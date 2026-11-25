@@ -1,8 +1,8 @@
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "隐私政策 | tweakcn",
-  description: "tweakcn 隐私政策。",
+  title: "隐私政策 | Ztheme",
+  description: "Ztheme 隐私政策。",
 };
 
 export default function PrivacyPolicyPage() {

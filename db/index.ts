@@ -4,7 +4,7 @@ import { neon } from "@neondatabase/serverless";
 let _db: NeonHttpDatabase | null = null;
 
 type GlobalRef = typeof globalThis & {
-  __tweakcnDb?: NeonHttpDatabase;
+  __zthemeDb?: NeonHttpDatabase;
 };
 
 const globalRef = globalThis as GlobalRef;
@@ -13,8 +13,8 @@ export const db = new Proxy({} as NeonHttpDatabase, {
   get(_target, prop) {
     if (!_db) {
       // 本地 pglite 由 instrumentation.ts 在 Node 启动时挂到 globalThis（Edge 下不存在）
-      if (globalRef.__tweakcnDb) {
-        _db = globalRef.__tweakcnDb;
+      if (globalRef.__zthemeDb) {
+        _db = globalRef.__zthemeDb;
       } else {
         const url = process.env.DATABASE_URL;
         if (!url) {
@@ -29,7 +29,7 @@ export const db = new Proxy({} as NeonHttpDatabase, {
           );
         }
         _db = drizzle({ client: neon(url) });
-        globalRef.__tweakcnDb = _db;
+        globalRef.__zthemeDb = _db;
       }
     }
     return (_db as any)[prop];

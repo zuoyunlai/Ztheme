@@ -38,7 +38,7 @@ export function FigmaExportDialog({ open, onOpenChange }: FigmaExportDialogProps
       <ResponsiveDialogContent className="flex max-h-[90%] flex-col overflow-hidden sm:max-h-[min(800px,90dvh)] sm:max-w-200">
         <ScrollArea className="flex h-full flex-col gap-4 overflow-hidden">
           <ResponsiveDialogHeader className="sr-only">
-            <ResponsiveDialogTitle>tweakcn × shadcncraft</ResponsiveDialogTitle>
+            <ResponsiveDialogTitle>Ztheme × shadcncraft</ResponsiveDialogTitle>
             <ResponsiveDialogDescription>
               把你的主题应用到一个高端 shadcn/ui 设计系统
             </ResponsiveDialogDescription>
@@ -49,7 +49,7 @@ export function FigmaExportDialog({ open, onOpenChange }: FigmaExportDialogProps
             <div className="flex items-center justify-center gap-2">
               <div className="flex items-center gap-2">
                 <Logo className="h-6 w-6" />
-                <div className="text-lg font-bold">tweakcn</div>
+                <div className="text-lg font-bold">Ztheme</div>
               </div>
               <X className="h-4 w-4" />
               <Link href={FIGMA_CONSTANTS.shadcncraftUrl} target="_blank">

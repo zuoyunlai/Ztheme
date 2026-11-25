@@ -17,7 +17,7 @@ import { Metadata } from "next";
 import { Testimonials } from "@/components/home/testimonials";
 
 export const metadata: Metadata = {
-  title: "定价 — tweakcn",
+  title: "定价 — Ztheme",
   robots: "index, follow",
 };
 
@@ -195,8 +195,8 @@ const PRICING_FAQS = [
     answer: `You get unlimited AI-generated themes, AI theme generation from images, unlimited saved themes, priority support, and more features coming soon. We're developing new features for Pro users!`,
   },
   {
-    question: "我还能免费使用 tweakcn 吗？",
-    answer: `Yes! tweakcn provides a comprehensive free tier that includes theme customization, access to preset themes, and up to ${AI_REQUEST_FREE_TIER_LIMIT} free AI-generated themes. You can build and export themes without any payment required.`,
+    question: "我还能免费使用 Ztheme 吗？",
+    answer: `Yes! Ztheme provides a comprehensive free tier that includes theme customization, access to preset themes, and up to ${AI_REQUEST_FREE_TIER_LIMIT} free AI-generated themes. You can build and export themes without any payment required.`,
   },
   {
     question: "专业版提供免费试用吗？",

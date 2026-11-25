@@ -1,5 +1,5 @@
 export const FIGMA_CONSTANTS = {
-  shadcncraftUrl: "https://shadcraft.com?atp=tweakcn",
+  shadcncraftUrl: "https://shadcraft.com?atp=Ztheme",
   previewUrl:
     "https://www.figma.com/design/AowV2WsmEZ4NXBlHlrsBg8/shadcncraft-Pro-%E2%80%A2-v3.0.2-Beta-%E2%80%A2-Preview?node-id=7053-59081",
   designers: [

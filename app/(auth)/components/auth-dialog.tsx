@@ -167,7 +167,7 @@ export function AuthDialog({
               {contextualCopy?.description ??
                 (isSignIn
                   ? "登录账号以继续"
-                  : "注册即可开始使用 tweakcn")}
+                  : "注册即可开始使用 Ztheme")}
             </p>
           </ResponsiveDialogHeader>
 
@@ -247,7 +247,7 @@ export function AuthDialog({
                 </div>
                 <div className="relative flex justify-center text-xs uppercase">
                   <span className="bg-background text-muted-foreground px-2">
-                    {isSignIn ? "初次使用 tweakcn？" : "已有账号？"}
+                    {isSignIn ? "初次使用 Ztheme？" : "已有账号？"}
                   </span>
                 </div>
               </div>

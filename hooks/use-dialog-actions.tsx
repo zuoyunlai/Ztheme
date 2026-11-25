@@ -178,7 +178,7 @@ function useDialogActionsStore(): DialogActionsContextType {
     const currentPreset = presetId ? getPreset(presetId) : undefined;
 
     if (!currentPreset) {
-      setShareUrl(`https://tweakcn.com/editor/theme`);
+      setShareUrl(`${window.location.origin}/editor/theme`);
       setShareDialogOpen(true);
       return;
     }
@@ -192,8 +192,8 @@ function useDialogActionsStore(): DialogActionsContextType {
     });
 
     const url = isSavedPreset
-      ? `https://tweakcn.com/themes/${id}`
-      : `https://tweakcn.com/editor/theme?theme=${id}`;
+      ? `${window.location.origin}/themes/${id}`
+      : `${window.location.origin}/editor/theme?theme=${id}`;
 
     setShareUrl(url);
     setShareDialogOpen(true);
@@ -216,9 +216,9 @@ function useDialogActionsStore(): DialogActionsContextType {
     });
 
     const themeUrl = isSavedPreset
-      ? `https://tweakcn.com/r/v0/${presetId}`
-      : `https://tweakcn.com/r/v0/${presetId}.json`;
-    const title = `"${themeName}" from tweakcn`.slice(0, 32);
+      ? `${window.location.origin}/r/v0/${presetId}`
+      : `${window.location.origin}/r/v0/${presetId}.json`;
+    const title = `"${themeName}" from Ztheme`.slice(0, 32);
     const v0Url = `https://v0.dev/chat/api/open?url=${encodeURIComponent(themeUrl)}&title=${encodeURIComponent(title)}`;
     window.open(v0Url, "_blank", "noopener,noreferrer");
   };

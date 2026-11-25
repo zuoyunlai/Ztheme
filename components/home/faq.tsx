@@ -8,9 +8,9 @@ import { motion } from "motion/react";
 
 const faqs = [
   {
-    question: "tweakcn 是什么？",
+    question: "Ztheme 是什么？",
     answer:
-      "tweakcn is a visual theme editor for shadcn/ui components. It allows you to customize your theme visually and export the code for your project.",
+      "Ztheme is a visual theme editor for shadcn/ui components. It allows you to customize your theme visually and export the code for your project.",
   },
   {
     question: "免费吗？",

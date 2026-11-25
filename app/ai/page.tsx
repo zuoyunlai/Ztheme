@@ -3,11 +3,11 @@ import { AIAnnouncement } from "./components/ai-announcement";
 import { AIChatHero } from "./components/ai-chat-hero";
 
 export const metadata: Metadata = {
-  title: "图片转 shadcn/ui 主题 · AI 生成 — tweakcn",
+  title: "图片转 shadcn/ui 主题 · AI 生成 — Ztheme",
   description:
-    "Transform images into stunning shadcn/ui themes instantly with tweakcn's AI theme generator. Upload any image or describe your vision—our AI creates custom Tailwind CSS themes with real-time preview. Perfect for developers who want beautiful, production-ready themes in seconds.",
+    "Transform images into stunning shadcn/ui themes instantly with Ztheme's AI theme generator. Upload any image or describe your vision—our AI creates custom Tailwind CSS themes with real-time preview. Perfect for developers who want beautiful, production-ready themes in seconds.",
   keywords:
-    "ai theme generator, image to theme, shadcn/ui themes, tailwind css generator, ai design tool, theme from image, ui customization, tweakcn, visual theme creator, color palette generator, design system ai, frontend theming, web design automation",
+    "ai theme generator, image to theme, shadcn/ui themes, tailwind css generator, ai design tool, theme from image, ui customization, Ztheme, visual theme creator, color palette generator, design system ai, frontend theming, web design automation",
   robots: "index, follow",
 };
 

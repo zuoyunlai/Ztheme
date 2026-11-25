@@ -10,10 +10,10 @@ export async function register() {
   if (!url || !url.startsWith("pglite:")) return;
 
   const globalRef = globalThis as typeof globalThis & {
-    __tweakcnDb?: unknown;
-    __tweakcnPglite?: unknown;
+    __zthemeDb?: unknown;
+    __zthemePglite?: unknown;
   };
-  if (globalRef.__tweakcnDb) return;
+  if (globalRef.__zthemeDb) return;
 
   const { openPglite, pgliteDataDir } = await import("./db/pglite");
   const { migrate } = await import("drizzle-orm/pglite/migrator");
@@ -21,7 +21,7 @@ export async function register() {
   const { client, db } = openPglite(url);
   await migrate(db as never, { migrationsFolder: "./drizzle" });
 
-  globalRef.__tweakcnDb = db;
-  globalRef.__tweakcnPglite = client;
+  globalRef.__zthemeDb = db;
+  globalRef.__zthemePglite = client;
   console.log("[db] PGlite 已就绪：" + pgliteDataDir(url));
 }
