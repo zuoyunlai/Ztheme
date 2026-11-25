@@ -9,7 +9,6 @@ import {
   ResponsiveDialogContent,
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
-  ResponsiveDialogTrigger,
 } from "@/components/ui/revola";
 import { PostLoginActionType } from "@/hooks/use-post-login-action";
 import { authClient } from "@/lib/auth-client";
@@ -22,7 +21,6 @@ interface AuthDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   initialMode?: "signin" | "signup";
-  trigger?: React.ReactNode; // Optional trigger element
   postLoginActionType?: PostLoginActionType | null;
 }
 
@@ -67,7 +65,6 @@ export function AuthDialog({
   open,
   onOpenChange,
   initialMode = "signin",
-  trigger,
   postLoginActionType,
 }: AuthDialogProps) {
   const pathname = usePathname();
@@ -157,7 +154,6 @@ export function AuthDialog({
 
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
-      {trigger && <ResponsiveDialogTrigger asChild>{trigger}</ResponsiveDialogTrigger>}
       <ResponsiveDialogContent className="overflow-hidden sm:max-w-100">
         <div className="space-y-4">
           <ResponsiveDialogHeader className="sm:pt-8">
