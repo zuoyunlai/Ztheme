@@ -53,3 +53,6 @@ public/r/themes
 
 # 临时脚本
 /.tmp/
+
+# 构建期生成（prebuild: generate-theme-registry）
+/public/r/v0/
