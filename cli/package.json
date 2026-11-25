@@ -1,14 +1,15 @@
 {
   "name": "ztheme-cli",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "Ztheme 主题 CLI：不依赖 shadcn，从站点直接拉取主题 CSS 变量",
   "type": "module",
   "bin": {
-    "ztheme": "./ztheme.mjs"
+    "ztheme": "ztheme.mjs"
   },
   "files": [
     "ztheme.mjs",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "engines": {
     "node": ">=18"
@@ -17,5 +18,12 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/zuoyunlai/Ztheme.git"
-  }
+  },
+  "keywords": [
+    "ztheme",
+    "shadcn",
+    "theme",
+    "css-variables",
+    "cli"
+  ]
 }
