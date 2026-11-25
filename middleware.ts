@@ -5,6 +5,12 @@ import { NextResponse, type NextRequest } from "next/server";
 import { API_AUTH_PREFIX, DEFAULT_LOGIN_REDIRECT } from "./routes";
 
 export async function middleware(request: NextRequest) {
+  // 本地嵌入式库（pglite:）跑在 Node 运行时，Edge middleware 访问不到它；
+  // 本地开发跳过鉴权重定向，其它环境的鉴权行为完全不变。
+  if (process.env.DATABASE_URL?.startsWith("pglite:")) {
+    return NextResponse.next();
+  }
+
   const session = await auth.api.getSession({
     headers: await headers(),
   });
