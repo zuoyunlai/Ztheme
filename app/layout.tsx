@@ -32,7 +32,7 @@ export const metadata: Metadata = {
     siteName: SITE_NAME,
     images: [
       {
-        url: "/og-image.v050725.png",
+        url: "/og-image.png",
         width: 1200,
         height: 630,
       },
@@ -44,7 +44,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: siteTitle,
     description: siteDescription,
-    images: ["/og-image.v050725.png"],
+    images: ["/og-image.png"],
   },
   robots: "index, follow",
 };

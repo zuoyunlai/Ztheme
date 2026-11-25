@@ -106,7 +106,7 @@ export const useIframeThemeInjector = ({
 
       switch (message.type) {
         case MESSAGE.EMBED_LOADED:
-          console.log("Tweakcn Embed: Embed loaded");
+          console.log("Ztheme Embed: Embed loaded");
           setThemeInjectionError(null);
           break;
 
@@ -131,7 +131,7 @@ export const useIframeThemeInjector = ({
 
         case MESSAGE.EMBED_ERROR:
           const { error } = message.payload;
-          console.error("Tweakcn Embed: Error from iframe:", error);
+          console.error("Ztheme Embed: Error from iframe:", error);
           setStatus("error");
           setThemeInjectionError(error);
           break;

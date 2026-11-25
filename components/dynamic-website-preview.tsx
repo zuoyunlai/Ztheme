@@ -44,7 +44,11 @@ import React, { useEffect, useRef } from "react";
  * external website theming via the embed script.
  */
 
-const SCRIPT_URL = "https://tweakcn.com/live-preview.min.js";
+// 脚本要从本站下发（外部站点引用它才能被本站编辑器的 iframe 协议接管）。
+// NEXT_PUBLIC_ 前缀保证服务端与客户端拿到同一个值，避免 hydration 不一致。
+const SCRIPT_ORIGIN =
+  process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3001";
+const SCRIPT_URL = `${SCRIPT_ORIGIN}/live-preview.min.js`;
 
 // Code snippets for quick installation across common setups
 const HTML_SNIPPET = `<!-- Add inside <head> -->\n<script src="${SCRIPT_URL}"></script>`;

@@ -53,7 +53,7 @@ export function FAQ() {
               有疑问？这里都有答案。如果没找到你想要的内容，欢迎直接联系我们。
             </p>
             <div className="text-sm text-muted-foreground">
-              <p>联系我们： <a href="#" className="text-primary underline">sahaj@tweakcn.com</a></p>
+              <p>联系我们： <a href="mailto:zuoyunlai@outlook.com" className="text-primary underline">zuoyunlai@outlook.com</a></p>
             </div>
           </motion.div>
 

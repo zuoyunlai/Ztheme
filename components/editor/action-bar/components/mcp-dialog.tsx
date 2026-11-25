@@ -14,6 +14,7 @@ import {
   ResponsiveDialogTitle,
 } from "@/components/ui/revola";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
+import { useEffect, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { usePostHog } from "posthog-js/react";
 
@@ -22,23 +23,41 @@ interface MCPDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-const mcpConfig = {
+type McpConfig = {
   mcpServers: {
     shadcn: {
-      command: "npx",
-      args: ["-y", "shadcn@canary", "registry:mcp"],
-      env: {
-        REGISTRY_URL: "https://tweakcn.com/r/themes/registry.json",
+      command: string;
+      args: string[];
+      env: { REGISTRY_URL: string };
+    };
+  };
+};
+
+// 惰性构造：registry 地址必须指向本站，而 window 只存在于客户端。
+function buildMcpConfig(origin: string): McpConfig {
+  return {
+    mcpServers: {
+      shadcn: {
+        command: "npx",
+        args: ["-y", "shadcn@canary", "registry:mcp"],
+        env: {
+          REGISTRY_URL: `${origin}/r/themes/registry.json`,
+        },
       },
     },
-  },
-};
+  };
+}
 
 export function MCPDialog({ open, onOpenChange }: MCPDialogProps) {
   const { hasCopied, copyToClipboard } = useCopyToClipboard();
   const posthog = usePostHog();
 
-  const handleCopy = async (config: typeof mcpConfig) => {
+  const [mcpConfig, setMcpConfig] = useState<McpConfig>(() => buildMcpConfig(""));
+  useEffect(() => {
+    setMcpConfig(buildMcpConfig(process.env.NEXT_PUBLIC_SITE_URL ?? window.location.origin));
+  }, []);
+
+  const handleCopy = async (config: McpConfig) => {
     copyToClipboard(JSON.stringify(config, null, 2));
     posthog.capture("COPY_MCP_SETUP");
   };

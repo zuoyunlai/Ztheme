@@ -65,7 +65,7 @@ function loadGoogleFont(family, weights) {
 
 function overrideFontClasses(root, fonts) {
   const doc = root.ownerDocument || document;
-  const styleId = "tweakcn-font-overrides";
+  const styleId = "ztheme-font-overrides";
   let styleElement = doc.getElementById(styleId);
   
   // Create style element if it doesn't exist
@@ -149,7 +149,7 @@ function overrideShadowClass(root, themeStyles, mode) {
   };
 
   const doc = root.ownerDocument || document;
-  const styleId = "tweakcn-shadow-overrides";
+  const styleId = "ztheme-shadow-overrides";
   let styleElement = doc.getElementById(styleId);
   
   // Create style element if it doesn't exist
@@ -188,7 +188,7 @@ function loadThemeFonts(root, themeStyles) {
     // Override font classes with theme fonts
     overrideFontClasses(root, currentFonts);
   } catch (error) {
-    console.warn("Tweakcn Embed: Failed to load fonts:", error);
+    console.warn("Ztheme Embed: Failed to load fonts:", error);
   }
 }
 
@@ -226,7 +226,7 @@ function applyThemeStyles(root, themeStyles, mode) {
 function applyTheme(themeState) {
   const root = document.documentElement;
   if (!root || !themeState || !themeState.styles) {
-    console.warn("Tweakcn Embed: Missing root element or theme styles.");
+    console.warn("Ztheme Embed: Missing root element or theme styles.");
     return;
   }
 
@@ -240,20 +240,20 @@ function sendMessageToParent(message) {
     try {
       window.parent.postMessage(message, "*");
     } catch (error) {
-      console.warn("Tweakcn Embed: Failed to send message to parent:", error);
+      console.warn("Ztheme Embed: Failed to send message to parent:", error);
     }
   }
 };
 
-const TWEAKCN_MESSAGE = {
-  PING: "TWEAKCN_PING",
-  PONG: "TWEAKCN_PONG",
-  CHECK_SHADCN: "TWEAKCN_CHECK_SHADCN",
-  SHADCN_STATUS: "TWEAKCN_SHADCN_STATUS",
-  THEME_UPDATE: "TWEAKCN_THEME_UPDATE",
-  THEME_APPLIED: "TWEAKCN_THEME_APPLIED",
-  EMBED_LOADED: "TWEAKCN_EMBED_LOADED",
-  EMBED_ERROR: "TWEAKCN_EMBED_ERROR",
+const ZTHEME_MESSAGE = {
+  PING: "ZTHEME_PING",
+  PONG: "ZTHEME_PONG",
+  CHECK_SHADCN: "ZTHEME_CHECK_SHADCN",
+  SHADCN_STATUS: "ZTHEME_SHADCN_STATUS",
+  THEME_UPDATE: "ZTHEME_THEME_UPDATE",
+  THEME_APPLIED: "ZTHEME_THEME_APPLIED",
+  EMBED_LOADED: "ZTHEME_EMBED_LOADED",
+  EMBED_ERROR: "ZTHEME_EMBED_ERROR",
 };
 
 // ----- MAIN SCRIPT -----
@@ -261,7 +261,7 @@ const TWEAKCN_MESSAGE = {
   "use strict";
   
   // Prevent multiple initialization
-  if (window.tweakcnEmbed) return; 
+  if (window.zthemeEmbed) return; 
 
   const handleMessage = (event) => {
     // Verify the message is from the parent window
@@ -269,32 +269,46 @@ const TWEAKCN_MESSAGE = {
     // Verify the message has the expected structure
     if (!event.data || typeof event.data.type !== "string") return;
 
-    // TODO: Remove localhost once this is live
-    const ALLOWED_ORIGINS = ['https://tweakcn.com', 'http://localhost:3000'];
-    if (!ALLOWED_ORIGINS.includes(event.origin)){
-      sendMessageToParent({ type: TWEAKCN_MESSAGE.EMBED_ERROR, payload: { error: "Origin not allowed. Preview failed to establish the connection with tweakcn." } });
+    // 允许的父窗口来源：脚本自身部署域名（自动适配任意部署地址）+ 本地开发入口
+    const SELF_ORIGIN = (function () {
+      try {
+        var src = document.currentScript && document.currentScript.src;
+        return src ? new URL(src).origin : window.location.origin;
+      } catch (e) {
+        return window.location.origin;
+      }
+    })();
+    const ALLOWED_ORIGINS = [
+      SELF_ORIGIN,
+      "http://localhost:3000",
+      "http://localhost:3001",
+      "http://127.0.0.1:3000",
+      "http://127.0.0.1:3001",
+    ];
+    if (!ALLOWED_ORIGINS.includes(event.origin)) {
+      sendMessageToParent({ type: ZTHEME_MESSAGE.EMBED_ERROR, payload: { error: "Origin not allowed. Preview failed to establish the connection with Ztheme." } });
       return;
-    } ;    
+    }    
     
     const { type, payload } = event.data;
 
     switch (type) {
-      case TWEAKCN_MESSAGE.PING:
-        sendMessageToParent({ type: TWEAKCN_MESSAGE.PONG });
+      case ZTHEME_MESSAGE.PING:
+        sendMessageToParent({ type: ZTHEME_MESSAGE.PONG });
         break;
 
-      case TWEAKCN_MESSAGE.CHECK_SHADCN:
+      case ZTHEME_MESSAGE.CHECK_SHADCN:
         const supportInfo = checkShadcnSupport();
         sendMessageToParent({
-          type: TWEAKCN_MESSAGE.SHADCN_STATUS,
+          type: ZTHEME_MESSAGE.SHADCN_STATUS,
           payload: supportInfo,
         });
         break;
 
-      case TWEAKCN_MESSAGE.THEME_UPDATE:
+      case ZTHEME_MESSAGE.THEME_UPDATE:
         if (payload && payload.themeState) {
           applyTheme(payload.themeState);
-          sendMessageToParent({ type: TWEAKCN_MESSAGE.THEME_APPLIED });
+          sendMessageToParent({ type: ZTHEME_MESSAGE.THEME_APPLIED });
         }
         break;
 
@@ -309,7 +323,7 @@ const TWEAKCN_MESSAGE = {
   // ----- NAVIGATION TRACKING -----
   const emitNavigationUpdate = () => {
     try {
-      sendMessageToParent({ type: TWEAKCN_MESSAGE.NAVIGATION_UPDATE, payload: { url: window.location.href } });
+      sendMessageToParent({ type: ZTHEME_MESSAGE.NAVIGATION_UPDATE, payload: { url: window.location.href } });
     } catch (e) {
       // noop
     }
@@ -339,16 +353,16 @@ const TWEAKCN_MESSAGE = {
   window.addEventListener("popstate", emitNavigationUpdate);
   window.addEventListener("hashchange", emitNavigationUpdate);
 
-  window.tweakcnEmbed = {
+  window.zthemeEmbed = {
     initialized: true,
     version: "1.0.0",
     destroy: () => {
       window.removeEventListener("message", handleMessage);
-      delete window.tweakcnEmbed;
+      delete window.zthemeEmbed;
     },
   };
 
   // Announce that the embed script is ready and send initial URL
-  sendMessageToParent({ type: TWEAKCN_MESSAGE.EMBED_LOADED });
+  sendMessageToParent({ type: ZTHEME_MESSAGE.EMBED_LOADED });
   emitNavigationUpdate();
 })(); 
