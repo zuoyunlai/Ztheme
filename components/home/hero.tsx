@@ -30,7 +30,13 @@ export function Hero() {
             transition={{ duration: 0.5, delay: 0.1 }}
             className="max-w-4xl bg-gradient-to-br from-foreground via-foreground/90 to-foreground/70 bg-clip-text text-5xl font-bold tracking-normal text-transparent sm:text-6xl md:text-7xl lg:text-8xl"
           >
-            设计属于你的 <span className="font-serif italic font-light text-foreground">完美</span>{" "}
+            设计属于你的{" "}
+            <span
+              className="font-serif font-black italic text-foreground"
+              style={{ fontFamily: '"Noto Serif SC", ui-serif, Georgia, serif' }}
+            >
+              完美
+            </span>{" "}
             <span className="relative inline-block">
               <span className="absolute -inset-1 rounded-lg bg-primary/10 blur-xl opacity-50"></span>
               <span className="relative text-primary inline-flex items-center gap-2">
