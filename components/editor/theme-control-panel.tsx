@@ -150,8 +150,13 @@ const ThemeControlPanel = ({ styles, currentMode, onChange }: ThemeControlPanelP
                       onClick={() => {
                         const sans = getAppliedThemeFont(themeState, "font-sans");
                         if (!sans) return;
-                        updateStyle("font-serif", sans);
-                        updateStyle("font-mono", sans);
+                        // 一次写入三个键、并且亮暗两套都写：
+                        // 连续两次 updateStyle 会各拿同一份旧 styles，后一次覆盖前一次（实测只有 mono 生效）
+                        onChange({
+                          ...styles,
+                          light: { ...styles.light, "font-sans": sans, "font-serif": sans, "font-mono": sans },
+                          dark: { ...styles.dark, "font-sans": sans, "font-serif": sans, "font-mono": sans },
+                        });
                       }}
                     >
                       三处统一
