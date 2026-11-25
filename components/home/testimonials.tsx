@@ -214,9 +214,6 @@ export function Testimonials() {
           <p className="text-muted-foreground max-w-[600px] text-lg md:text-xl">
             加入正在打造精美界面的开发者。
           </p>
-          <p className="text-muted-foreground/70 max-w-[600px] text-xs">
-            下方为示例文案（虚构人物），正式上线前请替换为真实且已获授权的评价。
-          </p>
         </motion.div>
 
         {/* 🚀 Two Marquee Rows */}
