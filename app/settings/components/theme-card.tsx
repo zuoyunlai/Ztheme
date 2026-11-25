@@ -225,7 +225,7 @@ export function ThemeCard({
                   ) : (
                     <GlobeLock className="h-4 w-4" />
                   )}
-                  Unpublish from Community
+                  取消发布到社区
                 </DropdownMenuItem>
               </>
             ) : (
@@ -239,7 +239,7 @@ export function ThemeCard({
                 ) : (
                   <Globe className="h-4 w-4" />
                 )}
-                Publish to Community
+                发布到社区
               </DropdownMenuItem>
             )}
             <DropdownMenuSeparator className="mx-2" />
@@ -253,7 +253,7 @@ export function ThemeCard({
               ) : (
                 <Trash2 className="h-4 w-4" />
               )}
-              Delete Theme
+              删除主题
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

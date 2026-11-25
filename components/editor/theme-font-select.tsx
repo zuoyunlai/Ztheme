@@ -30,7 +30,7 @@ const ThemeFontSelect: React.FC<ThemeFontSelectProps> = ({
     <Select value={value || ""} onValueChange={onFontChange}>
       <div className="flex w-full items-center gap-1">
         <SelectTrigger className="bg-secondary text-secondary-foreground w-full">
-          <SelectValue placeholder="Select theme font" />
+          <SelectValue placeholder="选择字体" />
         </SelectTrigger>
       </div>
       <SelectContent className="max-h-[400px]">

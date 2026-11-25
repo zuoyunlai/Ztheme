@@ -37,7 +37,7 @@ export function Hero() {
                 shadcn/ui
               </span>
             </span>{" "}
-            Theme
+            主题
           </motion.h1>
 
           {/* Description */}
