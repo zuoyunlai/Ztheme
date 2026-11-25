@@ -53,14 +53,26 @@ AI_API_KEY=sk-...
 
 | 服务商 | 文本模型（默认） | 视觉模型（默认） |
 | --- | --- | --- |
-| deepseek | `deepseek-chat` | 无（该家文本模型不支持图像） |
+| deepseek | `deepseek-flash` | `deepseek-flash`（V4.1-Flash 本身就支持图像） |
 | qwen | `qwen-plus` | `qwen-vl-max-latest` |
 | kimi | `moonshot-v1-32k` | `moonshot-v1-8k-vision-preview` |
 | glm | `glm-4-plus` | `glm-4v-plus` |
 | doubao | 需填 `AI_MODEL`（接入点 ID） | 同 `AI_MODEL`，或单独填 `AI_VISION_MODEL` |
 
-> **DeepSeek 的已知限制**：只有文本模型，所以「上传图片生成主题」这条路径用不了；
-> 纯文字生成、提示词润色不受影响。要用这条路就选 qwen / glm / doubao。
+> **DeepSeek 模型选择**（实测 2026-11-25）：
+> `deepseek-flash` = DeepSeek-V4.1-Flash，`input_modalities: [text, image]`，1M 上下文，**图片生成主题可用**；
+> `deepseek-v4-pro` 只有文本。别用老的 `deepseek-chat` 别名。
+
+## 思考（reasoning）开关
+
+DeepSeek-V4.1-Flash 默认会先输出思考内容，对「生成主题」这种结构化工具调用是额外延迟与 token。
+默认关闭；需要更强推理时：
+
+```bash
+AI_THINKING=on
+```
+
+实测：关掉后流里不再有 `reasoning-delta` 事件，直接进工具调用与正文。
 
 ## 启动期与运行期的失败方式
 

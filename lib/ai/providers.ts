@@ -35,7 +35,9 @@ const PRESETS: Record<Exclude<DomesticProvider, "custom">, Preset> = {
   deepseek: {
     name: "deepseek",
     baseURL: "https://api.deepseek.com/v1",
-    model: "deepseek-chat",
+    // DeepSeek-V4.1-Flash：文本 + 图像输入，1M 上下文（deepseek-v4-pro 只有文本）
+    model: "deepseek-flash",
+    visionModel: "deepseek-flash",
   },
   qwen: {
     name: "qwen",
@@ -65,6 +67,8 @@ const PRESETS: Record<Exclude<DomesticProvider, "custom">, Preset> = {
 
 const RAW_PROVIDER = (process.env.AI_PROVIDER ?? "google").toLowerCase();
 const IS_GOOGLE = RAW_PROVIDER === "google";
+/** providerOptions 的键必须与 createOpenAICompatible 的 name 一致 */
+const PRESET_NAME = PRESETS[RAW_PROVIDER as Exclude<DomesticProvider, "custom">]?.name ?? RAW_PROVIDER;
 
 const google = IS_GOOGLE
   ? createGoogleGenerativeAI({ apiKey: process.env.GOOGLE_API_KEY })
@@ -73,6 +77,10 @@ const google = IS_GOOGLE
 type ProviderOptions = Record<string, Record<string, JSONValue>>;
 
 /** Google 专有的 thinkingConfig 只对 Gemini 生效；其它服务商传空对象。 */
+/**
+ * 国产服务商的思考开关：DeepSeek-V4.1-Flash 默认会输出 reasoning（思考）内容，
+ * 对「生成主题」这种结构化工具调用来说是额外延迟与 token；默认关掉，需要时用 AI_THINKING=on 打开。
+ */
 export const baseProviderOptions: ProviderOptions = IS_GOOGLE
   ? {
       google: {
@@ -82,7 +90,11 @@ export const baseProviderOptions: ProviderOptions = IS_GOOGLE
         },
       } satisfies GoogleGenerativeAIProviderOptions as Record<string, JSONValue>,
     }
-  : {};
+  : {
+      [PRESET_NAME]: {
+        thinking: { type: process.env.AI_THINKING === "on" ? "enabled" : "disabled" },
+      },
+    };
 
 function buildDomesticModels() {
   const preset = PRESETS[RAW_PROVIDER as Exclude<DomesticProvider, "custom">];
