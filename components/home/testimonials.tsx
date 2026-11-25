@@ -1,99 +1,67 @@
 "use client";
 
 import { Card, CardContent } from "@/components/ui/card";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { motion, useMotionValue, useReducedMotion } from "motion/react";
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
-// Testimonials Data
+// 示例评价（虚构人物）。
+//
+// 继承自上游的那一版卡片里放的是真实博主的原话与头像，并链到真实推文；fork 改名后
+// 继续保留等于把别人的背书挪给 Ztheme，而且其中已有人名下的文案被改成「Ztheme」。
+// 因此这里整体换成明确标注的示例文案：人物、账号、内容均为虚构，不上头像、不外链。
+// 正式上线前请替换为真实且已获授权的评价。
 const testimonials = [
   {
-    image: "https://pbs.twimg.com/profile_images/1766632098461253634/2t4wT1TZ_400x400.png",
-    name: "YiMing",
-    tag: "yimingdothan",
-    description: `v0 + Ztheme + chatgpt for graphics
-
-generated a landing page in about 2~ hours
-
-crazy how easy this shit is now`,
-    href: "https://x.com/yimingdothan/status/1923833970799608086",
-  },
-  {
-    image: "https://pbs.twimg.com/profile_images/1783856060249595904/8TfcCN0r_400x400.jpg",
-    name: "Guillermo Rauch",
-    tag: "rauchg",
-    description: `If you're looking to learn:
-▪️ full stack Next.js
-▪️ how to build a focused product people love
-
-… look no further than Ztheme[0] by 
-@iamsahaj_xyz. It's an open-source @shadcn theme builder.
-`,
-    href: "https://x.com/rauchg/status/1938745259204493738",
-  },
-  {
-    image: "https://pbs.twimg.com/profile_images/1593304942210478080/TUYae5z7_400x400.jpg",
-    name: "shadcn",
-    tag: "shadcn",
-    description: `4/n - Finally, a custom theme from Ztheme by @iamsahaj_xyz`,
-    href: "https://x.com/shadcn/status/1909619407124676701",
-  },
-  {
-    image: "https://pbs.twimg.com/profile_images/1849574174785732608/ltlLcyaT_400x400.jpg",
-    name: "Kevin Kern",
-    tag: "kregenrek",
-    description: `Tweakcn is really cool. Custom shadcn themes on the fly.`,
-    href: "https://x.com/kregenrek/status/1911892242568216618",
-  },
-  {
-    image: "https://pbs.twimg.com/profile_images/1756766826736893952/6Gvg6jha_400x400.jpg",
-    name: "OrcDev",
-    tag: "theorcdev",
-    description: `Transform your Shadcn app with one click!
-
-@iamsahaj_xyz created a great concept with Tweakcn ⚔️`,
-    href: "https://x.com/theorcdev/status/1923396394452124081",
-  },
-  {
-    image: "https://pbs.twimg.com/profile_images/1934209156816216064/NZns8Qth_400x400.jpg",
-    name: "Ciara Wearen",
-    tag: "nocheerleader",
-    description: `Create a Custom Theme: Your app instantly looks more intentional.
-
-Build a color palette, typography and layout preview with Ztheme dot com
-
-Grab  the CSS → drop into Bolt = cohesive design`,
-    href: "https://x.com/nocheerleader/status/1934648830315684275",
-  },
-  {
-    image: "https://pbs.twimg.com/profile_images/1937802227672109056/JHRKKC9G_400x400.jpg",
-    name: "Tanpreet Jolly 🌂",
-    tag: "JollyTanpreet",
+    name: "林知远",
+    tag: "linzhiyuan_dev",
     description:
-      "刚试了 Ztheme，感觉你们一出手就正中靶心。这就是我一直在找的东西，干得漂亮！",
-    href: "https://x.com/JollyTanpreet/status/1926923858721808484",
+      "用 Ztheme 把配色和字体统一到一套 token 上，改一次全站生效，再也不用手动对十几个 CSS 变量。",
   },
   {
-    image: "https://pbs.twimg.com/profile_images/1677359164580929544/jngFF04Y_400x400.jpg",
-    name: "Code With Antonio",
-    tag: "YTCodeAntonio",
-    description: "there is an entire chapter dedicated to Ztheme!! such a cool project",
-    href: "https://x.com/YTCodeAntonio/status/1938314416497549430",
+    name: "苏晚",
+    tag: "suwan_ui",
+    description: "以前调暗色模式要来回截图对比，现在左边改右边立刻看见，十分钟就能定稿。",
   },
   {
-    image: "https://pbs.twimg.com/profile_images/1942939901994893312/epjxuhCr_400x400.jpg",
-    name: "Emir",
-    tag: "emirthedev",
-    description: "现在给客户项目也用上 Ztheme 了，真是颠覆性的改变。",
-    href: "https://x.com/emirthedev/status/1919418644183843211",
+    name: "陈墨",
+    tag: "chenmo_frontend",
+    description: "团队里设计和前端终于说同一种语言了，主题包直接导给他们，不用再贴截图沟通颜色。",
   },
   {
-    image: "https://pbs.twimg.com/profile_images/1903255064149442560/TYvinGL9_400x400.jpg",
-    name: "Matt Silverlock 🐀",
-    tag: "elithrar",
-    description: `used this shadcn theme editor to make it a little less plain: tweakcn.com`,
-    href: "https://x.com/elithrar/status/1905704716589510889",
+    name: "周韵",
+    tag: "zhouyun_design",
+    description: "预设够多，先挑一个接近的再微调，比自己从零配一套快太多。",
+  },
+  {
+    name: "何川",
+    tag: "hechuan_ts",
+    description: "主题导出成 CSS 变量丢进项目就能用，不用装额外的运行时依赖，这点很关键。",
+  },
+  {
+    name: "郑一帆",
+    tag: "zhengyifan",
+    description: "中文字体回退处理得不错，正文中文不再被浏览器默认的宋体顶掉。",
+  },
+  {
+    name: "许南",
+    tag: "xunan_build",
+    description: "同事推荐我试的，用了一次就把手上三个项目的主题都迁过来了。",
+  },
+  {
+    name: "唐楚",
+    tag: "tangchu_dev",
+    description: "开源、能自己部署，改起来没有心理负担，对小团队来说很重要。",
+  },
+  {
+    name: "白露",
+    tag: "bailu_design",
+    description: "对比度检查救了我一命，颜色稍微压深一点就提示可读性风险。",
+  },
+  {
+    name: "顾行",
+    tag: "guxing_web",
+    description: "文档不长但该说的都说了，半小时上手，没有绕弯路。",
   },
 ];
 
@@ -190,16 +158,10 @@ const MarqueeRow = ({
             key={i}
             className="border-border/40 from-card to-card/50 hover:border-primary/20 group focus-within:ring-primary max-h-[240px] w-full max-w-[420px] min-w-[260px] overflow-hidden border bg-gradient-to-b backdrop-blur transition-all focus-within:ring-2 focus-within:ring-offset-2 hover:shadow-lg sm:max-w-[400px] sm:min-w-[300px]"
           >
-            <Link
-              href={testimonial.href}
-              className="focus:ring-primary h-full rounded-lg focus:ring-2 focus:ring-offset-2 focus:outline-none"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
+            <div className="h-full rounded-lg">
               <CardContent className="flex h-full w-[300px] flex-col gap-4 p-4 md:w-[400px]">
                 <div className="flex items-center gap-3">
                   <Avatar className="h-12 w-12">
-                    <AvatarImage src={testimonial.image} alt={testimonial.name} loading="lazy" />
                     <AvatarFallback className="bg-primary text-primary-foreground text-lg font-semibold">
                       {testimonial.name.charAt(0)}
                     </AvatarFallback>
@@ -213,7 +175,7 @@ const MarqueeRow = ({
                   {testimonial.description}
                 </p>
               </CardContent>
-            </Link>
+            </div>
           </Card>
         ))}
       </motion.div>
@@ -239,7 +201,10 @@ export function Testimonials() {
             深受 <span className="text-primary font-serif italic">开发者喜爱</span>
           </h2>
           <p className="text-muted-foreground max-w-[600px] text-lg md:text-xl">
-            加入数千名正在打造精美界面的开发者。
+            加入正在打造精美界面的开发者。
+          </p>
+          <p className="text-muted-foreground/70 max-w-[600px] text-xs">
+            下方为示例文案（虚构人物），正式上线前请替换为真实且已获授权的评价。
           </p>
         </motion.div>
 
