@@ -30,6 +30,8 @@ import { TooltipWrapper } from "../tooltip-wrapper";
 
 const POPULAR_FONTS: Record<string, FontInfo[]> = {
   "sans-serif": [
+    // 中文字体放进热门区：默认折叠列表里最容易先被看到的两个位置
+    { family: "Noto Sans SC", label: "思源黑体", category: "sans-serif", variants: ["100", "300", "400", "700", "900"], variable: true },
     { family: "Inter", category: "sans-serif", variants: ["100", "200", "300", "400", "500", "600", "700", "800", "900"], variable: true },
     { family: "Roboto", category: "sans-serif", variants: ["100", "300", "400", "500", "700", "900"], variable: false },
     { family: "Open Sans", category: "sans-serif", variants: ["300", "400", "500", "600", "700", "800"], variable: true },
@@ -44,6 +46,7 @@ const POPULAR_FONTS: Record<string, FontInfo[]> = {
   ],
   serif: [
     { family: "Playfair Display", category: "serif", variants: ["400", "500", "600", "700", "800", "900"], variable: true },
+    { family: "Noto Serif SC", label: "思源宋体", category: "serif", variants: ["200", "400", "700", "900"], variable: true },
     { family: "Merriweather", category: "serif", variants: ["300", "400", "700", "900"], variable: false },
     { family: "Lora", category: "serif", variants: ["400", "500", "600", "700"], variable: true },
     { family: "PT Serif", category: "serif", variants: ["400", "700"], variable: false },

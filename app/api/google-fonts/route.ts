@@ -27,19 +27,24 @@ export async function GET(request: NextRequest) {
     }
 
     // Filter fonts based on search query and category
-    // 中文字体固定在前面：它们不在 Google Fonts 目录里，但用户最常想选的就是这些
-    let filteredFonts = [...CJK_FONTS, ...googleFonts];
+    const matchesQuery = (font: { family: string; label?: string }) => {
+      if (!query) return true;
+      return [font.family, font.label ?? ""].join(" ").toLowerCase().includes(query);
+    };
 
-    if (query) {
-      filteredFonts = filteredFonts.filter((font) => {
-        const haystack = [font.family, font.label ?? ""].join(" ").toLowerCase();
-        return haystack.includes(query);
-      });
-    }
+    // 中文字体不按 category 过滤：一个字体槽只能选一个类别，而「中文手写/标题」
+    // 类字体在 无衬线/衬线/等宽 三个槽里都没有入口，用户会以为字体没加上。
+    // 所以只要匹配搜索词，11 款中文就在每个槽里都能看到。
+    const cjkMatching = CJK_FONTS.filter(matchesQuery);
 
-    if (category && category !== "all") {
-      filteredFonts = filteredFonts.filter((font) => font.category === category);
-    }
+    // 拉丁字体仍按中文分类逻辑过滤（沿用 Google 目录的 category）
+    const latinMatching = googleFonts.filter((font) => {
+      if (!matchesQuery(font)) return false;
+      if (category && category !== "all") return font.category === category;
+      return true;
+    });
+
+    const filteredFonts = [...cjkMatching, ...latinMatching];
 
     const paginatedFonts = filteredFonts.slice(offset, offset + limit);
 
