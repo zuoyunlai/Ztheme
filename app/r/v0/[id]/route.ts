@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { getTheme } from "@/actions/themes";
+import { getPublicTheme } from "@/actions/themes";
 import { generateV0RegistryPayload } from "@/utils/registry/v0";
 import { getBuiltInThemeStyles } from "@/utils/theme-preset-helper";
 
-export const dynamic = "force-static";
+// 不设 force-static：同上，用户主题必须运行期按发布状态过滤
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -23,7 +23,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     }
 
     // Fall back to database lookup for user-saved themes
-    const theme = await getTheme(id);
+    const theme = await getPublicTheme(id);
     const payload = generateV0RegistryPayload(theme.name, theme.styles);
 
     return new NextResponse(JSON.stringify(payload), {

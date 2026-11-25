@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { getTheme } from "@/actions/themes";
+import { getPublicTheme } from "@/actions/themes";
 
 // Image metadata
 export const size = {
@@ -15,7 +15,7 @@ export default async function Image({
 }: {
   params: { themeId: string };
 }) {
-  const theme = await getTheme(params.themeId);
+  const theme = await getPublicTheme(params.themeId);
 
   // Set default colors if theme doesn't exist
   const primaryColor = theme?.styles?.light?.primary || "#000000";

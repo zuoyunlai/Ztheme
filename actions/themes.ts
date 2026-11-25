@@ -105,6 +105,67 @@ export const getTheme = cache(async (themeId: string) => {
   }
 });
 
+/**
+ * 公开可读的主题：**只有已发布到社区的主题**才允许匿名读取。
+ *
+ * 为什么不直接复用 getTheme：它只按 id 查、不看归属与发布状态，
+ * 而 /r/themes/[id]、/r/v0/[id]、/themes/[id] 这些公开面都走它——
+ * 等于任何知道 id 的人都能读到别人没发布的配色。
+ */
+export const getPublicTheme = cache(async (themeId: string) => {
+  if (!themeId) {
+    throw new ValidationError("Theme ID required");
+  }
+
+  const [published] = await db
+    .select({ theme: themeTable })
+    .from(themeTable)
+    .innerJoin(communityTheme, eq(communityTheme.themeId, themeTable.id))
+    .where(eq(themeTable.id, themeId))
+    .limit(1);
+
+  if (!published) {
+    throw new ThemeNotFoundError();
+  }
+
+  return published.theme;
+});
+
+/**
+ * 页面/编辑器用：已发布主题，或本人未发布的主题。
+ *
+ * 未发布且不属于当前用户时按「不存在」处理（抛 ThemeNotFoundError），刻意不用 403——
+ * 否则这个端点就成了存在性探测器，可以用它枚举别人的草稿 id。
+ */
+export async function getViewableTheme(themeId: string) {
+  try {
+    return await getPublicTheme(themeId);
+  } catch (error) {
+    if (!(error instanceof ThemeNotFoundError)) {
+      throw error;
+    }
+  }
+
+  let userId: string;
+  try {
+    userId = await getCurrentUserId();
+  } catch {
+    throw new ThemeNotFoundError();
+  }
+
+  const [owned] = await db
+    .select()
+    .from(themeTable)
+    .where(and(eq(themeTable.id, themeId), eq(themeTable.userId, userId)))
+    .limit(1);
+
+  if (!owned) {
+    throw new ThemeNotFoundError();
+  }
+
+  return owned;
+}
+
 export async function createTheme(formData: { name: string; styles: ThemeStyles }) {
   try {
     const userId = await getCurrentUserId();

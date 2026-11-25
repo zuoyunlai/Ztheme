@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 
-import { getTheme } from "@/actions/themes";
+import { getPublicTheme } from "@/actions/themes";
+import { ThemeNotFoundError } from "@/types/errors";
 import { generateThemeRegistryItemFromStyles } from "@/utils/registry/themes";
 import { registryItemSchema } from "shadcn/schema";
 import { getBuiltInThemeStyles } from "@/utils/theme-preset-helper";
 import { ThemeStyles } from "@/types/theme";
 
-export const dynamic = "force-static";
+// 不设 force-static：内置主题虽是静态数据，但用户主题要运行期查库并按发布状态过滤
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -22,7 +23,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       themeStyles = builtInTheme.styles;
     } else {
       // Fall back to database lookup for user-saved themes
-      const theme = await getTheme(id);
+      const theme = await getPublicTheme(id);
       themeName = theme.name;
       themeStyles = theme.styles;
     }
@@ -57,6 +58,16 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       },
     });
   } catch (e) {
+    // 公开面不区分「不存在」和「无权看」：都回 404，避免用状态码探测未发布主题是否存在
+    if (e instanceof ThemeNotFoundError) {
+      return new NextResponse("Theme not found.", {
+        status: 404,
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
+    }
+
     console.error("Error fetching the theme registry item:", e);
 
     return new NextResponse("Failed to fetch the theme registry item.", {
