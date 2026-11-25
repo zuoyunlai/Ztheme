@@ -1,6 +1,5 @@
 import { Badge } from "@/components/ui/badge";
-import { matchesPresetAlias } from "@/utils/preset-aliases";
-import { presetNameZh } from "@/utils/preset-names-zh";
+import { matchesPresetSearch, presetNameZh } from "@/utils/preset-names";
 import { useImeSafeInput } from "@/hooks/use-ime-safe-input";
 import { Button } from "@/components/ui/button";
 import { Command, CommandEmpty, CommandGroup, CommandItem, CommandList } from "@/components/ui/command";
@@ -223,19 +222,9 @@ const ThemePresetSelect: React.FC<ThemePresetSelectProps> = ({
     const filteredList =
       search.trim() === ""
         ? presetNames
-        : presetNames.filter((name) => {
-          const q = search.trim().toLowerCase();
-          if (name === "default") {
-            return (
-              "default".includes(q) ||
-              (presetNameZh("default") ?? "").includes(q) ||
-              matchesPresetAlias("default", q)
-            );
-          }
-          const label = (presets[name]?.label || name).toLowerCase();
-          const zhName = (presetNameZh(name) ?? "").toLowerCase();
-          return label.includes(q) || zhName.includes(q) || matchesPresetAlias(name, q);
-        });
+        : presetNames.filter((name) =>
+            matchesPresetSearch(name, search, presets[name]?.label)
+          );
 
     // Separate saved and default themes
     const savedThemesList = filteredList.filter((name) => name !== "default" && isSavedTheme(name));
@@ -326,8 +315,7 @@ const ThemePresetSelect: React.FC<ThemePresetSelectProps> = ({
             </div>
             <div className="flex items-center justify-between px-3 py-2">
               <div className="text-muted-foreground text-sm">
-                {filteredPresets.length} theme
-                {filteredPresets.length !== 1 ? "s" : ""}
+                {filteredPresets.length} 个主题
               </div>
               <ThemeControls />
             </div>
@@ -398,9 +386,9 @@ const ThemePresetSelect: React.FC<ThemePresetSelectProps> = ({
                   <div className="text-muted-foreground flex items-center gap-1.5 px-3 py-2 text-xs font-medium">
                     <div className="bg-muted flex items-center gap-1 rounded-md border px-2 py-0.5">
                       <Heart className="fill-muted-foreground size-3" />
-                      <span>保存</span>
+                      <span>保存主题</span>
                     </div>
-                    <span className="text-muted-foreground">主题后即可在这里找到它。</span>
+                    <span className="text-muted-foreground">后即可在这里找到它。</span>
                   </div>
                   <Separator />
                 </>
