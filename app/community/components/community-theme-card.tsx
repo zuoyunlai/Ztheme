@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { Heart } from "lucide-react";
 
 import { formatShortDate } from "@/utils/format-date";
+import { themeTagLabel } from "@/utils/theme-tag-labels";
 
 import { useTheme } from "@/components/theme-provider";
 import { useToggleLike } from "@/hooks/themes";
@@ -74,7 +75,7 @@ export function CommunityThemeCard({ theme, onPreview }: CommunityThemeCardProps
                 key={tag}
                 className="border-0 bg-background/80 px-1.5 py-0 text-[10px] text-foreground shadow-sm backdrop-blur-sm"
               >
-                {tag}
+                {themeTagLabel(tag)}
               </Badge>
             ))}
             {theme.tags.length > 2 && (

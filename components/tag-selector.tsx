@@ -15,6 +15,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { COMMUNITY_THEME_TAGS, MAX_TAGS_PER_THEME } from "@/lib/constants";
+import { themeTagLabel } from "@/utils/theme-tag-labels";
 import { cn } from "@/lib/utils";
 import { Check, ChevronsUpDown, X } from "lucide-react";
 import { useState } from "react";
@@ -120,7 +121,7 @@ export function TagSelector({
                   return (
                     <CommandItem
                       key={tag}
-                      value={tag}
+                      value={`${tag} ${themeTagLabel(tag)}`}
                       disabled={isAtLimit}
                       onSelect={() => handleSelect(tag)}
                       className={cn(isAtLimit && "opacity-50")}
@@ -131,7 +132,7 @@ export function TagSelector({
                           isSelected ? "opacity-100" : "opacity-0"
                         )}
                       />
-                      {tag}
+                      {themeTagLabel(tag)}
                     </CommandItem>
                   );
                 })}
