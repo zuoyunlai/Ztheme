@@ -10,6 +10,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useImeSafeInput } from "@/hooks/use-ime-safe-input";
 import type { Theme } from "@/types/theme";
 import { ArrowUpDown, Search } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -26,7 +27,13 @@ interface ThemesListProps {
 export function ThemesList({ themes }: ThemesListProps) {
   const [filteredThemes, setFilteredThemes] =
     useState<ThemeWithPublished[]>(themes);
-  const [searchTerm, setSearchTerm] = useState("");
+  const {
+    value: searchTerm,
+    inputValue: searchInputValue,
+    handleChange: handleSearchChange,
+    handleCompositionStart,
+    handleCompositionEnd,
+  } = useImeSafeInput();
   const [sortOption, setSortOption] = useState("newest");
   const isMobile = useIsMobile();
 
@@ -60,8 +67,10 @@ export function ThemesList({ themes }: ThemesListProps) {
           <Input
             placeholder="搜索主题…"
             className="w-full pl-8"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            value={searchInputValue}
+            onChange={handleSearchChange}
+            onCompositionStart={handleCompositionStart}
+            onCompositionEnd={handleCompositionEnd}
           />
         </div>
         <Select value={sortOption} onValueChange={setSortOption}>
