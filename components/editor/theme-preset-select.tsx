@@ -1,4 +1,6 @@
 import { Badge } from "@/components/ui/badge";
+import { matchesPresetAlias } from "@/utils/preset-aliases";
+import { useImeSafeInput } from "@/hooks/use-ime-safe-input";
 import { Button } from "@/components/ui/button";
 import { Command, CommandEmpty, CommandGroup, CommandItem, CommandList } from "@/components/ui/command";
 import { Input } from "@/components/ui/input";
@@ -22,7 +24,7 @@ import {
   Shuffle,
 } from "lucide-react";
 import Link from "next/link";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo } from "react";
 import { ThemeToggle } from "../theme-toggle";
 import { TooltipWrapper } from "../tooltip-wrapper";
 
@@ -187,7 +189,14 @@ const ThemePresetSelect: React.FC<ThemePresetSelectProps> = ({
   const loadSavedPresets = useThemePresetStore((store) => store.loadSavedPresets);
   const unloadSavedPresets = useThemePresetStore((store) => store.unloadSavedPresets);
 
-  const [search, setSearch] = useState("");
+  const {
+    value: search,
+    inputValue: searchInputValue,
+    handleChange: handleSearchChange,
+    handleCompositionStart,
+    handleCompositionEnd,
+    reset: resetSearch,
+  } = useImeSafeInput();
 
   const { data: session } = authClient.useSession();
 
@@ -214,10 +223,12 @@ const ThemePresetSelect: React.FC<ThemePresetSelectProps> = ({
       search.trim() === ""
         ? presetNames
         : presetNames.filter((name) => {
+          const q = search.trim().toLowerCase();
           if (name === "default") {
-            return "default".toLowerCase().includes(search.toLowerCase());
+            return "default".includes(q) || matchesPresetAlias("default", q);
           }
-          return presets[name]?.label?.toLowerCase().includes(search.toLowerCase());
+          const label = (presets[name]?.label || name).toLowerCase();
+          return label.includes(q) || matchesPresetAlias(name, q);
         });
 
     // Separate saved and default themes
@@ -295,8 +306,10 @@ const ThemePresetSelect: React.FC<ThemePresetSelectProps> = ({
                 <Input
                   placeholder="搜索主题…"
                   className="border-0 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+                  value={searchInputValue}
+                  onChange={handleSearchChange}
+                  onCompositionStart={handleCompositionStart}
+                  onCompositionEnd={handleCompositionEnd}
                 />
               </div>
             </div>
@@ -339,7 +352,7 @@ const ThemePresetSelect: React.FC<ThemePresetSelectProps> = ({
                           value={`${presetName}-${index}`}
                           onSelect={() => {
                             applyThemePreset(presetName);
-                            setSearch("");
+                            resetSearch();
                           }}
                           className="data-[highlighted]:bg-secondary/50 flex items-center gap-2 py-2"
                         >
@@ -386,7 +399,7 @@ const ThemePresetSelect: React.FC<ThemePresetSelectProps> = ({
                       value={`${presetName}-${index}`}
                       onSelect={() => {
                         applyThemePreset(presetName);
-                        setSearch("");
+                        resetSearch();
                       }}
                       className="data-[highlighted]:bg-secondary/50 flex items-center gap-2 py-2"
                     >
