@@ -24,13 +24,15 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({ error: "theme_not_found", slug }, { status: 404 });
   }
 
-  const rules = getPresetRules(slug);
+  // 人工写的 3 套优先；其余 39 套从令牌派生，source 字段如实标注来源
+  const { rules, source } = getPresetRules(slug, preset.label ?? slug, preset.styles);
   return NextResponse.json(
     {
       slug,
       label: preset.label,
-      rules: rules ?? null,
-      coverage: rules ? "ready" : "pending",
+      rules,
+      source,
+      coverage: source === "curated" ? "curated" : "derived",
     },
     { headers: { "cache-control": "public, max-age=3600" } }
   );
