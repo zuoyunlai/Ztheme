@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { matchesPresetAlias } from "@/utils/preset-aliases";
+import { presetNameZh } from "@/utils/preset-names-zh";
 import { useImeSafeInput } from "@/hooks/use-ime-safe-input";
 import { Button } from "@/components/ui/button";
 import { Command, CommandEmpty, CommandGroup, CommandItem, CommandList } from "@/components/ui/command";
@@ -225,10 +226,15 @@ const ThemePresetSelect: React.FC<ThemePresetSelectProps> = ({
         : presetNames.filter((name) => {
           const q = search.trim().toLowerCase();
           if (name === "default") {
-            return "default".includes(q) || matchesPresetAlias("default", q);
+            return (
+              "default".includes(q) ||
+              (presetNameZh("default") ?? "").includes(q) ||
+              matchesPresetAlias("default", q)
+            );
           }
           const label = (presets[name]?.label || name).toLowerCase();
-          return label.includes(q) || matchesPresetAlias(name, q);
+          const zhName = (presetNameZh(name) ?? "").toLowerCase();
+          return label.includes(q) || zhName.includes(q) || matchesPresetAlias(name, q);
         });
 
     // Separate saved and default themes
@@ -294,6 +300,11 @@ const ThemePresetSelect: React.FC<ThemePresetSelectProps> = ({
                   "default"}
                 {hasUnsavedChanges() && "*"}
               </span>
+              {presetNameZh(currentPresetName || "default") && (
+                <span className="text-muted-foreground truncate text-xs">
+                  {presetNameZh(currentPresetName || "default")}
+                </span>
+              )}
             </div>
             <ChevronDown className="size-4 shrink-0" />
           </Button>
@@ -361,6 +372,11 @@ const ThemePresetSelect: React.FC<ThemePresetSelectProps> = ({
                             <span className="line-clamp-1 text-sm font-medium capitalize">
                               {presets[presetName]?.label || presetName}
                             </span>
+                            {presetNameZh(presetName) && (
+                              <span className="text-muted-foreground text-xs">
+                                {presetNameZh(presetName)}
+                              </span>
+                            )}
                             {presets[presetName] && isThemeNew(presets[presetName]) && (
                               <Badge variant="secondary" className="rounded-full text-xs">
                                 新建
@@ -408,6 +424,11 @@ const ThemePresetSelect: React.FC<ThemePresetSelectProps> = ({
                         <span className="text-sm font-medium capitalize">
                           {presets[presetName]?.label || presetName}
                         </span>
+                        {presetNameZh(presetName) && (
+                          <span className="text-muted-foreground text-xs">
+                            {presetNameZh(presetName)}
+                          </span>
+                        )}
                         {presets[presetName] && isThemeNew(presets[presetName]) && (
                           <Badge variant="secondary" className="rounded-full text-xs">
                             新建
