@@ -60,7 +60,7 @@ export default function FigmaPage() {
     offers: {
       "@type": "Offer",
       price: "89",
-      priceCurrency: "USD",
+      priceCurrency: "CNY",
       priceValidUntil: "2025-12-31",
       availability: "https://schema.org/InStock",
       url: FIGMA_CONSTANTS.shadcncraftUrl,
@@ -243,7 +243,7 @@ export default function FigmaPage() {
                   <div className="mt-auto space-y-4">
                     <div className="space-y-1.5">
                       <div className="flex items-end gap-1">
-                        <span className="text-5xl font-semibold">$119</span>
+                        <span className="text-5xl font-semibold">¥119</span>
                       </div>
                     </div>
                     <div className="flex gap-2">
@@ -264,7 +264,7 @@ export default function FigmaPage() {
                   </div>
                 </div>
               </Card>
-              <p className="text-muted-foreground text-center text-xs">价格以美元计</p>
+              <p className="text-muted-foreground text-center text-xs">价格以人民币计</p>
             </section>
           </div>
         </main>

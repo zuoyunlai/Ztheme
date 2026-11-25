@@ -51,7 +51,7 @@ export function StockMarket() {
 
       <CardContent className="flex flex-col">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-2xl font-medium tracking-tight tabular-nums">$120,748.00</span>
+          <span className="text-2xl font-medium tracking-tight tabular-nums">¥120,748.00</span>
           <Badge
             variant="outline"
             className="border-chart-2/25 bg-chart-2/10 text-chart-2 tabular-nums"
@@ -72,14 +72,14 @@ export function StockMarket() {
       <CardContent className="grid grid-cols-[1fr_auto_1fr] gap-2.5">
         <div className="flex flex-1 flex-col items-center gap-1">
           <span className="text-muted-foreground text-xs">市值</span>
-          <span className="text-sm font-medium tabular-nums">$119K</span>
+          <span className="text-sm font-medium tabular-nums">¥119K</span>
         </div>
 
         <Separator orientation="vertical" />
 
         <div className="flex flex-1 flex-col items-center gap-1">
           <span className="text-muted-foreground text-xs">成交量</span>
-          <span className="text-sm font-medium tabular-nums">$122K</span>
+          <span className="text-sm font-medium tabular-nums">¥122K</span>
         </div>
       </CardContent>
     </Card>

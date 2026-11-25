@@ -50,8 +50,8 @@ export default function PricingPage() {
                 <CardTitle className="text-4xl font-medium">免费版</CardTitle>
               </div>
               <div className="flex items-baseline">
-                <span className="text-4xl font-bold tracking-tight lg:text-5xl">$0</span>
-                <span className="text-muted-foreground text-lg">/month</span>
+                <span className="text-4xl font-bold tracking-tight lg:text-5xl">¥0</span>
+                <span className="text-muted-foreground text-lg">/月</span>
               </div>
               <p className="text-muted-foreground text-sm">无需信用卡</p>
             </CardHeader>
@@ -93,8 +93,8 @@ export default function PricingPage() {
                   <CardTitle className="text-4xl font-medium">专业版</CardTitle>
                 </div>
                 <div className="flex items-baseline">
-                  <span className="text-4xl font-bold tracking-tight lg:text-5xl">$8</span>
-                  <span className="text-muted-foreground text-lg">/month</span>
+                  <span className="text-4xl font-bold tracking-tight lg:text-5xl">¥8</span>
+                  <span className="text-muted-foreground text-lg">/月</span>
                 </div>
                 <p className="text-muted-foreground text-sm">按月计费 • 随时可取消</p>
               </CardHeader>

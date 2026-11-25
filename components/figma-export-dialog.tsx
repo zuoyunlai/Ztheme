@@ -194,7 +194,7 @@ export function FigmaExportDialog({ open, onOpenChange }: FigmaExportDialogProps
                 <div className="flex flex-col gap-4 md:items-end">
                   <div className="space-y-1 md:text-right">
                     <p className="text-muted-foreground text-sm">永久授权，起价</p>
-                    <div className="text-5xl font-medium tracking-tight">$119</div>
+                    <div className="text-5xl font-medium tracking-tight">¥119</div>
                   </div>
                   <div className="flex w-full flex-col gap-2.5">
                     <Button className="w-full gap-1.5" onClick={handleBuyNow}>

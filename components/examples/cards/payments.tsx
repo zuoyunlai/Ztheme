@@ -128,10 +128,10 @@ export const columns: ColumnDef<Payment>[] = [
     cell: ({ row }) => {
       const amount = parseFloat(row.getValue("amount"));
 
-      // Format the amount as a dollar amount
-      const formatted = new Intl.NumberFormat("en-US", {
+      // 金额按人民币格式显示
+      const formatted = new Intl.NumberFormat("zh-CN", {
         style: "currency",
-        currency: "USD",
+        currency: "CNY",
       }).format(amount);
 
       return <div className="text-right font-medium">{formatted}</div>;

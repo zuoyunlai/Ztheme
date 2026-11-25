@@ -57,7 +57,7 @@ export function CardsStats() {
       <Card>
         <CardHeader>
           <CardDescription>总收入</CardDescription>
-          <CardTitle className="text-3xl">$15,231.89</CardTitle>
+          <CardTitle className="text-3xl">¥15,231.89</CardTitle>
           <CardDescription>较上月 +20.1%</CardDescription>
         </CardHeader>
         <CardContent className="pb-0">

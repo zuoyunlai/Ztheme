@@ -25,13 +25,13 @@ const plans = [
     id: "starter",
     name: "入门版",
     description: "适合小型团队。",
-    price: "$10",
+    price: "¥10",
   },
   {
     id: "pro",
     name: "专业版",
     description: "进阶功能与更大存储。",
-    price: "$20",
+    price: "¥20",
   },
 ] as const;
 

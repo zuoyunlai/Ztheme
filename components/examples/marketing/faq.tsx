@@ -28,7 +28,7 @@ const faqs: { icon: LucideIcon; title: string; description: string }[] = [
     icon: CircleDollarSignIcon,
     title: "费用是多少？",
     description:
-      "我们提供从 199 美元起的一次性灵活方案，详见定价部分。",
+      "我们提供从 199 元起的一次性灵活方案，详见定价部分。",
   },
   {
     icon: CodeXmlIcon,
