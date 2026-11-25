@@ -1,0 +1,6 @@
+#!/bin/sh
+# 提交前跑 lint。用 #!/bin/sh 而不是 #!/usr/bin/env sh：
+# Git for Windows 解析两级 shebang 会失败（报 env: Permission denied）。
+set -e
+command -v npm >/dev/null 2>&1 || exit 0
+npm run lint

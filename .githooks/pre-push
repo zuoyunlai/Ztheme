@@ -1,0 +1,5 @@
+#!/bin/sh
+# 推送前跑完整门禁（类型检查 + lint），比提交前那条更重。
+set -e
+command -v npm >/dev/null 2>&1 || exit 0
+npm run verify

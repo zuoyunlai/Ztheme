@@ -12,11 +12,12 @@
     "build": "next build --turbopack",
     "start": "next start",
     "lint": "next lint",
+    "verify": "tsc --noEmit && next lint",
     "generate-theme-registry": "tsx scripts/generate-theme-registry.ts && tsx scripts/generate-registry.ts",
     "minify-live-preview": "pnpm dlx terser public/live-preview.js -o public/live-preview.min.js -c -m",
     "prebuild": "pnpm generate-theme-registry",
     "postbuild": "pnpm minify-live-preview",
-    "prepare": "husky"
+    "prepare": "git config core.hooksPath .githooks || true"
   },
   "dependencies": {
     "@ai-sdk/google": "^2.0.11",
@@ -107,7 +108,6 @@
     "drizzle-kit": "^0.31.0",
     "eslint": "^9",
     "eslint-config-next": "15.4.10",
-    "husky": "^9.1.7",
     "prettier": "^3.5.3",
     "prettier-plugin-tailwindcss": "^0.6.11",
     "raw-loader": "^4.0.2",
