@@ -27,7 +27,7 @@ const chartData = [
 
 const chartConfig = {
   visitors: {
-    label: "Visitors",
+    label: "访客",
   },
   chrome: {
     label: "Chrome",
@@ -46,7 +46,7 @@ const chartConfig = {
     color: "var(--chart-4)",
   },
   other: {
-    label: "Other",
+    label: "其他",
     color: "var(--chart-5)",
   },
 } satisfies ChartConfig

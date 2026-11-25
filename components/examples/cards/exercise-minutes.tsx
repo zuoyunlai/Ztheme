@@ -50,11 +50,11 @@ const data = [
 
 const chartConfig = {
   today: {
-    label: "Today",
+    label: "今日",
     color: "var(--primary)",
   },
   average: {
-    label: "Average",
+    label: "平均",
     color: "var(--primary)",
   },
 } satisfies ChartConfig;

@@ -43,7 +43,6 @@
     "URL",
     "CDN",
     "SSR",
-    "SaaS",
     "Acme",
     "Linear",
     "Next.js",
@@ -63,7 +62,18 @@
     "Card",
     "Popover",
     "Muted",
-    "Ztheme × shadcncraft"
+    "Ztheme × shadcncraft",
+    "Chrome",
+    "Safari",
+    "Firefox",
+    "Edge",
+    "Gmail",
+    "Alicia Koch",
+    "carousel",
+    "slide",
+    "iCloud",
+    "breadcrumb",
+    "pagination"
   ],
   "filesIgnore": [
     "next.config.ts",
@@ -71,7 +81,8 @@
   ],
   "pathIgnore": [
     "components/ui/",
-    "components/examples/"
+    "components/examples/",
+    "components/examples/mail/data.tsx"
   ],
   "lineSkip": [
     "className=",

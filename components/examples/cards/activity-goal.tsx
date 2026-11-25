@@ -59,7 +59,7 @@ const data = [
 
 const chartConfig = {
   goal: {
-    label: "Goal",
+    label: "目标",
     color: "var(--primary)",
   },
 } satisfies ChartConfig;

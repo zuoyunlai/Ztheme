@@ -42,11 +42,11 @@ const data = [
 
 const chartConfig = {
   revenue: {
-    label: "Revenue",
+    label: "收入",
     color: "var(--primary)",
   },
   subscription: {
-    label: "Subscriptions",
+    label: "订阅",
     color: "var(--primary)",
   },
 } satisfies ChartConfig;

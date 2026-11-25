@@ -85,9 +85,9 @@ const activityItems: ActivityItem[] = [
 ];
 
 const typeFilters = [
-  { value: "all", label: "All", types: ["file-upload", "task-completed", "event-scheduled"] },
-  { value: "tasks", label: "Tasks", types: ["task-completed", "file-upload"] },
-  { value: "meetings", label: "Meetings", types: ["event-scheduled"] },
+  { value: "all", label: "全部", types: ["file-upload", "task-completed", "event-scheduled"] },
+  { value: "tasks", label: "任务", types: ["task-completed", "file-upload"] },
+  { value: "meetings", label: "会议", types: ["event-scheduled"] },
 ] as const;
 
 export function ActivityFeed() {

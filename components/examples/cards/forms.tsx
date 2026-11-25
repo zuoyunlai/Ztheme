@@ -60,7 +60,7 @@ export function CardsForms() {
                 className="col-span-2 @3xl:col-span-1"
               />
               <Input id="card-number-expiry" placeholder="MM/YY" />
-              <Input id="card-number-cvc" placeholder="CVC" />
+              <Input id="card-number-cvc" placeholder="安全码" />
             </div>
           </div>
           <fieldset className="flex flex-col gap-3">

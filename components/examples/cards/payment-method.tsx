@@ -116,8 +116,8 @@ export function CardsPaymentMethod() {
             </Select>
           </div>
           <div className="flex flex-col gap-3">
-            <Label htmlFor="cvc">CVC</Label>
-            <Input id="cvc" placeholder="CVC" />
+            <Label htmlFor="cvc">安全码</Label>
+            <Input id="cvc" placeholder="安全码" />
           </div>
         </div>
       </CardContent>

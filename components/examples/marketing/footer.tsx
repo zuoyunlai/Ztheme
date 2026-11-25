@@ -4,33 +4,33 @@ import { LinkedinIcon, TwitterIcon, ZapIcon } from "lucide-react";
 
 const navigation = [
   {
-    title: "Product",
+    title: "产品",
     links: [
-      { label: "Features" },
-      { label: "Pricing" },
-      { label: "Integrations", badge: "New" },
-      { label: "Demo" },
+      { label: "功能" },
+      { label: "定价" },
+      { label: "集成", badge: "新" },
+      { label: "演示" },
     ],
   },
   {
-    title: "Company",
-    links: [{ label: "关于我们" }, { label: "Careers" }, { label: "Blog" }, { label: "Press" }],
+    title: "公司",
+    links: [{ label: "关于我们" }, { label: "招聘" }, { label: "博客" }, { label: "媒体" }],
   },
   {
-    title: "Resources",
+    title: "资源",
     links: [
       { label: "帮助中心" },
-      { label: "FAQs" },
-      { label: "Guides" },
-      { label: "Community" },
+      { label: "常见问题" },
+      { label: "指南" },
+      { label: "社区" },
     ],
   },
   {
-    title: "Legal",
+    title: "法律",
     links: [
       { label: "隐私政策" },
       { label: "服务条款" },
-      { label: "Security" },
+      { label: "安全" },
       { label: "Cookie 设置" },
     ],
   },

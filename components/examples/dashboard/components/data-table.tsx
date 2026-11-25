@@ -626,11 +626,11 @@ const chartData = [
 
 const chartConfig = {
   desktop: {
-    label: "Desktop",
+    label: "桌面端",
     color: "var(--primary)",
   },
   mobile: {
-    label: "Mobile",
+    label: "移动端",
     color: "var(--primary)",
   },
 } satisfies ChartConfig;

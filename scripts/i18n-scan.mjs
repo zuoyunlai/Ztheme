@@ -56,8 +56,14 @@ function isEnglishCopy(raw) {
   if (/\$\{|&&|\|\||=>|===|!==|[=<>]\s*\w+\s*[=<>]/.test(raw)) return false;
   const text = raw.replace(/&[a-z]+;/gi, " ").replace(/\s+/g, " ").trim();
   if (!text || text.length < 3) return false;
+  // 邮箱 / URL / 文件路径不是待译文案
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)) return false;
+  if (/^https?:\/\//.test(text)) return false;
+  if (/^[A-Za-z]:[\\/]/.test(text)) return false;
   if (CJK.test(text)) return false;
   if (!HAS_WORD.test(text)) return false;
+  if (/^=/.test(text)) return false; // 类型别名续行
+  if (/VariantProps|^&\s/.test(text)) return false; // 类型交叉声明
   // 去掉首尾标点后如果整串就是白名单词，放过
   const normalized = text.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, "");
   if (TERMS.has(normalized.toLowerCase())) return false;
@@ -75,13 +81,17 @@ function isEnglishCopy(raw) {
 const files = [];
 for (const root of ROOTS) walk(root, files);
 
+// --all：连同 components/examples 与 components/ui 一起扫（演示样张与基础组件）
+const includeAll = process.argv.includes("--all");
+
 const findings = [];
 for (const file of files) {
   const rel = relative(process.cwd(), file).replace(/\\/g, "/");
-  if (PATH_IGNORE.some((p) => rel.includes(p))) continue;
+  if (!includeAll && PATH_IGNORE.some((p) => rel.includes(p))) continue;
   const lines = readFileSync(file, "utf8").split(/\r?\n/);
   lines.forEach((line, index) => {
     if (LINE_SKIP.some((s) => line.includes(s))) return;
+    if (/^\s*=/.test(line)) return; // 类型别名续行
     for (const raw of candidates(line)) {
       if (!isEnglishCopy(raw)) continue;
       findings.push({ file: rel, line: index + 1, text: raw.trim().slice(0, 90) });

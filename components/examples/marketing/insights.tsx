@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 
 const posts = [
   {
-    title: "5 Ways AI Helps Teams Stay in Flow",
+    title: "让团队保持专注的 5 种 AI 用法",
     body: "发现简单的方法来减少干扰，让团队专注在真正重要的工作上。",
     category: "Productivity",
     readTime: "8 min read",

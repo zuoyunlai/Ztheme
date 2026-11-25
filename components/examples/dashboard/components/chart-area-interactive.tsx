@@ -123,14 +123,14 @@ const chartData = [
 
 const chartConfig = {
   visitors: {
-    label: "Visitors",
+    label: "访客",
   },
   desktop: {
-    label: "Desktop",
+    label: "桌面端",
     color: "var(--chart-1)",
   },
   mobile: {
-    label: "Mobile",
+    label: "移动端",
     color: "var(--chart-2)",
   },
 } satisfies ChartConfig;

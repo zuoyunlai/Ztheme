@@ -39,74 +39,74 @@ const data = {
   },
   navMain: [
     {
-      title: "Dashboard",
+      title: "仪表盘",
       url: "#",
       icon: LayoutDashboardIcon,
     },
     {
-      title: "Lifecycle",
+      title: "生命周期",
       url: "#",
       icon: ListIcon,
     },
     {
-      title: "Analytics",
+      title: "分析",
       url: "#",
       icon: BarChartIcon,
     },
     {
-      title: "Projects",
+      title: "项目",
       url: "#",
       icon: FolderIcon,
     },
     {
-      title: "Team",
+      title: "团队",
       url: "#",
       icon: UsersIcon,
     },
   ],
   navClouds: [
     {
-      title: "Capture",
+      title: "采集",
       icon: CameraIcon,
       isActive: true,
       url: "#",
       items: [
         {
-          title: "Active Proposals",
+          title: "进行中的提案",
           url: "#",
         },
         {
-          title: "Archived",
+          title: "已归档",
           url: "#",
         },
       ],
     },
     {
-      title: "Proposal",
+      title: "提案",
       icon: FileTextIcon,
       url: "#",
       items: [
         {
-          title: "Active Proposals",
+          title: "进行中的提案",
           url: "#",
         },
         {
-          title: "Archived",
+          title: "已归档",
           url: "#",
         },
       ],
     },
     {
-      title: "Prompts",
+      title: "提示词",
       icon: FileCodeIcon,
       url: "#",
       items: [
         {
-          title: "Active Proposals",
+          title: "进行中的提案",
           url: "#",
         },
         {
-          title: "Archived",
+          title: "已归档",
           url: "#",
         },
       ],
@@ -114,17 +114,17 @@ const data = {
   ],
   navSecondary: [
     {
-      title: "Settings",
+      title: "设置",
       url: "#",
       icon: SettingsIcon,
     },
     {
-      title: "Get Help",
+      title: "获取帮助",
       url: "#",
       icon: HelpCircleIcon,
     },
     {
-      title: "Search",
+      title: "搜索",
       url: "#",
       icon: SearchIcon,
     },

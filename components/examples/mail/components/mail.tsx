@@ -83,37 +83,37 @@ export function Mail({
             isCollapsed={isCollapsed}
             links={[
               {
-                title: "Inbox",
+                title: "收件箱",
                 label: "128",
                 icon: Inbox,
                 variant: "default",
               },
               {
-                title: "Drafts",
+                title: "草稿",
                 label: "9",
                 icon: File,
                 variant: "ghost",
               },
               {
-                title: "Sent",
+                title: "已发送",
                 label: "",
                 icon: Send,
                 variant: "ghost",
               },
               {
-                title: "Junk",
+                title: "垃圾邮件",
                 label: "23",
                 icon: ArchiveX,
                 variant: "ghost",
               },
               {
-                title: "Trash",
+                title: "回收站",
                 label: "",
                 icon: Trash2,
                 variant: "ghost",
               },
               {
-                title: "Archive",
+                title: "归档",
                 label: "",
                 icon: Archive,
                 variant: "ghost",
@@ -125,31 +125,31 @@ export function Mail({
             isCollapsed={isCollapsed}
             links={[
               {
-                title: "Social",
+                title: "社交",
                 label: "972",
                 icon: Users2,
                 variant: "ghost",
               },
               {
-                title: "Updates",
+                title: "更新",
                 label: "342",
                 icon: AlertCircle,
                 variant: "ghost",
               },
               {
-                title: "Forums",
+                title: "论坛",
                 label: "128",
                 icon: MessagesSquare,
                 variant: "ghost",
               },
               {
-                title: "Shopping",
+                title: "购物",
                 label: "8",
                 icon: ShoppingCart,
                 variant: "ghost",
               },
               {
-                title: "Promotions",
+                title: "推广",
                 label: "21",
                 icon: Archive,
                 variant: "ghost",

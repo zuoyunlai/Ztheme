@@ -31,7 +31,7 @@ type Plan = {
 const plans: Plan[] = [
   {
     icon: StarIcon,
-    title: "Starter",
+    title: "入门版",
     description: "适合希望在日常工作中获得 AI 助力的个人。",
     amounts: { yearly: 10, monthly: 15 },
     features: [
@@ -57,7 +57,7 @@ const plans: Plan[] = [
   },
   {
     icon: BuildingIcon,
-    title: "Enterprise",
+    title: "企业版",
     description: "适合需要规模化安全、管控与支持的组织。",
     amounts: { yearly: 48, monthly: 60 },
     features: [

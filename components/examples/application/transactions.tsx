@@ -26,14 +26,14 @@ const transactions = [
   {
     icon: LandmarkIcon,
     title: "退税",
-    description: "2024 Income Tax Refund",
+    description: "2024 年个税退税",
     amount: 542,
     date: "12月20日",
   },
   {
     icon: WalletIcon,
     title: "自由职业收入",
-    description: "Payment for Invoice #INV-4421 - Website redesign project",
+    description: "发票 #INV-4421 付款 - 网站改版项目",
     amount: 800,
     date: "12月14日",
   },

@@ -15,11 +15,11 @@ import { ArrowUpRightIcon, CircleDollarSignIcon } from "lucide-react";
 import { useState } from "react";
 import { Area, AreaChart, CartesianGrid, XAxis } from "recharts";
 
-const timePeriods = ["1W", "1M", "1Y"] as const;
+const timePeriods = ["1周", "1月", "1年"] as const;
 type TimePeriod = (typeof timePeriods)[number];
 
 export function StockMarket() {
-  const [timePeriod, setTimePeriod] = useState<TimePeriod>("1W");
+  const [timePeriod, setTimePeriod] = useState<TimePeriod>("1周");
 
   return (
     <Card className="w-full">
@@ -97,7 +97,7 @@ const chartData = [
 
 const chartConfig = {
   stock: {
-    label: "Stock",
+    label: "股票",
     color: "var(--chart-1)",
   },
 } satisfies ChartConfig;

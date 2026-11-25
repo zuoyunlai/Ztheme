@@ -4,9 +4,9 @@ import { ArrowRightIcon } from "lucide-react";
 
 const metrics = [
   { label: "12,500+", subLabel: "已完成项目数", action: "我们的客户" },
-  { label: "38% faster", subLabel: "跨团队交付", action: "了解更多" },
+  { label: "快 38%", subLabel: "跨团队交付", action: "了解更多" },
   { label: "94%", subLabel: "用户满意度", action: "查看反馈" },
-  { label: "8 zones", subLabel: "活跃客户", action: "我们的用户" },
+  { label: "8 个时区", subLabel: "活跃客户", action: "我们的用户" },
 ];
 
 export function Metrics() {
