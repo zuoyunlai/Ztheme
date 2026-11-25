@@ -1,10 +1,3 @@
-import {
-  Tabs,
-  TabsContent,
-  TabsIndicator,
-  TabsList,
-  TabsTrigger,
-} from "@/components/ui/base-ui-tabs";
 import { Button } from "@/components/ui/button";
 import {
   ResponsiveDialog,
@@ -14,126 +7,96 @@ import {
   ResponsiveDialogTitle,
 } from "@/components/ui/revola";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
-import { useEffect, useState } from "react";
 import { Check, Copy } from "lucide-react";
-import { usePostHog } from "posthog-js/react";
+import { useEffect, useState } from "react";
 
 interface MCPDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-type McpConfig = {
-  mcpServers: {
-    shadcn: {
-      command: string;
-      args: string[];
-      env: { REGISTRY_URL: string };
-    };
-  };
-};
-
-// 惰性构造：registry 地址必须指向本站，而 window 只存在于客户端。
-function buildMcpConfig(origin: string): McpConfig {
-  return {
-    mcpServers: {
-      shadcn: {
-        command: "npx",
-        args: ["-y", "shadcn@canary", "registry:mcp"],
-        env: {
-          REGISTRY_URL: `${origin}/r/themes/registry.json`,
-        },
-      },
-    },
-  };
-}
-
+/**
+ * 「AI 接入」弹窗。
+ *
+ * 刻意不依赖 shadcn：不给 mcp.json 配置、不指使用户安装任何 CLI。
+ * 三条可选路径都是纯 HTTP——把地址或一条 curl 交给 AI 助手，它自己就能读。
+ */
 export function MCPDialog({ open, onOpenChange }: MCPDialogProps) {
   const { hasCopied, copyToClipboard } = useCopyToClipboard();
-  const posthog = usePostHog();
+  const [origin, setOrigin] = useState("");
 
-  const [mcpConfig, setMcpConfig] = useState<McpConfig>(() => buildMcpConfig(""));
   useEffect(() => {
-    setMcpConfig(buildMcpConfig(process.env.NEXT_PUBLIC_SITE_URL ?? window.location.origin));
+    setOrigin(process.env.NEXT_PUBLIC_SITE_URL ?? window.location.origin);
   }, []);
 
-  const handleCopy = async (config: McpConfig) => {
-    copyToClipboard(JSON.stringify(config, null, 2));
-    posthog.capture("COPY_MCP_SETUP");
-  };
+  const rows = [
+    {
+      key: "index",
+      label: "全部主题索引",
+      hint: "42 套主题的 slug 与主色，agent 用它做检索",
+      value: origin + "/r/themes/registry.json",
+    },
+    {
+      key: "one",
+      label: "单个主题",
+      hint: "把 <slug> 换成上面索引里的任意一项",
+      value: origin + "/r/themes/<slug>",
+    },
+    {
+      key: "full",
+      label: "全量令牌",
+      hint: "所有主题的亮暗 CSS 变量，直接可粘成 :root / .dark",
+      value: origin + "/llms-full.txt",
+    },
+    {
+      key: "llms",
+      label: "目录清单",
+      hint: "给 agent 的第一入口，纯文本、无需工具",
+      value: origin + "/llms.txt",
+    },
+  ];
 
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="flex max-h-[90dvh] flex-col overflow-hidden shadow-lg sm:w-[calc(100%-2rem)] sm:max-w-2xl">
-        <div className="space-y-6 p-6 pt-0 sm:p-6">
+        <div className="space-y-5 p-6 pt-0 sm:p-6">
           <ResponsiveDialogHeader className="text-left">
-            <ResponsiveDialogTitle>配置 MCP</ResponsiveDialogTitle>
+            <ResponsiveDialogTitle>AI 接入</ResponsiveDialogTitle>
             <ResponsiveDialogDescription>
-              使用下面的代码在你的 IDE 中配置该注册表。
+              不需要安装任何命令行工具，也不依赖 shadcn 的 MCP。把任意一条地址交给你的 AI 助手即可。
             </ResponsiveDialogDescription>
           </ResponsiveDialogHeader>
 
-          <Tabs defaultValue="cursor">
-            <TabsList className="bg-background mb-2 inline-flex w-fit items-center justify-center rounded-full px-0">
-              <TabsTrigger
-                className="data-selected:text-secondary-foreground hover:text-muted-foreground/70 rounded-full"
-                value="cursor"
-              >
-                Cursor
-              </TabsTrigger>
-              <TabsTrigger
-                className="data-selected:text-secondary-foreground hover:text-muted-foreground/70 rounded-full"
-                value="windsurf"
-              >
-                Windsurf
-              </TabsTrigger>
-              <TabsIndicator />
-            </TabsList>
-
-            <div className="rounded-lg border">
-              <div className="bg-muted/50 flex items-center justify-between border-b px-4 py-2">
-                <TabsContent value="cursor" className="contents">
-                  <p className="text-muted-foreground text-sm font-medium">
-                    Copy and paste the code into{" "}
-                    <span className="bg-muted text-foreground rounded-md px-1">
-                      .cursor/mcp.json
-                    </span>
-                  </p>
-                </TabsContent>
-                <TabsContent value="windsurf" className="contents">
-                  <p className="text-muted-foreground text-sm font-medium">
-                    Copy and paste the code into{" "}
-                    <span className="bg-muted text-foreground rounded-md px-1">
-                      .codeium/windsurf/mcp_config.json
-                    </span>
-                  </p>
-                </TabsContent>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleCopy(mcpConfig)}
-                  className="h-8"
-                  aria-label={hasCopied ? "Copied to clipboard" : "Copy to clipboard"}
-                >
-                  {hasCopied ? (
-                    <>
-                      <Check className="size-4" />
-                      <span className="sr-only md:not-sr-only">已复制</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="size-4" />
-                      <span className="sr-only md:not-sr-only">复制</span>
-                    </>
-                  )}
-                </Button>
+          <div className="space-y-3">
+            {rows.map((row) => (
+              <div key={row.key} className="rounded-lg border">
+                <div className="bg-muted/50 flex items-center justify-between gap-3 border-b px-4 py-2">
+                  <div className="min-w-0">
+                    <p className="text-foreground text-sm font-medium">{row.label}</p>
+                    <p className="text-muted-foreground truncate text-xs">{row.hint}</p>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="shrink-0"
+                    onClick={() => copyToClipboard(row.value)}
+                  >
+                    {hasCopied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                  </Button>
+                </div>
+                <pre className="text-muted-foreground overflow-x-auto px-4 py-3 text-xs">
+                  {row.value || "…"}
+                </pre>
               </div>
+            ))}
+          </div>
 
-              <pre className="size-full overflow-auto p-4 text-sm">
-                <code>{JSON.stringify(mcpConfig, null, 2)}</code>
-              </pre>
-            </div>
-          </Tabs>
+          <p className="text-muted-foreground text-xs leading-relaxed">
+            这些地址都是纯文本/JSON，用浏览器打开也能看。主题变量写进项目时，把亮暗两段分别覆盖到
+            <span className="bg-muted text-foreground mx-1 rounded-md px-1">:root</span>与
+            <span className="bg-muted text-foreground mx-1 rounded-md px-1">.dark</span>
+            即可，不需要任何构建期工具。
+          </p>
         </div>
       </ResponsiveDialogContent>
     </ResponsiveDialog>

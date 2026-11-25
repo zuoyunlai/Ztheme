@@ -30,7 +30,7 @@ export function MoreOptions({ ...props }: MoreOptionsProps) {
           <DropdownMenuItem onClick={() => setMcpDialogOpen(true)} asChild>
             <Button variant="ghost" size="sm" className="w-full justify-start">
               <McpIcon className="h-4 w-4" />
-              <span className="text-sm">MCP</span>
+              <span className="text-sm">AI 接入</span>
             </Button>
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={(e) => e.preventDefault()} asChild>
