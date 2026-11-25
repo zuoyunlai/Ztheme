@@ -12,3 +12,6 @@ export const SITE_REPO = "https://github.com/zuoyunlai/Ztheme";
 export function absoluteUrl(path = "/"): string {
   return new URL(path, SITE_URL).toString();
 }
+
+/** 对外联系邮箱（页脚等处使用） */
+export const SITE_CONTACT_EMAIL = "zuoyunlai@outlook.com";

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Logo from "@/assets/logo.svg";
+import { SITE_CONTACT_EMAIL } from "@/lib/site";
 import GitHubIcon from "@/assets/github.svg";
 
 export function Footer() {
@@ -63,6 +64,14 @@ export function Footer() {
                   className="text-muted-foreground hover:text-foreground transition-colors"
                 >
                   GitHub
+                </a>
+              </li>
+              <li>
+                <a
+                  href={`mailto:${SITE_CONTACT_EMAIL}`}
+                  className="text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  联系我们
                 </a>
               </li>
             </ul>
