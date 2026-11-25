@@ -9,6 +9,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { ChatProvider } from "@/hooks/use-chat-context";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import { FONT_CSS_ORIGIN } from "@/lib/fonts-cdn";
+import { LocaleProvider } from "@/i18n/provider";
+import { getLocale } from "@/i18n/server";
 import { QueryProvider } from "@/lib/query-client";
 import type { Metadata, Viewport } from "next";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
@@ -57,7 +59,9 @@ export const viewport: Viewport = {
   initialScale: 1.0,
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const locale = await getLocale();
+
   // suppressHydrationWarning：ThemeScript 在 hydration 前就把主题变量写到 <html>，
   // React 会把它判成属性不匹配；该属性只豁免这个元素自身的属性对比，不影响子节点。
   return (
@@ -87,6 +91,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <meta name="darkreader-lock" />
       </head>
       <body>
+        <LocaleProvider locale={locale}>
         <NuqsAdapter>
           <Suspense>
             <QueryProvider>
@@ -102,6 +107,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </Suspense>
         </NuqsAdapter>
         <PostHogInit />
+        </LocaleProvider>
       </body>
     </html>
   );
