@@ -3,6 +3,7 @@
 import { AnimationOptions, AnimationPlaybackControls, motion, TargetAndTransition, useAnimate } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { getPresetThemeStyles } from "@/utils/theme-preset-helper";
+import { presetNameZh } from "@/utils/preset-names";
 import { cn } from "@/lib/utils";
 import { colorFormatter } from "@/utils/color-converter";
 import { ThemeEditorState } from "@/types/editor";
@@ -117,6 +118,10 @@ export function ThemePresetButtons({
               const themeStyles = getPresetThemeStyles(presetName)[mode];
               const bgColor = colorFormatter(themeStyles.primary, "hsl", "4");
               const isSelected = presetName === themeState.preset;
+              // 首页这排是装饰性样张，牌面只放中文名（放「英文 + 中文」会撑破 200px 宽度）；
+              // 英文名保留在 title 里，鼠标悬停仍可看到原名。
+              const englishName = presetName.replace(/-/g, " ");
+              const zhName = presetNameZh(presetName);
 
               return (
                 // Wrapper for each button
@@ -151,11 +156,12 @@ export function ThemePresetButtons({
                       </div>
                       <span
                         className="capitalize px-1 leading-tight truncate"
+                        title={zhName ? englishName : undefined}
                         style={{
                           fontFamily: themeStyles["font-sans"],
                         }}
                       >
-                        {presetName.replace(/-/g, " ")}
+                        {zhName ?? englishName}
                       </span>
                     </div>
                   </Button>
