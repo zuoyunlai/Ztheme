@@ -56,3 +56,6 @@ public/r/themes
 
 # 构建期生成（prebuild: generate-theme-registry）
 /public/r/v0/
+
+# 图片生成产物（可重新生成，不入库）
+/dsh-image-gen/

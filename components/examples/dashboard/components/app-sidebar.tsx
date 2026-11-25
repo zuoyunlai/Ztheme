@@ -33,8 +33,8 @@ import {
 
 const data = {
   user: {
-    name: "shadcn",
-    email: "m@example.com",
+    name: "沈亦然",
+    email: "shen@example.com",
     avatar: "/avatars/shadcn.jpg",
   },
   navMain: [
