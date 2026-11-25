@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 
 import { db } from "@/db";
 import { theme as themeTable } from "@/db/schema";
-import { verifyBearerToken, verifyThemeAccessToken } from "@/lib/theme-access-token";
+import { resolvePrivateAccess } from "@/lib/private-access";
 import { generateThemeRegistryItemFromStyles } from "@/utils/registry/themes";
 
 /**
@@ -13,8 +13,7 @@ import { generateThemeRegistryItemFromStyles } from "@/utils/registry/themes";
  * 「猜 id 探测别人有没有这个主题」的工具。
  */
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const url = new URL(request.url);
-  const access = verifyThemeAccessToken(url.searchParams.get("t")) ?? verifyBearerToken(request);
+  const access = await resolvePrivateAccess(request);
 
   if (!access) {
     return NextResponse.json({ error: "链接无效或已过期" }, { status: 401 });

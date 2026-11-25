@@ -3,7 +3,7 @@ import { desc, eq } from "drizzle-orm";
 
 import { db } from "@/db";
 import { theme as themeTable } from "@/db/schema";
-import { verifyBearerToken, verifyThemeAccessToken } from "@/lib/theme-access-token";
+import { resolvePrivateAccess } from "@/lib/private-access";
 
 /**
  * 私有主题索引：只列出令牌所属用户**未发布**的主题。
@@ -11,8 +11,7 @@ import { verifyBearerToken, verifyThemeAccessToken } from "@/lib/theme-access-to
  */
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  // 两种载体：短时 `?t=`（可分享给 AI）或长期 PAT（只走 Authorization 头）
-  const access = verifyThemeAccessToken(url.searchParams.get("t")) ?? verifyBearerToken(request);
+  const access = await resolvePrivateAccess(request);
 
   if (!access) {
     return NextResponse.json({ error: "链接无效或已过期" }, { status: 401 });

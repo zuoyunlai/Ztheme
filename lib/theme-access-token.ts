@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 /**
  * 私有主题的访问令牌：只给「用户自己的 AI」一条短时只读链接。
@@ -46,6 +46,24 @@ export function createThemeAccessToken(
   const uid = Buffer.from(userId, "utf8").toString("base64url");
   const payload = `v1.${uid}.${expiresAt}`;
   return { userId, expiresAt, token: `${payload}.${sign(payload)}` };
+}
+
+/** 入库令牌的前缀，便于从 Authorization 头一眼区分「签名令牌」与「数据库令牌」。 */
+export const DB_TOKEN_PREFIX = "zpat_";
+
+/** 生成明文令牌（只在创建时返回一次）与其 SHA-256 指纹（入库的那份）。 */
+export function generateDbToken(): { token: string; hash: string } {
+  const raw = randomBytes(32).toString("base64url");
+  const token = `${DB_TOKEN_PREFIX}${raw}`;
+  return { token, hash: hashToken(token) };
+}
+
+export function hashToken(token: string): string {
+  return createHash("sha256").update(token).digest("hex");
+}
+
+export function looksLikeDbToken(token: string): boolean {
+  return token.startsWith(DB_TOKEN_PREFIX);
 }
 
 export function createLongLivedToken(userId: string): ThemeAccessToken {

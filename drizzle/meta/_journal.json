@@ -36,6 +36,13 @@
       "when": 1772635867749,
       "tag": "0004_red_monster_badoon",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795627611675,
+      "tag": "0005_first_madripoor",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,70 @@
+import { and, desc, eq, isNull } from "drizzle-orm";
+
+import { db } from "@/db";
+import { themeAccessToken } from "@/db/schema";
+import { generateDbToken, hashToken } from "@/lib/theme-access-token";
+
+/**
+ * 入库式长期令牌（PAT）：可逐个吊销。
+ *
+ * 只存 SHA-256 指纹——数据库泄露也拿不到可用令牌。
+ * 明文只在创建那一刻返回，之后任何接口都只回列表元数据。
+ */
+export async function createDbToken(userId: string, label?: string) {
+  const { token, hash } = generateDbToken();
+
+  await db.insert(themeAccessToken).values({
+    id: `tok_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`,
+    userId,
+    tokenHash: hash,
+    label: label?.trim().slice(0, 60) || null,
+    createdAt: new Date(),
+  });
+
+  return token;
+}
+
+export async function listDbTokens(userId: string) {
+  return db
+    .select({
+      id: themeAccessToken.id,
+      label: themeAccessToken.label,
+      createdAt: themeAccessToken.createdAt,
+      lastUsedAt: themeAccessToken.lastUsedAt,
+      revokedAt: themeAccessToken.revokedAt,
+    })
+    .from(themeAccessToken)
+    .where(eq(themeAccessToken.userId, userId))
+    .orderBy(desc(themeAccessToken.createdAt));
+}
+
+export async function revokeDbToken(userId: string, id: string) {
+  const rows = await db
+    .update(themeAccessToken)
+    .set({ revokedAt: new Date() })
+    .where(and(eq(themeAccessToken.id, id), eq(themeAccessToken.userId, userId), isNull(themeAccessToken.revokedAt)))
+    .returning({ id: themeAccessToken.id });
+
+  return rows.length > 0;
+}
+
+/** 校验明文令牌；命中就顺手更新 lastUsedAt（失败不影响鉴权结果）。 */
+export async function verifyDbToken(token: string): Promise<{ userId: string } | null> {
+  if (!token.startsWith("zpat_")) return null;
+
+  const [row] = await db
+    .select({ id: themeAccessToken.id, userId: themeAccessToken.userId })
+    .from(themeAccessToken)
+    .where(and(eq(themeAccessToken.tokenHash, hashToken(token)), isNull(themeAccessToken.revokedAt)))
+    .limit(1);
+
+  if (!row) return null;
+
+  void db
+    .update(themeAccessToken)
+    .set({ lastUsedAt: new Date() })
+    .where(eq(themeAccessToken.id, row.id))
+    .catch(() => undefined);
+
+  return { userId: row.userId };
+}

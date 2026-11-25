@@ -182,6 +182,26 @@ export const communityTheme = pgTable(
   ]
 );
 
+/**
+ * 长期访问令牌（PAT）：只存 SHA-256 哈希，明文只在创建时返回一次。
+ * 入库的目的就是「可逐个吊销」——签名式令牌做不到这一点。
+ */
+export const themeAccessToken = pgTable(
+  "theme_access_token",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull().unique(),
+    label: text("label"),
+    createdAt: timestamp("created_at").notNull(),
+    lastUsedAt: timestamp("last_used_at"),
+    revokedAt: timestamp("revoked_at"),
+  },
+  (table) => [index("theme_access_token_user_idx").on(table.userId)]
+);
+
 export const communityThemeTag = pgTable(
   "community_theme_tag",
   {

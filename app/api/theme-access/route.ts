@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 
 import { auth } from "@/lib/auth";
-import { createLongLivedToken, createThemeAccessToken } from "@/lib/theme-access-token";
+import { createThemeAccessToken } from "@/lib/theme-access-token";
+import { createDbToken } from "@/lib/theme-access-db-token";
 
 /**
  * 给「AI 接入」面板签发一条短时私有链接。
@@ -17,21 +18,22 @@ export async function GET(request: Request) {
   }
 
   const kind = new URL(request.url).searchParams.get("kind");
-  const { token, expiresAt } =
-    kind === "long" ? createLongLivedToken(session.user.id) : createThemeAccessToken(session.user.id);
-  const origin = (process.env.NEXT_PUBLIC_SITE_URL ?? new URL(request.url).origin).replace(/\/$/, "");
-
   if (kind === "long") {
+    // 入库令牌：可逐个吊销，明文只在这里出现一次
+    const dbToken = await createDbToken(session.user.id, "面板生成");
     return NextResponse.json(
       {
-        token,
-        expiresAt,
-        header: `Authorization: Bearer ${token}`,
-        note: "长期令牌只放请求头，不要放进 URL；90 天后失效，轮换 AUTH_SECRET 会让全部令牌失效。",
+        token: dbToken,
+        expiresAt: null,
+        header: `Authorization: Bearer ${dbToken}`,
+        note: "长期令牌只放请求头；服务端只存指纹，丢失即重新生成，撤销见「令牌列表」。",
       },
       { headers: { "Cache-Control": "no-store" } }
     );
   }
+
+  const { token, expiresAt } = createThemeAccessToken(session.user.id);
+  const origin = (process.env.NEXT_PUBLIC_SITE_URL ?? new URL(request.url).origin).replace(/\/$/, "");
 
   return NextResponse.json(
     {
