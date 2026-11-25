@@ -52,8 +52,10 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  // suppressHydrationWarning：ThemeScript 在 hydration 前就把主题变量写到 <html>，
+  // React 会把它判成属性不匹配；该属性只豁免这个元素自身的属性对比，不影响子节点。
   return (
-    <html lang="en">
+    <html lang="zh-CN" suppressHydrationWarning>
       <head>
         <ThemeScript />
         <DynamicFontLoader />
