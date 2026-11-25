@@ -1,5 +1,4 @@
 import { getViewableTheme } from "@/actions/themes";
-import { ThemeNotFoundError } from "@/types/errors";
 import { notFound } from "next/navigation";
 import { getCommunityDataForTheme } from "@/actions/community-themes";
 import ThemeView from "@/components/theme-view";
@@ -18,10 +17,11 @@ export async function generateMetadata({ params }: ThemePageProps): Promise<Meta
     getCommunityDataForTheme(themeId),
   ]);
 
-  // 在 metadata 阶段就定生死：这样 404 状态码能在响应头发送前定下来
-  // （页面里再调 notFound() 时，loading.tsx 已让响应开始流式输出，状态码会停在 200）
+  // 注意：**不要**在 generateMetadata 里调 notFound()。
+  // 实测 Next 15 会把它当成"渲染 not-found 内容"，但状态码仍是 200（软 404）；
+  // 状态码由页面组件里的 notFound() 负责。
   if (!theme) {
-    notFound();
+    return { title: "主题未找到 - Ztheme", robots: { index: false, follow: false } };
   }
 
   const tags = communityData?.tags ?? [];
@@ -54,16 +54,21 @@ export async function generateMetadata({ params }: ThemePageProps): Promise<Meta
 
 export default async function ThemePage({ params }: ThemePageProps) {
   const { themeId } = await params;
-  const [theme, communityData] = await Promise.all([
-    // 未发布且非本人：按「不存在」处理，走 not-found 而不是 500
-    getViewableTheme(themeId).catch((error) => {
-      if (error instanceof ThemeNotFoundError) {
-        notFound();
-      }
-      throw error;
-    }),
-    getCommunityDataForTheme(themeId),
-  ]);
+  // 先把「不存在」折成 null，再在同步位置 notFound()。
+  // 两个坑：① 不要用 instanceof——服务端模块可能被打进多个 bundle，类身份会变，
+  // 判断失败就把 ThemeNotFoundError 当普通异常抛进 error boundary；
+  // ② 不要在 promise 的 catch 里调 notFound()——它抛出的是控制流信号，必须在同步位置抛。
+  const themePromise = getViewableTheme(themeId).catch((error) => {
+    if ((error as { name?: string })?.name === "ThemeNotFoundError") return null;
+    throw error;
+  });
+  const communityPromise = getCommunityDataForTheme(themeId);
+
+  const theme = await themePromise;
+  if (!theme) {
+    notFound();
+  }
+  const communityData = await communityPromise;
 
   return (
     <div className="flex flex-1 flex-col">

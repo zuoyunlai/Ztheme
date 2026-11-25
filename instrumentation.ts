@@ -9,6 +9,15 @@ export async function register() {
   const url = process.env.DATABASE_URL;
   if (!url || !url.startsWith("pglite:")) return;
 
+  // 生产构建 + pglite 是跑不通的组合：打包后动态 import 的路径会变成 URL 对象，
+  // instrumentation 加载时抛 ERR_INVALID_ARG_TYPE，栈里完全看不出原因。
+  // 与其让人排查半小时，不如在启动第一秒就说清楚。
+  if (process.env.NODE_ENV === "production") {
+    throw new Error(
+      "生产环境不能用 pglite：请把 DATABASE_URL 指向真实的 Postgres（本地开发请用 npm run dev）。"
+    );
+  }
+
   const globalRef = globalThis as typeof globalThis & {
     __zthemeDb?: unknown;
     __zthemePglite?: unknown;
