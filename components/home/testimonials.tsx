@@ -1,7 +1,7 @@
 "use client";
 
 import { Card, CardContent } from "@/components/ui/card";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { motion, useMotionValue, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 
@@ -13,52 +13,62 @@ import { useEffect, useRef, useState } from "react";
 // 正式上线前请替换为真实且已获授权的评价。
 const testimonials = [
   {
+    image: "/testimonials/person-1.webp",
     name: "林知远",
     tag: "linzhiyuan_dev",
     description:
       "用 Ztheme 把配色和字体统一到一套 token 上，改一次全站生效，再也不用手动对十几个 CSS 变量。",
   },
   {
+    image: "/testimonials/person-2.webp",
     name: "苏晚",
     tag: "suwan_ui",
     description: "以前调暗色模式要来回截图对比，现在左边改右边立刻看见，十分钟就能定稿。",
   },
   {
+    image: "/testimonials/person-3.webp",
     name: "陈墨",
     tag: "chenmo_frontend",
     description: "团队里设计和前端终于说同一种语言了，主题包直接导给他们，不用再贴截图沟通颜色。",
   },
   {
+    image: "/testimonials/person-4.webp",
     name: "周韵",
     tag: "zhouyun_design",
     description: "预设够多，先挑一个接近的再微调，比自己从零配一套快太多。",
   },
   {
+    image: "/testimonials/person-5.webp",
     name: "何川",
     tag: "hechuan_ts",
     description: "主题导出成 CSS 变量丢进项目就能用，不用装额外的运行时依赖，这点很关键。",
   },
   {
+    image: "/testimonials/person-6.webp",
     name: "郑一帆",
     tag: "zhengyifan",
     description: "中文字体回退处理得不错，正文中文不再被浏览器默认的宋体顶掉。",
   },
   {
+    image: "/testimonials/person-7.webp",
     name: "许南",
     tag: "xunan_build",
     description: "同事推荐我试的，用了一次就把手上三个项目的主题都迁过来了。",
   },
   {
+    image: "/testimonials/person-8.webp",
     name: "唐楚",
     tag: "tangchu_dev",
     description: "开源、能自己部署，改起来没有心理负担，对小团队来说很重要。",
   },
   {
+    image: "/testimonials/person-9.webp",
     name: "白露",
     tag: "bailu_design",
     description: "对比度检查救了我一命，颜色稍微压深一点就提示可读性风险。",
   },
   {
+    image: "/testimonials/person-10.webp",
     name: "顾行",
     tag: "guxing_web",
     description: "文档不长但该说的都说了，半小时上手，没有绕弯路。",
@@ -162,6 +172,7 @@ const MarqueeRow = ({
               <CardContent className="flex h-full w-[300px] flex-col gap-4 p-4 md:w-[400px]">
                 <div className="flex items-center gap-3">
                   <Avatar className="h-12 w-12">
+                    <AvatarImage src={testimonial.image} alt={testimonial.name} loading="lazy" />
                     <AvatarFallback className="bg-primary text-primary-foreground text-lg font-semibold">
                       {testimonial.name.charAt(0)}
                     </AvatarFallback>
