@@ -12,9 +12,12 @@ export async function register() {
   // 生产构建 + pglite 是跑不通的组合：打包后动态 import 的路径会变成 URL 对象，
   // instrumentation 加载时抛 ERR_INVALID_ARG_TYPE，栈里完全看不出原因。
   // 与其让人排查半小时，不如在启动第一秒就说清楚。
+  // 实测：即便绕过这个守卫，pglite 在 next start 下也起不来
+  // （先是 "path must be string... Received an instance of URL"，再是 "instantiateWasm is not a function"），
+  // 所以这里直接拦死，不提供"假开关"。
   if (process.env.NODE_ENV === "production") {
     throw new Error(
-      "生产环境不能用 pglite：请把 DATABASE_URL 指向真实的 Postgres（本地开发请用 npm run dev）。"
+      "生产环境不能用 pglite：请把 DATABASE_URL 指向真实 Postgres（本地开发请用 npm run dev）。"
     );
   }
 
