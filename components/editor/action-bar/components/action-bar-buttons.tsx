@@ -1,5 +1,6 @@
 import { Separator } from "@/components/ui/separator";
 import { useAIThemeGenerationCore } from "@/hooks/use-ai-theme-generation-core";
+import { useMounted } from "@/hooks/use-mounted";
 import { useEditorStore } from "@/store/editor-store";
 import { useThemePresetStore } from "@/store/theme-preset-store";
 import { useThemesData } from "@/hooks/themes";
@@ -30,6 +31,10 @@ export function ActionBarButtons({
   isSaving,
 }: ActionBarButtonsProps) {
   const { themeState, resetToCurrentPreset, hasUnsavedChanges } = useEditorStore();
+  // hasUnsavedChanges() 读持久化 store：服务端恒为 false、客户端可能为 true。
+  // 直接把它接到 disabled 上会让 SSR 输出 disabled=""、客户端输出 enabled，
+  // 触发 React 属性水合不匹配（且不会被修补）。挂载后再放开。
+  const mounted = useMounted();
   const { isGeneratingTheme } = useAIThemeGenerationCore();
   const { getPreset } = useThemePresetStore();
   const { data: themes } = useThemesData();
@@ -54,7 +59,7 @@ export function ActionBarButtons({
       <Separator orientation="vertical" className="mx-1 h-8" />
       <UndoRedoButtons disabled={isGeneratingTheme} />
       <Separator orientation="vertical" className="mx-1 h-8" />
-      <ResetButton onClick={handleReset} disabled={!hasUnsavedChanges() || isGeneratingTheme} />
+      <ResetButton onClick={handleReset} disabled={!mounted || !hasUnsavedChanges() || isGeneratingTheme} />
       <div className="hidden items-center gap-1 md:flex">
         <ImportButton onClick={onImportClick} disabled={isGeneratingTheme} />
       </div>
