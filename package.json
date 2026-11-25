@@ -2,6 +2,7 @@
   "name": "ztheme",
   "version": "0.1.0",
   "private": true,
+  "license": "Apache-2.0",
   "scripts": {
     "predev": "tsx scripts/ensure-pglite.ts",
     "dev": "next dev --turbopack -p 3001",
