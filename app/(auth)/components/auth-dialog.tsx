@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/revola";
 import { PostLoginActionType } from "@/hooks/use-post-login-action";
 import { authClient } from "@/lib/auth-client";
+import { toChineseAuthError, toChineseAuthErrorFromUnknown } from "@/lib/auth-messages";
 import { Loader2 } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -136,14 +137,14 @@ export function AuthDialog({
           });
 
       if (result?.error) {
-        setEmailError(result.error.message ?? "登录失败，请检查邮箱与密码");
+        setEmailError(toChineseAuthError(result.error));
         return;
       }
 
       onOpenChange(false);
       window.location.assign(callbackURL);
     } catch (error) {
-      setEmailError(error instanceof Error ? error.message : "登录失败，请稍后重试");
+      setEmailError(toChineseAuthErrorFromUnknown(error));
     } finally {
       setIsEmailLoading(false);
     }
