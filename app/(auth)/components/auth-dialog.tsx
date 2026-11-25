@@ -3,6 +3,7 @@
 import Github from "@/assets/github.svg";
 import Google from "@/assets/google.svg";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -73,6 +74,11 @@ export function AuthDialog({
   const [isSignIn, setIsSignIn] = useState(initialMode === "signin");
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [isGithubLoading, setIsGithubLoading] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [name, setName] = useState("");
+  const [isEmailLoading, setIsEmailLoading] = useState(false);
+  const [emailError, setEmailError] = useState<string | null>(null);
 
   const contextualCopy = getContextualCopy(postLoginActionType);
 
@@ -114,8 +120,38 @@ export function AuthDialog({
     }
   };
 
+  const handleEmailAuth = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setIsEmailLoading(true);
+    setEmailError(null);
+    try {
+      const callbackURL = getCallbackUrl();
+      const result = isSignIn
+        ? await authClient.signIn.email({ email, password, callbackURL })
+        : await authClient.signUp.email({
+            email,
+            password,
+            name: name.trim() || email.split("@")[0],
+            callbackURL,
+          });
+
+      if (result?.error) {
+        setEmailError(result.error.message ?? "登录失败，请检查邮箱与密码");
+        return;
+      }
+
+      onOpenChange(false);
+      window.location.assign(callbackURL);
+    } catch (error) {
+      setEmailError(error instanceof Error ? error.message : "登录失败，请稍后重试");
+    } finally {
+      setIsEmailLoading(false);
+    }
+  };
+
   const toggleMode = () => {
     setIsSignIn(!isSignIn);
+    setEmailError(null);
   };
 
   return (
@@ -136,6 +172,48 @@ export function AuthDialog({
           </ResponsiveDialogHeader>
 
           <div className="space-y-6 p-6 pt-2">
+            <form onSubmit={handleEmailAuth} className="space-y-3">
+              {!isSignIn && (
+                <Input
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  placeholder="你的名字"
+                  autoComplete="name"
+                />
+              )}
+              <Input
+                type="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                placeholder="邮箱"
+                autoComplete="email"
+                required
+              />
+              <Input
+                type="password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                placeholder="密码（至少 8 位）"
+                autoComplete={isSignIn ? "current-password" : "new-password"}
+                minLength={8}
+                required
+              />
+              {emailError && <p className="text-destructive text-sm">{emailError}</p>}
+              <Button type="submit" size="lg" className="w-full" disabled={isEmailLoading}>
+                {isEmailLoading && <Loader2 className="h-4 w-4 animate-spin" />}
+                {isSignIn ? "登录" : "注册"}
+              </Button>
+            </form>
+
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t" />
+              </div>
+              <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-background text-muted-foreground px-2">或使用以下方式继续</span>
+              </div>
+            </div>
+
             <div className="space-y-3">
               <Button
                 size="lg"
