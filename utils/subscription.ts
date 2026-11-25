@@ -7,8 +7,8 @@ type Feature = {
 
 export const FREE_SUB_FEATURES: Feature[] = [
   { description: "完整的主题定制", status: "done" },
-  { description: `${AI_REQUEST_FREE_TIER_LIMIT} AI generated themes`, status: "done" },
-  { description: `Save and share up to ${MAX_FREE_THEMES} themes`, status: "done" },
+  { description: `AI 生成主题 ${AI_REQUEST_FREE_TIER_LIMIT} 次`, status: "done" },
+  { description: `最多保存与分享 ${MAX_FREE_THEMES} 套主题`, status: "done" },
   { description: "通过 CSS 变量导入主题", status: "done" },
   { description: "通过 CSS 变量导出主题", status: "done" },
   { description: "通过 Shadcn Registry 命令导出主题", status: "done" },

@@ -40,7 +40,7 @@ export function GetProDialog({ isOpen, onClose }: GetProDialogProps) {
           <section className="w-full space-y-8 border-r md:w-1/2">
             <ResponsiveDialogHeader className="sm:p-6 sm:pb-0">
               <ResponsiveDialogTitle>升级专业版</ResponsiveDialogTitle>
-              <ResponsiveDialogDescription>{`Unlock all of Ztheme's features`}</ResponsiveDialogDescription>
+              <ResponsiveDialogDescription>解锁 Ztheme 的全部功能</ResponsiveDialogDescription>
             </ResponsiveDialogHeader>
 
             <div className="space-y-6 px-6">
@@ -66,8 +66,9 @@ export function GetProDialog({ isOpen, onClose }: GetProDialogProps) {
                 ))}
               </ul>
 
-              <p className="text-muted-foreground text-sm">{`Don't worry, full theme customization is still yours, for free. Upgrade to Pro to take it
-  to the next level, cancel anytime.`}</p>
+              <p className="text-muted-foreground text-sm">
+                放心，完整的主题定制功能依然免费。升级专业版可以把 AI 生成与云端保存拉满，随时可取消。
+              </p>
             </div>
 
             <ResponsiveDialogFooter className="bg-muted/30 relative flex-col border-t p-6">

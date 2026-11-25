@@ -10,7 +10,7 @@ const faqs = [
   {
     question: "Ztheme 是什么？",
     answer:
-      "Ztheme is a visual theme editor for shadcn/ui components. It allows you to customize your theme visually and export the code for your project.",
+      "Ztheme 是一套面向 shadcn/ui 组件的可视化主题编辑器：在界面上调好配色、字体与圆角，改完直接在组件上预览，最后把主题代码导出到你的项目里。",
   },
   {
     question: "免费吗？",

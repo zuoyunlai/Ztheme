@@ -73,10 +73,10 @@ export function CheckoutButton({ disabled, className, ...props }: CheckoutButton
       ) : isPro ? (
         <span className="flex items-center gap-1.5">
           <Gem />
-          {`You're Subscribed to Pro`}
+          你已订阅专业版
         </span>
       ) : (
-        "Upgrade to Pro"
+        "升级到专业版"
       )}
     </Button>
   );

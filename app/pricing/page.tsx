@@ -191,16 +191,16 @@ export default function PricingPage() {
 
 const PRICING_FAQS = [
   {
-    question: "What do I get when I upgrade to Pro?",
-    answer: `You get unlimited AI-generated themes, AI theme generation from images, unlimited saved themes, priority support, and more features coming soon. We're developing new features for Pro users!`,
+    question: "升级到专业版能得到什么？",
+    answer: `无限次 AI 生成主题、用图片生成主题、无限量保存主题、优先支持，以及后续持续上线的新功能。`,
   },
   {
     question: "我还能免费使用 Ztheme 吗？",
-    answer: `Yes! Ztheme provides a comprehensive free tier that includes theme customization, access to preset themes, and up to ${AI_REQUEST_FREE_TIER_LIMIT} free AI-generated themes. You can build and export themes without any payment required.`,
+    answer: `可以。Ztheme 的免费版已经覆盖完整：主题定制、全部预设主题，以及最多 ${AI_REQUEST_FREE_TIER_LIMIT} 次免费 AI 生成。不付费也能做出主题并导出。`,
   },
   {
     question: "专业版提供免费试用吗？",
-    answer: `No, there are no free trials. However, you get access to generate up to ${AI_REQUEST_FREE_TIER_LIMIT} themes with AI, plus unlimited manual theme customization using the free visual editor.`,
+    answer: `没有单独的专业版试用。但免费版本身就能用 AI 生成最多 ${AI_REQUEST_FREE_TIER_LIMIT} 套主题，手动调主题则不限次数。`,
   },
   {
     question: "降级到免费版后，已保存的主题会怎样？",
@@ -210,11 +210,11 @@ const PRICING_FAQS = [
   {
     question: "可以随时取消或切换套餐吗？",
     answer:
-      "Yes! You have complete control over your subscription. Cancel anytime through your account settings, and you'll retain Pro access until your current billing period ends before automatically switching to the free tier.",
+      "可以。订阅完全由你自己控制：在账号设置里随时取消，取消后当前计费周期结束前仍保留专业版权限，到期自动回到免费版。",
   },
   {
-    question: "How secure is the payment?",
+    question: "支付安全吗？",
     answer:
-      "We use Polar for secure payment processing, which handles all transactions with industry-standard encryption. Your payment details are never stored on our servers.",
+      "支付经由 Polar 处理，采用行业标准的加密方式；你的支付信息不会存在我们的服务器上。",
   },
 ];

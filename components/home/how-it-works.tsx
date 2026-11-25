@@ -8,7 +8,7 @@ const steps = [
   },
   {
     step: "02",
-    title: "Customize",
+    title: "自定义",
     description:
       "可视化调整配色、圆角与排版。",
   },

@@ -103,7 +103,7 @@ export function Footer() {
 
         <div className="border-border/40 flex flex-col items-center justify-between gap-4 border-t pt-8 sm:flex-row">
           <p className="text-muted-foreground text-xs">
-            &copy; {new Date().getFullYear()} Ztheme. All rights reserved.
+            &copy; {new Date().getFullYear()} Ztheme 保留所有权利。
           </p>
           <p className="text-muted-foreground text-xs">
             <Link href="/privacy-policy">隐私政策</Link>
