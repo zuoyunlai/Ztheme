@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: 类型检查 + Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: 安装依赖
+        run: npm ci
+
+      - name: 类型检查 + Lint
+        run: npm run verify
+
+  build:
+    name: 生产构建
+    runs-on: ubuntu-latest
+    # 构建期会 import 支付 webhook 路由，它要求 POLAR_WEBHOOK_SECRET 非空；
+    # 这里只给占位值，不连接任何真实服务（数据库用本地 PGlite，构建完即弃）。
+    env:
+      DATABASE_URL: pglite:./.pglite
+      BETTER_AUTH_SECRET: ci-dummy-secret-not-used-in-production
+      BETTER_AUTH_URL: http://localhost:3000
+      BASE_URL: http://localhost:3000
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      POLAR_WEBHOOK_SECRET: whsec_ci_dummy
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: 安装依赖
+        run: npm ci
+
+      - name: 构建
+        run: npm run build

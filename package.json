@@ -14,9 +14,9 @@
     "lint": "next lint",
     "verify": "tsc --noEmit && next lint",
     "generate-theme-registry": "tsx scripts/generate-theme-registry.ts && tsx scripts/generate-registry.ts",
-    "minify-live-preview": "pnpm dlx terser public/live-preview.js -o public/live-preview.min.js -c -m",
-    "prebuild": "pnpm generate-theme-registry",
-    "postbuild": "pnpm minify-live-preview",
+    "minify-live-preview": "npx --yes terser public/live-preview.js -o public/live-preview.min.js -c -m",
+    "prebuild": "npm run generate-theme-registry",
+    "postbuild": "npm run minify-live-preview",
     "prepare": "git config core.hooksPath .githooks || true"
   },
   "dependencies": {
