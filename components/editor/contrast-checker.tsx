@@ -9,7 +9,6 @@ import {
   ResponsiveDialogTitle,
   ResponsiveDialogTrigger,
 } from "@/components/ui/revola";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { ThemeStyleProps } from "@/types/theme";
@@ -249,7 +248,10 @@ const ContrastChecker = ({ currentStyles }: ContrastCheckerProps) => {
           </div>
         </div>
 
-        <ScrollArea className="relative flex flex-1 flex-col">
+        {/* 用原生 overflow-y-auto 而不是 ScrollArea：Radix ScrollArea 在这个弹窗里
+            只给出 viewport、不渲染 scrollbar/thumb，用户看不到任何滚动条。
+            min-h-0 必需，否则这个 flex 子项按内容撑高，被外层 overflow-hidden 裁掉。 */}
+        <div className="scrollbar-thin relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <div className="space-y-6 px-6">
             {groupedPairs.map((group) => (
               <div key={group.category} className="">
@@ -368,7 +370,7 @@ const ContrastChecker = ({ currentStyles }: ContrastCheckerProps) => {
               </div>
             ))}
           </div>
-        </ScrollArea>
+        </div>
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   );
