@@ -2,10 +2,10 @@ import { LogoMark2 } from "@/components/examples/marketing/logo-strip";
 import { MessageSquareQuoteIcon, StarIcon } from "lucide-react";
 
 const testimonials = [
-  { name: "Alex Morgan", role: "Product Manager", image: "/examples/avatars/person-2.webp" },
-  { name: "Sophie Tan", role: "UX Researcher", image: "/examples/avatars/person-1.webp" },
-  { name: "Emily Carter", role: "Product Manager", image: "/examples/avatars/person-3.webp" },
-  { name: "Hannah Lee", role: "Software Engineer", image: "/examples/avatars/person-6.webp" },
+  { name: "莫嘉豪", role: "产品经理", image: "/examples/avatars/person-2.webp" },
+  { name: "谭苏菲", role: "UX 研究员", image: "/examples/avatars/person-1.webp" },
+  { name: "艾米莉", role: "产品经理", image: "/examples/avatars/person-3.webp" },
+  { name: "李涵", role: "软件工程师", image: "/examples/avatars/person-6.webp" },
 ];
 
 export function Testimonials() {
@@ -16,13 +16,12 @@ export function Testimonials() {
         <div className="flex flex-col">
           <div className="text-muted-foreground flex items-center gap-1.5 pb-3">
             <MessageSquareQuoteIcon className="size-6" />
-            <span className="text-lg">Loved by talented teams...</span>
+            <span className="text-lg">深受优秀团队喜爱…</span>
           </div>
 
           <div className="flex flex-col gap-9 md:flex-row">
             <blockquote className="text-3xl tracking-tight text-balance lg:text-4xl">
-              Our team at Logoipsum has seen a huge boost in productivity since adopting Acme Inc.
-              Designers, developers, and PMs are all working more seamlessly together.
+              自采用星海集团以来，我们团队（Logoipsum）的效率大幅提升。设计师、开发者和产品经理的协作顺畅多了。
             </blockquote>
             <div className="flex h-fit shrink-0 items-center gap-2">
               <LogoMark2 className="size-10" />
@@ -30,7 +29,7 @@ export function Testimonials() {
             </div>
           </div>
 
-          <span className="text-muted-foreground text-lg md:pt-3">June, 2025</span>
+          <span className="text-muted-foreground text-lg md:pt-3">2025 年 6 月</span>
         </div>
 
         {/* Testimonial cards */}
@@ -48,7 +47,7 @@ export function Testimonials() {
 
               <div className="bg-background/80 z-10 w-full rounded-xl border p-4 backdrop-blur-sm">
                 <div className="flex flex-col items-start gap-1">
-                  <div className="flex items-center gap-0.5" aria-label="5 out of 5 stars">
+                  <div className="flex items-center gap-0.5" aria-label="5 分（满分 5 分）">
                     {Array.from({ length: 5 }).map((_, index) => (
                       <StarIcon key={index} className="size-3 fill-current" />
                     ))}

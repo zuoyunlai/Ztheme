@@ -14,12 +14,12 @@ const navigation = [
   },
   {
     title: "Company",
-    links: [{ label: "About Us" }, { label: "Careers" }, { label: "Blog" }, { label: "Press" }],
+    links: [{ label: "关于我们" }, { label: "Careers" }, { label: "Blog" }, { label: "Press" }],
   },
   {
     title: "Resources",
     links: [
-      { label: "Help Center" },
+      { label: "帮助中心" },
       { label: "FAQs" },
       { label: "Guides" },
       { label: "Community" },
@@ -28,22 +28,22 @@ const navigation = [
   {
     title: "Legal",
     links: [
-      { label: "Privacy Policy" },
-      { label: "Terms of Service" },
+      { label: "隐私政策" },
+      { label: "服务条款" },
       { label: "Security" },
-      { label: "Cookie Settings" },
+      { label: "Cookie 设置" },
     ],
   },
 ];
 
 export function Footer() {
   return (
-    <footer className="bg-background w-full py-12 lg:py-20" aria-label="Website footer">
+    <footer className="bg-background w-full py-12 lg:py-20" aria-label="网站页脚">
       <div className="mx-auto flex max-w-7xl flex-col gap-5 px-5 lg:gap-9 lg:px-8">
         {/* Navigation */}
         <nav
           className="grid gap-12 md:grid-cols-2 lg:grid-cols-4 lg:gap-9"
-          aria-label="Footer navigation"
+          aria-label="页脚导航"
         >
           {navigation.map((section) => (
             <div key={section.title} className="flex flex-col gap-2.5">
@@ -66,9 +66,9 @@ export function Footer() {
 
         {/* Logo, social links, and copyright */}
         <div className="flex flex-col gap-9 md:flex-row md:items-center md:justify-between">
-          <a href="#" aria-label="Go to home page" className="flex shrink-0 items-center gap-1">
+          <a href="#" aria-label="返回首页" className="flex shrink-0 items-center gap-1">
             <ZapIcon className="text-primary size-5" />
-            <span className="text-primary text-sm font-medium whitespace-nowrap">Acme Inc.</span>
+            <span className="text-primary text-sm font-medium whitespace-nowrap">星海集团</span>
           </a>
 
           <div className="flex flex-col gap-4 md:flex-row md:items-center">
@@ -77,7 +77,7 @@ export function Footer() {
               <TwitterIcon className="size-4" />
             </div>
             <p className="text-muted-foreground text-sm">
-              &copy; Copyright Acme Inc. 2025. All right reserved.
+              © 2025 星海集团 版权所有。
             </p>
           </div>
         </div>

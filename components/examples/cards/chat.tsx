@@ -28,27 +28,27 @@ import { ArrowUpIcon, CheckIcon, PlusIcon } from "lucide-react";
 
 const users = [
   {
-    name: "Olivia Martin",
+    name: "赵梦琪",
     email: "m@example.com",
     avatar: "/avatars/01.png",
   },
   {
-    name: "Isabella Nguyen",
+    name: "阮静怡",
     email: "isabella.nguyen@email.com",
     avatar: "/avatars/03.png",
   },
   {
-    name: "Emma Wilson",
+    name: "王雨桐",
     email: "emma@example.com",
     avatar: "/avatars/05.png",
   },
   {
-    name: "Jackson Lee",
+    name: "李俊豪",
     email: "lee@example.com",
     avatar: "/avatars/02.png",
   },
   {
-    name: "William Kim",
+    name: "金志远",
     email: "will@email.com",
     avatar: "/avatars/04.png",
   },
@@ -63,19 +63,19 @@ export function CardsChat() {
   const [messages, setMessages] = React.useState([
     {
       role: "agent",
-      content: "Hi, how can I help you today?",
+      content: "你好，今天有什么可以帮你？",
     },
     {
       role: "user",
-      content: "Hey, I'm having trouble with my account.",
+      content: "嗨，我的账号有点问题。",
     },
     {
       role: "agent",
-      content: "What seems to be the problem?",
+      content: "具体是什么情况？",
     },
     {
       role: "user",
-      content: "I can't log in.",
+      content: "我登不上去。",
     },
   ]);
   const [input, setInput] = React.useState("");
@@ -87,11 +87,11 @@ export function CardsChat() {
         <CardHeader className="flex flex-row items-center">
           <div className="flex items-center gap-4">
             <Avatar className="border">
-              <AvatarImage src="/avatars/01.png" alt="Image" />
+              <AvatarImage src="/avatars/01.png" alt="图片" />
               <AvatarFallback>S</AvatarFallback>
             </Avatar>
             <div className="flex flex-col gap-0.5">
-              <p className="text-sm leading-none font-medium">Sofia Davis</p>
+              <p className="text-sm leading-none font-medium">苏菲</p>
               <p className="text-muted-foreground text-xs">m@example.com</p>
             </div>
           </div>
@@ -105,10 +105,10 @@ export function CardsChat() {
                   onClick={() => setOpen(true)}
                 >
                   <PlusIcon />
-                  <span className="sr-only">New message</span>
+                  <span className="sr-only">新消息</span>
                 </Button>
               </TooltipTrigger>
-              <TooltipContent sideOffset={10}>New message</TooltipContent>
+              <TooltipContent sideOffset={10}>新消息</TooltipContent>
             </Tooltip>
           </TooltipProvider>
         </CardHeader>
@@ -147,7 +147,7 @@ export function CardsChat() {
           >
             <Input
               id="message"
-              placeholder="Type your message..."
+              placeholder="输入消息…"
               className="flex-1 pr-10"
               autoComplete="off"
               value={input}
@@ -160,7 +160,7 @@ export function CardsChat() {
               disabled={inputLength === 0}
             >
               <ArrowUpIcon className="size-3.5" />
-              <span className="sr-only">Send</span>
+              <span className="sr-only">发送</span>
             </Button>
           </form>
         </CardFooter>
@@ -168,16 +168,16 @@ export function CardsChat() {
       <ResponsiveDialog open={open} onOpenChange={setOpen}>
         <ResponsiveDialogContent className="flex max-h-[85%] flex-col gap-0">
           <ResponsiveDialogHeader className="p-4 pt-0 sm:pt-5">
-            <ResponsiveDialogTitle>New message</ResponsiveDialogTitle>
+            <ResponsiveDialogTitle>新消息</ResponsiveDialogTitle>
             <ResponsiveDialogDescription>
-              Invite a user to this thread. This will create a new group message.
+              邀请用户加入这个会话，将创建一条新的群消息。
             </ResponsiveDialogDescription>
           </ResponsiveDialogHeader>
 
           <Command className="overflow-hidden rounded-t-none border-t bg-transparent">
-            <CommandInput placeholder="Search user..." />
+            <CommandInput placeholder="搜索用户…" />
             <CommandList>
-              <CommandEmpty>No users found.</CommandEmpty>
+              <CommandEmpty>未找到用户。</CommandEmpty>
               <CommandGroup>
                 {users.map((user) => (
                   <CommandItem
@@ -196,7 +196,7 @@ export function CardsChat() {
                     }}
                   >
                     <Avatar className="size-7.5 border">
-                      <AvatarImage src={user.avatar} alt="Image" />
+                      <AvatarImage src={user.avatar} alt="图片" />
                       <AvatarFallback>{user.name[0]}</AvatarFallback>
                     </Avatar>
                     <div className="ml-2">
@@ -223,7 +223,7 @@ export function CardsChat() {
                 ))}
               </div>
             ) : (
-              <p className="text-muted-foreground text-sm">Select users to add to this thread.</p>
+              <p className="text-muted-foreground text-sm">选择要加入会话的用户。</p>
             )}
             <Button
               onClick={() => {
@@ -231,7 +231,7 @@ export function CardsChat() {
               }}
               disabled={selectedUsers.length < 2}
             >
-              Continue
+              继续
             </Button>
           </ResponsiveDialogFooter>
         </ResponsiveDialogContent>

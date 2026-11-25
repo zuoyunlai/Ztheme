@@ -11,10 +11,10 @@ const currencyFormatter = new Intl.NumberFormat("en-US", {
 });
 
 const tickers = [
-  { symbol: "SDCN", name: "Shadcn Inc.", amount: 120748.0, change: 1.25 },
-  { symbol: "ACME", name: "Acme Corp.", amount: 84231.5, change: -0.42 },
-  { symbol: "TWKN", name: "Tweakcn Ltd.", amount: 45019.75, change: 2.18 },
-  { symbol: "VEGA", name: "Vega Systems", amount: 9874.2, change: -1.07 },
+  { symbol: "SDCN", name: "思达科技", amount: 120748.0, change: 1.25 },
+  { symbol: "ACME", name: "星海集团", amount: 84231.5, change: -0.42 },
+  { symbol: "TWKN", name: "微调科技", amount: 45019.75, change: 2.18 },
+  { symbol: "VEGA", name: "织女星系统", amount: 9874.2, change: -1.07 },
 ];
 
 export function TickerStrip() {

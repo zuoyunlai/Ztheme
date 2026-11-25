@@ -74,8 +74,8 @@ export function CardsActivityGoal() {
   return (
     <Card className="flex h-full flex-col">
       <CardHeader>
-        <CardTitle>Move Goal</CardTitle>
-        <CardDescription>Set your daily activity goal.</CardDescription>
+        <CardTitle>运动目标</CardTitle>
+        <CardDescription>设置你的每日活动目标。</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-1 flex-col">
         <div className="flex items-center justify-center gap-4">
@@ -87,11 +87,11 @@ export function CardsActivityGoal() {
             disabled={goal <= 200}
           >
             <MinusIcon />
-            <span className="sr-only">Decrease</span>
+            <span className="sr-only">减少</span>
           </Button>
           <div className="text-center">
             <div className="text-4xl font-bold tracking-tighter tabular-nums">{goal}</div>
-            <div className="text-muted-foreground text-xs uppercase">Calories/day</div>
+            <div className="text-muted-foreground text-xs uppercase">千卡/天</div>
           </div>
           <Button
             variant="outline"
@@ -101,7 +101,7 @@ export function CardsActivityGoal() {
             disabled={goal >= 400}
           >
             <PlusIcon />
-            <span className="sr-only">Increase</span>
+            <span className="sr-only">增加</span>
           </Button>
         </div>
         <ChartContainer config={chartConfig} className="max-h-20 w-full">
@@ -112,7 +112,7 @@ export function CardsActivityGoal() {
       </CardContent>
       <CardFooter>
         <Button className="w-full" variant="secondary">
-          Set Goal
+          设置目标
         </Button>
       </CardFooter>
     </Card>

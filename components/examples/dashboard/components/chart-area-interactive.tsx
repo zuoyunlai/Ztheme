@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
-export const description = "An interactive area chart";
+export const description = "可交互的面积图";
 
 const chartData = [
   { date: "2024-04-01", desktop: 222, mobile: 150 },
@@ -161,12 +161,12 @@ export function ChartAreaInteractive() {
   return (
     <Card className="@container/card">
       <CardHeader className="relative">
-        <CardTitle>Total Visitors</CardTitle>
+        <CardTitle>访客总数</CardTitle>
         <CardDescription>
           <span className="@[540px]/card:block hidden">
-            Total for the last 3 months
+            最近 3 个月合计
           </span>
-          <span className="@[540px]/card:hidden">Last 3 months</span>
+          <span className="@[540px]/card:hidden">最近 3 个月</span>
         </CardDescription>
         <div className="absolute right-4 top-4">
           <ToggleGroup
@@ -177,31 +177,31 @@ export function ChartAreaInteractive() {
             className="@[767px]/card:flex hidden"
           >
             <ToggleGroupItem value="90d" className="h-8 px-2.5">
-              Last 3 months
+              最近 3 个月
             </ToggleGroupItem>
             <ToggleGroupItem value="30d" className="h-8 px-2.5">
-              Last 30 days
+              最近 30 天
             </ToggleGroupItem>
             <ToggleGroupItem value="7d" className="h-8 px-2.5">
-              Last 7 days
+              最近 7 天
             </ToggleGroupItem>
           </ToggleGroup>
           <Select value={timeRange} onValueChange={setTimeRange}>
             <SelectTrigger
               className="@[767px]/card:hidden flex w-40"
-              aria-label="Select a value"
+              aria-label="选择数值"
             >
-              <SelectValue placeholder="Last 3 months" />
+              <SelectValue placeholder="最近 3 个月" />
             </SelectTrigger>
             <SelectContent className="rounded-xl">
               <SelectItem value="90d" className="rounded-lg">
-                Last 3 months
+                最近 3 个月
               </SelectItem>
               <SelectItem value="30d" className="rounded-lg">
-                Last 30 days
+                最近 30 天
               </SelectItem>
               <SelectItem value="7d" className="rounded-lg">
-                Last 7 days
+                最近 7 天
               </SelectItem>
             </SelectContent>
           </Select>

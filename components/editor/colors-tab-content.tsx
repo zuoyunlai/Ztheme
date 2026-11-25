@@ -25,73 +25,73 @@ type ColorGroup = {
 
 const COLOR_GROUPS: ColorGroup[] = [
   {
-    title: "Primary",
+    title: "主色",
     expanded: true,
     colors: [
-      { key: "primary", name: "primary", label: "Background" },
-      { key: "primary-foreground", name: "primary-foreground", label: "Foreground" },
+      { key: "primary", name: "primary", label: "背景" },
+      { key: "primary-foreground", name: "primary-foreground", label: "前景" },
     ],
   },
   {
-    title: "Secondary",
+    title: "次色",
     expanded: true,
     colors: [
-      { key: "secondary", name: "secondary", label: "Background" },
-      { key: "secondary-foreground", name: "secondary-foreground", label: "Foreground" },
+      { key: "secondary", name: "secondary", label: "背景" },
+      { key: "secondary-foreground", name: "secondary-foreground", label: "前景" },
     ],
   },
   {
-    title: "Accent",
+    title: "强调色",
     colors: [
-      { key: "accent", name: "accent", label: "Background" },
-      { key: "accent-foreground", name: "accent-foreground", label: "Foreground" },
+      { key: "accent", name: "accent", label: "背景" },
+      { key: "accent-foreground", name: "accent-foreground", label: "前景" },
     ],
   },
   {
-    title: "Base",
+    title: "基础",
     colors: [
-      { key: "background", name: "background", label: "Background" },
-      { key: "foreground", name: "foreground", label: "Foreground" },
+      { key: "background", name: "background", label: "背景" },
+      { key: "foreground", name: "foreground", label: "前景" },
     ],
   },
   {
-    title: "Card",
+    title: "卡片",
     colors: [
-      { key: "card", name: "card", label: "Background" },
-      { key: "card-foreground", name: "card-foreground", label: "Foreground" },
+      { key: "card", name: "card", label: "背景" },
+      { key: "card-foreground", name: "card-foreground", label: "前景" },
     ],
   },
   {
-    title: "Popover",
+    title: "浮层",
     colors: [
-      { key: "popover", name: "popover", label: "Background" },
-      { key: "popover-foreground", name: "popover-foreground", label: "Foreground" },
+      { key: "popover", name: "popover", label: "背景" },
+      { key: "popover-foreground", name: "popover-foreground", label: "前景" },
     ],
   },
   {
-    title: "Muted",
+    title: "弱化",
     colors: [
-      { key: "muted", name: "muted", label: "Background" },
-      { key: "muted-foreground", name: "muted-foreground", label: "Foreground" },
+      { key: "muted", name: "muted", label: "背景" },
+      { key: "muted-foreground", name: "muted-foreground", label: "前景" },
     ],
   },
   {
-    title: "Destructive",
+    title: "危险",
     colors: [
-      { key: "destructive", name: "destructive", label: "Background" },
-      { key: "destructive-foreground", name: "destructive-foreground", label: "Foreground" },
+      { key: "destructive", name: "destructive", label: "背景" },
+      { key: "destructive-foreground", name: "destructive-foreground", label: "前景" },
     ],
   },
   {
     title: "边框与输入框",
     colors: [
-      { key: "border", name: "border", label: "Border" },
-      { key: "input", name: "input", label: "Input" },
-      { key: "ring", name: "ring", label: "Ring" },
+      { key: "border", name: "border", label: "边框" },
+      { key: "input", name: "input", label: "输入框" },
+      { key: "ring", name: "ring", label: "环" },
     ],
   },
   {
-    title: "Chart",
+    title: "图表",
     colors: [
       { key: "chart-1", name: "chart-1", label: "图表 1" },
       { key: "chart-2", name: "chart-2", label: "图表 2" },
@@ -101,16 +101,16 @@ const COLOR_GROUPS: ColorGroup[] = [
     ],
   },
   {
-    title: "Sidebar",
+    title: "侧栏",
     colors: [
-      { key: "sidebar", name: "sidebar", label: "Background" },
-      { key: "sidebar-foreground", name: "sidebar-foreground", label: "Foreground" },
-      { key: "sidebar-primary", name: "sidebar-primary", label: "Primary" },
+      { key: "sidebar", name: "sidebar", label: "背景" },
+      { key: "sidebar-foreground", name: "sidebar-foreground", label: "前景" },
+      { key: "sidebar-primary", name: "sidebar-primary", label: "主色" },
       { key: "sidebar-primary-foreground", name: "sidebar-primary-foreground", label: "主色前景" },
-      { key: "sidebar-accent", name: "sidebar-accent", label: "Accent" },
+      { key: "sidebar-accent", name: "sidebar-accent", label: "强调色" },
       { key: "sidebar-accent-foreground", name: "sidebar-accent-foreground", label: "强调色前景" },
-      { key: "sidebar-border", name: "sidebar-border", label: "Border" },
-      { key: "sidebar-ring", name: "sidebar-ring", label: "Ring" },
+      { key: "sidebar-border", name: "sidebar-border", label: "边框" },
+      { key: "sidebar-ring", name: "sidebar-ring", label: "环" },
     ],
   },
 ];

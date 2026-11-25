@@ -32,39 +32,39 @@ const plans: Plan[] = [
   {
     icon: StarIcon,
     title: "Starter",
-    description: "For individuals who want AI assistance in their daily workflow.",
+    description: "适合希望在日常工作中获得 AI 助力的个人。",
     amounts: { yearly: 10, monthly: 15 },
     features: [
-      "Unlimited projects",
-      "AI-powered insights",
-      "Seamless integrations",
-      "Community support",
+      "无限项目",
+      "AI 驱动的洞察",
+      "无缝集成",
+      "社区支持",
     ],
     buttonVariant: "outline",
   },
   {
     icon: ZapIcon,
     title: "Pro",
-    description: "For fast-moving teams that want to collaborate in real time.",
+    description: "适合希望实时协作的快节奏团队。",
     amounts: { yearly: 24, monthly: 32 },
     features: [
-      "Everything in Starter",
-      "Real-time collaboration",
-      "Advanced reporting",
-      "Priority support",
+      "包含入门版全部功能",
+      "实时协作",
+      "高级报表",
+      "优先支持",
     ],
     mostPopular: true,
   },
   {
     icon: BuildingIcon,
     title: "Enterprise",
-    description: "For organizations that need security, control, and support at scale.",
+    description: "适合需要规模化安全、管控与支持的组织。",
     amounts: { yearly: 48, monthly: 60 },
     features: [
-      "Everything in Pro",
-      "SSO & audit logs",
-      "Dedicated success manager",
-      "Custom integrations",
+      "包含专业版全部功能",
+      "单点登录与审计日志",
+      "专属客户成功经理",
+      "自定义集成",
     ],
     buttonVariant: "outline",
   },
@@ -79,8 +79,8 @@ export function Pricing() {
         <div className="flex flex-col gap-5">
           <SectionHeading
             tagline="Pricing"
-            title="Simple Pricing, Smarter Work"
-            body="Acme Inc. has a plan designed to help you move faster."
+            title="简单定价，更聪明地工作"
+            body="星海集团为你准备了合适的方案，帮你加速前进。"
           />
 
           <Tabs
@@ -89,8 +89,8 @@ export function Pricing() {
             onValueChange={(value) => setBillingPeriod(value as BillingPeriod)}
           >
             <TabsList className="mx-auto w-full sm:w-fit">
-              <TabsTrigger value="yearly">Billed yearly</TabsTrigger>
-              <TabsTrigger value="monthly">Billed monthly</TabsTrigger>
+              <TabsTrigger value="yearly">按年计费</TabsTrigger>
+              <TabsTrigger value="monthly">按月计费</TabsTrigger>
             </TabsList>
           </Tabs>
         </div>
@@ -114,7 +114,7 @@ function PricingCard({ plan, billingPeriod }: { plan: Plan; billingPeriod: Billi
         </div>
         {plan.mostPopular && (
           <CardAction>
-            <Badge>Most Popular</Badge>
+            <Badge>最受欢迎</Badge>
           </CardAction>
         )}
       </CardHeader>
@@ -129,14 +129,14 @@ function PricingCard({ plan, billingPeriod }: { plan: Plan; billingPeriod: Billi
           ${plan.amounts[billingPeriod]}
         </span>
         <div className="flex flex-col self-end">
-          <span className="text-sm font-medium">Per month</span>
-          <span className="text-muted-foreground text-sm">Plus local taxes</span>
+          <span className="text-sm font-medium">每月</span>
+          <span className="text-muted-foreground text-sm">另加当地税费</span>
         </div>
       </CardContent>
 
       <CardContent>
         <Button variant={plan.buttonVariant ?? "default"} size="lg" className="w-full">
-          Get started
+          开始使用
         </Button>
       </CardContent>
 

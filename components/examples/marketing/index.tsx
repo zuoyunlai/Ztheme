@@ -22,7 +22,7 @@ export default function MarketingDemo() {
             rel="noopener noreferrer"
             className="hover:text-foreground underline underline-offset-4"
           >
-            shadcncraft Pro
+            shadcncraft 专业版
           </a>
         </p>
       </div>

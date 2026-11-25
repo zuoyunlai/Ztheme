@@ -16,8 +16,8 @@ export function CardsCreateAccount() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-2xl">Create an account</CardTitle>
-        <CardDescription>Enter your email below to create your account</CardDescription>
+        <CardTitle className="text-2xl">创建账号</CardTitle>
+        <CardDescription>在下方输入邮箱以创建账号</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <div className="grid grid-cols-2 gap-6">
@@ -45,21 +45,21 @@ export function CardsCreateAccount() {
             <span className="w-full border-t" />
           </div>
           <div className="relative flex justify-center text-xs uppercase">
-            <span className="bg-card text-muted-foreground px-2">Or continue with</span>
+            <span className="bg-card text-muted-foreground px-2">或使用以下方式继续</span>
           </div>
         </div>
         <div className="flex flex-col gap-3">
-          <Label htmlFor="email-create-account">Email</Label>
+          <Label htmlFor="email-create-account">邮箱</Label>
           <Input id="email-create-account" type="email" placeholder="m@example.com" />
         </div>
         <div className="flex flex-col gap-3">
-          <Label htmlFor="password-create-account">Password</Label>
+          <Label htmlFor="password-create-account">密码</Label>
           <Input id="password-create-account" type="password" />
         </div>
       </CardContent>
       <CardFooter>
         <Button variant="default" className="group bg-primary text-primary-foreground ring-primary before:from-primary-foreground/20 after:from-primary-foreground/10 relative isolate inline-flex w-full items-center justify-center overflow-hidden rounded-md px-3 text-left text-sm font-medium ring-1 transition duration-300 ease-[cubic-bezier(0.4,0.36,0,1)] before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-md before:bg-gradient-to-b before:opacity-80 before:transition-opacity before:duration-300 before:ease-[cubic-bezier(0.4,0.36,0,1)] after:pointer-events-none after:absolute after:inset-0 after:-z-10 after:rounded-md after:bg-gradient-to-b after:to-transparent after:mix-blend-overlay">
-          Create account
+          创建账号
         </Button>
       </CardFooter>
     </Card>

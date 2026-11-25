@@ -63,9 +63,9 @@ export function CardsExerciseMinutes() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Exercise Minutes</CardTitle>
+        <CardTitle>运动时长</CardTitle>
         <CardDescription>
-          Your exercise minutes are ahead of where you normally are.
+          你的运动时长比平时更多。
         </CardDescription>
       </CardHeader>
       <CardContent>

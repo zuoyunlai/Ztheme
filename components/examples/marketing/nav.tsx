@@ -9,7 +9,7 @@ export function Nav() {
       <div className="mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-4 px-5 lg:px-8">
         <a href="#" className="flex shrink-0 items-center gap-1">
           <ZapIcon className="text-primary size-5" />
-          <span className="text-primary text-sm font-medium whitespace-nowrap">Acme Inc.</span>
+          <span className="text-primary text-sm font-medium whitespace-nowrap">星海集团</span>
         </a>
 
         <nav className="hidden items-center md:flex">
@@ -22,9 +22,9 @@ export function Nav() {
 
         <div className="flex items-center gap-2">
           <Button variant="ghost" size="sm">
-            Login
+            登录
           </Button>
-          <Button size="sm">Get started</Button>
+          <Button size="sm">开始使用</Button>
         </div>
       </div>
     </header>

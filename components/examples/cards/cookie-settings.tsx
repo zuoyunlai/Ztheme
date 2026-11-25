@@ -16,32 +16,32 @@ export function CardsCookieSettings() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Cookie Settings</CardTitle>
-        <CardDescription>Manage your cookie settings here.</CardDescription>
+        <CardTitle>Cookie 设置</CardTitle>
+        <CardDescription>在这里管理你的 Cookie 设置。</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-6">
         <div className="flex items-center justify-between gap-4">
           <Label htmlFor="necessary" className="flex flex-col items-start">
-            <span>Strictly Necessary</span>
+            <span>必要 Cookie</span>
             <span className="text-muted-foreground leading-snug font-normal">
-              These cookies are essential in order to use the website and use its features.
+              这些 Cookie 是使用网站及其功能所必需的。
             </span>
           </Label>
-          <Switch id="necessary" defaultChecked aria-label="Necessary" />
+          <Switch id="necessary" defaultChecked aria-label="必要" />
         </div>
         <div className="flex items-center justify-between gap-4">
           <Label htmlFor="functional" className="flex flex-col items-start">
-            <span>Functional Cookies</span>
+            <span>功能 Cookie</span>
             <span className="text-muted-foreground leading-snug font-normal">
-              These cookies allow the website to provide personalized functionality.
+              这些 Cookie 让网站可以提供个性化功能。
             </span>
           </Label>
-          <Switch id="functional" aria-label="Functional" />
+          <Switch id="functional" aria-label="功能" />
         </div>
       </CardContent>
       <CardFooter>
         <Button variant="outline" className="w-full">
-          Save preferences
+          保存偏好
         </Button>
       </CardFooter>
     </Card>

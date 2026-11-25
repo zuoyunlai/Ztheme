@@ -26,7 +26,7 @@ export function StockMarket() {
       <CardHeader>
         <CardTitle className="flex items-center gap-1.5">
           <CircleDollarSignIcon className="text-muted-foreground size-4" />
-          Stock Market
+          股票行情
         </CardTitle>
       </CardHeader>
 
@@ -60,7 +60,7 @@ export function StockMarket() {
             <ArrowUpRightIcon />
           </Badge>
         </div>
-        <span className="text-muted-foreground text-xs font-medium">Shadcn Inc. (SDCN)</span>
+        <span className="text-muted-foreground text-xs font-medium">思达科技（SDCN）</span>
       </CardContent>
 
       <CardContent>
@@ -71,14 +71,14 @@ export function StockMarket() {
 
       <CardContent className="grid grid-cols-[1fr_auto_1fr] gap-2.5">
         <div className="flex flex-1 flex-col items-center gap-1">
-          <span className="text-muted-foreground text-xs">Market Cap</span>
+          <span className="text-muted-foreground text-xs">市值</span>
           <span className="text-sm font-medium tabular-nums">$119K</span>
         </div>
 
         <Separator orientation="vertical" />
 
         <div className="flex flex-1 flex-col items-center gap-1">
-          <span className="text-muted-foreground text-xs">Volume</span>
+          <span className="text-muted-foreground text-xs">成交量</span>
           <span className="text-sm font-medium tabular-nums">$122K</span>
         </div>
       </CardContent>

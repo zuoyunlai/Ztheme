@@ -18,14 +18,14 @@ import { Textarea } from "@/components/ui/textarea";
 const plans = [
   {
     id: "starter",
-    name: "Starter Plan",
-    description: "Perfect for small businesses.",
+    name: "入门版",
+    description: "适合小型团队。",
     price: "$10",
   },
   {
     id: "pro",
-    name: "Pro Plan",
-    description: "More features and storage.",
+    name: "专业版",
+    description: "更多功能与存储。",
     price: "$20",
   },
 ] as const;
@@ -34,25 +34,25 @@ export function CardsForms() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg">Upgrade your subscription</CardTitle>
+        <CardTitle className="text-lg">升级你的订阅</CardTitle>
         <CardDescription className="text-balance">
-          You are currently on the free plan. Upgrade to the pro plan to get access to all features.
+          你当前是免费版。升级到专业版即可使用全部功能。
         </CardDescription>
       </CardHeader>
       <CardContent>
         <div className="flex flex-col gap-6">
           <div className="flex flex-col gap-3 @3xl:flex-row">
             <div className="flex flex-1 flex-col gap-2">
-              <Label htmlFor="name">Name</Label>
-              <Input id="name" placeholder="Evil Rabbit" />
+              <Label htmlFor="name">姓名</Label>
+              <Input id="name" placeholder="示例姓名" />
             </div>
             <div className="flex flex-1 flex-col gap-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">邮箱</Label>
               <Input id="email" placeholder="example@acme.com" />
             </div>
           </div>
           <div className="flex flex-col gap-2">
-            <Label htmlFor="card-number">Card Number</Label>
+            <Label htmlFor="card-number">卡号</Label>
             <div className="grid grid-cols-2 gap-3 @3xl:grid-cols-[1fr_80px_60px]">
               <Input
                 id="card-number"
@@ -64,9 +64,9 @@ export function CardsForms() {
             </div>
           </div>
           <fieldset className="flex flex-col gap-3">
-            <legend className="text-sm font-medium">Plan</legend>
+            <legend className="text-sm font-medium">套餐</legend>
             <p className="text-muted-foreground text-sm">
-              Select the plan that best fits your needs.
+              选择最适合你的套餐。
             </p>
             <RadioGroup defaultValue="starter" className="grid gap-3 @3xl:grid-cols-2">
               {plans.map((plan) => (
@@ -90,20 +90,20 @@ export function CardsForms() {
             </RadioGroup>
           </fieldset>
           <div className="flex flex-col gap-2">
-            <Label htmlFor="notes">Notes</Label>
-            <Textarea id="notes" placeholder="Enter notes" />
+            <Label htmlFor="notes">备注</Label>
+            <Textarea id="notes" placeholder="输入备注" />
           </div>
           <div className="flex flex-col gap-3">
             <div className="flex items-center gap-2">
               <Checkbox id="terms" />
               <Label htmlFor="terms" className="font-normal">
-                I agree to the terms and conditions
+                我同意条款与条件
               </Label>
             </div>
             <div className="flex items-center gap-2">
               <Checkbox id="newsletter" defaultChecked />
               <Label htmlFor="newsletter" className="font-normal">
-                Allow us to send you emails
+                允许我们向你发送邮件
               </Label>
             </div>
           </div>
@@ -111,9 +111,9 @@ export function CardsForms() {
       </CardContent>
       <CardFooter className="flex justify-between">
         <Button variant="outline" size="sm">
-          Cancel
+          取消
         </Button>
-        <Button size="sm">Upgrade Plan</Button>
+        <Button size="sm">升级套餐</Button>
       </CardFooter>
     </Card>
   );

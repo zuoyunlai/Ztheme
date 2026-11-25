@@ -161,10 +161,10 @@ export function Mail({
         <ResizablePanel defaultSize={`${defaultLayout[1]}%`} minSize="30%">
           <Tabs defaultValue="all" className="flex h-full flex-col">
             <div className="flex items-center px-4 py-1.5">
-              <h1 className="text-foreground text-xl font-bold">Inbox</h1>
+              <h1 className="text-foreground text-xl font-bold">收件箱</h1>
               <TabsList className="ml-auto">
-                <TabsTrigger value="all">All mail</TabsTrigger>
-                <TabsTrigger value="unread">Unread</TabsTrigger>
+                <TabsTrigger value="all">全部邮件</TabsTrigger>
+                <TabsTrigger value="unread">未读</TabsTrigger>
               </TabsList>
             </div>
             <Separator />
@@ -172,7 +172,7 @@ export function Mail({
               <form>
                 <div className="relative">
                   <Search className="text-muted-foreground absolute top-2.5 left-2 h-4 w-4" />
-                  <Input placeholder="Search" className="pl-8" />
+                  <Input placeholder="搜索" className="pl-8" />
                 </div>
               </form>
             </div>

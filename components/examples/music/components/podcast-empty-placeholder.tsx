@@ -30,35 +30,35 @@ export function PodcastEmptyPlaceholder() {
           <path d="M17 18.5a9 9 0 1 0-10 0" />
         </svg>
 
-        <h3 className="mt-4 text-lg font-semibold">No episodes added</h3>
+        <h3 className="mt-4 text-lg font-semibold">还没有添加单集</h3>
         <p className="text-muted-foreground mt-2 mb-4 text-sm">
-          You have not added any podcasts. Add one below.
+          你还没有添加任何播客，在下方添加一个。
         </p>
         <ResponsiveDialog>
           <ResponsiveDialogTrigger asChild>
             <Button size="sm" className="relative">
-              Add Podcast
+              添加播客
             </Button>
           </ResponsiveDialogTrigger>
           <ResponsiveDialogContent>
             <div className="space-y-4 p-6 py-0 sm:pt-6">
               <ResponsiveDialogHeader>
-                <ResponsiveDialogTitle>Add Podcast</ResponsiveDialogTitle>
+                <ResponsiveDialogTitle>添加播客</ResponsiveDialogTitle>
                 <ResponsiveDialogDescription>
-                  Copy and paste the podcast feed URL to import.
+                  粘贴播客订阅地址以导入。
                 </ResponsiveDialogDescription>
               </ResponsiveDialogHeader>
 
               <div className="grid gap-4 py-4">
                 <div className="grid gap-2">
-                  <Label htmlFor="url">Podcast URL</Label>
+                  <Label htmlFor="url">播客地址</Label>
                   <Input id="url" placeholder="https://example.com/feed.xml" />
                 </div>
               </div>
             </div>
 
             <ResponsiveDialogFooter className="p-6 pt-2 pb-4 sm:pt-0 sm:pb-6">
-              <Button>Import Podcast</Button>
+              <Button>导入播客</Button>
             </ResponsiveDialogFooter>
           </ResponsiveDialogContent>
         </ResponsiveDialog>

@@ -23,14 +23,14 @@ import {
 const plans = [
   {
     id: "starter",
-    name: "Starter Plan",
-    description: "Perfect for small businesses.",
+    name: "入门版",
+    description: "适合小型团队。",
     price: "$10",
   },
   {
     id: "pro",
-    name: "Pro Plan",
-    description: "Advanced features with more storage.",
+    name: "专业版",
+    description: "进阶功能与更大存储。",
     price: "$20",
   },
 ] as const;
@@ -39,18 +39,18 @@ export function CardsPaymentMethod() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Payment Method</CardTitle>
-        <CardDescription>Add a new payment method to your account.</CardDescription>
+        <CardTitle>支付方式</CardTitle>
+        <CardDescription>为你的账号添加新的支付方式。</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
         <div className="flex flex-col gap-3">
-          <Label htmlFor="name">Name</Label>
-          <Input id="name" placeholder="First Last" />
+          <Label htmlFor="name">姓名</Label>
+          <Input id="name" placeholder="示例姓名" />
         </div>
         <fieldset className="flex flex-col gap-3">
-          <legend className="text-sm font-medium">Plan</legend>
+          <legend className="text-sm font-medium">套餐</legend>
           <p className="text-muted-foreground text-sm">
-            Select the plan that best fits your needs.
+            选择最适合你的套餐。
           </p>
           <RadioGroup defaultValue="starter" className="grid gap-3">
             {plans.map((plan) => (
@@ -74,37 +74,37 @@ export function CardsPaymentMethod() {
           </RadioGroup>
         </fieldset>
         <div className="flex flex-col gap-3">
-          <Label htmlFor="number">Card number</Label>
+          <Label htmlFor="number">卡号</Label>
           <Input id="number" placeholder="" />
         </div>
         <div className="grid grid-cols-3 gap-4">
           <div className="flex flex-col gap-3">
-            <Label htmlFor="month">Expires</Label>
+            <Label htmlFor="month">有效期</Label>
             <Select>
-              <SelectTrigger id="month" aria-label="Month" className="w-full">
-                <SelectValue placeholder="Month" />
+              <SelectTrigger id="month" aria-label="月" className="w-full">
+                <SelectValue placeholder="月" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="1">January</SelectItem>
-                <SelectItem value="2">February</SelectItem>
-                <SelectItem value="3">March</SelectItem>
-                <SelectItem value="4">April</SelectItem>
-                <SelectItem value="5">May</SelectItem>
-                <SelectItem value="6">June</SelectItem>
-                <SelectItem value="7">July</SelectItem>
-                <SelectItem value="8">August</SelectItem>
-                <SelectItem value="9">September</SelectItem>
-                <SelectItem value="10">October</SelectItem>
-                <SelectItem value="11">November</SelectItem>
-                <SelectItem value="12">December</SelectItem>
+                <SelectItem value="1">1 月</SelectItem>
+                <SelectItem value="2">2 月</SelectItem>
+                <SelectItem value="3">3 月</SelectItem>
+                <SelectItem value="4">4 月</SelectItem>
+                <SelectItem value="5">5 月</SelectItem>
+                <SelectItem value="6">6 月</SelectItem>
+                <SelectItem value="7">7 月</SelectItem>
+                <SelectItem value="8">8 月</SelectItem>
+                <SelectItem value="9">9 月</SelectItem>
+                <SelectItem value="10">10 月</SelectItem>
+                <SelectItem value="11">11 月</SelectItem>
+                <SelectItem value="12">12 月</SelectItem>
               </SelectContent>
             </Select>
           </div>
           <div className="flex flex-col gap-3">
-            <Label htmlFor="year">Year</Label>
+            <Label htmlFor="year">年</Label>
             <Select>
-              <SelectTrigger id="year" aria-label="Year" className="w-full">
-                <SelectValue placeholder="Year" />
+              <SelectTrigger id="year" aria-label="年" className="w-full">
+                <SelectValue placeholder="年" />
               </SelectTrigger>
               <SelectContent>
                 {Array.from({ length: 10 }, (_, i) => (
@@ -122,7 +122,7 @@ export function CardsPaymentMethod() {
         </div>
       </CardContent>
       <CardFooter>
-        <Button className="w-full">Continue</Button>
+        <Button className="w-full">继续</Button>
       </CardFooter>
     </Card>
   );

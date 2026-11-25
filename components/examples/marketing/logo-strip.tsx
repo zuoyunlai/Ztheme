@@ -13,7 +13,7 @@ export function LogoStrip() {
           ))}
         </div>
 
-        <p className="text-muted-foreground text-center text-sm">Trusted by leading companies</p>
+        <p className="text-muted-foreground text-center text-sm">深受领先企业信赖</p>
       </div>
     </section>
   );

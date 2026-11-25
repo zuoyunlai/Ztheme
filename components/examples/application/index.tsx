@@ -15,7 +15,7 @@ export default function ApplicationDemo() {
           rel="noopener noreferrer"
           className="hover:text-foreground underline underline-offset-4"
         >
-          shadcncraft Pro
+          shadcncraft 专业版
         </a>
       </p>
 

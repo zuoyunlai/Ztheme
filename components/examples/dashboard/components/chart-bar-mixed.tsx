@@ -55,8 +55,8 @@ export function ChartBarMixed() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Bar Chart - Mixed</CardTitle>
-        <CardDescription>January - June 2024</CardDescription>
+        <CardTitle>柱状图 · 混合</CardTitle>
+        <CardDescription>2024 年 1 月 - 6 月</CardDescription>
       </CardHeader>
       <CardContent>
         <ChartContainer config={chartConfig}>
@@ -89,10 +89,10 @@ export function ChartBarMixed() {
       </CardContent>
       <CardFooter className="flex-col items-start gap-2 text-sm">
         <div className="flex gap-2 font-medium leading-none">
-          Trending up by 5.2% this month <TrendingUp className="h-4 w-4" />
+          本月上升 5.2% <TrendingUp className="h-4 w-4" />
         </div>
         <div className="leading-none text-muted-foreground">
-          Showing total visitors for the last 6 months
+          显示最近 6 个月的访客总数
         </div>
       </CardFooter>
     </Card>

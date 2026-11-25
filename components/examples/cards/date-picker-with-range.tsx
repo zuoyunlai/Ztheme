@@ -20,8 +20,8 @@ export function DatePickerWithRange({ className }: React.HTMLAttributes<HTMLDivE
   return (
     <Card className={cn("grid gap-2", className)}>
       <CardHeader>
-        <CardTitle>Date picker with range</CardTitle>
-        <CardDescription>Select a date range.</CardDescription>
+        <CardTitle>日期范围选择器</CardTitle>
+        <CardDescription>选择日期范围。</CardDescription>
       </CardHeader>
 
       <CardContent>
@@ -45,7 +45,7 @@ export function DatePickerWithRange({ className }: React.HTMLAttributes<HTMLDivE
                   format(date.from, "LLL dd, y")
                 )
               ) : (
-                <span>Pick a date</span>
+                <span>选择日期</span>
               )}
             </Button>
           </PopoverTrigger>

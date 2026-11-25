@@ -49,13 +49,13 @@ export function AlbumArtwork({
           </div>
         </ContextMenuTrigger>
         <ContextMenuContent className="w-40">
-          <ContextMenuItem>Add to Library</ContextMenuItem>
+          <ContextMenuItem>添加到资料库</ContextMenuItem>
           <ContextMenuSub>
-            <ContextMenuSubTrigger>Add to Playlist</ContextMenuSubTrigger>
+            <ContextMenuSubTrigger>添加到播放列表</ContextMenuSubTrigger>
             <ContextMenuSubContent className="w-48">
               <ContextMenuItem>
                 <PlusCircle className="mr-2 h-4 w-4" />
-                New Playlist
+                新建播放列表
               </ContextMenuItem>
               <ContextMenuSeparator />
               {playlists.map((playlist) => (
@@ -78,12 +78,12 @@ export function AlbumArtwork({
             </ContextMenuSubContent>
           </ContextMenuSub>
           <ContextMenuSeparator />
-          <ContextMenuItem>Play Next</ContextMenuItem>
-          <ContextMenuItem>Play Later</ContextMenuItem>
-          <ContextMenuItem>Create Station</ContextMenuItem>
+          <ContextMenuItem>下一个播放</ContextMenuItem>
+          <ContextMenuItem>稍后播放</ContextMenuItem>
+          <ContextMenuItem>创建电台</ContextMenuItem>
           <ContextMenuSeparator />
-          <ContextMenuItem>Like</ContextMenuItem>
-          <ContextMenuItem>Share</ContextMenuItem>
+          <ContextMenuItem>喜欢</ContextMenuItem>
+          <ContextMenuItem>分享</ContextMenuItem>
         </ContextMenuContent>
       </ContextMenu>
       <div className="flex flex-col gap-1 text-sm">

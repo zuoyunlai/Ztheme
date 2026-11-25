@@ -56,9 +56,9 @@ export function CardsStats() {
     <div className="grid gap-4 @xl:grid-cols-2 @5xl:grid-cols-1 @7xl:grid-cols-2">
       <Card>
         <CardHeader>
-          <CardDescription>Total Revenue</CardDescription>
+          <CardDescription>总收入</CardDescription>
           <CardTitle className="text-3xl">$15,231.89</CardTitle>
-          <CardDescription>+20.1% from last month</CardDescription>
+          <CardDescription>较上月 +20.1%</CardDescription>
         </CardHeader>
         <CardContent className="pb-0">
           <ChartContainer config={chartConfig} className="h-[90px] w-full">
@@ -86,9 +86,9 @@ export function CardsStats() {
       </Card>
       <Card className="relative flex flex-col overflow-hidden pb-0 @5xl:hidden @7xl:flex">
         <CardHeader>
-          <CardDescription>Subscriptions</CardDescription>
+          <CardDescription>订阅数</CardDescription>
           <CardTitle className="text-3xl">+2,350</CardTitle>
-          <CardDescription>+180.1% from last month</CardDescription>
+          <CardDescription>较上月 +180.1%</CardDescription>
         </CardHeader>
         <CardContent className="relative mt-auto flex-1 p-0">
           <ChartContainer config={chartConfig} className="relative size-full h-[90px]">

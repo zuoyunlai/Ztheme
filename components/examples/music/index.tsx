@@ -27,17 +27,17 @@ export default function MusicPage() {
                     <div className="space-between flex items-center">
                       <TabsList>
                         <TabsTrigger value="music" className="relative">
-                          Music
+                          音乐
                         </TabsTrigger>
-                        <TabsTrigger value="podcasts">Podcasts</TabsTrigger>
+                        <TabsTrigger value="podcasts">播客</TabsTrigger>
                         <TabsTrigger value="live" disabled>
-                          Live
+                          直播
                         </TabsTrigger>
                       </TabsList>
                       <div className="ml-auto mr-4">
                         <Button>
                           <PlusCircle />
-                          Add music
+                          添加音乐
                         </Button>
                       </div>
                     </div>
@@ -48,10 +48,10 @@ export default function MusicPage() {
                       <div className="flex items-center justify-between">
                         <div className="space-y-1">
                           <h2 className="text-2xl font-semibold tracking-tight">
-                            Listen Now
+                            立即收听
                           </h2>
                           <p className="text-sm text-muted-foreground">
-                            Top picks for you. Updated daily.
+                            为你精选，每日更新。
                           </p>
                         </div>
                       </div>
@@ -75,10 +75,10 @@ export default function MusicPage() {
                       </div>
                       <div className="mt-6 space-y-1">
                         <h2 className="text-2xl font-semibold tracking-tight">
-                          Made for You
+                          为你打造
                         </h2>
                         <p className="text-sm text-muted-foreground">
-                          Your personal playlists. Updated daily.
+                          你的私人播放列表，每日更新。
                         </p>
                       </div>
                       <Separator className="my-4" />
@@ -107,10 +107,10 @@ export default function MusicPage() {
                       <div className="flex items-center justify-between">
                         <div className="space-y-1">
                           <h2 className="text-2xl font-semibold tracking-tight">
-                            New Episodes
+                            最新单集
                           </h2>
                           <p className="text-sm text-muted-foreground">
-                            Your favorite podcasts. Updated daily.
+                            你喜爱的播客，每日更新。
                           </p>
                         </div>
                       </div>

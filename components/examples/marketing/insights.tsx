@@ -5,31 +5,31 @@ import { Button } from "@/components/ui/button";
 const posts = [
   {
     title: "5 Ways AI Helps Teams Stay in Flow",
-    body: "Discover simple ways to cut distractions and keep your team focused on meaningful work.",
+    body: "发现简单的方法来减少干扰，让团队专注在真正重要的工作上。",
     category: "Productivity",
     readTime: "8 min read",
     date: "4 Sept, 2025",
-    authorName: "Sophie Tan",
+    authorName: "谭苏菲",
     authorAvatar: "/examples/avatars/person-1.webp",
     image: "/examples/marketing/blog-1.webp",
   },
   {
-    title: "The End of Context Switching",
-    body: "How AI keeps your focus where it matters and removes the friction between your tools.",
+    title: "告别上下文切换",
+    body: "AI 如何让你专注在真正重要的事上，并消除工具之间的摩擦。",
     category: "Workflow",
     readTime: "7 min read",
     date: "4 Sept, 2025",
-    authorName: "Hanna Lee",
+    authorName: "李涵",
     authorAvatar: "/examples/avatars/person-6.webp",
     image: "/examples/marketing/blog-2.webp",
   },
   {
-    title: "Why Small Teams Win Big with AI",
-    body: "Lean setups, smarter workflows, and faster delivery for teams that punch above their weight.",
+    title: "小团队为什么能用 AI 以小博大",
+    body: "精简的配置、更聪明的流程、更快的交付，让小团队也能做出超预期的成绩。",
     category: "Startups",
     readTime: "3 min read",
     date: "4 Sept, 2025",
-    authorName: "Alex Morgan",
+    authorName: "莫嘉豪",
     authorAvatar: "/examples/avatars/person-2.webp",
     image: "/examples/marketing/blog-3.webp",
   },
@@ -43,13 +43,13 @@ export function Insights() {
           <SectionHeading
             align="left"
             tagline="Blog"
-            title="Acme Inc. Insights"
-            body="Insights, tips, and stories to help you work smarter and finish faster."
+            title="星海集团 · 洞察"
+            body="帮助你更聪明地工作、更快交付的洞察、技巧与故事。"
             className="flex-1"
           />
 
           <Button variant="secondary" className="ml-auto hidden self-end lg:flex">
-            See all
+            查看全部
           </Button>
         </div>
 

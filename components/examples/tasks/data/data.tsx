@@ -12,59 +12,59 @@ import {
 export const labels = [
   {
     value: "bug",
-    label: "Bug",
+    label: "缺陷",
   },
   {
     value: "feature",
-    label: "Feature",
+    label: "功能",
   },
   {
     value: "documentation",
-    label: "Documentation",
+    label: "文档",
   },
 ]
 
 export const statuses = [
   {
     value: "backlog",
-    label: "Backlog",
+    label: "待办池",
     icon: HelpCircle,
   },
   {
     value: "todo",
-    label: "Todo",
+    label: "待办",
     icon: Circle,
   },
   {
     value: "in progress",
-    label: "In Progress",
+    label: "进行中",
     icon: Timer,
   },
   {
     value: "done",
-    label: "Done",
+    label: "已完成",
     icon: CheckCircle,
   },
   {
     value: "canceled",
-    label: "Canceled",
+    label: "已取消",
     icon: CircleOff,
   },
 ]
 
 export const priorities = [
   {
-    label: "Low",
+    label: "低",
     value: "low",
     icon: ArrowDown,
   },
   {
-    label: "Medium",
+    label: "中",
     value: "medium",
     icon: ArrowRight,
   },
   {
-    label: "High",
+    label: "高",
     value: "high",
     icon: ArrowUp,
   },

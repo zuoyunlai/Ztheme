@@ -25,24 +25,24 @@ import { Building2Icon, CircleDollarSignIcon, LandmarkIcon, WalletIcon } from "l
 const transactions = [
   {
     icon: LandmarkIcon,
-    title: "Tax Refund",
+    title: "退税",
     description: "2024 Income Tax Refund",
     amount: 542,
-    date: "Dec 20",
+    date: "12月20日",
   },
   {
     icon: WalletIcon,
-    title: "Freelance Payment",
+    title: "自由职业收入",
     description: "Payment for Invoice #INV-4421 - Website redesign project",
     amount: 800,
-    date: "Dec 14",
+    date: "12月14日",
   },
   {
     icon: Building2Icon,
-    title: "Salary Payment",
-    description: "Monthly salary - Acme Corporation SRL, Payroll November 2025",
+    title: "工资发放",
+    description: "月度工资 - 星海集团，2025 年 11 月薪资",
     amount: 2500,
-    date: "Dec 01",
+    date: "12月01日",
   },
 ];
 
@@ -52,7 +52,7 @@ export function Transactions() {
       <CardHeader className="flex items-center justify-between">
         <CardTitle className="flex items-center gap-1.5">
           <CircleDollarSignIcon className="text-muted-foreground size-4" />
-          Transactions
+          交易记录
         </CardTitle>
         <CardAction className="self-center">
           <Select defaultValue="last-month">
@@ -60,11 +60,11 @@ export function Transactions() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="last-day">Last 24 hours</SelectItem>
-              <SelectItem value="last-week">Last 7 days</SelectItem>
-              <SelectItem value="last-month">Last month</SelectItem>
-              <SelectItem value="last-year">Last year</SelectItem>
-              <SelectItem value="year-to-date">Year to date</SelectItem>
+              <SelectItem value="last-day">最近 24 小时</SelectItem>
+              <SelectItem value="last-week">最近 7 天</SelectItem>
+              <SelectItem value="last-month">上个月</SelectItem>
+              <SelectItem value="last-year">去年</SelectItem>
+              <SelectItem value="year-to-date">年初至今</SelectItem>
             </SelectContent>
           </Select>
         </CardAction>
@@ -75,9 +75,9 @@ export function Transactions() {
       <CardContent>
         <Tabs defaultValue="completed">
           <TabsList>
-            <TabsTrigger value="completed">Completed</TabsTrigger>
-            <TabsTrigger value="pending">Pending</TabsTrigger>
-            <TabsTrigger value="cancelled">Cancelled</TabsTrigger>
+            <TabsTrigger value="completed">已完成</TabsTrigger>
+            <TabsTrigger value="pending">处理中</TabsTrigger>
+            <TabsTrigger value="cancelled">已取消</TabsTrigger>
           </TabsList>
         </Tabs>
       </CardContent>
@@ -90,7 +90,7 @@ export function Transactions() {
 
       <CardFooter>
         <Button variant="secondary" className="w-full">
-          View all
+          查看全部
         </Button>
       </CardFooter>
     </Card>

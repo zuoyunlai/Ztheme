@@ -5,26 +5,26 @@ import { ActivityIcon, DatabaseIcon, UsersIcon, WorkflowIcon, type LucideIcon } 
 const subFeatures: { icon: LucideIcon; title: string; description: string }[] = [
   {
     icon: ActivityIcon,
-    title: "Smarter Analytics",
+    title: "更智能的分析",
     description:
-      "Turn data into clarity with AI-powered insights that help you act faster and more confidently.",
+      "用 AI 洞察把数据变清晰，帮你更快、更自信地行动。",
   },
   {
     icon: WorkflowIcon,
-    title: "Seamless Workflow",
-    description: "Stay in the zone without constant context switching across apps and tools.",
+    title: "顺畅的工作流",
+    description: "不必在多个应用和工具之间反复切换，保持专注。",
   },
   {
     icon: UsersIcon,
-    title: "Team Alignment",
+    title: "团队对齐",
     description:
-      "Keep everyone on the same page with a single source of truth for projects and decisions.",
+      "用唯一的事实来源让团队在项目和决策上保持一致。",
   },
   {
     icon: DatabaseIcon,
-    title: "Clear Decision Support",
+    title: "清晰的决策支持",
     description:
-      "When projects stall, it's rarely because of lack of effort, it's lack of clarity. Acme Inc. provides AI-driven insights.",
+      "项目卡住很少是因为不够努力，而是因为看不清。星海集团提供 AI 驱动的洞察。",
   },
 ];
 
@@ -34,15 +34,15 @@ export function Benefits() {
       <div className="mx-auto flex max-w-7xl flex-col gap-12 px-5 lg:gap-16 lg:px-8">
         <SectionHeading
           tagline="Benefits"
-          title="AI That Works Your Way"
-          body="Acme Inc. eliminates the work and gives you a clear picture of what matters."
+          title="按你的方式工作的 AI"
+          body="星海集团替你做掉杂活，让你清楚看到真正重要的事。"
         />
 
         {/* Benefits */}
         <div className="grid w-full gap-5 md:grid-cols-[1fr_auto_1fr] md:border-b lg:gap-9">
           <BenefitCard
-            title="Intelligent Prioritization"
-            body="Know exactly what to work on next with AI that understands your goals and context. Prioritize smarter with Acme Inc."
+            title="智能排优先级"
+            body="用理解你目标与上下文的 AI，清楚知道下一步该做什么，让星海集团帮你更聪明地排优先级。"
             image="/examples/marketing/benefit-1.webp"
           />
 
@@ -50,8 +50,8 @@ export function Benefits() {
           <Separator className="w-full md:hidden" />
 
           <BenefitCard
-            title="Effortless Integration"
-            body="Acme Inc. connects seamlessly with the tools your team already uses, so there's no steep learning curve or disruption."
+            title="无痛集成"
+            body="星海集团与你团队已在用的工具无缝打通，没有陡峭的学习曲线。"
             image="/examples/marketing/benefit-2.webp"
           />
         </div>

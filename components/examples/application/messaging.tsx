@@ -20,26 +20,26 @@ type Message = {
 };
 
 const contact = {
-  name: "Alex Rivera",
+  name: "李思远",
   avatar: "/examples/avatars/person-1.webp",
 };
 
 const initialMessages: Message[] = [
   {
     variant: "received",
-    content: "Hey! Did you get a chance to look at the Q4 campaign deck I sent yesterday?",
+    content: "嗨！昨天发你的 Q4 活动方案看了吗？",
     timestamp: "8:56 AM",
   },
   {
     variant: "sent",
-    content: "Give me 30-40 min and I'll go through it properly. Anything you want my eyes on?",
+    content: "给我三四十分钟仔细过一遍。有特别想让我重点看的吗？",
     timestamp: "9:01 AM",
     reactions: [{ emoji: "❤️", count: 1 }],
   },
   {
     variant: "received",
     content:
-      "Mainly the pricing page and the new color palette. Marketing thinks the green is too «crypto looking» lol",
+      "主要是定价页和新的配色。市场部觉得那个绿色太像「加密货币」了哈哈",
     timestamp: "9:22 AM",
   },
   {
@@ -55,7 +55,7 @@ const initialMessages: Message[] = [
   },
   {
     variant: "received",
-    content: "Perfect! I see you updated the color scheme. This looks way better!",
+    content: "太好了！看到你更新了配色，现在好看多了！",
     timestamp: "10:28 AM",
   },
 ];
@@ -76,22 +76,22 @@ export function MessagingPanel() {
             </Avatar>
             <span
               className="bg-chart-2 ring-background absolute right-0 bottom-0 size-2.5 shrink-0 rounded-full ring-2"
-              aria-label="Online"
+              aria-label="在线"
             />
           </div>
           <div className="flex flex-col gap-0.5">
             <p className="text-sm leading-none font-medium">{contact.name}</p>
-            <p className="text-muted-foreground text-xs">Online</p>
+            <p className="text-muted-foreground text-xs">在线</p>
           </div>
         </div>
         <div className="ml-auto flex items-center gap-1">
           <Button variant="ghost" size="icon" className="size-8">
             <PhoneIcon />
-            <span className="sr-only">Call</span>
+            <span className="sr-only">语音通话</span>
           </Button>
           <Button variant="ghost" size="icon" className="size-8">
             <VideoIcon />
-            <span className="sr-only">Video call</span>
+            <span className="sr-only">视频通话</span>
           </Button>
         </div>
       </CardHeader>
@@ -114,7 +114,7 @@ export function MessagingPanel() {
           className="relative w-full"
         >
           <Input
-            placeholder="Type your message..."
+            placeholder="输入消息…"
             className="flex-1 pr-10"
             autoComplete="off"
             value={input}
@@ -127,7 +127,7 @@ export function MessagingPanel() {
             disabled={inputLength === 0}
           >
             <ArrowUpIcon className="size-3.5" />
-            <span className="sr-only">Send</span>
+            <span className="sr-only">发送</span>
           </Button>
         </form>
       </CardFooter>
@@ -200,7 +200,7 @@ function TypingMessage() {
     <div className="flex items-start gap-3">
       <MessageAvatar />
       <MessageBubble variant="received" showTail>
-        <div className="flex items-center gap-1 px-2 py-1" aria-label="Typing">
+        <div className="flex items-center gap-1 px-2 py-1" aria-label="正在输入">
           <span className="bg-muted-foreground/60 size-2 animate-bounce rounded-full [animation-delay:-0.3s]" />
           <span className="bg-muted-foreground/60 size-2 animate-bounce rounded-full [animation-delay:-0.15s]" />
           <span className="bg-muted-foreground/60 size-2 animate-bounce rounded-full" />

@@ -19,110 +19,110 @@ export function Menu() {
   return (
     <Menubar className="rounded-none border-b border-none px-2 lg:px-4">
       <MenubarMenu>
-        <MenubarTrigger className="font-bold">Music</MenubarTrigger>
+        <MenubarTrigger className="font-bold">音乐</MenubarTrigger>
         <MenubarContent>
-          <MenubarItem>About Music</MenubarItem>
+          <MenubarItem>关于音乐</MenubarItem>
           <MenubarSeparator />
           <MenubarItem>
-            Preferences... <MenubarShortcut>⌘,</MenubarShortcut>
+            偏好设置… <MenubarShortcut>⌘,</MenubarShortcut>
           </MenubarItem>
           <MenubarSeparator />
           <MenubarItem>
-            Hide Music... <MenubarShortcut>⌘H</MenubarShortcut>
+            隐藏音乐… <MenubarShortcut>⌘H</MenubarShortcut>
           </MenubarItem>
           <MenubarItem>
-            Hide Others... <MenubarShortcut>⇧⌘H</MenubarShortcut>
+            隐藏其他… <MenubarShortcut>⇧⌘H</MenubarShortcut>
           </MenubarItem>
           <MenubarShortcut />
           <MenubarItem>
-            Quit Music <MenubarShortcut>⌘Q</MenubarShortcut>
+            退出音乐 <MenubarShortcut>⌘Q</MenubarShortcut>
           </MenubarItem>
         </MenubarContent>
       </MenubarMenu>
       <MenubarMenu>
-        <MenubarTrigger className="relative">File</MenubarTrigger>
+        <MenubarTrigger className="relative">文件</MenubarTrigger>
         <MenubarContent>
           <MenubarSub>
-            <MenubarSubTrigger>New</MenubarSubTrigger>
+            <MenubarSubTrigger>新建</MenubarSubTrigger>
             <MenubarSubContent className="w-[230px]">
               <MenubarItem>
-                Playlist <MenubarShortcut>⌘N</MenubarShortcut>
+                播放列表 <MenubarShortcut>⌘N</MenubarShortcut>
               </MenubarItem>
               <MenubarItem disabled>
-                Playlist from Selection <MenubarShortcut>⇧⌘N</MenubarShortcut>
+                从所选内容创建播放列表 <MenubarShortcut>⇧⌘N</MenubarShortcut>
               </MenubarItem>
               <MenubarItem>
-                Smart Playlist... <MenubarShortcut>⌥⌘N</MenubarShortcut>
+                智能播放列表… <MenubarShortcut>⌥⌘N</MenubarShortcut>
               </MenubarItem>
-              <MenubarItem>Playlist Folder</MenubarItem>
-              <MenubarItem disabled>Genius Playlist</MenubarItem>
+              <MenubarItem>播放列表文件夹</MenubarItem>
+              <MenubarItem disabled>天才播放列表</MenubarItem>
             </MenubarSubContent>
           </MenubarSub>
           <MenubarItem>
-            Open Stream URL... <MenubarShortcut>⌘U</MenubarShortcut>
+            打开流媒体 URL… <MenubarShortcut>⌘U</MenubarShortcut>
           </MenubarItem>
           <MenubarItem>
-            Close Window <MenubarShortcut>⌘W</MenubarShortcut>
+            关闭窗口 <MenubarShortcut>⌘W</MenubarShortcut>
           </MenubarItem>
           <MenubarSeparator />
           <MenubarSub>
-            <MenubarSubTrigger>Library</MenubarSubTrigger>
+            <MenubarSubTrigger>资料库</MenubarSubTrigger>
             <MenubarSubContent>
-              <MenubarItem>Update Cloud Library</MenubarItem>
-              <MenubarItem>Update Genius</MenubarItem>
+              <MenubarItem>更新云端资料库</MenubarItem>
+              <MenubarItem>更新 Genius</MenubarItem>
               <MenubarSeparator />
-              <MenubarItem>Organize Library...</MenubarItem>
-              <MenubarItem>Export Library...</MenubarItem>
+              <MenubarItem>整理资料库…</MenubarItem>
+              <MenubarItem>导出资料库…</MenubarItem>
               <MenubarSeparator />
-              <MenubarItem>Import Playlist...</MenubarItem>
-              <MenubarItem disabled>Export Playlist...</MenubarItem>
-              <MenubarItem>Show Duplicate Items</MenubarItem>
+              <MenubarItem>导入播放列表…</MenubarItem>
+              <MenubarItem disabled>导出播放列表…</MenubarItem>
+              <MenubarItem>显示重复项目</MenubarItem>
               <MenubarSeparator />
-              <MenubarItem>Get Album Artwork</MenubarItem>
-              <MenubarItem disabled>Get Track Names</MenubarItem>
+              <MenubarItem>获取专辑封面</MenubarItem>
+              <MenubarItem disabled>获取曲目名称</MenubarItem>
             </MenubarSubContent>
           </MenubarSub>
           <MenubarItem>
-            Import... <MenubarShortcut>⌘O</MenubarShortcut>
+            导入… <MenubarShortcut>⌘O</MenubarShortcut>
           </MenubarItem>
-          <MenubarItem disabled>Burn Playlist to Disc...</MenubarItem>
+          <MenubarItem disabled>将播放列表刻录到光盘…</MenubarItem>
           <MenubarSeparator />
           <MenubarItem>
-            Show in Finder <MenubarShortcut>⇧⌘R</MenubarShortcut>{" "}
+            在访达中显示 <MenubarShortcut>⇧⌘R</MenubarShortcut>{" "}
           </MenubarItem>
-          <MenubarItem>Convert</MenubarItem>
+          <MenubarItem>转换</MenubarItem>
           <MenubarSeparator />
-          <MenubarItem>Page Setup...</MenubarItem>
+          <MenubarItem>页面设置…</MenubarItem>
           <MenubarItem disabled>
-            Print... <MenubarShortcut>⌘P</MenubarShortcut>
+            打印… <MenubarShortcut>⌘P</MenubarShortcut>
           </MenubarItem>
         </MenubarContent>
       </MenubarMenu>
       <MenubarMenu>
-        <MenubarTrigger>Edit</MenubarTrigger>
+        <MenubarTrigger>编辑</MenubarTrigger>
         <MenubarContent>
           <MenubarItem disabled>
-            Undo <MenubarShortcut>⌘Z</MenubarShortcut>
+            撤销 <MenubarShortcut>⌘Z</MenubarShortcut>
           </MenubarItem>
           <MenubarItem disabled>
-            Redo <MenubarShortcut>⇧⌘Z</MenubarShortcut>
+            重做 <MenubarShortcut>⇧⌘Z</MenubarShortcut>
           </MenubarItem>
           <MenubarSeparator />
           <MenubarItem disabled>
-            Cut <MenubarShortcut>⌘X</MenubarShortcut>
+            剪切 <MenubarShortcut>⌘X</MenubarShortcut>
           </MenubarItem>
           <MenubarItem disabled>
-            Copy <MenubarShortcut>⌘C</MenubarShortcut>
+            拷贝 <MenubarShortcut>⌘C</MenubarShortcut>
           </MenubarItem>
           <MenubarItem disabled>
-            Paste <MenubarShortcut>⌘V</MenubarShortcut>
+            粘贴 <MenubarShortcut>⌘V</MenubarShortcut>
           </MenubarItem>
           <MenubarSeparator />
           <MenubarItem>
-            Select All <MenubarShortcut>⌘A</MenubarShortcut>
+            全选 <MenubarShortcut>⌘A</MenubarShortcut>
           </MenubarItem>
           <MenubarItem disabled>
-            Deselect All <MenubarShortcut>⇧⌘A</MenubarShortcut>
+            取消全选 <MenubarShortcut>⇧⌘A</MenubarShortcut>
           </MenubarItem>
           <MenubarSeparator />
           <MenubarItem>
@@ -164,35 +164,35 @@ export function Menu() {
         </MenubarContent>
       </MenubarMenu>
       <MenubarMenu>
-        <MenubarTrigger>View</MenubarTrigger>
+        <MenubarTrigger>显示</MenubarTrigger>
         <MenubarContent>
-          <MenubarCheckboxItem>Show Playing Next</MenubarCheckboxItem>
-          <MenubarCheckboxItem checked>Show Lyrics</MenubarCheckboxItem>
+          <MenubarCheckboxItem>显示播放队列</MenubarCheckboxItem>
+          <MenubarCheckboxItem checked>显示歌词</MenubarCheckboxItem>
           <MenubarSeparator />
           <MenubarItem inset disabled>
-            Show Status Bar
+            显示状态栏
           </MenubarItem>
           <MenubarSeparator />
-          <MenubarItem inset>Hide Sidebar</MenubarItem>
+          <MenubarItem inset>隐藏侧栏</MenubarItem>
           <MenubarItem disabled inset>
-            Enter Full Screen
+            进入全屏
           </MenubarItem>
         </MenubarContent>
       </MenubarMenu>
       <MenubarMenu>
-        <MenubarTrigger className="hidden md:block">Account</MenubarTrigger>
+        <MenubarTrigger className="hidden md:block">账户</MenubarTrigger>
         <MenubarContent forceMount>
-          <MenubarLabel inset>Switch Account</MenubarLabel>
+          <MenubarLabel inset>切换账户</MenubarLabel>
           <MenubarSeparator />
           <MenubarRadioGroup value="benoit">
-            <MenubarRadioItem value="andy">Andy</MenubarRadioItem>
-            <MenubarRadioItem value="benoit">Benoit</MenubarRadioItem>
-            <MenubarRadioItem value="Luis">Luis</MenubarRadioItem>
+            <MenubarRadioItem value="andy">陈晨</MenubarRadioItem>
+            <MenubarRadioItem value="benoit">博远</MenubarRadioItem>
+            <MenubarRadioItem value="Luis">陆毅</MenubarRadioItem>
           </MenubarRadioGroup>
           <MenubarSeparator />
-          <MenubarItem inset>Manage Family...</MenubarItem>
+          <MenubarItem inset>管理家庭…</MenubarItem>
           <MenubarSeparator />
-          <MenubarItem inset>Add Account...</MenubarItem>
+          <MenubarItem inset>添加账户…</MenubarItem>
         </MenubarContent>
       </MenubarMenu>
     </Menubar>

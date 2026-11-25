@@ -28,63 +28,63 @@ export function CardsReportIssue() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Report an issue</CardTitle>
-        <CardDescription>What area are you having problems with?</CardDescription>
+        <CardTitle>报告问题</CardTitle>
+        <CardDescription>你遇到了哪方面的问题？</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
         <div className="grid gap-4 @2xl:grid-cols-2">
           <div className="flex flex-col gap-3">
-            <Label htmlFor={`area-${id}`}>Area</Label>
+            <Label htmlFor={`area-${id}`}>领域</Label>
             <Select defaultValue="billing">
-              <SelectTrigger id={`area-${id}`} aria-label="Area" className="w-full">
-                <SelectValue placeholder="Select" />
+              <SelectTrigger id={`area-${id}`} aria-label="领域" className="w-full">
+                <SelectValue placeholder="选择" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="team">Team</SelectItem>
-                <SelectItem value="billing">Billing</SelectItem>
-                <SelectItem value="account">Account</SelectItem>
-                <SelectItem value="deployments">Deployments</SelectItem>
-                <SelectItem value="support">Support</SelectItem>
+                <SelectItem value="team">团队</SelectItem>
+                <SelectItem value="billing">账单</SelectItem>
+                <SelectItem value="account">账户</SelectItem>
+                <SelectItem value="deployments">部署</SelectItem>
+                <SelectItem value="support">支持</SelectItem>
               </SelectContent>
             </Select>
           </div>
           <div className="flex flex-col gap-3">
-            <Label htmlFor={`security-level-${id}`}>Security Level</Label>
+            <Label htmlFor={`security-level-${id}`}>安全级别</Label>
             <Select defaultValue="2">
               <SelectTrigger
                 id={`security-level-${id}`}
                 className="w-full [&_span]:!block [&_span]:truncate"
-                aria-label="Security Level"
+                aria-label="安全级别"
               >
-                <SelectValue placeholder="Select level" />
+                <SelectValue placeholder="选择级别" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="1">Severity 1 (Highest)</SelectItem>
-                <SelectItem value="2">Severity 2</SelectItem>
-                <SelectItem value="3">Severity 3</SelectItem>
-                <SelectItem value="4">Severity 4 (Lowest)</SelectItem>
+                <SelectItem value="1">严重级别 1（最高）</SelectItem>
+                <SelectItem value="2">严重级别 2</SelectItem>
+                <SelectItem value="3">严重级别 3</SelectItem>
+                <SelectItem value="4">严重级别 4（最低）</SelectItem>
               </SelectContent>
             </Select>
           </div>
         </div>
         <div className="flex flex-col gap-3">
-          <Label htmlFor={`subject-${id}`}>Subject</Label>
-          <Input id={`subject-${id}`} placeholder="I need help with..." />
+          <Label htmlFor={`subject-${id}`}>主题</Label>
+          <Input id={`subject-${id}`} placeholder="我需要帮忙处理…" />
         </div>
         <div className="flex flex-col gap-3">
-          <Label htmlFor={`description-${id}`}>Description</Label>
+          <Label htmlFor={`description-${id}`}>描述</Label>
           <Textarea
             id={`description-${id}`}
-            placeholder="Please include all information relevant to your issue."
+            placeholder="请提供与问题相关的全部信息。"
             className="min-h-28"
           />
         </div>
       </CardContent>
       <CardFooter className="justify-end gap-2">
         <Button variant="ghost" size="sm">
-          Cancel
+          取消
         </Button>
-        <Button size="sm">Submit</Button>
+        <Button size="sm">提交</Button>
       </CardFooter>
     </Card>
   );

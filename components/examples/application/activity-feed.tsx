@@ -36,50 +36,50 @@ const activityIcons: Record<ActivityType, LucideIcon> = {
 const activityItems: ActivityItem[] = [
   {
     type: "event-scheduled",
-    actor: { name: "Nathaniel Caldwell" },
+    actor: { name: "陈嘉树" },
     action: "booked a call tomorrow at",
     target: "4:00 PM - 5:00 PM",
-    badge: "Team meeting",
+    badge: "团队会议",
     timestamp: "2 mins ago",
   },
   {
     type: "task-completed",
-    actor: { name: "Lucy Aniston", avatar: "/examples/avatars/person-5.webp" },
+    actor: { name: "林晓雯", avatar: "/examples/avatars/person-5.webp" },
     action: "completed",
-    target: "Sprint 12",
-    badge: "All tasks completed",
+    target: "第 12 个迭代",
+    badge: "所有任务已完成",
     timestamp: "9 mins ago",
   },
   {
     type: "file-upload",
-    actor: { name: "Lucy Aniston", avatar: "/examples/avatars/person-5.webp" },
+    actor: { name: "林晓雯", avatar: "/examples/avatars/person-5.webp" },
     action: "uploaded a file to",
-    target: "Legal folder",
+    target: "法务文件夹",
     badge: "Report.pdf",
     timestamp: "10 mins ago",
   },
   {
     type: "file-upload",
-    actor: { name: "Jackson Lee", avatar: "/examples/avatars/person-4.webp" },
+    actor: { name: "李俊豪", avatar: "/examples/avatars/person-4.webp" },
     action: "uploaded a file to",
-    target: "Design assets",
+    target: "设计资源",
     badge: "Homepage_v3.fig",
     timestamp: "24 mins ago",
   },
   {
     type: "event-scheduled",
-    actor: { name: "Emma Wilson", avatar: "/examples/avatars/person-3.webp" },
+    actor: { name: "王雨桐", avatar: "/examples/avatars/person-3.webp" },
     action: "scheduled a review on Friday at",
     target: "10:00 AM - 11:00 AM",
-    badge: "Quarterly review",
+    badge: "季度复盘",
     timestamp: "1 hour ago",
   },
   {
     type: "task-completed",
-    actor: { name: "William Kim", avatar: "/examples/avatars/person-2.webp" },
+    actor: { name: "金志远", avatar: "/examples/avatars/person-2.webp" },
     action: "completed",
-    target: "Onboarding flow",
-    badge: "All tasks completed",
+    target: "入职流程",
+    badge: "所有任务已完成",
     timestamp: "2 hours ago",
   },
 ];
@@ -106,12 +106,12 @@ export function ActivityFeed() {
   return (
     <Card className="w-full">
       <CardHeader>
-        <CardTitle>Activity</CardTitle>
+        <CardTitle>动态</CardTitle>
       </CardHeader>
 
       <CardContent className="flex flex-col gap-3">
         <Input
-          placeholder="Search..."
+          placeholder="搜索…"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
         />
@@ -141,13 +141,13 @@ export function ActivityFeed() {
           <div className="flex flex-col items-center gap-4 py-10 text-center">
             <SearchIcon className="text-muted-foreground size-5" />
             <div className="flex flex-col gap-1">
-              <p className="text-sm font-medium">Activity feed is empty</p>
+              <p className="text-sm font-medium">动态为空</p>
               <p className="text-muted-foreground text-sm text-balance">
-                No activities found matching your search, try adjusting your filters.
+                没有找到符合条件的动态，试试调整筛选条件。
               </p>
             </div>
             <Button variant="outline" size="sm" onClick={() => setSearch("")}>
-              Reset search
+              重置搜索
             </Button>
           </div>
         )}

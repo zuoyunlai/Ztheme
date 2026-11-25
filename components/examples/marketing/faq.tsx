@@ -14,38 +14,38 @@ import {
 const faqs: { icon: LucideIcon; title: string; description: string }[] = [
   {
     icon: SparklesIcon,
-    title: "What is Acme AI?",
+    title: "什么是星海 AI？",
     description:
-      "Acme AI is a personal AI workspace that helps individuals and teams cut context switching, gain clarity, and complete projects faster.",
+      "星海 AI 是一个个人 AI 工作台，帮助个人和团队减少上下文切换、看清问题、更快完成项目。",
   },
   {
     icon: UserIcon,
-    title: "Who is Acme AI for?",
+    title: "星海 AI 适合谁？",
     description:
-      "It's built for creators, teams, and businesses of all sizes who want to streamline their workflow and make smarter decisions.",
+      "它面向创作者、团队和各类规模的企业，帮助他们简化流程、做出更明智的决策。",
   },
   {
     icon: CircleDollarSignIcon,
-    title: "How much does it cost?",
+    title: "费用是多少？",
     description:
-      "We offer flexible one-time plans starting at 199 USD. See our pricing section for details.",
+      "我们提供从 199 美元起的一次性灵活方案，详见定价部分。",
   },
   {
     icon: CodeXmlIcon,
-    title: "Do I need technical skills to use Acme AI?",
+    title: "使用星海 AI 需要技术背景吗？",
     description:
-      "Not at all. Acme AI is designed to work out of the box with minimal setup, and integrates with the tools you already use.",
+      "完全不需要。星海 AI 开箱即用，几乎无需配置，并能与你已有的工具集成。",
   },
   {
     icon: HandPlatterIcon,
-    title: "Can I try it before I buy?",
-    description: "Yes — we offer a demo so you can see how Acme AI fits into your workflow.",
+    title: "可以先试用再购买吗？",
+    description: "可以——我们提供演示，让你看看星海 AI 如何融入你的工作流。",
   },
   {
     icon: LockIcon,
-    title: "How does Acme AI handle my data?",
+    title: "星海 AI 如何处理我的数据？",
     description:
-      "Your privacy and security are our top priority. All data is encrypted and never shared with third parties.",
+      "你的隐私与安全是我们的首要任务。所有数据都经过加密，绝不与第三方共享。",
   },
 ];
 
@@ -59,7 +59,7 @@ export function FAQ() {
   return (
     <section className="py-12 lg:py-20">
       <div className="mx-auto flex max-w-7xl flex-col gap-12 px-5 lg:gap-16 lg:px-8">
-        <SectionHeading align="left" tagline="Support" title="Frequently Asked Questions" />
+        <SectionHeading align="left" tagline="Support" title="常见问题" />
 
         {/* FAQs */}
         <div className="grid gap-y-12 md:grid-cols-2 md:gap-9 lg:grid-cols-3">
@@ -88,12 +88,12 @@ export function FAQ() {
           </div>
 
           <SectionHeading
-            title="Want to know more?"
-            body="Our team is here to help you get the answers you need."
+            title="想了解更多？"
+            body="我们的团队会帮你找到需要的答案。"
             className="max-w-xl"
           />
 
-          <Button className="max-sm:w-full">Get in touch</Button>
+          <Button className="max-sm:w-full">联系我们</Button>
         </div>
       </div>
     </section>

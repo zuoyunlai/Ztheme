@@ -3,10 +3,10 @@ import { Button } from "@/components/ui/button";
 import { ArrowRightIcon } from "lucide-react";
 
 const metrics = [
-  { label: "12,500+", subLabel: "Projects completed", action: "Our clients" },
-  { label: "38% faster", subLabel: "Delivery across teams", action: "Learn more" },
-  { label: "94%", subLabel: "User satisfaction", action: "See feedback" },
-  { label: "8 zones", subLabel: "With active customers", action: "Our users" },
+  { label: "12,500+", subLabel: "已完成项目数", action: "我们的客户" },
+  { label: "38% faster", subLabel: "跨团队交付", action: "了解更多" },
+  { label: "94%", subLabel: "用户满意度", action: "查看反馈" },
+  { label: "8 zones", subLabel: "活跃客户", action: "我们的用户" },
 ];
 
 export function Metrics() {
@@ -17,8 +17,8 @@ export function Metrics() {
         <div className="flex flex-col gap-12 self-center lg:gap-16">
           <SectionHeading
             align="left"
-            title="Trusted by Teams Everywhere"
-            body="Acme Inc. is helping thousands of creators and companies move faster, work smarter, and deliver with confidence."
+            title="深受各地团队信赖"
+            body="星海集团正在帮助数以千计的创作者与企业更快行动、更聪明地工作、更有信心地交付。"
           />
 
           <div className="grid gap-5 md:grid-cols-2 lg:gap-x-9 lg:gap-y-8">
@@ -40,7 +40,7 @@ export function Metrics() {
         <div className="bg-muted relative aspect-square overflow-hidden rounded-xl">
           <img
             src="/examples/marketing/metrics.webp"
-            alt="Team at work"
+            alt="团队协作中"
             className="size-full object-cover"
           />
         </div>
