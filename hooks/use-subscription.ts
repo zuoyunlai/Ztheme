@@ -17,8 +17,11 @@ export function useSubscription() {
     queryKey: [SUBSCRIPTION_STATUS_QUERY_KEY],
     queryFn: fetchSubscriptionStatus,
     enabled: isLoggedIn,
-    staleTime: 1000 * 60 * 5, // 5 minutes
-    refetchOnWindowFocus: false,
+    // 订阅状态决定 Pro 界面与额度提示，改动后必须尽快反映：
+    // 进页面/切回窗口都重新拉一次，缓存只留 30 秒（原来 5 分钟，导致刚开通 Pro 仍显示免费版）
+    staleTime: 1000 * 30,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
   });
 
   return { subscriptionStatus, ...query };
