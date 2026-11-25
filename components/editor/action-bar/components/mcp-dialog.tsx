@@ -24,6 +24,8 @@ interface MCPDialogProps {
 export function MCPDialog({ open, onOpenChange }: MCPDialogProps) {
   const { hasCopied, copyToClipboard } = useCopyToClipboard();
   const [origin, setOrigin] = useState("");
+  // 每一行各自记「谁刚被复制」：共用 hook 的 hasCopied 会让四行同时变 ✓
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   useEffect(() => {
     setOrigin(process.env.NEXT_PUBLIC_SITE_URL ?? window.location.origin);
@@ -79,9 +81,18 @@ export function MCPDialog({ open, onOpenChange }: MCPDialogProps) {
                     size="sm"
                     variant="outline"
                     className="shrink-0"
-                    onClick={() => copyToClipboard(row.value)}
+                    data-row-key={row.key}
+                    onClick={() => {
+                      copyToClipboard(row.value);
+                      setCopiedKey(row.key);
+                      setTimeout(() => setCopiedKey((k) => (k === row.key ? null : k)), 1500);
+                    }}
                   >
-                    {hasCopied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                    {hasCopied && copiedKey === row.key ? (
+                      <Check className="h-4 w-4" />
+                    ) : (
+                      <Copy className="h-4 w-4" />
+                    )}
                   </Button>
                 </div>
                 <pre className="text-muted-foreground overflow-x-auto px-4 py-3 text-xs">
