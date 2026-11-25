@@ -22,10 +22,10 @@ type NavItem =
     };
 
 const BASE_NAV_ITEMS: NavItem[] = [
-  { type: "link", href: "/settings/themes", label: "Themes", icon: Palette },
+  { type: "link", href: "/settings/themes", label: "主题", icon: Palette },
   { type: "link", href: "/settings/usage", label: "AI 用量", icon: ChartNoAxesCombined },
   { type: "separator", id: "account-separator" },
-  { type: "link", href: "/settings/account", label: "Account", icon: UserCog },
+  { type: "link", href: "/settings/account", label: "账号", icon: UserCog },
 ];
 
 const getSubscriptionNavItems = (): NavItem[] => [
