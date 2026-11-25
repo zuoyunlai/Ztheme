@@ -30,15 +30,14 @@ jobs:
   build:
     name: 生产构建
     runs-on: ubuntu-latest
-    # 构建期会 import 支付 webhook 路由，它要求 POLAR_WEBHOOK_SECRET 非空；
-    # 这里只给占位值，不连接任何真实服务（数据库用本地 PGlite，构建完即弃）。
+    # 构建只需要能跑通的值：数据库用本地 PGlite（构建完即弃），
+    # 支付 webhook 路由已改为惰性初始化，缺 secret 不再让构建失败。
     env:
       DATABASE_URL: pglite:./.pglite
       BETTER_AUTH_SECRET: ci-dummy-secret-not-used-in-production
       BETTER_AUTH_URL: http://localhost:3000
       BASE_URL: http://localhost:3000
       NEXT_PUBLIC_SITE_URL: http://localhost:3000
-      POLAR_WEBHOOK_SECRET: whsec_ci_dummy
     steps:
       - uses: actions/checkout@v4
 
