@@ -1,6 +1,8 @@
 import { useEditorStore } from "@/store/editor-store";
 import { EmbedMessage, IframeStatus, MESSAGE } from "@/types/live-preview-embed";
+import { useBrandStore } from "@/store/brand-store";
 import { applyThemeToElement } from "@/utils/apply-theme";
+import { composeBrandStyles } from "@/utils/brand-compose";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 const THEME_UPDATE_DEBOUNCE_MS = 50;
@@ -23,6 +25,7 @@ export const useIframeThemeInjector = ({
   const ref = iframeRef ?? internalRef;
 
   const { themeState } = useEditorStore();
+  const activeBrand = useBrandStore((state) => state.activeBrand);
   const [status, setStatus] = useState<IframeStatus>("unknown");
   const [themeInjectionError, setThemeInjectionError] = useState<string | null>(null);
   const validationTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -35,8 +38,12 @@ export const useIframeThemeInjector = ({
     const iframeRoot = iframe?.contentDocument?.documentElement;
     if (!iframeRoot) return;
 
-    applyThemeToElement(themeState, iframeRoot);
-  }, [allowCrossOrigin, ref, themeState]);
+    // 品牌编辑时 iframe 预览也要跟着切，否则同一份主题在两种预览里不一样
+    applyThemeToElement(
+      { ...themeState, styles: composeBrandStyles(themeState.styles, activeBrand) },
+      iframeRoot
+    );
+  }, [allowCrossOrigin, ref, themeState, activeBrand]);
 
   const postMessage = useCallback(
     (msg: EmbedMessage) => {
@@ -149,14 +156,17 @@ export const useIframeThemeInjector = ({
       if (status === "supported") {
         clearTimeout(themeUpdateTimeoutRef.current!);
         themeUpdateTimeoutRef.current = setTimeout(() => {
-          postMessage({ type: MESSAGE.THEME_UPDATE, payload: { themeState } });
+          postMessage({
+          type: MESSAGE.THEME_UPDATE,
+          payload: { themeState: { ...themeState, styles: composeBrandStyles(themeState.styles, activeBrand) } },
+        });
         }, THEME_UPDATE_DEBOUNCE_MS);
       }
     } else {
       // Same-origin: immediate direct application
       applySameOriginTheme();
     }
-  }, [themeState, allowCrossOrigin, status, applySameOriginTheme, postMessage]);
+  }, [themeState, activeBrand, allowCrossOrigin, status, applySameOriginTheme, postMessage]);
 
   // Cleanup
   useEffect(() => {

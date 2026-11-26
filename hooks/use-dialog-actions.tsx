@@ -10,7 +10,9 @@ import { authClient } from "@/lib/auth-client";
 import { useAuthStore } from "@/store/auth-store";
 import { useEditorStore } from "@/store/editor-store";
 import { useThemePresetStore } from "@/store/theme-preset-store";
+import { useBrandStore } from "@/store/brand-store";
 import { parseCssInput } from "@/utils/parse-css-input";
+import { mergeImportedColors, sanitizeThemeStyles } from "@/utils/theme-sanitize";
 import { usePostHog } from "posthog-js/react";
 import { createContext, ReactNode, useContext, useState } from "react";
 
@@ -104,11 +106,11 @@ function useDialogActionsStore(): DialogActionsContextType {
 
   const handleCssImport = (css: string) => {
     const { lightColors, darkColors } = parseCssInput(css);
-    const styles = {
-      ...themeState.styles,
-      light: { ...themeState.styles.light, ...lightColors },
-      dark: { ...themeState.styles.dark, ...darkColors },
-    };
+    const brandId = useBrandStore.getState().activeBrand;
+    const baseStyles = themeState.styles;
+    // 正在编辑品牌时导入落进该品牌，而不是偷偷改默认集
+    const merged = mergeImportedColors(baseStyles, lightColors, darkColors, brandId);
+    const { styles, dropped } = sanitizeThemeStyles(merged, baseStyles);
 
     setThemeState({
       ...themeState,
@@ -116,8 +118,11 @@ function useDialogActionsStore(): DialogActionsContextType {
     });
 
     toast({
-      title: "CSS 已导入",
-      description: "自定义 CSS 导入成功",
+      title: dropped.length > 0 ? "CSS 已导入（部分颜色无效）" : "CSS 已导入",
+      description:
+        dropped.length > 0
+          ? dropped.length + " 个非法色值已回退为原值，不会写进主题"
+          : "自定义 CSS 导入成功",
     });
   };
 
