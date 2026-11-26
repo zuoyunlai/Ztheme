@@ -2,7 +2,7 @@
 
 > 用途：把「哪些主题对比度不够」从每次重算变成一份**能指导动作**的清单。
 > 生成依据：`npm run check:presets`（`scripts/check-presets.mjs` 的 C3 规则）。
-> 视觉证据：[contrast-11-real-sizes.png](../assets/contrast-11-real-sizes.png)（11 条按真实字号渲染的截图）
+> 视觉证据：[contrast-11-real-sizes.png](../assets/contrast-11-real-sizes.png)（11 条按真实字号渲染的截图）、[preset-soft-pop-fixed.png](../assets/preset-soft-pop-fixed.png)（修复后）
 
 ## 规则到底在查什么
 
@@ -22,17 +22,21 @@ C3 查 5 组配对，前 3 组按 WCAG AA 正文级 4.5，后 2 组按「大文�
 
 之前把 2.97 和 2.25 报成同一件事，清单就失去了指导意义。现在按 2.6 分成两档：
 
-### C3-a：建议修（对比度 < 2.6，5 条）
+### C3-a：已清零（原来 5 条，2026-11-26 全部修完）
 
-| 主题 | 模式 | 配对 | 对比度 |
-|---|---|---|---|
-| mocha-mousse | light | secondary / secondary-foreground | **2.25** |
-| ocean-breeze | light | primary / primary-foreground | **2.28** |
-| soft-pop | light | secondary / secondary-foreground | 2.49 |
-| sunset-horizon | light | primary / primary-foreground | 2.50 |
-| sunset-horizon | dark | primary / primary-foreground | 2.50 |
+修法是**只翻前景色、不动底色**，所以主题观感保持原样，只是字从白变深：
 
-截图里能直接看出来：**mocha-mousse（米色底 + 白字）明显发灰**，ocean-breeze（绿底 + 白字）次之。这几条是真·读起来吃力。
+| 主题 | 模式 | 配对 | 修前 | 修后 | 新的前景色 |
+|---|---|---|---|---|---|
+| mocha-mousse | light | secondary / secondary-foreground | **2.25** | **6.01** | `#3A2B25` |
+| ocean-breeze | light | primary / primary-foreground | **2.28** | **6.44** | `#1F2937` |
+| soft-pop | light | secondary / secondary-foreground | 2.49 | **5.87** | `#0A2E2A` |
+| sunset-horizon | light | primary / primary-foreground | 2.50 | **5.97** | `#3D1F17` |
+| sunset-horizon | dark | primary / primary-foreground | 2.50 | **5.97** | `#3D1F17` |
+
+修后这 5 条不只是过了 3.0 的 UI 阈值，而是**过了 4.5 的正文阈值**——按钮标签就是正文尺寸，按 3.0 敷衍没意义。
+新数值由 `utils/contrast-check.ts` 的 `contrastRatio` 实测（与门禁同一套公式）。
+视觉证据：[preset-soft-pop-fixed.png](../assets/preset-soft-pop-fixed.png)（soft-pop 次色 `#14b8a6` + 深字 `#0A2E2A`）。
 
 ### C3-b：边界（2.6–3.0，6 条，肉眼基本看不出）
 
@@ -56,8 +60,9 @@ C3 查 5 组配对，前 3 组按 WCAG AA 正文级 4.5，后 2 组按「大文�
 ## 决策
 
 - **C3-b（6 条）：保持上游不改。** 为了 0.03 分叉一套配色不值得，且与上游对照会"颜色不对"。
-- **C3-a 里最差的两条（mocha-mousse 2.25、ocean-breeze 2.28）：应修**，但修法不是压暗底色，而是**把 `*-foreground` 换成深色**（深字压浅底），对比度可直接上 4.5 以上。
-- C3-a 其余三条（2.49 / 2.50 ×2）：属边界偏下，是否同批处理取决于视觉评审，不建议机械统一。
+- **C3-a（原 5 条）：已全部修完**（2026-11-26）。修法统一为「把 `*-foreground` 换成同色系深色」，不动底色，观感不变、对比度 5.87–6.44。
+- 原来写的「其余三条取决于视觉评审，不建议机械统一」——本轮推翻这条：2.49/2.50 与 2.25 在真实 13–14px 按钮上没有可分辨差异，按同一标准一次修完比留一半更省事，也避免下一轮再回来判断一次。
+- 若将来上游改了同款配色，优先跟随上游；本仓的分叉只保留「前景翻深」这一处。
 
 ## 附：之前「告警 12 条只列 11 条」的原因
 
@@ -73,7 +78,7 @@ C1 非颜色令牌「tracking-normal（仅 light 声明）」出现在 42 套预
 
 ```bash
 npm run check:presets
-# 期望：C3-a 5 条 / C3-b 6 条 / 阻断 0 条
+# 期望：C3-a 0 条 / C3-b 6 条 / 阻断 0 条（C3-b 是刻意保留的上游边界）
 ```
 
 清单变化时更新本文件，并在提交信息里写明是哪一套、哪一侧、为什么跨了档。
