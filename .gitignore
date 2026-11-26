@@ -68,3 +68,6 @@ public/r/themes
 
 # CLI 本地打包产物
 cli/*.tgz
+
+# Trae IDE 工作区（设计稿请放 docs/specs/）
+/.trae/
