@@ -6,6 +6,7 @@ import { DialogActionsProvider } from "@/hooks/use-dialog-actions";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { applyBrandAwareChange, composeBrandStyles } from "@/utils/brand-compose";
 import { applyGeneratedTheme } from "@/utils/ai/apply-theme";
+import { shouldApplyInitialTheme, toMillis } from "@/utils/initial-theme-apply";
 import { useBrandStore } from "@/store/brand-store";
 import { useEditorStore } from "@/store/editor-store";
 import { Theme, ThemeStyles } from "@/types/theme";
@@ -36,7 +37,8 @@ const Editor: React.FC<EditorProps> = ({ themePromise }) => {
   const activeBrand = useBrandStore((state) => state.activeBrand);
 
   const initialTheme = themePromise ? use(themePromise) : null;
-  const appliedThemeRef = React.useRef<string | null>(null);
+  // 记住上次灌入的主题与它的服务端 updatedAt，用来判断「服务端是不是变新了」
+  const appliedThemeRef = React.useRef<{ id: string; updatedAt: number | null } | null>(null);
 
   const styles = themeState.styles;
   // 品牌只覆盖颜色：面板与预览看到的是「默认集 + 当前品牌颜色」的合成视图
@@ -62,11 +64,22 @@ const Editor: React.FC<EditorProps> = ({ themePromise }) => {
     [activeBrand, setThemeState]
   );
 
-  // 同一个主题只灌入一次：否则任何一次 RSC 重渲染都会把未保存的编辑覆盖掉
+  // 灌入时机：换主题必灌；同一主题只在服务端 updatedAt 变新、且本地没有未保存改动时才灌。
+  // 以前是「同一主题只灌一次」，于是别处改过的主题在这台机器上要等用户换预设才更新（陈旧颜色）。
+  // 无条件每次重渲染都灌则会冲掉用户未保存的编辑，所以按时间戳 + 脏标记双向把守。
   useEffect(() => {
     if (!initialTheme || !isThemeStyles(initialTheme.styles)) return;
-    if (appliedThemeRef.current === initialTheme.id) return;
-    appliedThemeRef.current = initialTheme.id;
+    const applied = appliedThemeRef.current;
+    const incomingUpdatedAt = toMillis((initialTheme as { updatedAt?: unknown }).updatedAt);
+    const shouldApply = shouldApplyInitialTheme({
+      appliedThemeId: applied?.id ?? null,
+      appliedUpdatedAt: applied?.updatedAt ?? null,
+      incomingThemeId: initialTheme.id,
+      incomingUpdatedAt,
+      hasUnsavedChanges: useEditorStore.getState().hasUnsavedChanges(),
+    });
+    if (!shouldApply) return;
+    appliedThemeRef.current = { id: initialTheme.id, updatedAt: incomingUpdatedAt };
     const prev = useEditorStore.getState().themeState;
     // 同一个预设刷新时保住用户没保存的品牌集：预设本身不带 brands，直接覆盖会静默丢
     const keepBrands = prev.preset === initialTheme.id ? prev.styles.brands : undefined;
