@@ -30,6 +30,7 @@ import { useThemePresetStore } from "@/store/theme-preset-store";
 import { useDialogActions } from "@/hooks/use-dialog-actions";
 import { ColorFormat } from "@/types";
 import { themeToDtcg } from "@/utils/dtcg-export";
+import { themeToAndroidColors, themeToIosColors } from "@/utils/platform-export";
 
 interface CodePanelProps {
   themeEditorState: ThemeEditorState;
@@ -71,6 +72,31 @@ const CodePanel: React.FC<CodePanelProps> = ({ themeEditorState, themeId }) => {
     null,
     2
   );
+
+  // 平台落地代码：同一份 styles 转成 SwiftUI / Android XML（颜色统一转 hex）
+  const platformInput = {
+    name: preset ?? "custom",
+    light: themeEditorState.styles.light,
+    dark: themeEditorState.styles.dark,
+  };
+  const iosCode = themeToIosColors(platformInput);
+  const androidCode = themeToAndroidColors(platformInput, "light");
+  const androidNightCode = themeToAndroidColors(platformInput, "dark");
+
+  const activeCode =
+    activeTab === "index.css"
+      ? code
+      : activeTab === "layout.tsx"
+        ? layoutCode
+        : activeTab === "tokens.json"
+          ? dtcgCode
+          : activeTab === "ios"
+            ? iosCode
+            : activeTab === "android"
+              ? androidCode
+              : activeTab === "android-night"
+                ? androidNightCode
+                : configCode;
 
   const getRegistryCommand = (id: string, isSaved: boolean) => {
     const url = isSaved
@@ -251,6 +277,15 @@ const CodePanel: React.FC<CodePanelProps> = ({ themeEditorState, themeId }) => {
             <TabsTrigger value="tokens.json" className="h-7 px-3 text-sm font-medium">
               tokens.json (DTCG)
             </TabsTrigger>
+            <TabsTrigger value="ios" className="h-7 px-3 text-sm font-medium">
+              Colors.swift (iOS)
+            </TabsTrigger>
+            <TabsTrigger value="android" className="h-7 px-3 text-sm font-medium">
+              values/colors.xml
+            </TabsTrigger>
+            <TabsTrigger value="android-night" className="h-7 px-3 text-sm font-medium">
+              values-night/colors.xml
+            </TabsTrigger>
             <TabsIndicator className="bg-background rounded-sm" />
           </TabsList>
 
@@ -258,17 +293,7 @@ const CodePanel: React.FC<CodePanelProps> = ({ themeEditorState, themeId }) => {
             <Button
               variant="outline"
               size="sm"
-              onClick={() =>
-                copyToClipboard(
-                  activeTab === "index.css"
-                    ? code
-                    : activeTab === "layout.tsx"
-                      ? layoutCode
-                      : activeTab === "tokens.json"
-                        ? dtcgCode
-                        : configCode
-                )
-              }
+              onClick={() => copyToClipboard(activeCode)}
               className="h-8"
               aria-label={copied ? "Copied to clipboard" : "Copy to clipboard"}
             >
@@ -290,6 +315,34 @@ const CodePanel: React.FC<CodePanelProps> = ({ themeEditorState, themeId }) => {
         <TabsContent value="tokens.json" className="overflow-hidden">
           <ScrollArea className="relative h-full">
             <CodeBlock code={dtcgCode} language="json" className="h-full rounded-none border-0" />
+            <ScrollBar orientation="horizontal" />
+            <ScrollBar orientation="vertical" />
+          </ScrollArea>
+        </TabsContent>
+
+        <TabsContent value="ios" className="overflow-hidden">
+          <ScrollArea className="relative h-full">
+            <CodeBlock code={iosCode} language="swift" className="h-full rounded-none border-0" />
+            <ScrollBar orientation="horizontal" />
+            <ScrollBar orientation="vertical" />
+          </ScrollArea>
+        </TabsContent>
+
+        <TabsContent value="android" className="overflow-hidden">
+          <ScrollArea className="relative h-full">
+            <CodeBlock code={androidCode} language="xml" className="h-full rounded-none border-0" />
+            <ScrollBar orientation="horizontal" />
+            <ScrollBar orientation="vertical" />
+          </ScrollArea>
+        </TabsContent>
+
+        <TabsContent value="android-night" className="overflow-hidden">
+          <ScrollArea className="relative h-full">
+            <CodeBlock
+              code={androidNightCode}
+              language="xml"
+              className="h-full rounded-none border-0"
+            />
             <ScrollBar orientation="horizontal" />
             <ScrollBar orientation="vertical" />
           </ScrollArea>
