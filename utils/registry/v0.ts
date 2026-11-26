@@ -3,6 +3,7 @@ import { colorFormatter } from "@/utils/color-converter";
 import { getShadowMap } from "@/utils/shadows";
 import { defaultLightThemeStyles, defaultDarkThemeStyles } from "@/config/theme";
 import { SYSTEM_FONTS } from "@/utils/fonts";
+import { brandCssBlocks } from "@/utils/brand-css";
 
 type FontConfig = {
   family: string;
@@ -105,6 +106,25 @@ export function generateV0GlobalsCss(themeStyles: ThemeStyles): string {
   const lightVars = generateColorVariables(light);
   const darkVars = generateColorVariables(dark);
 
+  // 多品牌：v0 导出的 globals.css 也要带 [data-brand] 段，否则装进 v0 后品牌丢失
+  const brandBlocks = themeStyles.brands
+    ? brandCssBlocks(
+        Object.keys(themeStyles.brands)
+          .sort()
+          .map((id) => ({
+            id,
+            light: generateColorVariables({
+              ...defaultLightThemeStyles,
+              ...themeStyles.brands![id].light,
+            } as ThemeStyleProps),
+            dark: generateColorVariables({
+              ...defaultDarkThemeStyles,
+              ...themeStyles.brands![id].dark,
+            } as ThemeStyleProps),
+          }))
+      )
+    : "";
+
   // Get font values with fallbacks
   // Transform "Roboto Mono, sans-serif" -> "Roboto Mono, Roboto Mono Fallback"
   const formatFontWithFallback = (fontValue: string): string => {
@@ -203,7 +223,8 @@ ${darkVars}
   body {
     @apply bg-background text-foreground;
   }
-}`;
+}
+${brandBlocks}`;
 }
 
 export function generateV0LayoutTsx(themeStyles: ThemeStyles): string {
