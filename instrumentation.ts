@@ -83,5 +83,17 @@ export async function register() {
   } catch {
     userCount = "未迁移";
   }
-  console.log("[db] PGlite 已就绪：" + process.cwd().replace(/\\/g, "/") + "/" + pgliteDataDir(url).replace(/^\.\//, "") + "，账号 " + userCount + " 个");
+  // 这里不写 process.cwd()：instrumentation 会被 Next 同时编进 Edge 变体，
+  // 即便有 NEXT_RUNTIME 守卫，静态分析仍会报「Node.js API not supported in Edge Runtime」，
+  // 每次启动刷一屏噪声。INIT_CWD（npm 注入）就是「从哪个目录启动的」，诊断价值一样。
+  const bootDir = process.env.INIT_CWD || process.env.PWD || ".";
+  console.log(
+    "[db] PGlite 已就绪：" +
+      bootDir.replace(/\\/g, "/") +
+      "/" +
+      pgliteDataDir(url).replace(/^\.\//, "") +
+      "，账号 " +
+      userCount +
+      " 个"
+  );
 }
