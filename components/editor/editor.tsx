@@ -5,6 +5,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DialogActionsProvider } from "@/hooks/use-dialog-actions";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { applyBrandAwareChange, composeBrandStyles } from "@/utils/brand-compose";
+import { applyGeneratedTheme } from "@/utils/ai/apply-theme";
 import { useBrandStore } from "@/store/brand-store";
 import { useEditorStore } from "@/store/editor-store";
 import { Theme, ThemeStyles } from "@/types/theme";
@@ -73,6 +74,14 @@ const Editor: React.FC<EditorProps> = ({ themePromise }) => {
       preset: initialTheme.id,
     });
   }, [initialTheme, setThemeState]);
+
+  // 开发期测试钩子：AI 生成路径的「丢弃非法色 → 弹提示」分支很难被真实模型触发，
+  // 这里给浏览器留一个手动入口，生产构建里整段不生效。
+  useEffect(() => {
+    if (process.env.NODE_ENV === "production") return;
+    (window as unknown as Record<string, unknown>).__zthemeSimulateDropped = () =>
+      applyGeneratedTheme({ light: { primary: "zzz" }, dark: {} } as never);
+  }, []);
 
   // 品牌切换落到 <html data-brand>：与生成代码里的 [data-brand] 选择器保持一致
   useEffect(() => {
