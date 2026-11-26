@@ -10,6 +10,7 @@ import Shadcncraft from "@/assets/shadcraft.svg";
 import FigmaIcon from "@/assets/figma.svg";
 import { Check, X, ArrowUpRight, Figma, Plug, Paintbrush } from "lucide-react";
 import Link from "next/link";
+import { SITE_URL } from "@/lib/site";
 import { FIGMA_CONSTANTS, redirectToShadcncraft } from "@/lib/figma-constants";
 
 export default function FigmaPage() {
@@ -52,7 +53,7 @@ export default function FigmaPage() {
     name: "Shadcncraft Figma UI Kit - Ztheme 集成",
     description:
       "专业 Figma UI 套件，含 51 个组件、44 个区块，支持深色模式，并与 Ztheme 主题无缝集成",
-    image: "https://tweakcn.com/figma-onboarding/shadcraft-preview.jpg",
+    image: `${SITE_URL}/figma-onboarding/shadcraft-preview.jpg`,
     brand: {
       "@type": "Brand",
       name: "Shadcncraft",

@@ -1,6 +1,8 @@
 # OAuth 2.0 API
 
-tweakcn exposes an OAuth 2.0 API so external apps can authenticate users and access their data.
+Ztheme exposes an OAuth 2.0 API so external apps can authenticate users and access their data.
+
+> 示例中的 `ztheme.example.com` 代表你的部署地址，请按实际域名替换。
 
 ## Registering an app
 
@@ -23,7 +25,7 @@ Standard OAuth 2.0 Authorization Code flow. PKCE is supported but optional.
 ### 1. Redirect the user to authorize
 
 ```
-GET https://tweakcn.com/api/oauth/authorize
+GET https://ztheme.example.com/api/oauth/authorize
   ?client_id=CLIENT_ID
   &redirect_uri=https://myapp.com/callback
   &response_type=code
@@ -40,7 +42,7 @@ https://myapp.com/callback?code=AUTH_CODE&state=RANDOM_STRING
 ### 2. Exchange the code for tokens
 
 ```bash
-curl -X POST https://tweakcn.com/api/oauth/token \
+curl -X POST https://ztheme.example.com/api/oauth/token \
   -d grant_type=authorization_code \
   -d client_id=CLIENT_ID \
   -d client_secret=CLIENT_SECRET \
@@ -65,7 +67,7 @@ Response:
 Pass the access token as a Bearer token:
 
 ```bash
-curl https://tweakcn.com/api/v1/themes \
+curl https://ztheme.example.com/api/v1/themes \
   -H "Authorization: Bearer ACCESS_TOKEN"
 ```
 
@@ -74,7 +76,7 @@ curl https://tweakcn.com/api/v1/themes \
 Access tokens expire after 1 hour. Use the refresh token to get a new pair:
 
 ```bash
-curl -X POST https://tweakcn.com/api/oauth/token \
+curl -X POST https://ztheme.example.com/api/oauth/token \
   -d grant_type=refresh_token \
   -d client_id=CLIENT_ID \
   -d client_secret=CLIENT_SECRET \
@@ -86,7 +88,7 @@ curl -X POST https://tweakcn.com/api/oauth/token \
 Requires client authentication; only tokens issued to that client can be revoked.
 
 ```bash
-curl -X POST https://tweakcn.com/api/oauth/revoke \
+curl -X POST https://ztheme.example.com/api/oauth/revoke \
   -d token=ACCESS_OR_REFRESH_TOKEN \
   -d client_id=CLIENT_ID \
   -d client_secret=CLIENT_SECRET
@@ -94,7 +96,7 @@ curl -X POST https://tweakcn.com/api/oauth/revoke \
 
 ## Using with Better Auth's genericOAuth
 
-tweakcn works as a provider with Better Auth's `genericOAuth` plugin:
+Ztheme works as a provider with Better Auth's `genericOAuth` plugin:
 
 ```typescript
 // server
@@ -105,12 +107,12 @@ export const auth = betterAuth({
     genericOAuth({
       config: [
         {
-          providerId: "tweakcn",
-          clientId: process.env.TWEAKCN_CLIENT_ID,
-          clientSecret: process.env.TWEAKCN_CLIENT_SECRET,
-          authorizationUrl: "https://tweakcn.com/api/oauth/authorize",
-          tokenUrl: "https://tweakcn.com/api/oauth/token",
-          userInfoUrl: "https://tweakcn.com/api/oauth/userinfo",
+          providerId: "ztheme",
+          clientId: process.env.ZTHEME_CLIENT_ID,
+          clientSecret: process.env.ZTHEME_CLIENT_SECRET,
+          authorizationUrl: "https://ztheme.example.com/api/oauth/authorize",
+          tokenUrl: "https://ztheme.example.com/api/oauth/token",
+          userInfoUrl: "https://ztheme.example.com/api/oauth/userinfo",
           scopes: ["themes:read", "profile:read"],
         },
       ],
@@ -128,7 +130,7 @@ const authClient = createAuthClient({
 });
 
 await authClient.signIn.oauth2({
-  providerId: "tweakcn",
+  providerId: "ztheme",
   callbackURL: "/dashboard",
 });
 ```

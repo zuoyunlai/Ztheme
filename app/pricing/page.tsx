@@ -8,6 +8,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { AI_REQUEST_FREE_TIER_LIMIT } from "@/lib/constants";
+import { SITE_CONTACT_EMAIL } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { FREE_SUB_FEATURES, PRO_SUB_FEATURES } from "@/utils/subscription";
 import { Calendar, Check, Circle, Mail } from "lucide-react";
@@ -148,7 +149,7 @@ export default function PricingPage() {
             </h2>
             <p className="text-muted-foreground mx-auto max-w-2xl text-base text-balance md:text-lg">
               Here&apos;s everything you may want to know. For any other info, just{" "}
-              <Link href="mailto:sahaj@tweakcn.com" className="text-primary hover:underline">
+              <Link href={`mailto:${SITE_CONTACT_EMAIL}`} className="text-primary hover:underline">
                 联系我们
               </Link>
               .
@@ -176,7 +177,7 @@ export default function PricingPage() {
             <p className="text-muted-foreground text-pretty">
               需要定制或有疑问？
             </p>
-            <Link href="mailto:sahaj@tweakcn.com">
+            <Link href={`mailto:${SITE_CONTACT_EMAIL}`}>
               <Button variant="link">
                 <Mail className="size-4" />
                 与我们联系

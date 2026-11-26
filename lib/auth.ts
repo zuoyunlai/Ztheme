@@ -22,7 +22,7 @@ const devOrigins =
       ];
 
 // 部署到自定义域名时用逗号分隔追加，例如
-// AUTH_TRUSTED_ORIGINS="https://tweakcn.example.com,https://www.example.com"
+// AUTH_TRUSTED_ORIGINS="https://ztheme.example.com,https://www.ztheme.example.com"
 const extraOrigins = (process.env.AUTH_TRUSTED_ORIGINS ?? "")
   .split(",")
   .map((origin) => origin.trim())

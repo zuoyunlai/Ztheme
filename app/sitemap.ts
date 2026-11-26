@@ -1,7 +1,10 @@
 import { MetadataRoute } from "next";
 
+import { SITE_URL } from "@/lib/site";
+
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = process.env.BASE_URL ?? "https://tweakcn.com";
+  // 用站点地址常量（NEXT_PUBLIC_SITE_URL / BASE_URL），别再在这里写死上游域名。
+  const baseUrl = SITE_URL;
 
   return [
     {

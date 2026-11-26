@@ -1,5 +1,7 @@
 import { Metadata } from "next";
 
+import { SITE_URL } from "@/lib/site";
+
 export const metadata: Metadata = {
   title: "把你的 Ztheme 主题应用到 Shadcncraft Figma UI Kit | 专业设计系统",
   description:
@@ -11,11 +13,11 @@ export const metadata: Metadata = {
     title: "把你的 Ztheme 主题应用到 Shadcncraft Figma UI Kit",
     description:
       "包含 51 个组件、44 个区块的专业 Figma UI Kit，可与 Ztheme 主题无缝衔接。",
-    url: "https://tweakcn.com/figma",
+    url: `${SITE_URL}/figma`,
     siteName: "Ztheme",
     images: [
       {
-        url: "https://tweakcn.com/figma-onboarding/shadcraft-preview.jpg",
+        url: `${SITE_URL}/figma-onboarding/shadcraft-preview.jpg`,
         width: 1200,
         height: 630,
         alt: "Shadcncraft Figma UI Kit 预览",
@@ -27,11 +29,11 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "把你的 Ztheme 主题应用到 Shadcncraft Figma UI Kit",
     description: "包含 51 个组件、44 个区块的专业 Figma UI Kit，可与 Ztheme 主题无缝衔接。",
-    images: ["https://tweakcn.com/figma-onboarding/shadcraft-preview.jpg"],
+    images: [`${SITE_URL}/figma-onboarding/shadcraft-preview.jpg`],
   },
   robots: "index, follow",
   alternates: {
-    canonical: "https://tweakcn.com/figma",
+    canonical: `${SITE_URL}/figma`,
   },
 };
 

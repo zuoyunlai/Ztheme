@@ -8,6 +8,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { SITE_CONTACT_EMAIL } from "@/lib/site";
 import { ArrowRight, CheckCircle } from "lucide-react";
 import Link from "next/link";
 
@@ -56,7 +57,7 @@ export default function SuccessPage() {
           <NoiseEffect />
           <p className="text-muted-foreground w-full text-center text-sm">
             Need help?{" "}
-            <Link href="mailto:sahaj@tweakcn.com" className="text-primary hover:underline">
+            <Link href={`mailto:${SITE_CONTACT_EMAIL}`} className="text-primary hover:underline">
               联系我们
             </Link>
           </p>
