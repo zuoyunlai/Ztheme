@@ -10,6 +10,9 @@ import { generateDbToken, hashToken } from "@/lib/theme-access-token";
  * 只存 SHA-256 指纹——数据库泄露也拿不到可用令牌。
  * 明文只在创建那一刻返回，之后任何接口都只回列表元数据。
  */
+/** 每个用户同时有效的入库令牌上限：签发接口不能变成无限写入入口 */
+export const MAX_DB_TOKENS_PER_USER = 20;
+
 export async function createDbToken(userId: string, label?: string) {
   const { token, hash } = generateDbToken();
 

@@ -3,7 +3,11 @@ import { headers } from "next/headers";
 
 import { auth } from "@/lib/auth";
 import { createThemeAccessToken } from "@/lib/theme-access-token";
-import { createDbToken } from "@/lib/theme-access-db-token";
+import {
+  createDbToken,
+  listDbTokens,
+  MAX_DB_TOKENS_PER_USER,
+} from "@/lib/theme-access-db-token";
 
 /**
  * 给「AI 接入」面板签发一条短时私有链接。
@@ -19,7 +23,16 @@ export async function GET(request: Request) {
 
   const kind = new URL(request.url).searchParams.get("kind");
   if (kind === "long") {
-    // 入库令牌：可逐个吊销，明文只在这里出现一次
+    // 入库令牌：可逐个吊销，明文只在这里出现一次。
+    // 先卡住有效令牌数量，否则每次 GET 都新增一行，表会被无限写入。
+    const existing = await listDbTokens(session.user.id);
+    if (existing.filter((t) => !t.revokedAt).length >= MAX_DB_TOKENS_PER_USER) {
+      return NextResponse.json(
+        { error: `最多保留 ${MAX_DB_TOKENS_PER_USER} 个有效长期令牌，请先吊销不用的` },
+        { status: 409 }
+      );
+    }
+
     const dbToken = await createDbToken(session.user.id, "面板生成");
     return NextResponse.json(
       {
