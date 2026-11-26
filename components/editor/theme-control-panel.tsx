@@ -18,6 +18,7 @@ import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList } from "@/components/ui/tabs";
 import { COMMON_STYLES, defaultThemeState } from "@/config/theme";
+import { BrandBar } from "./brand-bar";
 import { useAIThemeGenerationCore } from "@/hooks/use-ai-theme-generation-core";
 import { useControlsTabFromUrl, type ControlTab } from "@/hooks/use-controls-tab-from-url";
 import { useEditorStore } from "@/store/editor-store";
@@ -93,6 +94,7 @@ const ThemeControlPanel = ({ styles, currentMode, onChange }: ThemeControlPanelP
       <div className="border-b">
         <ThemePresetSelect className="h-14 rounded-none" disabled={isGeneratingTheme} />
       </div>
+      <BrandBar />
       <div className="flex min-h-0 flex-1 flex-col space-y-4">
         <Tabs
           value={tab}

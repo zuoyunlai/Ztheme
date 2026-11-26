@@ -4,6 +4,8 @@ import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/componen
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DialogActionsProvider } from "@/hooks/use-dialog-actions";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { applyBrandAwareChange, composeBrandStyles } from "@/utils/brand-compose";
+import { useBrandStore } from "@/store/brand-store";
 import { useEditorStore } from "@/store/editor-store";
 import { Theme, ThemeStyles } from "@/types/theme";
 import { Sliders } from "lucide-react";
@@ -30,27 +32,57 @@ const Editor: React.FC<EditorProps> = ({ themePromise }) => {
   const themeState = useEditorStore((state) => state.themeState);
   const setThemeState = useEditorStore((state) => state.setThemeState);
   const isMobile = useIsMobile();
+  const activeBrand = useBrandStore((state) => state.activeBrand);
 
   const initialTheme = themePromise ? use(themePromise) : null;
+  const appliedThemeRef = React.useRef<string | null>(null);
 
+  const styles = themeState.styles;
+  // 品牌只覆盖颜色：面板与预览看到的是「默认集 + 当前品牌颜色」的合成视图
+  const viewStyles = React.useMemo(
+    () => composeBrandStyles(styles, activeBrand),
+    [styles, activeBrand]
+  );
+
+  // 面板回传的是合成视图，这里把颜色键拆进品牌、其余键写回默认集
   const handleStyleChange = React.useCallback(
     (newStyles: ThemeStyles) => {
       const prev = useEditorStore.getState().themeState;
-      setThemeState({ ...prev, styles: newStyles });
-    },
-    [setThemeState]
-  );
-
-  useEffect(() => {
-    if (initialTheme && isThemeStyles(initialTheme.styles)) {
-      const prev = useEditorStore.getState().themeState;
       setThemeState({
         ...prev,
-        styles: initialTheme.styles,
-        preset: initialTheme.id,
+        styles: applyBrandAwareChange(
+          prev.styles,
+          composeBrandStyles(prev.styles, activeBrand),
+          newStyles,
+          activeBrand
+        ),
       });
-    }
+    },
+    [activeBrand, setThemeState]
+  );
+
+  // 同一个主题只灌入一次：否则任何一次 RSC 重渲染都会把未保存的编辑覆盖掉
+  useEffect(() => {
+    if (!initialTheme || !isThemeStyles(initialTheme.styles)) return;
+    if (appliedThemeRef.current === initialTheme.id) return;
+    appliedThemeRef.current = initialTheme.id;
+    const prev = useEditorStore.getState().themeState;
+    setThemeState({
+      ...prev,
+      styles: initialTheme.styles,
+      preset: initialTheme.id,
+    });
   }, [initialTheme, setThemeState]);
+
+  // 品牌切换落到 <html data-brand>：与生成代码里的 [data-brand] 选择器保持一致
+  useEffect(() => {
+    const root = document.documentElement;
+    if (activeBrand) root.dataset.brand = activeBrand;
+    else delete root.dataset.brand;
+    return () => {
+      delete root.dataset.brand;
+    };
+  }, [activeBrand]);
 
   if (initialTheme && !isThemeStyles(initialTheme.styles)) {
     return (
@@ -60,7 +92,6 @@ const Editor: React.FC<EditorProps> = ({ themePromise }) => {
     );
   }
 
-  const styles = themeState.styles;
 
   // Mobile layout
   if (isMobile) {
@@ -81,7 +112,7 @@ const Editor: React.FC<EditorProps> = ({ themePromise }) => {
               <TabsContent value="controls" className="mt-0 h-[calc(100%-2.5rem)]">
                 <div className="flex h-full flex-col">
                   <ThemeControlPanel
-                    styles={styles}
+                    styles={viewStyles}
                     onChange={handleStyleChange}
                     currentMode={themeState.currentMode}
                   />
@@ -90,7 +121,7 @@ const Editor: React.FC<EditorProps> = ({ themePromise }) => {
               <TabsContent value="preview" className="mt-0 h-[calc(100%-2.5rem)]">
                 <div className="flex h-full flex-col">
                   <ActionBar />
-                  <ThemePreviewPanel styles={styles} currentMode={themeState.currentMode} />
+                  <ThemePreviewPanel styles={viewStyles} currentMode={themeState.currentMode} />
                 </div>
               </TabsContent>
             </Tabs>
@@ -114,7 +145,7 @@ const Editor: React.FC<EditorProps> = ({ themePromise }) => {
             >
               <div className="relative isolate flex h-full flex-1 flex-col overflow-hidden">
                 <ThemeControlPanel
-                  styles={styles}
+                  styles={viewStyles}
                   onChange={handleStyleChange}
                   currentMode={themeState.currentMode}
                 />
@@ -125,7 +156,7 @@ const Editor: React.FC<EditorProps> = ({ themePromise }) => {
               <div className="flex h-full flex-col">
                 <div className="flex min-h-0 flex-1 flex-col">
                   <ActionBar />
-                  <ThemePreviewPanel styles={styles} currentMode={themeState.currentMode} />
+                  <ThemePreviewPanel styles={viewStyles} currentMode={themeState.currentMode} />
                 </div>
               </div>
             </ResizablePanel>

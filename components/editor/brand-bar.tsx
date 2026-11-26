@@ -1,0 +1,172 @@
+"use client";
+
+import { useState } from "react";
+import { Plus, Settings2, Trash2 } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useToast } from "@/components/ui/use-toast";
+import { useBrandFromUrl } from "@/hooks/use-brand-from-url";
+import { useBrandStore } from "@/store/brand-store";
+import { useEditorStore } from "@/store/editor-store";
+import type { ThemeStyles } from "@/types/theme";
+import { createBrandFromBase } from "@/utils/brand-compose";
+
+const BASE = "__base__";
+const ID_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+type BrandMap = NonNullable<ThemeStyles["brands"]>;
+
+/**
+ * 品牌选择器 + 品牌管理。
+ *
+ * 设计取舍（A2 方案）：不另开编辑页，就在同一套面板上切「正在编辑的集」。
+ * 切品牌只影响颜色（品牌本来就只存颜色），排版、圆角、阴影仍归默认集。
+ */
+export function BrandBar() {
+  const { toast } = useToast();
+  const brands = useEditorStore((state) => state.themeState.styles.brands);
+  const setThemeState = useEditorStore((state) => state.setThemeState);
+  const activeBrand = useBrandStore((state) => state.activeBrand);
+  const setActiveBrand = useBrandStore((state) => state.setActiveBrand);
+  const [draft, setDraft] = useState("");
+  const [open, setOpen] = useState(false);
+
+  useBrandFromUrl();
+
+  const brandIds = Object.keys(brands ?? {}).sort();
+
+  const writeBrands = (next: BrandMap) => {
+    const prev = useEditorStore.getState().themeState;
+    setThemeState({ ...prev, styles: { ...prev.styles, brands: next } });
+  };
+
+  const handleCreate = () => {
+    const id = draft.trim();
+    if (!ID_PATTERN.test(id)) {
+      toast({ title: "品牌 id 不合法", description: "只能用小写字母、数字和连字符，如 acme 或 acme-cn。" });
+      return;
+    }
+    if (brands?.[id]) {
+      toast({ title: "该品牌已存在", description: id });
+      return;
+    }
+    const styles = useEditorStore.getState().themeState.styles;
+    writeBrands({ ...(brands ?? {}), [id]: createBrandFromBase(styles) });
+    setActiveBrand(id);
+    setDraft("");
+  };
+
+  const handleRename = (from: string, to: string) => {
+    const id = to.trim();
+    if (id === from) return;
+    if (!ID_PATTERN.test(id) || brands?.[id]) {
+      toast({ title: "改不了这个 id", description: id ? "格式不合法或已存在。" : "不能为空。" });
+      return;
+    }
+    const next: BrandMap = {};
+    for (const [key, value] of Object.entries(brands ?? {})) {
+      next[key === from ? id : key] = value;
+    }
+    writeBrands(next);
+    if (activeBrand === from) setActiveBrand(id);
+  };
+
+  const handleDelete = (id: string) => {
+    const next = { ...(brands ?? {}) };
+    delete next[id];
+    writeBrands(next);
+    if (activeBrand === id) setActiveBrand(null);
+  };
+
+  return (
+    <div className="flex items-center gap-2 border-b px-4 py-2">
+      <span className="text-muted-foreground text-xs">品牌</span>
+      <Select
+        value={activeBrand ?? BASE}
+        onValueChange={(value) => setActiveBrand(value === BASE ? null : value)}
+      >
+        <SelectTrigger className="h-8 w-[150px]">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={BASE}>默认</SelectItem>
+          {brandIds.map((id) => (
+            <SelectItem key={id} value={id}>
+              {id}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogTrigger asChild>
+          <Button variant="ghost" size="sm" className="h-8 gap-1">
+            <Settings2 className="size-4" />
+            管理
+          </Button>
+        </DialogTrigger>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>品牌管理</DialogTitle>
+            <DialogDescription>
+              品牌只覆盖颜色；排版、圆角、阴影仍来自默认集。新建时从默认复制一份，改起来有参照。
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="flex items-center gap-2">
+            <Input
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              placeholder="新品牌 id，如 acme"
+              className="h-8"
+            />
+            <Button size="sm" className="h-8 gap-1" onClick={handleCreate}>
+              <Plus className="size-4" />
+              新建
+            </Button>
+          </div>
+
+          <div className="space-y-2">
+            {brandIds.length === 0 ? (
+              <p className="text-muted-foreground text-sm">还没有品牌。上面的输入框新建一个试试。</p>
+            ) : (
+              brandIds.map((id) => (
+                <div key={id} className="flex items-center gap-2">
+                  <Input
+                    defaultValue={id}
+                    className="h-8 font-mono text-xs"
+                    onBlur={(event) => handleRename(id, event.target.value)}
+                  />
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 gap-1 text-destructive"
+                    onClick={() => handleDelete(id)}
+                  >
+                    <Trash2 className="size-4" />
+                    删除
+                  </Button>
+                </div>
+              ))
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

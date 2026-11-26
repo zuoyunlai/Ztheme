@@ -19,6 +19,7 @@ import {
   SelectItem,
 } from "@/components/ui/select";
 import { usePostHog } from "posthog-js/react";
+import { useBrandStore } from "@/store/brand-store";
 import { useEditorStore } from "@/store/editor-store";
 import { usePreferencesStore } from "@/store/preferences-store";
 import {
@@ -30,6 +31,7 @@ import { useThemePresetStore } from "@/store/theme-preset-store";
 import { useDialogActions } from "@/hooks/use-dialog-actions";
 import { ColorFormat } from "@/types";
 import { themeToDtcg } from "@/utils/dtcg-export";
+import { composeBrandStyles } from "@/utils/brand-compose";
 import { themeToAndroidColors, themeToIosColors } from "@/utils/platform-export";
 
 interface CodePanelProps {
@@ -45,6 +47,7 @@ const CodePanel: React.FC<CodePanelProps> = ({ themeEditorState, themeId }) => {
   const { handleSaveClick } = useDialogActions();
 
   const preset = useEditorStore((state) => state.themeState.preset);
+  const activeBrand = useBrandStore((state) => state.activeBrand);
   const colorFormat = usePreferencesStore((state) => state.colorFormat);
   const tailwindVersion = usePreferencesStore((state) => state.tailwindVersion);
   const packageManager = usePreferencesStore((state) => state.packageManager);
@@ -58,16 +61,22 @@ const CodePanel: React.FC<CodePanelProps> = ({ themeEditorState, themeId }) => {
   );
   const getAvailableColorFormats = usePreferencesStore((state) => state.getAvailableColorFormats);
 
-  const code = generateThemeCode(themeEditorState, colorFormat, tailwindVersion);
-  const configCode = generateTailwindConfigCode(themeEditorState, colorFormat, tailwindVersion);
-  const layoutCode = generateLayoutCode(themeEditorState);
+  // 品牌编辑时导出跟随「正在编辑的那一套」（所见即所得）
+  const composedState = {
+    ...themeEditorState,
+    styles: composeBrandStyles(themeEditorState.styles, activeBrand),
+  };
+
+  const code = generateThemeCode(composedState, colorFormat, tailwindVersion);
+  const configCode = generateTailwindConfigCode(composedState, colorFormat, tailwindVersion);
+  const layoutCode = generateLayoutCode(composedState);
   // DTCG 导出：给设计工具/ Figma Tokens / Style Dictionary 消费的那一份
   const dtcgCode = JSON.stringify(
     themeToDtcg({
       name: preset ?? "custom",
-      light: themeEditorState.styles.light,
-      dark: themeEditorState.styles.dark,
-      brands: themeEditorState.styles.brands,
+      light: composedState.styles.light,
+      dark: composedState.styles.dark,
+      brands: composedState.styles.brands,
     }),
     null,
     2
@@ -76,8 +85,8 @@ const CodePanel: React.FC<CodePanelProps> = ({ themeEditorState, themeId }) => {
   // 平台落地代码：同一份 styles 转成 SwiftUI / Android XML（颜色统一转 hex）
   const platformInput = {
     name: preset ?? "custom",
-    light: themeEditorState.styles.light,
-    dark: themeEditorState.styles.dark,
+    light: composedState.styles.light,
+    dark: composedState.styles.dark,
   };
   const iosCode = themeToIosColors(platformInput);
   const androidCode = themeToAndroidColors(platformInput, "light");

@@ -293,7 +293,8 @@ const generateBrandBlocks = (
     .sort()
     .map((id) => {
       const brand = brands[id];
-      const brandStyles = { light: brand.light, dark: brand.dark } as ThemeStyles;
+      // 品牌集是 partial（只颜色），生成时只遍历已有键；这里断言成全量仅供复用旧签名
+      const brandStyles = { light: brand.light, dark: brand.dark } as unknown as ThemeStyles;
       return {
         id,
         light: generateColorVariables(brandStyles, "light", formatColor),

@@ -80,7 +80,11 @@ export const themeStylesSchema = z.object({
   brands: z
     .record(
       z.string(),
-      z.object({ light: themeStylePropsSchema, dark: themeStylePropsSchema })
+      // 品牌集只覆盖颜色，故为 partial：缺失的键意味着「沿用默认集」
+      z.object({
+        light: themeStylePropsSchema.partial(),
+        dark: themeStylePropsSchema.partial(),
+      })
     )
     .optional(),
 });

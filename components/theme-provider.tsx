@@ -2,7 +2,9 @@
 
 import { createContext, useContext, useEffect } from "react";
 import { useEditorStore } from "../store/editor-store";
+import { useBrandStore } from "@/store/brand-store";
 import { applyThemeToElement } from "@/utils/apply-theme";
+import { composeBrandStyles } from "@/utils/brand-compose";
 import { useThemePresetFromUrl } from "@/hooks/use-theme-preset-from-url";
 
 type Theme = "dark" | "light";
@@ -30,6 +32,7 @@ const ThemeProviderContext = createContext<ThemeProviderState>(initialState);
 
 export function ThemeProvider({ children, ...props }: ThemeProviderProps) {
   const { themeState, setThemeState } = useEditorStore();
+  const activeBrand = useBrandStore((state) => state.activeBrand);
 
   // Handle theme preset from URL
   useThemePresetFromUrl();
@@ -38,8 +41,12 @@ export function ThemeProvider({ children, ...props }: ThemeProviderProps) {
     const root = document.documentElement;
     if (!root) return;
 
-    applyThemeToElement(themeState, root);
-  }, [themeState]);
+    // 品牌编辑时把「默认集 + 品牌颜色」应用到根节点，预览才真的是所见即所得
+    applyThemeToElement(
+      { ...themeState, styles: composeBrandStyles(themeState.styles, activeBrand) },
+      root
+    );
+  }, [themeState, activeBrand]);
 
   const handleThemeChange = (newMode: Theme) => {
     setThemeState({ ...themeState, currentMode: newMode });
