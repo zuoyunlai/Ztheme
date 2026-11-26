@@ -1,5 +1,7 @@
 import { getTheme } from "@/actions/themes";
 import Editor from "@/components/editor/editor";
+import type { Theme } from "@/types/theme";
+import { defaultPresets } from "@/utils/theme-presets";
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -8,9 +10,42 @@ export const metadata: Metadata = {
     "用 Ztheme 轻松定制并预览你的 shadcn/ui 主题，实时修改颜色、字体与样式。",
 };
 
+/**
+ * 把 URL 里的第一段解析成编辑器要的主题。
+ *
+ * 以前直接 `getTheme(slug)`：传 preset slug（如 `modern-minimal`）会抛
+ * ThemeNotFoundError，而页面没有兜底，整页 500（digest 2432668438）。
+ * 现在三级处理：
+ *   1. DB 里有 → 用它（用户自己保存的主题）
+ *   2. 是内置 preset → 用 preset 的 styles 现场构造（可编辑，不落库）
+ *   3. 都不是 → 返回 null，按「新建」打开，而不是 500
+ */
+async function resolveEditorTheme(slug: string): Promise<Theme | null> {
+  try {
+    return await getTheme(slug);
+  } catch (error) {
+    if ((error as Error)?.name !== "ThemeNotFoundError") throw error;
+  }
+
+  const preset = defaultPresets[slug];
+  if (!preset) return null;
+
+  const now = new Date();
+  // 内置预设不是 DB 行：这里只是给编辑器一个可用的初始状态
+  return {
+    id: slug,
+    userId: "builtin",
+    name: preset.label ?? slug,
+    styles: preset.styles,
+    createdAt: now,
+    updatedAt: now,
+  } as unknown as Theme;
+}
+
 export default async function EditorPage({ params }: { params: Promise<{ themeId: string[] }> }) {
   const { themeId } = await params;
-  const themePromise = themeId?.length > 0 ? getTheme(themeId?.[0]) : Promise.resolve(null);
+  const themePromise =
+    themeId?.length > 0 ? resolveEditorTheme(themeId[0]) : Promise.resolve(null);
 
   return <Editor themePromise={themePromise} />;
 }
