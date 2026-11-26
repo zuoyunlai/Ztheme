@@ -16,8 +16,8 @@ import {
 } from "@/types/errors";
 import type { ThemeStyles } from "@/types/theme";
 
-/** 每套主题保留最近 N 版；超出部分按 version 升序删掉。 */
-export const MAX_THEME_VERSIONS = 20;
+// "use server" 文件只允许导出 async 函数，常量留在模块内（不导出）
+const MAX_THEME_VERSIONS = 20;
 
 async function getCurrentUserId(): Promise<string> {
   const session = await auth.api.getSession({ headers: await headers() });
