@@ -88,7 +88,7 @@ const CHAT_PLACEHOLDER_MESSAGES: ChatMessage[] = [
         mentions: [],
         images: [
           {
-            url: "/og-image.png",
+            url: "/opengraph-image",
           },
         ],
       },
