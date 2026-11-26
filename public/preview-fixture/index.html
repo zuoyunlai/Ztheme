@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>Ztheme 预览夹具</title>
+    <script src="/live-preview.min.js"></script>
+    <style>
+      /* 夹具自带一套 shadcn 变量：live-preview 脚本会先检查站点是否已是 shadcn 环境 */
+      :root{
+  --radius: 0.5rem;
+  --background: #ffffff; --foreground: #111111;
+  --card: #ffffff; --card-foreground: #111111;
+  --popover: #ffffff; --popover-foreground: #111111;
+  --primary: #000000; --primary-foreground: #ffffff;
+  --secondary: #f4f4f5; --secondary-foreground: #111111;
+  --muted: #f4f4f5; --muted-foreground: #71717a;
+  --accent: #f4f4f5; --accent-foreground: #111111;
+  --destructive: #ef4444; --destructive-foreground: #ffffff;
+  --border: #e4e4e7; --input: #e4e4e7; --ring: #a1a1aa;
+}
+
+      body { font-family: system-ui, sans-serif; margin: 0; padding: 24px; }
+      .swatch { display: inline-block; width: 120px; height: 64px; border-radius: 8px; background: var(--primary, #888); }
+      .brandbox { display: inline-block; width: 120px; height: 64px; border-radius: 8px; margin-left: 12px; background: var(--primary, #888); }
+      code { font-size: 12px; }
+    </style>
+  </head>
+  <body>
+    <h1>预览夹具站点</h1>
+    <p>这段页面用 live-preview 脚本接收编辑器下发的主题。下面两块都用 <code>var(--primary)</code>。</p>
+    <div class="swatch" id="swatch" data-role="default"></div>
+    <div class="brandbox" id="brandbox" data-brand="acme"></div>
+    <p id="report">-</p>
+    <script>
+      // 把算出来的 --primary 写进页面，便于人眼和断言同时读取
+      function tick() {
+        var main = getComputedStyle(document.documentElement).getPropertyValue("--primary").trim();
+        var brand = getComputedStyle(document.getElementById("brandbox")).getPropertyValue("--primary").trim();
+        document.getElementById("report").textContent = "html --primary = " + (main || "(空)") + " / 品牌块 --primary = " + (brand || "(空)");
+      }
+      setInterval(tick, 300);
+      tick();
+    </script>
+  </body>
+</html>
