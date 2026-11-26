@@ -74,7 +74,6 @@ export async function register() {
   globalRef.__zthemePglite = client;
   // 启动就把「连的是哪个库、里面有几个账号」打出来：
   // 换启动目录会静默得到一个空库，账号「消失」时这一行是最快的判据
-  const { resolve } = await import("node:path");
   let userCount = "?";
   try {
     const res = await (client as unknown as { query: (q: string) => Promise<{ rows: { c: number }[] }> }).query(
@@ -84,5 +83,5 @@ export async function register() {
   } catch {
     userCount = "未迁移";
   }
-  console.log("[db] PGlite 已就绪：" + resolve(process.cwd(), pgliteDataDir(url)) + "，账号 " + userCount + " 个");
+  console.log("[db] PGlite 已就绪：" + process.cwd().replace(/\\/g, "/") + "/" + pgliteDataDir(url).replace(/^\.\//, "") + "，账号 " + userCount + " 个");
 }

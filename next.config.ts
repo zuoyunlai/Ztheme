@@ -16,6 +16,10 @@ const nextConfig: NextConfig = {
         "@electric-sql/pglite": false,
         "drizzle-orm/pglite": false,
         "drizzle-orm/pglite/migrator": false,
+        // 真实 Postgres 的驱动同理：pg 依赖 node:net/node:tls，edge 侧走不到却会被跟随
+        pg: false,
+        "drizzle-orm/node-postgres": false,
+        "drizzle-orm/node-postgres/migrator": false,
       };
     }
 
