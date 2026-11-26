@@ -71,6 +71,30 @@ export const theme = pgTable("theme", {
   updatedAt: timestamp("updated_at").notNull(),
 });
 
+/**
+ * 主题版本快照（2026-11-26，P1 切片）。
+ *
+ * 每次保存/回滚都写一条整份 styles，保留最近 N 版（策略在 actions 层）。
+ * 与 theme 分表存放：历史不该让主表每次查询都背着；styles 是整份 JSON，
+ * 回滚就是「把某一版写回去」，不必做字段级 diff。
+ */
+export const themeVersion = pgTable(
+  "theme_version",
+  {
+    id: text("id").primaryKey(),
+    themeId: text("theme_id")
+      .notNull()
+      .references(() => theme.id, { onDelete: "cascade" }),
+    version: integer("version").notNull(),
+    name: text("name").notNull(),
+    styles: json("styles").$type<ThemeStyles>().notNull(),
+    createdAt: timestamp("created_at").notNull(),
+  },
+  (table) => [
+    index("theme_version_theme_idx").on(table.themeId, table.version),
+  ]
+);
+
 export const aiUsage = pgTable("ai_usage", {
   id: text("id").primaryKey(),
   userId: text("user_id")

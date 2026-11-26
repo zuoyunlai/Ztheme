@@ -1,6 +1,7 @@
 "use client";
 
 import { Theme } from "@/types/theme";
+import type { ThemeVersionSummary } from "@/actions/theme-versions";
 import { formatDate } from "@/utils/format-date";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -34,6 +35,7 @@ import { TagSelector } from "@/components/tag-selector";
 import {
   MoreVertical,
   Trash2,
+  History,
   Edit,
   Loader2,
   Zap,
@@ -49,6 +51,8 @@ import { useEditorStore } from "@/store/editor-store";
 import { useDeleteTheme } from "@/hooks/themes";
 import {
   usePublishTheme,
+  useThemeVersions,
+  useRestoreThemeVersion,
   useUnpublishTheme,
   useUpdateCommunityThemeTags,
 } from "@/hooks/themes";
@@ -75,6 +79,12 @@ export function ThemeCard({
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showPublishDialog, setShowPublishDialog] = useState(false);
   const [showEditTagsDialog, setShowEditTagsDialog] = useState(false);
+  const [showVersionsDialog, setShowVersionsDialog] = useState(false);
+  const { data: versionsResult, isLoading: versionsLoading } = useThemeVersions(
+    theme.id,
+    showVersionsDialog
+  );
+  const restoreVersionMutation = useRestoreThemeVersion();
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const mode = themeState.currentMode;
 
@@ -203,6 +213,13 @@ export function ThemeCard({
                 编辑主题
               </Link>
             </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => setShowVersionsDialog(true)}
+              className="gap-2"
+            >
+              <History className="h-4 w-4" />
+              版本历史
+            </DropdownMenuItem>
             <DropdownMenuItem onClick={handleShare} className="gap-2">
               <Copy className="h-4 w-4" />
               复制链接
@@ -293,6 +310,50 @@ export function ThemeCard({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <Dialog open={showVersionsDialog} onOpenChange={setShowVersionsDialog}>
+        <DialogContent className="max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>版本历史</DialogTitle>
+            <DialogDescription>
+              每次保存记一版，最多保留 20 版。回滚本身也记为新的一版，历史只增不改。
+            </DialogDescription>
+          </DialogHeader>
+          {versionsLoading ? (
+            <div className="text-muted-foreground flex items-center gap-2 py-8 text-sm">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              读取中…
+            </div>
+          ) : !versionsResult || versionsResult.length === 0 ? (
+            <p className="text-muted-foreground py-8 text-sm">
+              还没有历史版本——先保存一次就会产生快照。
+            </p>
+          ) : (
+            <ul className="divide-border divide-y">
+              {versionsResult.map((v: ThemeVersionSummary) => (
+                <li key={v.version} className="flex items-center justify-between gap-3 py-2.5">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium">v{v.version} · {v.name}</p>
+                    <p className="text-muted-foreground text-xs">
+                      {new Date(v.createdAt).toLocaleString()}
+                    </p>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={restoreVersionMutation.isPending}
+                    onClick={() =>
+                      restoreVersionMutation.mutate({ themeId: theme.id, version: v.version })
+                    }
+                  >
+                    恢复
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={showPublishDialog} onOpenChange={setShowPublishDialog}>
         <DialogContent>

@@ -20,6 +20,7 @@ import {
 } from "@/types/errors";
 import { MAX_FREE_THEMES } from "@/lib/constants";
 import { getMyActiveSubscription } from "@/lib/subscription";
+import { recordThemeVersion } from "@/actions/theme-versions";
 
 // Helper to get user ID with better error handling
 async function getCurrentUserId(): Promise<string> {
@@ -208,6 +209,9 @@ export async function createTheme(formData: { name: string; styles: ThemeStyles 
       })
       .returning();
 
+    // v1：创建即第一版，之后每次保存各记一版（保留最近 MAX_THEME_VERSIONS 版）
+    await recordThemeVersion(insertedTheme.id, insertedTheme.name, insertedTheme.styles);
+
     return actionSuccess(insertedTheme);
   } catch (error) {
     logError(error as Error, { action: "createTheme", formData: { name: formData.name } });
@@ -245,6 +249,8 @@ export async function updateTheme(formData: { id: string; name?: string; styles?
     if (!updatedTheme) {
       throw new ThemeNotFoundError("Theme not found or not owned by user");
     }
+
+    await recordThemeVersion(updatedTheme.id, updatedTheme.name, updatedTheme.styles);
 
     return updatedTheme;
   } catch (error) {
