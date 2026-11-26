@@ -5,9 +5,9 @@ import { defaultPresets } from "@/utils/theme-presets";
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Ztheme — 面向 shadcn/ui 的主题生成器",
+  title: "Ztheme — 可视化设计系统编辑器",
   description:
-    "用 Ztheme 轻松定制并预览你的 shadcn/ui 主题，实时修改颜色、字体与样式。",
+    "用可视化编辑器调配色、排版与细节，为任何 Tailwind + CSS 变量项目生成可直接落地的设计系统，实时预览并一键导出。",
 };
 
 /**
