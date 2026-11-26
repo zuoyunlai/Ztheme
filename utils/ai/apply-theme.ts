@@ -1,6 +1,7 @@
 import { useEditorStore } from "@/store/editor-store";
 import { ThemeStyles } from "@/types/theme";
 import { mergeThemeStylesWithDefaults } from "@/utils/theme-styles";
+import { toast } from "@/components/ui/use-toast";
 import { sanitizeThemeStyles } from "@/utils/theme-sanitize";
 
 export function applyGeneratedTheme(themeStyles: ThemeStyles) {
@@ -13,6 +14,12 @@ export function applyGeneratedTheme(themeStyles: ThemeStyles) {
   const { styles: safeStyles, dropped } = sanitizeThemeStyles(mergedStyles, themeState.styles);
   if (dropped.length > 0) {
     console.warn("[ai] 已丢弃非法色值：", dropped.length, dropped.slice(0, 5));
+    // 用户得知道「生成结果里有几个色没生效」，否则只会觉得模型不听话
+    toast({
+      title: "部分颜色无效",
+      description:
+        dropped.length + " 个非法色值已回退为当前主题的值：" + dropped.slice(0, 3).map((d) => d.key).join("、"),
+    });
   }
 
   if (!document.startViewTransition) {

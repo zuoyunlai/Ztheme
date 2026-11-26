@@ -39,6 +39,22 @@ function sanitizeSet(
 }
 
 /**
+ * 列出解析后仍无法识别的颜色键（导入前的即时反馈用）。
+ *
+ * 只检查颜色键：`radius`、`font-sans` 这类值不是颜色，走同一个校验会误报。
+ */
+export function findInvalidColors(
+  lightColors: Partial<ThemeStyleProps>,
+  darkColors: Partial<ThemeStyleProps>
+): { light: string[]; dark: string[] } {
+  const pick = (set: Partial<ThemeStyleProps>) =>
+    Object.entries(set)
+      .filter(([key, value]) => isColorToken(key) && typeof value === "string" && !normalizeColorInput(value))
+      .map(([key]) => key);
+  return { light: pick(lightColors), dark: pick(darkColors) };
+}
+
+/**
  * CSS 导入的落点：正在编辑品牌就进品牌，否则进默认集。
  *
  * 抽成纯函数是为了可测——这段以前混在 hook 里，只能靠手点界面验证，

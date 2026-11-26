@@ -9,6 +9,8 @@ import {
   ResponsiveDialogTitle,
 } from "@/components/ui/revola";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { parseCssInput } from "@/utils/parse-css-input";
+import { findInvalidColors } from "@/utils/theme-sanitize";
 import { Textarea } from "@/components/ui/textarea";
 import { AlertCircle } from "lucide-react";
 import React, { useState } from "react";
@@ -37,6 +39,15 @@ const CssImportDialog: React.FC<CssImportDialogProps> = ({ open, onOpenChange, o
         setError(
           "Invalid CSS format. CSS should contain variable definitions like --primary: #color"
         );
+        return;
+      }
+
+      // 提交前就告诉用户哪几个色解析不了，而不是导入后悄悄回退
+      const { lightColors, darkColors } = parseCssInput(cssText);
+      const invalid = findInvalidColors(lightColors, darkColors);
+      if (invalid.light.length > 0 || invalid.dark.length > 0) {
+        const names = [...invalid.light, ...invalid.dark].join("、");
+        setError("下列颜色无法解析，请修正后再导入：" + names);
         return;
       }
 
