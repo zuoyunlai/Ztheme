@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Settings2, Trash2 } from "lucide-react";
+import { Link2, Plus, Settings2, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -86,6 +86,23 @@ export function BrandBar() {
     if (activeBrand === from) setActiveBrand(id);
   };
 
+  // 品牌选择现在是「可分享 + 可记忆」的：把当前地址连 ?brand= 一起给出去，
+  // 对方打开就直接落到同一个品牌（没有参数时回落他自己的上次选择）。
+  const handleCopyLink = async () => {
+    if (typeof window === "undefined") return;
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      toast({
+        title: "链接已复制",
+        description: activeBrand
+          ? `打开这条链接会直接编辑品牌 ${activeBrand}`
+          : "打开这条链接会编辑默认集。",
+      });
+    } catch {
+      toast({ title: "复制失败", description: "浏览器不允许写剪贴板，手动复制地址栏即可。" });
+    }
+  };
+
   const handleDelete = (id: string) => {
     const next = { ...(brands ?? {}) };
     delete next[id];
@@ -112,6 +129,17 @@ export function BrandBar() {
           ))}
         </SelectContent>
       </Select>
+
+      <Button
+        variant="ghost"
+        size="sm"
+        className="h-8 gap-1"
+        onClick={handleCopyLink}
+        title="复制当前品牌链接，发出去对方打开就是同一个品牌"
+      >
+        <Link2 className="size-4" />
+        复制链接
+      </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger asChild>
