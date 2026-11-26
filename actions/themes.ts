@@ -94,13 +94,9 @@ export const getTheme = cache(async (themeId: string) => {
       throw new ValidationError("Theme ID required");
     }
 
-    const [theme] = await db.select().from(themeTable).where(eq(themeTable.id, themeId)).limit(1);
-
-    if (!theme) {
-      throw new ThemeNotFoundError();
-    }
-
-    return theme;
+    // 与 /themes/[id] 共用同一套可见性：已发布公开，未发布仅本人。
+    // 编辑器路由与客户端 action 都走这里，只按 id 查等于把他人草稿读出来。
+    return await getViewableTheme(themeId);
   } catch (error) {
     logError(error as Error, { action: "getTheme", themeId });
     throw error;
@@ -110,9 +106,9 @@ export const getTheme = cache(async (themeId: string) => {
 /**
  * 公开可读的主题：**只有已发布到社区的主题**才允许匿名读取。
  *
- * 为什么不直接复用 getTheme：它只按 id 查、不看归属与发布状态，
- * 而 /r/themes/[id]、/r/v0/[id]、/themes/[id] 这些公开面都走它——
- * 等于任何知道 id 的人都能读到别人没发布的配色。
+ * 为什么不直接按 id 查：/r/themes/[id]、/r/v0/[id]、/themes/[id] 这些公开面
+ * 只允许「已发布」这一条件；编辑器与客户端读取走 getTheme/getViewableTheme，
+ * 额外允许本人读取自己的草稿。
  */
 export const getPublicTheme = cache(async (themeId: string) => {
   if (!themeId) {

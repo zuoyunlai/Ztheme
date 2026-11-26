@@ -83,9 +83,13 @@ curl -X POST https://tweakcn.com/api/oauth/token \
 
 ### 5. Revoke tokens
 
+Requires client authentication; only tokens issued to that client can be revoked.
+
 ```bash
 curl -X POST https://tweakcn.com/api/oauth/revoke \
-  -d token=ACCESS_OR_REFRESH_TOKEN
+  -d token=ACCESS_OR_REFRESH_TOKEN \
+  -d client_id=CLIENT_ID \
+  -d client_secret=CLIENT_SECRET
 ```
 
 ## Using with Better Auth's genericOAuth

@@ -100,11 +100,19 @@ async function handleAuthorizationCode(body: FormData) {
     }
   }
 
-  // Mark code as used
-  await db
+  // 原子占用授权码：只在「仍未使用」时更新成功。
+  // 先查再写在并发下会两次都通过校验，签发出两套令牌。
+  const [claimed] = await db
     .update(oauthAuthorizationCode)
     .set({ usedAt: new Date() })
-    .where(eq(oauthAuthorizationCode.id, authCode.id));
+    .where(
+      and(eq(oauthAuthorizationCode.id, authCode.id), isNull(oauthAuthorizationCode.usedAt))
+    )
+    .returning({ id: oauthAuthorizationCode.id });
+
+  if (!claimed) {
+    return oauthError("invalid_grant", "Authorization code already used");
+  }
 
   // Create tokens
   const tokenResponse = await createTokenPair(
