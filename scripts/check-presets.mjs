@@ -22,6 +22,11 @@ const REGISTRY = join(THEMES_DIR, "registry.json");
 
 const hard = [];
 const soft = [];
+// C3 分两档：低于 BOUNDARY 才算「建议修」，2.6–3.0 只算边界，
+// 否则 2.97 和 2.25 会被报成同一件事，清单就没人看了。
+const C3_BOUNDARY = 2.6;
+const c3MustFix = [];
+const c3Border = [];
 
 const isKebab = (s) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(s);
 // 非颜色令牌：字体、字距、圆角、间距、阴影（letter-spacing 属字距一族）
@@ -146,7 +151,13 @@ for (const name of onDisk) {
       if (!styles[fg] || !styles[bg]) continue;
       const ratio = contrast(styles[fg], styles[bg]);
       if (ratio === null) { soft.push("C3 " + name + "（" + mode + "）：" + fg + "/" + bg + " 无法解析，跳过"); continue; }
-      if (ratio < min) soft.push("C3 " + name + "（" + mode + "）：" + fg + "/" + bg + "=" + ratio.toFixed(2) + " < " + min);
+      if (ratio >= min) continue;
+      const label = name + "（" + mode + "）：" + fg + "/" + bg + "=" + ratio.toFixed(2);
+      // 4.5 这一档是正文/卡片/弹层，缺多少都要修
+      if (min >= 4.5) { c3MustFix.push(label + " < " + min + "（正文级）"); continue; }
+      // 3.0 这一档只看是否真的低于边界
+      if (ratio < C3_BOUNDARY) c3MustFix.push(label + " < " + C3_BOUNDARY);
+      else c3Border.push(label + "（" + C3_BOUNDARY + "–" + min + "）");
     }
   }
 }
@@ -156,8 +167,16 @@ for (const [k, n] of Object.entries(softC1)) {
 }
 
 console.log("[check:presets] 检查 " + onDisk.size + " 个主题文件（" + THEMES_DIR + "）");
+if (c3MustFix.length) {
+  console.log("[check:presets] C3-a 建议修 " + c3MustFix.length + " 条（对比度 < " + C3_BOUNDARY + "，白字压浅底会发灰）：");
+  for (const s of c3MustFix) console.log("  × " + s);
+}
+if (c3Border.length) {
+  console.log("[check:presets] C3-b 边界 " + c3Border.length + " 条（" + C3_BOUNDARY + "–3.0，肉眼基本看不出，保持上游）：");
+  for (const s of c3Border) console.log("  · " + s);
+}
 if (soft.length) {
-  console.log("[check:presets] 告警 " + soft.length + " 条（不阻断）：");
+  console.log("[check:presets] 其他提示 " + soft.length + " 条（不阻断）：");
   for (const s of soft.slice(0, 20)) console.log("  · " + s);
   if (soft.length > 20) console.log("  · …另有 " + (soft.length - 20) + " 条");
 }
@@ -167,4 +186,6 @@ if (hard.length) {
   if (hard.length > 30) console.error("  × …另有 " + (hard.length - 30) + " 条");
   process.exit(1);
 }
-console.log("[check:presets] 通过（阻断 0 条）");
+console.log(
+  "[check:presets] 通过（阻断 0 条；C3-a " + c3MustFix.length + " 条 / C3-b " + c3Border.length + " 条）"
+);

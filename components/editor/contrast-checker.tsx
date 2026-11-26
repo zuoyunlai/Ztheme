@@ -337,19 +337,27 @@ const ContrastChecker = ({ currentStyles, open, onOpenChange }: ContrastCheckerP
                               }}
                               className="flex h-full min-h-[120px] flex-1 items-center justify-center overflow-hidden rounded-lg border shadow-sm"
                             >
+                              {/* 按真实用法渲染：36px 的「Aa」属于大文本，3:1 就够，
+                                  反而会让人以为没问题；真正会翻车的是 12–14px 的按钮/徽章标签。 */}
                               {pair.foreground && pair.background ? (
-                                <div className="p-4 text-center">
+                                <div className="w-full space-y-2 p-3">
+                                  <div
+                                    style={{ color: pair.foreground }}
+                                    className="rounded-md px-3 py-1.5 text-center text-[14px] font-semibold"
+                                  >
+                                    主要按钮 14px
+                                  </div>
+                                  <div
+                                    style={{ color: pair.foreground }}
+                                    className="rounded-md px-2 py-1 text-center text-[12px] font-medium"
+                                  >
+                                    徽章 12px
+                                  </div>
                                   <p
                                     style={{ color: pair.foreground }}
-                                    className="mb-2 text-4xl font-bold tracking-wider"
+                                    className="text-center text-[13px] leading-relaxed"
                                   >
-                                    Aa
-                                  </p>
-                                  <p
-                                    style={{ color: pair.foreground }}
-                                    className="text-sm font-medium"
-                                  >
-                                    示例文字
+                                    正文示例 13px：这段字就是它真实的样子
                                   </p>
                                 </div>
                               ) : (
