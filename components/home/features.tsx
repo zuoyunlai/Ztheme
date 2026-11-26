@@ -28,7 +28,7 @@ const features = [
   {
     title: "对比度检查",
     description:
-      "内置对比度检查，确保设计符合无障碍标准。",
+      "内置对比度检查，按 WCAG 阈值标出按钮与正文的对比度风险。",
     icon: <Contrast className="size-6" />,
   },
   {

@@ -53,8 +53,8 @@ npm run check:presets             # 目录门禁：成对、可解析、命名�
 npm run verify                    # 全链路：tsc + lint + 文案 + i18n + 预设门禁
 ```
 
-`check:presets` 的对比度检查**只告警不阻断**（存量里已有 11 条不达标）。
-新预设请把它当必读：`primary/primary-foreground` 低于 3:1、正文低于 4.5:1 都该修。
+`check:presets` 的对比度检查**只告警不阻断**。存量现为 6 条（2.72–2.97 的按钮类配对，刻意保留的上游配色，见 [contrast-baseline.md](./contrast-baseline.md)）。
+新预设请把它当必读：正文/卡片/浮层必须 ≥4.5:1；`primary`、`secondary` 这两组虽然门禁按 3:1 判，但按钮标签就是正文尺寸，**低于 4.5:1 视为没达标**（现有 6 条属历史例外，不要照抄）。
 
 ## 5. 命名
 
