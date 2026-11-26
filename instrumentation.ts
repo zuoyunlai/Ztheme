@@ -35,5 +35,17 @@ export async function register() {
 
   globalRef.__zthemeDb = db;
   globalRef.__zthemePglite = client;
-  console.log("[db] PGlite 已就绪：" + pgliteDataDir(url));
+  // 启动就把「连的是哪个库、里面有几个账号」打出来：
+  // 换启动目录会静默得到一个空库，账号「消失」时这一行是最快的判据
+  const { resolve } = await import("node:path");
+  let userCount = "?";
+  try {
+    const res = await (client as unknown as { query: (q: string) => Promise<{ rows: { c: number }[] }> }).query(
+      "select count(*)::int as c from \"user\""
+    );
+    userCount = String(res.rows[0]?.c ?? "?");
+  } catch {
+    userCount = "未迁移";
+  }
+  console.log("[db] PGlite 已就绪：" + resolve(process.cwd(), pgliteDataDir(url)) + "，账号 " + userCount + " 个");
 }
