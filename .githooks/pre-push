@@ -4,6 +4,7 @@
 # 为什么要带 build：2026-11-26 出过一次只有 Next 编译期才拦的错误
 # （"use server" 文件导出非 async 常量），tsc 与 verify 全绿，dev 一打开就炸。
 # build 约 10–20 秒，比一次坏提交到远端便宜得多。
+# dev 在跑时会跳过 build（build 与 dev 抢 .next 会让 dev 立刻 500），见 scripts/verify-full.mjs。
 set -e
 command -v npm >/dev/null 2>&1 || exit 0
 
