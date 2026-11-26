@@ -1,8 +1,9 @@
-import { recordAIUsage, updateAIUsageTokens } from "@/actions/ai-usage";
+import { recordAIUsage, tryConsumeFreeQuota, updateAIUsageTokens } from "@/actions/ai-usage";
 import { THEME_GENERATION_TOOLS } from "@/lib/ai/generate-theme/tools";
 import { GENERATE_THEME_SYSTEM } from "@/lib/ai/prompts";
 import { baseProviderOptions, myProvider } from "@/lib/ai/providers";
 import { handleError } from "@/lib/error-response";
+import { AI_REQUEST_FREE_TIER_LIMIT } from "@/lib/constants";
 import { getCurrentUserId, logError } from "@/lib/shared";
 import { validateSubscriptionAndUsage } from "@/lib/subscription";
 import { AdditionalAIContext, ChatMessage } from "@/types/ai";
@@ -51,11 +52,23 @@ export async function POST(req: NextRequest) {
     const { messages }: { messages: ChatMessage[] } = await req.json();
     const modelMessages = await convertMessagesToModelMessages(messages);
 
-    // 进入流式生成前就占用一次额度：客户端中断也会计入，
-    // 并发超额窗口从「整个生成过程」缩到「校验与这次写入之间」。
-    // token 计量在 onFinish 回填到同一行。
+    // 进入流式生成前就占用一次额度：客户端中断也会计入，token 在 onFinish 回填。
+    // 免费额度由原子占用最终裁决；前面的校验只用于尽早提示与识别订阅身份。
     const model = myProvider.languageModel("base");
-    const usage = await recordAIUsage({ modelId: model.modelId });
+    const usage = subscriptionCheck.isSubscribed
+      ? await recordAIUsage({ modelId: model.modelId })
+      : await tryConsumeFreeQuota({
+          userId,
+          quota: AI_REQUEST_FREE_TIER_LIMIT,
+          modelId: model.modelId,
+        });
+
+    if (!usage) {
+      throw new SubscriptionRequiredError(
+        `You've reached your free limit of ${AI_REQUEST_FREE_TIER_LIMIT} requests. Please upgrade to continue.`,
+        { requestsRemaining: 0 }
+      );
+    }
 
     const stream = createUIMessageStream<ChatMessage>({
       execute: ({ writer }) => {

@@ -1,7 +1,8 @@
-import { recordAIUsage, updateAIUsageTokens } from "@/actions/ai-usage";
+import { recordAIUsage, tryConsumeFreeQuota, updateAIUsageTokens } from "@/actions/ai-usage";
 import { ENHANCE_PROMPT_SYSTEM } from "@/lib/ai/prompts";
 import { baseProviderOptions, myProvider } from "@/lib/ai/providers";
 import { handleError } from "@/lib/error-response";
+import { AI_REQUEST_FREE_TIER_LIMIT } from "@/lib/constants";
 import { getCurrentUserId, logError } from "@/lib/shared";
 import { validateSubscriptionAndUsage } from "@/lib/subscription";
 import { AIPromptData } from "@/types/ai";
@@ -45,8 +46,21 @@ export async function POST(req: NextRequest) {
     const userContentParts = buildUserContentPartsFromPromptData(promptData);
 
     const model = myProvider.languageModel("prompt-enhancement");
-    // 与 generate-theme 同一口径：润色也占免费额度，且在进入生成前写入
-    const usage = await recordAIUsage({ modelId: model.modelId });
+    // 与 generate-theme 同一口径：润色也占免费额度，且在进入生成前原子写入。
+    const usage = subscriptionCheck.isSubscribed
+      ? await recordAIUsage({ modelId: model.modelId })
+      : await tryConsumeFreeQuota({
+          userId,
+          quota: AI_REQUEST_FREE_TIER_LIMIT,
+          modelId: model.modelId,
+        });
+
+    if (!usage) {
+      throw new SubscriptionRequiredError(
+        `You've reached your free limit of ${AI_REQUEST_FREE_TIER_LIMIT} requests. Please upgrade to continue.`,
+        { requestsRemaining: 0 }
+      );
+    }
 
     const result = streamText({
       system: ENHANCE_PROMPT_SYSTEM,

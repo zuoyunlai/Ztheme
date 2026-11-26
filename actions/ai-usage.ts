@@ -1,11 +1,11 @@
 "use server";
 
 import { db } from "@/db";
-import { aiUsage } from "@/db/schema";
+import { aiUsage, user } from "@/db/schema";
 import { getCurrentUserId } from "@/lib/shared";
 import { ValidationError } from "@/types/errors";
 import cuid from "cuid";
-import { and, count, eq, gte, sql } from "drizzle-orm";
+import { and, count, eq, gte, lt, sql } from "drizzle-orm";
 import { z } from "zod";
 
 const getDaysSinceEpoch = (daysAgo: number = 0) =>
@@ -37,6 +37,56 @@ interface ChartDataPoint {
   totalRequests: number;
 }
 
+interface ConsumeAIUsageInput {
+  userId: string;
+  modelId: string;
+  quota?: number;
+  promptTokens?: number;
+  completionTokens?: number;
+}
+
+/**
+ * 单条 SQL 完成「占用额度 + 记录用量」。
+ *
+ * user.aiRequestsUsed 的 UPDATE 行锁会串行化同一用户的并发占用；仅给 ai_usage
+ * 加 count 子查询不够——并发语句可能读到同一快照，仍然超额。CTE 让计数与
+ * 用量行同事务提交，Neon HTTP 也不需要多语句事务。
+ */
+async function consumeAIUsage({
+  userId,
+  modelId,
+  quota,
+  promptTokens = 0,
+  completionTokens = 0,
+}: ConsumeAIUsageInput) {
+  const id = cuid();
+  const createdAt = new Date();
+  const daysSinceEpoch = getDaysSinceEpoch(0).toString();
+
+  const quotaUpdate = db.$with("quota_update").as(
+    db
+      .update(user)
+      .set({ aiRequestsUsed: sql`${user.aiRequestsUsed} + 1` })
+      .where(
+        and(
+          eq(user.id, userId),
+          quota === undefined ? undefined : lt(user.aiRequestsUsed, quota)
+        )
+      )
+      .returning({ id: user.id })
+  );
+
+  const [insertedUsage] = await db
+    .with(quotaUpdate)
+    .insert(aiUsage)
+    .select(
+      sql`select ${id}, ${userId}, ${modelId}, ${promptTokens.toString()}, ${completionTokens.toString()}, ${daysSinceEpoch}, ${createdAt.toISOString()} from ${quotaUpdate}`
+    )
+    .returning();
+
+  return insertedUsage ?? null;
+}
+
 export async function recordAIUsage(input: {
   modelId: string;
   promptTokens?: number;
@@ -50,27 +100,24 @@ export async function recordAIUsage(input: {
       throw new ValidationError("Invalid usage data", validation.error.format());
     }
 
-    const { promptTokens, completionTokens, modelId } = validation.data;
-    const daysSinceEpoch = getDaysSinceEpoch(0);
-
-    const [insertedUsage] = await db
-      .insert(aiUsage)
-      .values({
-        id: cuid(),
-        userId,
-        modelId,
-        promptTokens: promptTokens.toString(),
-        completionTokens: completionTokens.toString(),
-        daysSinceEpoch: daysSinceEpoch.toString(),
-        createdAt: new Date(),
-      })
-      .returning();
-
+    const insertedUsage = await consumeAIUsage({ userId, ...validation.data });
+    if (!insertedUsage) {
+      throw new Error("AI 用量写入失败：当前用户不存在");
+    }
     return insertedUsage;
   } catch (error) {
     console.error("Error recording usage:", error);
     throw error;
   }
+}
+
+/** 免费用户原子占用一次额度；返回 null 表示已达上限，未写入任何用量。 */
+export async function tryConsumeFreeQuota(input: {
+  userId: string;
+  quota: number;
+  modelId: string;
+}) {
+  return consumeAIUsage(input);
 }
 
 /**

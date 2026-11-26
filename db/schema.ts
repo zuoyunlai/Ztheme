@@ -17,6 +17,8 @@ export const user = pgTable("user", {
   email: text("email").notNull().unique(),
   emailVerified: boolean("email_verified").notNull(),
   image: text("image"),
+  // AI 累计请求计数：占用额度时更新本行，借行锁串行化同一用户的并发请求。
+  aiRequestsUsed: integer("ai_requests_used").notNull().default(0),
   createdAt: timestamp("created_at").notNull(),
   updatedAt: timestamp("updated_at").notNull(),
 });
