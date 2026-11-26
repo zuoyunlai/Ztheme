@@ -1,7 +1,22 @@
 import { config } from "dotenv";
+import { connect } from "node:net";
 import { resolve } from "node:path";
 
 config({ path: ".env.local" });
+
+/** 端口是否已被监听（TCP，不看 HTTP 状态）。
+ * 用 HTTP GET 判断「dev 在不在跑」不可靠：next dev 启动时先占端口、后能响应，
+ * 那段时间 GET 会超时 → 误判成「没在跑」→ 两个进程同时开 PGlite 目录。
+ */
+function portInUse(port = 3001): Promise<boolean> {
+  return new Promise((resolve) => {
+    const socket = connect({ host: "127.0.0.1", port });
+    socket.setTimeout(800);
+    socket.once("connect", () => { socket.destroy(); resolve(true); });
+    socket.once("timeout", () => { socket.destroy(); resolve(false); });
+    socket.once("error", () => resolve(false));
+  });
+}
 
 /**
  * 登录体检：回答「我的账号还在不在 / 数据库到底连的哪一个 / 为什么登录不进去」。
@@ -17,14 +32,9 @@ async function main() {
   const url = process.env.DATABASE_URL;
 
   // 服务在跑时 PGlite 被独占，硬开有损坏 WAL 的风险
-  try {
-    const res = await fetch("http://127.0.0.1:3001/", { signal: AbortSignal.timeout(1500) });
-    if (res.ok) {
-      console.error("[diag] 检测到 http://127.0.0.1:3001 还在运行，请先停掉 dev server 再跑体检");
-      process.exit(1);
-    }
-  } catch {
-    // 没连上 = 没在跑
+  if (await portInUse()) {
+    console.error("[diag] 3001 端口已被监听（dev server 在跑，或正在启动），请先停掉再跑体检");
+    process.exit(1);
   }
 
   console.log("[diag] DATABASE_URL = " + (url ?? "（未设置）"));

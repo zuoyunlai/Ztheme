@@ -1,6 +1,21 @@
 import { config } from "dotenv";
+import { connect } from "node:net";
 
 config({ path: ".env.local" });
+
+/** 端口是否已被监听（TCP，不看 HTTP 状态）。
+ * 用 HTTP GET 判断「dev 在不在跑」不可靠：next dev 启动时先占端口、后能响应，
+ * 那段时间 GET 会超时 → 误判成「没在跑」→ 两个进程同时开 PGlite 目录。
+ */
+function portInUse(port = 3001): Promise<boolean> {
+  return new Promise((resolve) => {
+    const socket = connect({ host: "127.0.0.1", port });
+    socket.setTimeout(800);
+    socket.once("connect", () => { socket.destroy(); resolve(true); });
+    socket.once("timeout", () => { socket.destroy(); resolve(false); });
+    socket.once("error", () => resolve(false));
+  });
+}
 
 /**
  * 本地改密码（忘记密码 / 账号锁死时的唯一自助出口）。
@@ -24,14 +39,9 @@ async function main() {
   }
 
   // 服务在跑时拒绝执行：两个进程同时打开同一个 PGlite 目录会损坏 WAL
-  try {
-    const res = await fetch("http://127.0.0.1:3001/", { signal: AbortSignal.timeout(1500) });
-    if (res.ok) {
-      console.error("[reset] 检测到 http://127.0.0.1:3001 还在运行，请先 Ctrl+C 停掉 dev server");
-      process.exit(1);
-    }
-  } catch {
-    // 没连上 = 没在跑，继续
+  if (await portInUse()) {
+    console.error("[reset] 3001 端口已被监听（dev server 在跑或正在启动），请先停掉再重置");
+    process.exit(1);
   }
 
   const url = process.env.DATABASE_URL;
