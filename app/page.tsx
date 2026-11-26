@@ -9,8 +9,26 @@ import { Header } from "@/components/home/header";
 import { Hero } from "@/components/home/hero";
 import { HowItWorks } from "@/components/home/how-it-works";
 import { Testimonials } from "@/components/home/testimonials";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 // import { ThemePresetSelector } from "@/components/home/theme-preset-selector";
 import { useEffect, useState } from "react";
+
+const softwareApplicationJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: SITE_NAME,
+  url: SITE_URL,
+  description: SITE_DESCRIPTION,
+  applicationCategory: "DesignApplication",
+  operatingSystem: "Web",
+  inLanguage: "zh-CN",
+  offers: {
+    "@type": "Offer",
+    price: "0",
+    priceCurrency: "CNY",
+    description: "免费版包含核心编辑与导出功能",
+  },
+};
 
 export default function Home() {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -31,6 +49,12 @@ export default function Home() {
 
   return (
     <div className="bg-background text-foreground flex min-h-[100dvh] flex-col items-center justify-items-center">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(softwareApplicationJsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
       <Header
         isScrolled={isScrolled}
         mobileMenuOpen={mobileMenuOpen}
