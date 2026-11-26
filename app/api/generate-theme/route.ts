@@ -1,4 +1,4 @@
-import { recordAIUsage } from "@/actions/ai-usage";
+import { recordAIUsage, updateAIUsageTokens } from "@/actions/ai-usage";
 import { THEME_GENERATION_TOOLS } from "@/lib/ai/generate-theme/tools";
 import { GENERATE_THEME_SYSTEM } from "@/lib/ai/prompts";
 import { baseProviderOptions, myProvider } from "@/lib/ai/providers";
@@ -51,10 +51,15 @@ export async function POST(req: NextRequest) {
     const { messages }: { messages: ChatMessage[] } = await req.json();
     const modelMessages = await convertMessagesToModelMessages(messages);
 
+    // 进入流式生成前就占用一次额度：客户端中断也会计入，
+    // 并发超额窗口从「整个生成过程」缩到「校验与这次写入之间」。
+    // token 计量在 onFinish 回填到同一行。
+    const model = myProvider.languageModel("base");
+    const usage = await recordAIUsage({ modelId: model.modelId });
+
     const stream = createUIMessageStream<ChatMessage>({
       execute: ({ writer }) => {
         const context: AdditionalAIContext = { writer };
-        const model = myProvider.languageModel("base");
 
         const result = streamText({
           abortSignal: req.signal,
@@ -70,13 +75,13 @@ export async function POST(req: NextRequest) {
           onFinish: async (result) => {
             const { totalUsage } = result;
             try {
-              await recordAIUsage({
-                modelId: model.modelId,
-                promptTokens: totalUsage.inputTokens,
-                completionTokens: totalUsage.outputTokens,
-              });
+              await updateAIUsageTokens(
+                usage.id,
+                totalUsage.inputTokens ?? 0,
+                totalUsage.outputTokens ?? 0
+              );
             } catch (error) {
-              logError(error as Error, { action: "recordAIUsage", totalUsage });
+              logError(error as Error, { action: "updateAIUsageTokens", totalUsage });
             }
           },
           experimental_context: context,

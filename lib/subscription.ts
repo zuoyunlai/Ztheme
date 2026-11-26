@@ -1,11 +1,8 @@
 "use server";
 
 import { getMyAllTimeRequestCount } from "@/actions/ai-usage";
-import { SubscriptionRequiredError } from "@/types/errors";
 import { SubscriptionCheck } from "@/types/subscription";
-import { NextRequest } from "next/server";
 import { AI_REQUEST_FREE_TIER_LIMIT } from "./constants";
-import { getCurrentUserId } from "./shared";
 import { db } from "@/db";
 import { subscription } from "@/db/schema";
 import { and, eq } from "drizzle-orm";
@@ -62,16 +59,5 @@ export async function validateSubscriptionAndUsage(userId: string): Promise<Subs
   } catch (error) {
     console.error("校验订阅失败：", error);
     throw error;
-  }
-}
-
-export async function requireSubscriptionOrFreeUsage(req: NextRequest): Promise<void> {
-  const userId = await getCurrentUserId(req);
-  const validation = await validateSubscriptionAndUsage(userId);
-
-  if (!validation.canProceed) {
-    throw new SubscriptionRequiredError(validation.error, {
-      requestsRemaining: validation.requestsRemaining,
-    });
   }
 }

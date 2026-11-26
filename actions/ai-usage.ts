@@ -5,7 +5,7 @@ import { aiUsage } from "@/db/schema";
 import { getCurrentUserId } from "@/lib/shared";
 import { ValidationError } from "@/types/errors";
 import cuid from "cuid";
-import { and, count, eq, gte } from "drizzle-orm";
+import { and, count, eq, gte, sql } from "drizzle-orm";
 import { z } from "zod";
 
 const getDaysSinceEpoch = (daysAgo: number = 0) =>
@@ -73,6 +73,31 @@ export async function recordAIUsage(input: {
   }
 }
 
+/**
+ * 流结束后回填 token 计量。
+ *
+ * 请求计数在进入生成前就已写入（recordAIUsage），这里只补 token，
+ * 避免「客户端中断 → onFinish 不跑 → 这次请求不占额度」的绕过。
+ */
+export async function updateAIUsageTokens(
+  id: string,
+  promptTokens: number,
+  completionTokens: number
+) {
+  const userId = await getCurrentUserId();
+
+  const [updated] = await db
+    .update(aiUsage)
+    .set({
+      promptTokens: Math.max(0, Math.floor(promptTokens)).toString(),
+      completionTokens: Math.max(0, Math.floor(completionTokens)).toString(),
+    })
+    .where(and(eq(aiUsage.id, id), eq(aiUsage.userId, userId)))
+    .returning({ id: aiUsage.id });
+
+  return updated;
+}
+
 export async function getMyUsageStats(timeframe: Timeframe): Promise<UsageStats> {
   try {
     const userId = await getCurrentUserId();
@@ -85,14 +110,14 @@ export async function getMyUsageStats(timeframe: Timeframe): Promise<UsageStats>
     const days = timeframe === "1d" ? 1 : timeframe === "7d" ? 7 : 30;
     const startDay = getDaysSinceEpoch(days);
 
-    // Get user's events in time range
-    const events = await db
-      .select()
+    // 只要数量：让数据库数，别把整段历史拉回应用层
+    const [row] = await db
+      .select({ requests: count() })
       .from(aiUsage)
       .where(and(eq(aiUsage.userId, userId), gte(aiUsage.daysSinceEpoch, startDay.toString())));
 
     return {
-      requests: events.length,
+      requests: Number(row?.requests ?? 0),
       timeframe,
     };
   } catch (error) {
@@ -129,27 +154,27 @@ export async function getMyUsageChartData(timeframe: Timeframe): Promise<ChartDa
       const hours = 24;
       const startTime = Date.now() - hours * 60 * 60 * 1000;
 
-      // Get user's events in the last 24 hours
-      const events = await db
-        .select()
+      // 按小时在数据库里聚合，只取回最多 24 个桶
+      const rows = await db
+        .select({
+          hour: sql<number>`floor(extract(epoch from ${aiUsage.createdAt}) / 3600)`,
+          total: count(),
+        })
         .from(aiUsage)
-        .where(and(eq(aiUsage.userId, userId), gte(aiUsage.createdAt, new Date(startTime))));
+        .where(and(eq(aiUsage.userId, userId), gte(aiUsage.createdAt, new Date(startTime))))
+        .groupBy(sql`floor(extract(epoch from ${aiUsage.createdAt}) / 3600)`);
 
-      // Group by hour
+      const byHour = new Map(rows.map((r) => [Number(r.hour), Number(r.total)]));
+
       const chartData: ChartDataPoint[] = [];
       for (let i = hours - 1; i >= 0; i--) {
         const hourStart = Date.now() - i * 60 * 60 * 1000;
-        const hourEnd = Date.now() - (i - 1) * 60 * 60 * 1000;
-        const hourEvents = events.filter(
-          (e) => e.createdAt.getTime() >= hourStart && e.createdAt.getTime() < hourEnd
-        );
-
-        const totalRequests = hourEvents.length;
+        const hoursSinceEpoch = Math.floor(hourStart / (60 * 60 * 1000));
 
         chartData.push({
-          hoursSinceEpoch: Math.floor(hourStart / (60 * 60 * 1000)),
+          hoursSinceEpoch,
           date: new Date(hourStart).toISOString(),
-          totalRequests,
+          totalRequests: byHour.get(hoursSinceEpoch) ?? 0,
         });
       }
 
@@ -160,24 +185,23 @@ export async function getMyUsageChartData(timeframe: Timeframe): Promise<ChartDa
     const days = timeframe === "7d" ? 7 : 30;
     const startDay = getDaysSinceEpoch(days);
 
-    // Get user's events in time range
-    const events = await db
-      .select()
+    // 按天聚合：days_since_epoch 本身就是分桶键
+    const rows = await db
+      .select({ day: aiUsage.daysSinceEpoch, total: count() })
       .from(aiUsage)
-      .where(and(eq(aiUsage.userId, userId), gte(aiUsage.daysSinceEpoch, startDay.toString())));
+      .where(and(eq(aiUsage.userId, userId), gte(aiUsage.daysSinceEpoch, startDay.toString())))
+      .groupBy(aiUsage.daysSinceEpoch);
 
-    // Group by day
+    const byDay = new Map(rows.map((r) => [Number(r.day), Number(r.total)]));
+
     const chartData: ChartDataPoint[] = [];
     for (let i = days - 1; i >= 0; i--) {
       const daysSince = getDaysSinceEpoch(i);
-      const dayEvents = events.filter((e) => parseInt(e.daysSinceEpoch) === daysSince);
-
-      const totalRequests = dayEvents.length;
 
       chartData.push({
         daysSinceEpoch: daysSince,
         date: new Date(daysSince * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
-        totalRequests,
+        totalRequests: byDay.get(daysSince) ?? 0,
       });
     }
 
@@ -211,8 +235,12 @@ export async function getDetailedUsageStats(
     const startDay = getDaysSinceEpoch(days);
 
     // Get user's events for the model
-    const events = await db
-      .select()
+    const [row] = await db
+      .select({
+        requests: count(),
+        promptTokens: sql<string>`coalesce(sum((${aiUsage.promptTokens})::int), 0)`,
+        completionTokens: sql<string>`coalesce(sum((${aiUsage.completionTokens})::int), 0)`,
+      })
       .from(aiUsage)
       .where(
         and(
@@ -222,9 +250,9 @@ export async function getDetailedUsageStats(
         )
       );
 
-    const requests = events.length;
-    const promptTokens = events.reduce((sum, e) => sum + parseInt(e.promptTokens), 0);
-    const completionTokens = events.reduce((sum, e) => sum + parseInt(e.completionTokens), 0);
+    const requests = Number(row?.requests ?? 0);
+    const promptTokens = Number(row?.promptTokens ?? 0);
+    const completionTokens = Number(row?.completionTokens ?? 0);
     const totalTokens = promptTokens + completionTokens;
 
     return {
