@@ -29,6 +29,7 @@ import {
 import { useThemePresetStore } from "@/store/theme-preset-store";
 import { useDialogActions } from "@/hooks/use-dialog-actions";
 import { ColorFormat } from "@/types";
+import { themeToDtcg } from "@/utils/dtcg-export";
 
 interface CodePanelProps {
   themeEditorState: ThemeEditorState;
@@ -59,6 +60,17 @@ const CodePanel: React.FC<CodePanelProps> = ({ themeEditorState, themeId }) => {
   const code = generateThemeCode(themeEditorState, colorFormat, tailwindVersion);
   const configCode = generateTailwindConfigCode(themeEditorState, colorFormat, tailwindVersion);
   const layoutCode = generateLayoutCode(themeEditorState);
+  // DTCG 导出：给设计工具/ Figma Tokens / Style Dictionary 消费的那一份
+  const dtcgCode = JSON.stringify(
+    themeToDtcg({
+      name: preset ?? "custom",
+      light: themeEditorState.styles.light,
+      dark: themeEditorState.styles.dark,
+      brands: themeEditorState.styles.brands,
+    }),
+    null,
+    2
+  );
 
   const getRegistryCommand = (id: string, isSaved: boolean) => {
     const url = isSaved
@@ -236,6 +248,9 @@ const CodePanel: React.FC<CodePanelProps> = ({ themeEditorState, themeId }) => {
             <TabsTrigger value="layout.tsx" className="h-7 px-3 text-sm font-medium">
               layout.tsx (Next.js)
             </TabsTrigger>
+            <TabsTrigger value="tokens.json" className="h-7 px-3 text-sm font-medium">
+              tokens.json (DTCG)
+            </TabsTrigger>
             <TabsIndicator className="bg-background rounded-sm" />
           </TabsList>
 
@@ -249,7 +264,9 @@ const CodePanel: React.FC<CodePanelProps> = ({ themeEditorState, themeId }) => {
                     ? code
                     : activeTab === "layout.tsx"
                       ? layoutCode
-                      : configCode
+                      : activeTab === "tokens.json"
+                        ? dtcgCode
+                        : configCode
                 )
               }
               className="h-8"
@@ -269,6 +286,14 @@ const CodePanel: React.FC<CodePanelProps> = ({ themeEditorState, themeId }) => {
             </Button>
           </div>
         </div>
+
+        <TabsContent value="tokens.json" className="overflow-hidden">
+          <ScrollArea className="relative h-full">
+            <CodeBlock code={dtcgCode} language="json" className="h-full rounded-none border-0" />
+            <ScrollBar orientation="horizontal" />
+            <ScrollBar orientation="vertical" />
+          </ScrollArea>
+        </TabsContent>
 
         <TabsContent value="index.css" className="overflow-hidden">
           <ScrollArea className="relative h-full">
