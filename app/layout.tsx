@@ -14,7 +14,6 @@ import { getLocale } from "@/i18n/server";
 import { QueryProvider } from "@/lib/query-client";
 import type { Metadata, Viewport } from "next";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
-import { Suspense } from "react";
 import "./globals.css";
 
 const siteTitle = `${SITE_NAME} — 面向 shadcn/ui 的可视化主题编辑器`;
@@ -93,8 +92,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         <LocaleProvider locale={locale}>
         <NuqsAdapter>
-          <Suspense>
-            <QueryProvider>
+          <QueryProvider>
               <ThemeProvider defaultTheme="light">
                 <TooltipProvider>
                   <AuthDialogWrapper />
@@ -104,7 +102,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 </TooltipProvider>
               </ThemeProvider>
             </QueryProvider>
-          </Suspense>
         </NuqsAdapter>
         <PostHogInit />
         </LocaleProvider>

@@ -14,7 +14,7 @@ import { PostLoginActionType } from "@/hooks/use-post-login-action";
 import { authClient } from "@/lib/auth-client";
 import { toChineseAuthError, toChineseAuthErrorFromUnknown } from "@/lib/auth-messages";
 import { Loader2 } from "lucide-react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 interface AuthDialogProps {
@@ -68,7 +68,6 @@ export function AuthDialog({
   postLoginActionType,
 }: AuthDialogProps) {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
   const [isSignIn, setIsSignIn] = useState(initialMode === "signin");
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [isGithubLoading, setIsGithubLoading] = useState(false);
@@ -80,9 +79,11 @@ export function AuthDialog({
 
   const contextualCopy = getContextualCopy(postLoginActionType);
 
+  // 从 window.location 读查询串：useSearchParams 会强制整棵树包 Suspense 边界，
+  // 而根布局一旦有边界，页面里的 notFound() 就再也给不出 404 状态码。
   const getCallbackUrl = () => {
     const baseUrl = pathname || "/editor/theme";
-    const queryString = searchParams.toString();
+    const queryString = typeof window === "undefined" ? "" : window.location.search.replace(/^\?/, "");
     return queryString ? `${baseUrl}?${queryString}` : baseUrl;
   };
 
