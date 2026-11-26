@@ -5,7 +5,7 @@ import { AI_REQUEST_FREE_TIER_LIMIT } from "@/lib/constants";
 import { formatDate } from "@/utils/format-date";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { and, count, eq } from "drizzle-orm";
+import { and, count, eq, gte, sql } from "drizzle-orm";
 import { headers } from "next/headers";
 
 export const dynamic = "force-dynamic";
@@ -36,6 +36,18 @@ export default async function SubscriptionPage() {
     .select({ requests: count() })
     .from(aiUsage)
     .where(eq(aiUsage.userId, userId));
+
+  const thirtyDaysAgo = Math.floor(Date.now() / (24 * 60 * 60 * 1000)) - 30;
+  const modelUsage = await db
+    .select({
+      modelId: aiUsage.modelId,
+      requests: count(),
+      promptTokens: sql<string>`coalesce(sum((${aiUsage.promptTokens})::int), 0)`,
+      completionTokens: sql<string>`coalesce(sum((${aiUsage.completionTokens})::int), 0)`,
+    })
+    .from(aiUsage)
+    .where(and(eq(aiUsage.userId, userId), gte(aiUsage.daysSinceEpoch, thirtyDaysAgo.toString())))
+    .groupBy(aiUsage.modelId);
 
   const requestCount = Number(requests);
   const isPro =
@@ -80,6 +92,53 @@ export default async function SubscriptionPage() {
             <span className="text-muted-foreground">剩余 AI 次数</span>
             <span>{remaining === null ? "不限" : remaining}</span>
           </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>近 30 天 AI 用量</CardTitle>
+          <CardDescription>
+            按模型汇总请求与词元。请求在进入生成前计数，主动中断时词元可能尚未回填。
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {modelUsage.length === 0 ? (
+            <p className="text-muted-foreground text-sm">近 30 天还没有 AI 请求。</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[560px] text-sm">
+                <thead>
+                  <tr className="text-muted-foreground border-b text-left">
+                    <th className="py-2 pr-4 font-medium">模型</th>
+                    <th className="px-4 py-2 text-right font-medium">请求</th>
+                    <th className="px-4 py-2 text-right font-medium">输入词元</th>
+                    <th className="px-4 py-2 text-right font-medium">输出词元</th>
+                    <th className="py-2 pl-4 text-right font-medium">总词元</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {modelUsage.map((row) => {
+                    const promptTokens = Number(row.promptTokens);
+                    const completionTokens = Number(row.completionTokens);
+                    return (
+                      <tr key={row.modelId} className="border-b last:border-0">
+                        <td className="py-2 pr-4">
+                          <code className="break-all text-xs">{row.modelId}</code>
+                        </td>
+                        <td className="px-4 py-2 text-right">{Number(row.requests).toLocaleString("zh-CN")}</td>
+                        <td className="px-4 py-2 text-right">{promptTokens.toLocaleString("zh-CN")}</td>
+                        <td className="px-4 py-2 text-right">{completionTokens.toLocaleString("zh-CN")}</td>
+                        <td className="py-2 pl-4 text-right">
+                          {(promptTokens + completionTokens).toLocaleString("zh-CN")}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </CardContent>
       </Card>
 

@@ -1,114 +1,60 @@
-import { db } from "@/db";
-import { subscription } from "@/db/schema";
-import { Webhooks } from "@polar-sh/nextjs";
+import {
+  alertPolarWebhookDeadLetter,
+  recordPolarWebhookDeadLetter,
+} from "@/lib/webhook-dead-letter";
+import { processPolarWebhookPayload, type PolarWebhookPayload } from "@/lib/polar-webhook";
+import { validateEvent, WebhookVerificationError } from "@polar-sh/sdk/webhooks";
+import * as Sentry from "@sentry/nextjs";
 import { NextRequest, NextResponse } from "next/server";
 
-function safeParseDate(value: string | Date | null | undefined): Date | null {
-  if (!value) return null;
-  if (value instanceof Date) return value;
-  return new Date(value);
-}
-
-
-// 配置缺失时不在模块顶层抛错：那会让 next build 在「收集页面数据」阶段直接失败，
-// 也会逼着本地与 CI 伪造一个 webhook secret 才能构建。改为惰性构造——
-// 缺 secret 时该路由返回 503，其余页面照常构建与运行。
+// 缺 secret 时返回 503，不让 next build 在收集页面数据阶段被迫伪造配置。
 const webhookSecret = process.env.POLAR_WEBHOOK_SECRET;
 
-const handlePolarWebhook = webhookSecret
-  ? Webhooks({
-      webhookSecret,
-      onPayload: async ({ data, type }) => {
-        if (
-          type === "subscription.created" ||
-          type === "subscription.active" ||
-          type === "subscription.canceled" ||
-          type === "subscription.revoked" ||
-          type === "subscription.uncanceled" ||
-          type === "subscription.updated"
-        ) {
-          // 只记事件类型与对象 id：payload 里有客户邮箱/姓名等 PII，不能整份进日志
-          console.log("[polar] 收到订阅事件：", type, data.id);
-          try {
-            const userId = data.customer?.externalId;
-
-            const subscriptionData = {
-              id: data.id,
-              createdAt: new Date(data.createdAt),
-              modifiedAt: safeParseDate(data.modifiedAt),
-              amount: data.amount,
-              currency: data.currency,
-              recurringInterval: data.recurringInterval,
-              status: data.status,
-              currentPeriodStart: safeParseDate(data.currentPeriodStart) || new Date(),
-              currentPeriodEnd: safeParseDate(data.currentPeriodEnd) || new Date(),
-              cancelAtPeriodEnd: data.cancelAtPeriodEnd || false,
-              canceledAt: safeParseDate(data.canceledAt),
-              startedAt: safeParseDate(data.startedAt) || new Date(),
-              endsAt: safeParseDate(data.endsAt),
-              endedAt: safeParseDate(data.endedAt),
-              customerId: data.customerId,
-              productId: data.productId,
-              discountId: data.discountId || null,
-              checkoutId: data.checkoutId || "",
-              customerCancellationReason: data.customerCancellationReason || null,
-              customerCancellationComment: data.customerCancellationComment || null,
-              metadata: data.metadata ? JSON.stringify(data.metadata) : null,
-              customFieldData: data.customFieldData ? JSON.stringify(data.customFieldData) : null,
-              userId: userId as string | null,
-            };
-
-            console.log("[polar] 写入订阅：", {
-              id: subscriptionData.id,
-              status: subscriptionData.status,
-            });
-
-            await db
-              .insert(subscription)
-              .values(subscriptionData)
-              .onConflictDoUpdate({
-                target: subscription.id,
-                set: {
-                  modifiedAt: subscriptionData.modifiedAt || new Date(),
-                  amount: subscriptionData.amount,
-                  currency: subscriptionData.currency,
-                  recurringInterval: subscriptionData.recurringInterval,
-                  status: subscriptionData.status,
-                  currentPeriodStart: subscriptionData.currentPeriodStart,
-                  currentPeriodEnd: subscriptionData.currentPeriodEnd,
-                  cancelAtPeriodEnd: subscriptionData.cancelAtPeriodEnd,
-                  canceledAt: subscriptionData.canceledAt,
-                  startedAt: subscriptionData.startedAt,
-                  endsAt: subscriptionData.endsAt,
-                  endedAt: subscriptionData.endedAt,
-                  customerId: subscriptionData.customerId,
-                  productId: subscriptionData.productId,
-                  discountId: subscriptionData.discountId,
-                  checkoutId: subscriptionData.checkoutId,
-                  customerCancellationReason: subscriptionData.customerCancellationReason,
-                  customerCancellationComment: subscriptionData.customerCancellationComment,
-                  metadata: subscriptionData.metadata,
-                  customFieldData: subscriptionData.customFieldData,
-                  userId: subscriptionData.userId,
-                },
-              });
-
-            console.log("[polar] 订阅已更新");
-          } catch (error) {
-            console.error("[polar] 订阅事件写入失败：", error);
-            // 必须向上抛：吞掉后 @polar-sh/nextjs 会回 200，Polar 认为投递成功不再重试，
-            // 这条状态变更就永久丢了。抛出后路由返回 5xx，由 Polar 重试。
-            throw error;
-          }
-        }
-      },
-    })
-  : null;
-
 export async function POST(request: NextRequest) {
-  if (!handlePolarWebhook) {
+  if (!webhookSecret) {
     console.error("[polar] POLAR_WEBHOOK_SECRET 未配置，webhook 请求被拒绝");
     return NextResponse.json({ error: "webhook not configured" }, { status: 503 });
   }
-  return handlePolarWebhook(request);
+
+  const requestBody = await request.text();
+  const webhookHeaders = {
+    "webhook-id": request.headers.get("webhook-id") ?? "",
+    "webhook-timestamp": request.headers.get("webhook-timestamp") ?? "",
+    "webhook-signature": request.headers.get("webhook-signature") ?? "",
+  };
+
+  let payload: PolarWebhookPayload;
+  try {
+    payload = validateEvent(requestBody, webhookHeaders, webhookSecret);
+  } catch (error) {
+    if (error instanceof WebhookVerificationError) {
+      return NextResponse.json({ received: false }, { status: 403 });
+    }
+    throw error;
+  }
+
+  try {
+    await processPolarWebhookPayload(payload);
+    return NextResponse.json({ received: true });
+  } catch (error) {
+    let deadLetterId: string | null = null;
+    try {
+      deadLetterId = await recordPolarWebhookDeadLetter({
+        eventId: webhookHeaders["webhook-id"] || null,
+        payload,
+        error,
+      });
+      await alertPolarWebhookDeadLetter({ id: deadLetterId, eventType: payload.type, error });
+    } catch (deadLetterError) {
+      // 死信故障不能吞掉原始错误，也不能把 5xx 改成成功。
+      console.error("[polar] 死信写入失败：", deadLetterError);
+      Sentry.captureException(deadLetterError, { extra: { eventType: payload.type } });
+    }
+
+    Sentry.captureException(error, {
+      extra: { eventType: payload.type, deadLetterId },
+    });
+    // Polar 会对 5xx 重试；超过重试上限后仍可凭死信 ID 人工重放。
+    return NextResponse.json({ error: "webhook processing failed", deadLetterId }, { status: 500 });
+  }
 }

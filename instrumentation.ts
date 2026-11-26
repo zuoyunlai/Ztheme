@@ -1,3 +1,7 @@
+import * as Sentry from "@sentry/nextjs";
+
+export const onRequestError = Sentry.captureRequestError;
+
 /**
  * Next.js 启动钩子（Node 运行时执行一次）。
  *
@@ -11,6 +15,12 @@
  * 其他形式（例如 Neon 的 HTTP 驱动）不在这里处理，留给 db/index.ts。
  */
 export async function register() {
+  if (process.env.NEXT_RUNTIME === "nodejs") {
+    await import("./sentry.server.config");
+  } else if (process.env.NEXT_RUNTIME === "edge") {
+    await import("./sentry.edge.config");
+  }
+
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
 
   const url = process.env.DATABASE_URL;

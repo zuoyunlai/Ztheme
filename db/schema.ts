@@ -138,6 +138,20 @@ export const subscription = pgTable("subscription", {
   userId: text("userId").references(() => user.id),
 });
 
+/** 签名有效但处理失败的 webhook；只死信已验证事件，避免公开端点被用来灌库。 */
+export const webhookDeadLetter = pgTable("webhook_dead_letter", {
+  id: text("id").primaryKey(),
+  eventId: text("event_id").unique(),
+  eventType: text("event_type").notNull(),
+  payload: json("payload").$type<unknown>().notNull(),
+  error: text("error").notNull(),
+  status: text("status").notNull().default("pending"),
+  attempts: integer("attempts").notNull().default(1),
+  createdAt: timestamp("created_at").notNull(),
+  updatedAt: timestamp("updated_at").notNull(),
+  replayedAt: timestamp("replayed_at"),
+});
+
 // OAuth 2.0 tables
 
 export const oauthApp = pgTable("oauth_app", {
