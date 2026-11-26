@@ -4,15 +4,15 @@ import { defaultPresets } from "../utils/theme-presets";
 import { generateThemeRegistryFromPreset } from "@/utils/registry/themes";
 
 interface ThemeRegistry {
-  $schema: string;
   name: string;
   homepage: string;
   items: unknown[];
 }
 
 function generateRegistry() {
+  // 不写 $schema：那只是给编辑器看的 JSON Schema 指针，装主题时 CLI 不读它，
+  // 却会让对外产出带一行 ui.shadcn.com 的域名。去掉不影响 npx shadcn add。
   const registry: ThemeRegistry = {
-    $schema: "https://ui.shadcn.com/schema/registry.json",
     name: "ztheme-theme-registry",
     homepage: "https://github.com/zuoyunlai/Ztheme",
     items: [],

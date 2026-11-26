@@ -105,8 +105,8 @@ export const generateThemeRegistryItemFromStyles = (
     currentMode: "dark",
   });
 
+  // 同上：$schema 只是编辑器提示，不属于 registry 契约，删掉可让产出不带第三方域名
   const registryItem = {
-    $schema: "https://ui.shadcn.com/schema/registry-item.json",
     name,
     type: "registry:style",
     css: {

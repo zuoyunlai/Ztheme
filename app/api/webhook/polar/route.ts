@@ -28,7 +28,7 @@ const handlePolarWebhook = webhookSecret
           type === "subscription.updated"
         ) {
           // 只记事件类型与对象 id：payload 里有客户邮箱/姓名等 PII，不能整份进日志
-          console.log("[polar] 收到订阅事件:", type, data.id);
+          console.log("[polar] 收到订阅事件：", type, data.id);
           try {
             const userId = data.customer?.externalId;
 
@@ -58,7 +58,7 @@ const handlePolarWebhook = webhookSecret
               userId: userId as string | null,
             };
 
-            console.log("[polar] 写入订阅:", {
+            console.log("[polar] 写入订阅：", {
               id: subscriptionData.id,
               status: subscriptionData.status,
             });
@@ -95,7 +95,7 @@ const handlePolarWebhook = webhookSecret
 
             console.log("[polar] 订阅已更新");
           } catch (error) {
-            console.error("[polar] 订阅事件写入失败:", error);
+            console.error("[polar] 订阅事件写入失败：", error);
             // 必须向上抛：吞掉后 @polar-sh/nextjs 会回 200，Polar 认为投递成功不再重试，
             // 这条状态变更就永久丢了。抛出后路由返回 5xx，由 Polar 重试。
             throw error;
