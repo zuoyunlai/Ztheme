@@ -8,7 +8,19 @@ import posthog from "posthog-js";
 import { useRouter } from "next/navigation";
 import { useGetProDialogStore } from "@/store/get-pro-dialog-store";
 import { MAX_FREE_THEMES } from "@/lib/constants";
+import { summarizeThemeContrast } from "@/utils/contrast-check";
 import { ErrorCode } from "@/types/errors";
+
+/** 保存成功后按站点契约提示对比度：只提示，不阻断（与发布路径口径一致） */
+function notifyContrast(styles: ThemeStyles | undefined) {
+  if (!styles) return;
+  const { fails, warns } = summarizeThemeContrast(styles);
+  if (fails.length === 0 && warns.length === 0) return;
+  toast({
+    title: fails.length > 0 ? "已保存，但有对比度问题" : "已保存，对比度接近下限",
+    description: [...fails, ...warns].slice(0, 3).join("；"),
+  });
+}
 
 function handleMutationError(error: Error, operation: string) {
   console.error(`Theme ${operation} error:`, error);
@@ -90,6 +102,7 @@ export function useCreateTheme() {
         title: "主题已创建",
         description: `"${data.name}" has been created successfully.`,
       });
+      notifyContrast(data.styles);
     },
     onError: (error) => {
       // Theme limit errors are already handled in mutationFn, skip duplicate toast
@@ -151,6 +164,7 @@ export function useUpdateTheme() {
         title: "主题已更新",
         description: `"${data.name}" has been updated successfully.`,
       });
+      notifyContrast(data.styles);
     },
     onError: (error, variables, context) => {
       if (context?.previousThemes) {

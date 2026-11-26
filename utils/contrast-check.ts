@@ -5,6 +5,8 @@
  * data/preset-checks.json → PRESET_CHECKS），这样它可以被 publishTheme、
  * 规则接口、以及命令行脚本共用，也不必为测试起 Next。
  */
+import { PRESET_CHECKS } from "./preset-rules";
+
 export type ContrastPair = [foreground: string, background: string, min: number];
 
 export type ContrastReport = {
@@ -97,3 +99,14 @@ export function evaluateThemeContrast(
 
   return { fails, warns };
 }
+
+/**
+ * 按站点契约（data/preset-checks.json）跑一遍对比度。
+ *
+ * 抽出来是为了让「保存时提示」和「发布时提示」「规则接口」共用同一份阈值，
+ * 而不是在三个地方各写一遍配对与边界值。
+ */
+export function summarizeThemeContrast(styles: StylesLike): ContrastReport {
+  return evaluateThemeContrast(styles, PRESET_CHECKS.pairs, PRESET_CHECKS.boundary);
+}
+
