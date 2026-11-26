@@ -70,6 +70,19 @@ export const themeStylePropsSchema = z.object({
 export const themeStylesSchema = z.object({
   light: themeStylePropsSchema,
   dark: themeStylePropsSchema,
+  /**
+   * 可选的多品牌 token 集（P2）。
+   *
+   * 存储形态的选择：**一 theme 多 token 集**，而不是「多 theme 互相引用」——
+   * 发布一个多品牌主题时它是一个整体条目，避免外键聚合与一致性风险。
+   * key 是品牌 id（slug），值是一份完整 token 集。
+   */
+  brands: z
+    .record(
+      z.string(),
+      z.object({ light: themeStylePropsSchema, dark: themeStylePropsSchema })
+    )
+    .optional(),
 });
 
 export type ThemeStyleProps = z.infer<typeof themeStylePropsSchema>;

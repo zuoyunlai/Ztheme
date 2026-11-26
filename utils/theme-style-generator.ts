@@ -95,6 +95,8 @@ const generateTrackingVariables = (themeStyles: ThemeStyles): string => {
   --tracking-widest: calc(var(--tracking-normal) + 0.1em);`;
 };
 
+import { brandCssBlocks } from "./brand-css";
+
 const generateThemeVariables = (
   themeStyles: ThemeStyles,
   mode: ThemeMode,
@@ -274,6 +276,34 @@ const indentBlock = (str: string): string =>
     .map((line) => (line.length > 0 ? `  ${line}` : line))
     .join("\n");
 
+/**
+ * 多品牌块：每个品牌各出一段 `[data-brand]` / `.dark` 变量。
+ *
+ * 复用 generateColorVariables，避免再造一套颜色格式化——品牌只覆盖颜色，
+ * 字体/圆角/阴影仍取主题主 token（这是刻意的：多品牌通常是同一设计系统的换色）。
+ */
+const generateBrandBlocks = (
+  themeStyles: ThemeStyles,
+  formatColor: (color: string) => string
+): string => {
+  const brands = themeStyles.brands;
+  if (!brands) return "";
+
+  const inputs = Object.keys(brands)
+    .sort()
+    .map((id) => {
+      const brand = brands[id];
+      const brandStyles = { light: brand.light, dark: brand.dark } as ThemeStyles;
+      return {
+        id,
+        light: generateColorVariables(brandStyles, "light", formatColor),
+        dark: generateColorVariables(brandStyles, "dark", formatColor),
+      };
+    });
+
+  return brandCssBlocks(inputs);
+};
+
 export const generateThemeCode = (
   themeEditorState: ThemeEditorState,
   colorFormat: ColorFormat = "hsl",
@@ -292,6 +322,7 @@ export const generateThemeCode = (
 
   const lightTheme = generateThemeVariables(themeStyles, "light", formatColor);
   const darkTheme = generateThemeVariables(themeStyles, "dark", formatColor);
+  const brandBlocks = generateBrandBlocks(themeStyles, formatColor);
 
   if (tailwindVersion === "4") {
     const tailwindV4Theme = generateTailwindV4ThemeInline(themeStyles);
@@ -309,7 +340,7 @@ ${lightTheme}
 
 ${darkTheme}
 
-${tailwindV4Theme}
+${tailwindV4Theme}${brandBlocks}
 
 @layer base {
   * {
@@ -331,6 +362,7 @@ ${indentBlock(lightTheme)}
 
 ${indentBlock(darkTheme)}
 }
+${brandBlocks}
 
 @layer base {
   * {
