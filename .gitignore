@@ -40,6 +40,9 @@ yarn-error.log*
 # local real Postgres（npm run db:local 的数据目录）
 /.pgdata/
 
+# 用户上传的头像（运行时产物，不入库）
+/.uploads/
+
 # env files (can opt-in for committing if needed)
 .env
 .env*.local

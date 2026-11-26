@@ -23,7 +23,10 @@ function supportsWebpEncoding(): boolean {
   return supportsWebpEncodingCache;
 }
 
-async function decodeImageFile(file: File): Promise<ImageBitmap | HTMLImageElement> {
+/** 头像压缩也走这里，保持解码/编码只有一份实现 */
+export { supportsWebpEncoding };
+
+export async function decodeImageFile(file: File): Promise<ImageBitmap | HTMLImageElement> {
   if (typeof createImageBitmap === "function") {
     try {
       return await createImageBitmap(file);
@@ -45,7 +48,7 @@ async function decodeImageFile(file: File): Promise<ImageBitmap | HTMLImageEleme
   }
 }
 
-function canvasToBlob(canvas: HTMLCanvasElement, type: string, quality: number): Promise<Blob> {
+export function canvasToBlob(canvas: HTMLCanvasElement, type: string, quality: number): Promise<Blob> {
   return new Promise((resolve, reject) => {
     canvas.toBlob(
       (blob) => (blob ? resolve(blob) : reject(new Error("图片编码失败"))),
