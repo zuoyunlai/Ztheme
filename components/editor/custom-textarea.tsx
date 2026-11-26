@@ -1,6 +1,6 @@
 "use client";
 
-import { suggestion } from "@/components/editor/mention-suggestion";
+import { mentionPluginKey, suggestion } from "@/components/editor/mention-suggestion";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import CharacterCount from "@tiptap/extension-character-count";
@@ -71,13 +71,8 @@ export default function CustomTextarea({
         }
 
         if (event.key === "Enter" && !event.shiftKey && !disabled && canSubmit) {
-          const mentionPluginKey = Mention.options.suggestion.pluginKey;
-
-          if (!mentionPluginKey) {
-            console.error("未找到 mention 插件配置。");
-            return false;
-          }
-
+          // 直接用手上这个实例：extension-mention 的 options 里没有 pluginKey 字段，
+          // 从 Mention.options.suggestion 上取永远是 undefined（之前就在这儿报错、Enter 也不提交）。
           const { state } = view;
           const mentionState = mentionPluginKey.getState(state);
 

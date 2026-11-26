@@ -1,11 +1,17 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { PluginKey } from "@tiptap/pm/state";
 import { ReactRenderer } from "@tiptap/react";
 import tippy from "tippy.js";
 import { MentionList } from "@/components/editor/mention-list"; // We'll create this component next
 import { useThemePresetStore } from "@/store/theme-preset-store"; // Import the theme store
 
+/** 显式建 key：@tiptap/extension-mention 的 options 里不会自动挂 pluginKey（默认走 SuggestionPluginKey），
+想让外面判断「提词弹层是否打开」就必须自己传一个可引用的 key。 */
+export const mentionPluginKey = new PluginKey("mentionSuggestions");
+
 export const suggestion = {
+  pluginKey: mentionPluginKey,
   items: ({ query }: { query: string }) => {
     // Get all presets from the store
     const allPresets = useThemePresetStore.getState().getAllPresets();
