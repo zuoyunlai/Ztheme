@@ -28,6 +28,13 @@ export const db = new Proxy({} as NeonHttpDatabase, {
             "pglite 数据库尚未初始化：它只在 Node 运行时可用（由 instrumentation.ts 启动时注册），Edge 运行时（middleware.ts）不应访问数据库。"
           );
         }
+        // 真实 Postgres 走 TCP（pg 驱动），同样由 instrumentation 在 Node 侧建好连接；
+        // 走到这里说明是 Edge 运行时或者 instrumentation 没跑起来。
+        if (/^postgres(ql)?:\/\//.test(url)) {
+          throw new Error(
+            "Postgres 连接尚未建立：真实 Postgres 走 TCP，只在 Node 运行时可用（由 instrumentation.ts 启动时注册）。Edge 运行时（middleware.ts）不应访问数据库。"
+          );
+        }
         _db = drizzle({ client: neon(url) });
         globalRef.__zthemeDb = _db;
       }

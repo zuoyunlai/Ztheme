@@ -1,13 +1,54 @@
 /**
  * Next.js 启动钩子（Node 运行时执行一次）。
- * 本地用 pglite 时：打开嵌入式库、跑 drizzle 迁移、把连接挂到 globalThis，
- * 让 db/index.ts 直接复用，避免把 wasm 驱动带进 Edge middleware 的依赖图。
+ *
+ * 两条路径，都只做一件事：在 Node 侧把连接建好、跑完迁移，挂到 globalThis，
+ * 让 db/index.ts 直接复用——避免把 pglite（wasm）或 pg（node:net）带进
+ * middleware 的 Edge 依赖图。
+ *
+ *   DATABASE_URL=pglite:./.pglite        本地嵌入式库，开发用
+ *   DATABASE_URL=postgres://…            真实 Postgres（自建/云/本地/Neon 直连）
+ *
+ * 其他形式（例如 Neon 的 HTTP 驱动）不在这里处理，留给 db/index.ts。
  */
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
 
   const url = process.env.DATABASE_URL;
-  if (!url || !url.startsWith("pglite:")) return;
+  if (!url) return;
+
+  const globalRef = globalThis as typeof globalThis & {
+    __zthemeDb?: unknown;
+    __zthemePglite?: unknown;
+    __zthemePool?: unknown;
+  };
+
+  if (!url.startsWith("pglite:")) {
+    const { isPostgresUrl, openPostgres, describePostgresUrl } = await import("./db/postgres");
+    if (!isPostgresUrl(url)) return;
+
+    if (globalRef.__zthemeDb) return;
+
+    const { db, pool } = openPostgres(url);
+
+    // 迁移放在启动时跑：本地开发与单实例部署都省一步；多实例并发部署可设 ZTHEME_AUTO_MIGRATE=0 自己跑。
+    if (process.env.ZTHEME_AUTO_MIGRATE !== "0") {
+      const { migrate } = await import("drizzle-orm/node-postgres/migrator");
+      await migrate(db as never, { migrationsFolder: "./drizzle" });
+    }
+
+    globalRef.__zthemeDb = db;
+    globalRef.__zthemePool = pool;
+
+    let userCount = "?";
+    try {
+      const res = await pool.query('select count(*)::int as c from "user"');
+      userCount = String(res.rows[0]?.c ?? "?");
+    } catch {
+      userCount = "未迁移";
+    }
+    console.log("[db] Postgres 已连上：" + describePostgresUrl(url) + "，账号 " + userCount + " 个");
+    return;
+  }
 
   // 生产构建 + pglite 是跑不通的组合：打包后动态 import 的路径会变成 URL 对象，
   // instrumentation 加载时抛 ERR_INVALID_ARG_TYPE，栈里完全看不出原因。
@@ -21,10 +62,6 @@ export async function register() {
     );
   }
 
-  const globalRef = globalThis as typeof globalThis & {
-    __zthemeDb?: unknown;
-    __zthemePglite?: unknown;
-  };
   if (globalRef.__zthemeDb) return;
 
   const { openPglite, pgliteDataDir } = await import("./db/pglite");
@@ -41,7 +78,7 @@ export async function register() {
   let userCount = "?";
   try {
     const res = await (client as unknown as { query: (q: string) => Promise<{ rows: { c: number }[] }> }).query(
-      "select count(*)::int as c from \"user\""
+      'select count(*)::int as c from "user"'
     );
     userCount = String(res.rows[0]?.c ?? "?");
   } catch {

@@ -37,6 +37,9 @@ yarn-error.log*
 # local embedded database (PGlite)
 /.pglite/
 
+# local real Postgres（npm run db:local 的数据目录）
+/.pgdata/
+
 # env files (can opt-in for committing if needed)
 .env
 .env*.local
