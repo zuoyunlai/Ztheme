@@ -19,12 +19,14 @@ const args = process.argv.slice(2);
 const dirFlag = args.indexOf("--dir");
 const THEMES_DIR = dirFlag >= 0 ? args[dirFlag + 1] : join("public", "r", "themes");
 const REGISTRY = join(THEMES_DIR, "registry.json");
+// 阈值与配对只在 data/preset-checks.json 定义一次，门禁 / 规则接口 / CLI 共用
+const CHECKS = JSON.parse(readFileSync(join(process.cwd(), "data", "preset-checks.json"), "utf8"));
 
 const hard = [];
 const soft = [];
 // C3 分两档：低于 BOUNDARY 才算「建议修」，2.6–3.0 只算边界，
 // 否则 2.97 和 2.25 会被报成同一件事，清单就没人看了。
-const C3_BOUNDARY = 2.6;
+const C3_BOUNDARY = CHECKS.boundary ?? 2.6;
 const c3MustFix = [];
 const c3Border = [];
 
@@ -140,13 +142,7 @@ for (const name of onDisk) {
 
   // C3 对比度（只告警）
   for (const [mode, styles] of [["light", light], ["dark", dark]]) {
-    const pairs = [
-      ["background", "foreground", 4.5],
-      ["card", "card-foreground", 4.5],
-      ["popover", "popover-foreground", 4.5],
-      ["primary", "primary-foreground", 3],
-      ["secondary", "secondary-foreground", 3],
-    ];
+    const pairs = CHECKS.pairs;
     for (const [fg, bg, min] of pairs) {
       if (!styles[fg] || !styles[bg]) continue;
       const ratio = contrast(styles[fg], styles[bg]);

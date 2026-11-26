@@ -1,3 +1,4 @@
+import presetChecksJson from "@/data/preset-checks.json";
 import curatedRulesJson from "@/data/preset-rules.json";
 
 /**
@@ -28,6 +29,17 @@ export type PresetRuleEntry = {
 };
 
 export const PRESET_RULES = curatedRulesJson as Record<string, PresetRuleEntry>;
+
+/**
+ * 对比度检查的唯一真源（data/preset-checks.json）。
+ *
+ * 三个消费者共用一份：check-presets 门禁、/r/themes/[id]/rules 的 checks 字段、
+ * CLI（拿它校验用户项目，不必把阈值抄进第 N 个地方）。
+ */
+export const PRESET_CHECKS = presetChecksJson as unknown as {
+  boundary: number;
+  pairs: [string, string, number][];
+};
 
 type StylesLike = { light?: Record<string, unknown>; dark?: Record<string, unknown> } | undefined;
 

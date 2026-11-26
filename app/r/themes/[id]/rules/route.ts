@@ -1,39 +1,60 @@
 import { NextResponse } from "next/server";
 
-import { getPresetRules } from "@/utils/preset-rules";
+import { getViewableTheme } from "@/actions/themes";
+import { PRESET_CHECKS, deriveRules, getPresetRules } from "@/utils/preset-rules";
 import { defaultPresets } from "@/utils/theme-presets";
-
-export const dynamic = "force-static";
 
 /**
  * GET /r/themes/<slug>/rules
  *
- * 返回这套预设的「用法规则」（见 utils/preset-rules.ts）。
- * - 主题不存在 → 404
- * - 主题存在但规则未编写 → 200 + rules: null（诚实标注，不编造）
+ * 返回这套主题的「用法规则」（见 utils/preset-rules.ts）与对比度检查契约（checks）。
+ * - 内置预设：人工写的优先，其余从令牌派生——source 如实标注
+ * - 用户/社区主题：一律从令牌派生（source: "derived"），不会再 404
+ * - 未发布且不是本人 → 404（与主查询一致，不做存在性探测）
  *
- * 刻意与主 registry 分离：规则不是 token，不该进 cssVars，也不该让
- * 主 registry 负载承担 schema 兼容风险。
+ * checks 是对比度检查的唯一契约（data/preset-checks.json），CLI 直接拿它对
+ * 用户项目做校验，不必把阈值抄进第二个地方。
  */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const slug = id.replace(/\.json$/, "");
+  const checks = PRESET_CHECKS;
   const preset = defaultPresets[slug];
 
-  if (!preset) {
-    return NextResponse.json({ error: "theme_not_found", slug }, { status: 404 });
+  if (preset) {
+    const { rules, source } = getPresetRules(slug, preset.label ?? slug, preset.styles);
+    return NextResponse.json(
+      {
+        slug,
+        label: preset.label,
+        rules,
+        source,
+        coverage: source === "curated" ? "curated" : "derived",
+        checks,
+      },
+      { headers: { "cache-control": "public, max-age=3600" } }
+    );
   }
 
-  // 人工写的 3 套优先；其余 39 套从令牌派生，source 字段如实标注来源
-  const { rules, source } = getPresetRules(slug, preset.label ?? slug, preset.styles);
-  return NextResponse.json(
-    {
-      slug,
-      label: preset.label,
-      rules,
-      source,
-      coverage: source === "curated" ? "curated" : "derived",
-    },
-    { headers: { "cache-control": "public, max-age=3600" } }
-  );
+  try {
+    // 已发布 → 公开可读；未发布但属于当前用户 → 也允许（同 getViewableTheme 的语义）
+    const theme = await getViewableTheme(slug);
+    const rules = deriveRules(theme.name ?? slug, theme.styles);
+    return NextResponse.json(
+      {
+        slug,
+        label: theme.name,
+        rules,
+        source: "derived",
+        coverage: "derived",
+        checks,
+      },
+      // 可能含私有主题的派生结果，不进共享缓存
+      { headers: { "cache-control": "private, no-store" } }
+    );
+  } catch (error) {
+    // 跨 bundle 时 instanceof 会失效，按 name 判定（与 /themes/[themeId] 一致）
+    if ((error as Error)?.name !== "ThemeNotFoundError") throw error;
+    return NextResponse.json({ error: "theme_not_found", slug }, { status: 404 });
+  }
 }
