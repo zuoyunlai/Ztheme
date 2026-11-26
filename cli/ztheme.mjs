@@ -37,6 +37,64 @@ const getJson = async (path) => {
   return res.json();
 };
 
+/**
+ * 对比度契约的唯一真源：站点 /r/themes/<slug>/rules 的 checks 字段
+ * （对应 data/preset-checks.json）。CLI 不再自己维护一份阈值。
+ */
+let checksPromise = null;
+const getChecks = async () => {
+  if (!checksPromise) {
+    checksPromise = (async () => {
+      const reg = await getJson("/r/themes/registry.json");
+      const slug = (reg.items ?? [])[0]?.name;
+      if (!slug) die("registry 为空，拿不到检查契约");
+      const res = await getJson("/r/themes/" + slug + "/rules");
+      const checks = res.checks;
+      if (!checks?.pairs?.length) die("规则接口未返回 checks 契约（站点版本过旧？）");
+      return checks;
+    })();
+  }
+  return checksPromise;
+};
+
+/** 从 globals.css 里抠出 :root 与 .dark 的 CSS 变量。 */
+const readCssVars = (file) => {
+  const text = readFileSync(file, "utf8");
+  const blockOf = (selector) => {
+    const at = text.indexOf(selector);
+    if (at < 0) return {};
+    const open = text.indexOf("{", at);
+    const close = text.indexOf("}", open);
+    if (open < 0 || close < 0) return {};
+    const vars = {};
+    for (const m of text.slice(open + 1, close).matchAll(/--([a-zA-Z0-9-]+)\s*:\s*([^;]+);/g)) {
+      vars[m[1]] = m[2].trim();
+    }
+    return vars;
+  };
+  return { light: blockOf(":root"), dark: blockOf(".dark") };
+};
+
+/** 按 checks 契约跑对比度：低于边界算「建议修」，边界到阈值之间算提示。 */
+const runChecks = (vars, checks) => {
+  const boundary = checks.boundary ?? 2.6;
+  const fails = [];
+  const warns = [];
+  for (const [mode, map] of [["light", vars.light], ["dark", vars.dark]]) {
+    for (const [fg, bg, min] of checks.pairs) {
+      const r = ratio(map[fg], map[bg]);
+      if (r === null) continue;
+      const label = mode + " " + fg + "/" + bg + "=" + r.toFixed(2);
+      if (min >= 4.5 && r < min) fails.push(label + " < " + min + "（正文级）");
+      else if (r < min) {
+        if (r < boundary) fails.push(label + " < " + boundary);
+        else warns.push(label + "（" + boundary + "–" + min + " 边界）");
+      }
+    }
+  }
+  return { fails, warns };
+};
+
 const TOKENS = [
   "background", "foreground", "card", "card-foreground", "popover", "popover-foreground",
   "primary", "primary-foreground", "secondary", "secondary-foreground",
@@ -107,6 +165,8 @@ const main = async () => {
                                     把主题写进 globals.css 的标记块（幂等）；
                                     --dry-run 只报告会改什么，不落盘
   ztheme check <slug> [--strict]    检查亮暗成对与对比度；--strict 时有不达标即 exit 1
+  ztheme check --file globals.css [--strict]
+                                    校验你自己的 globals.css（CI 里当门禁用）
 环境变量：
   ZTHEME_BASE   站点地址，默认 ${BASE}`);
     return;
@@ -179,28 +239,41 @@ const main = async () => {
   }
 
   if (cmd === "check") {
-    const slug = positionals[0] ?? die("缺少 slug");
-    const item = await getJson("/r/themes/" + slug);
-    const light = item.cssVars?.light ?? {};
-    const dark = item.cssVars?.dark ?? {};
-    const lk = Object.keys(light).sort(), dk = Object.keys(dark).sort();
-    const missing = lk.filter((k) => !dk.includes(k));
-    const problems = [];
-    const pairs = [["background", "foreground", 4.5], ["card", "card-foreground", 4.5], ["primary", "primary-foreground", 3], ["secondary", "secondary-foreground", 3]];
-    for (const [mode, vars] of [["light", light], ["dark", dark]]) {
-      for (const [fg, bg, min] of pairs) {
-        const r = ratio(vars[fg], vars[bg]);
-        if (r !== null && r < min) problems.push(mode + " " + fg + "/" + bg + "=" + r.toFixed(2) + " < " + min);
+    const strict = flags.has("strict");
+    const fileAt = argv.indexOf("--file");
+    const isFile = fileAt >= 0;
+    const target = isFile ? argv[fileAt + 1] : positionals[0];
+    if (!target) die("缺少参数：ztheme check <slug> 或 ztheme check --file globals.css");
+
+    const checks = await getChecks();
+    let vars;
+    if (isFile) {
+      vars = readCssVars(target);
+      if (!Object.keys(vars.light).length && !Object.keys(vars.dark).length) {
+        die("没在 " + target + " 里找到 :root / .dark 的 CSS 变量");
       }
-    }
-    console.log(slug + "：" + (missing.length ? "dark 缺 " + missing.length + " 个键" : "亮暗键集一致"));
-    if (problems.length) {
-      console.log("对比度不达标 " + problems.length + " 条：");
-      for (const p of problems) console.log("  · " + p);
     } else {
-      console.log("对比度全部达标");
+      const item = await getJson("/r/themes/" + target);
+      vars = { light: item.cssVars?.light ?? {}, dark: item.cssVars?.dark ?? {} };
+      const lk = Object.keys(vars.light).sort(), dk = Object.keys(vars.dark).sort();
+      const missing = lk.filter((k) => !dk.includes(k));
+      console.log(target + "：" + (missing.length ? "dark 缺 " + missing.length + " 个键" : "亮暗键集一致"));
     }
-    if (flags.has("strict") && (problems.length || missing.length)) process.exit(1);
+
+    const { fails, warns } = runChecks(vars, checks);
+    console.log(
+      target + "：检查 " + checks.pairs.length + " 组配对（边界 " + (checks.boundary ?? 2.6) + "，站点契约）"
+    );
+    if (fails.length) {
+      console.log("建议修 " + fails.length + " 条：");
+      for (const f of fails) console.log("  × " + f);
+    }
+    if (warns.length) {
+      console.log("边界 " + warns.length + " 条（多数场景可接受）：");
+      for (const w of warns) console.log("  · " + w);
+    }
+    if (!fails.length && !warns.length) console.log("对比度全部达标");
+    if (strict && (fails.length || warns.length)) process.exit(1);
     return;
   }
 

@@ -18,7 +18,13 @@ node cli/ztheme.mjs add modern-minimal --print   # 直接输出到 stdout
 node cli/ztheme.mjs add modern-minimal --patch globals.css           # 写进标记块（幂等）
 node cli/ztheme.mjs add modern-minimal --patch globals.css --dry-run # 只报告会改什么
 node cli/ztheme.mjs check bold-tech --strict     # 亮暗成对 + 对比度自查
+node cli/ztheme.mjs check --file app/globals.css --strict  # 校验你自己的 CSS（可当 CI 门禁）
 ```
+
+`check` 的阈值不写死在 CLI 里：它先读站点 `/r/themes/<slug>/rules` 的 `checks` 字段
+（与仓库门禁 `check:presets` 共用 `data/preset-checks.json`），站点改阈值 CLI 自动跟随。
+分两档报告：低于边界（默认 2.6）记「建议修」，边界到阈值之间记「边界」；
+`--strict` 时两档都会 exit 1，不带时只打印。
 
 `add` 默认写到 `./ztheme/<slug>.css`，内容是 `:root` 与 `.dark` 两段 CSS 变量。
 把它 `@import` 到 `globals.css`（放在 Tailwind 之后）即可。
