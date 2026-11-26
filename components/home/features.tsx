@@ -16,7 +16,7 @@ const features = [
   {
     title: "Tailwind v4 与 v3",
     description:
-      "在 Tailwind 版本之间无缝切换，支持 OKLCH 与 HSL 格式。",
+      "在 Tailwind 版本之间无缝切换，支持 OKLCH 与 HSL 格式，适配任何基于 CSS 变量的组件库。",
     icon: <Code className="size-6" />,
   },
   {
@@ -74,7 +74,7 @@ export function Features() {
               <span className="text-muted-foreground">掌控每一个细节</span>
             </h2>
             <p className="text-muted-foreground max-w-[400px] text-lg">
-              定制 shadcn/ui 组件所需的一切，让你的界面与众不同。
+              掌控设计系统的每一个细节，让你的界面与众不同。
             </p>
           </motion.div>
 

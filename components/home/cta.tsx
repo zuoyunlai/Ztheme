@@ -36,7 +36,7 @@ export function CTA() {
             transition={{ duration: 0.5, delay: 0.1 }}
             className="mx-auto max-w-[700px] text-primary-foreground/80 md:text-xl"
           >
-            现在就定制你的 shadcn/ui 组件，为应用打造独一无二的外观。
+            现在就开始定制你的设计系统，为应用打造独一无二的外观。
           </motion.p>
           <motion.div
             initial={{ opacity: 0, y: 20 }}

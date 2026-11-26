@@ -14,7 +14,7 @@ export function Footer() {
               <span>Ztheme</span>
             </Link>
             <p className="text-muted-foreground text-sm">
-              面向 shadcn/ui 组件的可视化主题编辑器，支持 Tailwind CSS，让你的组件脱颖而出。
+              可视化的设计系统编辑器，为任何 Tailwind 项目生成配色、排版与组件主题，让你的界面脱颖而出。
             </p>
             <div className="flex gap-4">
               <a

@@ -1,6 +1,6 @@
 <div align="center">
   <h1>Ztheme</h1>
-  <p>面向 shadcn/ui 的中文可视化主题编辑器</p>
+  <p>中文可视化设计系统编辑器：为任何 Tailwind 项目生成配色、排版与组件主题</p>
 </div>
 
 <div align="center">

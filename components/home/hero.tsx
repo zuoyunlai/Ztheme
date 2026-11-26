@@ -30,20 +30,16 @@ export function Hero() {
             transition={{ duration: 0.5, delay: 0.1 }}
             className="max-w-4xl bg-gradient-to-br from-foreground via-foreground/90 to-foreground/70 bg-clip-text text-5xl font-bold tracking-normal text-transparent sm:text-6xl md:text-7xl lg:text-8xl"
           >
-            设计属于你的{" "}
-            <span
-              className="font-serif font-black italic text-foreground"
-              style={{ fontFamily: '"Noto Serif SC", ui-serif, Georgia, serif' }}
-            >
-              完美
-            </span>{" "}
+            定制你的{" "}
             <span className="relative inline-block">
               <span className="absolute -inset-1 rounded-lg bg-primary/10 blur-xl opacity-50"></span>
-              <span className="relative text-primary inline-flex items-center gap-2">
-                shadcn/ui
+              <span
+                className="relative text-primary inline-flex items-center gap-2 font-serif font-black italic tracking-wide"
+                style={{ fontFamily: '"Noto Serif SC", ui-serif, Georgia, serif' }}
+              >
+                专属风格
               </span>
-            </span>{" "}
-            主题
+            </span>
           </motion.h1>
 
           {/* Description */}
@@ -53,7 +49,7 @@ export function Hero() {
             transition={{ duration: 0.5, delay: 0.2 }}
             className="mt-6 max-w-2xl text-lg text-muted-foreground md:text-xl leading-relaxed"
           >
-            实时预览下定制配色、排版与布局，无需注册即可上手。
+            可视化定制配色、排版与细节，为任何 Tailwind 项目生成可直接落地的主题——不止于 shadcn/ui。无需注册，上手即用。
           </motion.p>
 
           {/* Buttons */}
