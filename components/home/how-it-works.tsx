@@ -55,7 +55,7 @@ export function HowItWorks() {
               className="relative group"
             >
               <div className="mb-6 relative">
-                 <span className="text-8xl font-bold text-muted/20 group-hover:text-primary/10 transition-colors duration-500 block">
+                 <span className="text-8xl font-bold text-muted-foreground/50 group-hover:text-primary/60 transition-colors duration-500 block select-none">
                     {step.step}
                  </span>
                  <div className="absolute bottom-4 left-2 w-12 h-1 bg-primary rounded-full"></div>
