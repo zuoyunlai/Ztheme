@@ -428,28 +428,17 @@ export async function toggleLikeTheme(
       throw new ValidationError("Community theme ID required");
     }
 
-    // Check if already liked
-    const [existingLike] = await db
-      .select()
-      .from(themeLike)
-      .where(
-        and(
-          eq(themeLike.userId, userId),
-          eq(themeLike.themeId, communityThemeId)
-        )
-      )
-      .limit(1);
+    // 用「是否真的删/插成功」驱动计数，而不是先查再写：
+    // 先查再写在并发下会两次读到同一状态，导致重复递减或主键冲突。
+    const likeWhere = and(eq(themeLike.userId, userId), eq(themeLike.themeId, communityThemeId));
 
-    if (existingLike) {
-      // Unlike: delete + decrement
-      await db
-        .delete(themeLike)
-        .where(
-          and(
-            eq(themeLike.userId, userId),
-            eq(themeLike.themeId, communityThemeId)
-          )
-        );
+    const deleted = await db
+      .delete(themeLike)
+      .where(likeWhere)
+      .returning({ userId: themeLike.userId });
+
+    if (deleted.length > 0) {
+      // 真的删掉了才减计数；没删到说明本来就没点赞
       const [updated] = await db
         .update(communityTheme)
         .set({
@@ -462,28 +451,43 @@ export async function toggleLikeTheme(
 
       return actionSuccess({
         liked: false,
-        likeCount: updated.likeCount,
+        likeCount: updated?.likeCount ?? 0,
       });
-    } else {
-      // Like: insert + increment
-      await db.insert(themeLike).values({
+    }
+
+    // 没删到 → 当前是未点赞状态，转为点赞；并发下已存在则幂等
+    const inserted = await db
+      .insert(themeLike)
+      .values({
         userId,
         themeId: communityThemeId,
         createdAt: new Date(),
-      });
-      const [updated] = await db
-        .update(communityTheme)
-        .set({ likeCount: sql`${communityTheme.likeCount} + 1` })
+      })
+      .onConflictDoNothing()
+      .returning({ userId: themeLike.userId });
+
+    if (inserted.length === 0) {
+      const [current] = await db
+        .select({ likeCount: communityTheme.likeCount })
+        .from(communityTheme)
         .where(eq(communityTheme.id, communityThemeId))
-        .returning({ likeCount: communityTheme.likeCount });
+        .limit(1);
 
-      revalidateTag("community-themes");
-
-      return actionSuccess({
-        liked: true,
-        likeCount: updated.likeCount,
-      });
+      return actionSuccess({ liked: true, likeCount: current?.likeCount ?? 0 });
     }
+
+    const [updated] = await db
+      .update(communityTheme)
+      .set({ likeCount: sql`${communityTheme.likeCount} + 1` })
+      .where(eq(communityTheme.id, communityThemeId))
+      .returning({ likeCount: communityTheme.likeCount });
+
+    revalidateTag("community-themes");
+
+    return actionSuccess({
+      liked: true,
+      likeCount: updated?.likeCount ?? 0,
+    });
   } catch (error) {
     logError(error as Error, {
       action: "toggleLikeTheme",
