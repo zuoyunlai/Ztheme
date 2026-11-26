@@ -35,6 +35,39 @@ export function MCPDialog({ open, onOpenChange }: MCPDialogProps) {
   const [longToken, setLongToken] = useState<string | null>(null);
   const [privateError, setPrivateError] = useState<string | null>(null);
   const [privateLoading, setPrivateLoading] = useState(false);
+  // 已签发的长期令牌（只列元数据，明文只在生成时出现一次）
+  const [tokens, setTokens] = useState<
+    {
+      id: string;
+      label?: string | null;
+      createdAt: string;
+      lastUsedAt?: string | null;
+      revokedAt?: string | null;
+    }[]
+  >([]);
+  const [revokingId, setRevokingId] = useState<string | null>(null);
+
+  const loadTokens = async () => {
+    const res = await fetch("/api/theme-access/tokens", { cache: "no-store" });
+    if (!res.ok) return;
+    const data = await res.json().catch(() => ({}));
+    // 接口按 userId 全量返回（含已撤销），列表只展示仍然有效的那些
+    setTokens(
+      Array.isArray(data.items)
+        ? data.items.filter((t: { revokedAt?: string | null }) => !t.revokedAt)
+        : []
+    );
+  };
+
+  const handleRevokeToken = async (id: string) => {
+    setRevokingId(id);
+    try {
+      await fetch(`/api/theme-access/tokens?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+      await loadTokens();
+    } finally {
+      setRevokingId(null);
+    }
+  };
 
   useEffect(() => {
     setOrigin(process.env.NEXT_PUBLIC_SITE_URL ?? window.location.origin);
@@ -53,6 +86,8 @@ export function MCPDialog({ open, onOpenChange }: MCPDialogProps) {
       .catch(() => {
         // 拿不到就退回不带数字的文案，不阻塞弹窗
       });
+
+    void loadTokens();
 
     return () => {
       cancelled = true;
@@ -195,6 +230,40 @@ export function MCPDialog({ open, onOpenChange }: MCPDialogProps) {
                 </Button>
               </div>
             </div>
+
+            {tokens.length ? (
+              <div className="space-y-2 border-t px-4 py-3">
+                <p className="text-muted-foreground text-xs">
+                  已签发的长期令牌（{tokens.length} 条）——撤销后立即失效，无法恢复：
+                </p>
+                <ul className="divide-border divide-y">
+                  {tokens.map((t) => (
+                    <li key={t.id} className="flex items-center justify-between gap-2 py-1.5">
+                      <div className="min-w-0">
+                        <p className="truncate font-mono text-xs">
+                          {t.label ? `${t.label} · ` : ""}
+                          {t.id.slice(0, 10)}…
+                        </p>
+                        <p className="text-muted-foreground text-xs">
+                          创建 {new Date(t.createdAt).toLocaleDateString()}
+                          {t.lastUsedAt
+                            ? ` · 最近使用 ${new Date(t.lastUsedAt).toLocaleDateString()}`
+                            : " · 从未使用"}
+                        </p>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        disabled={revokingId === t.id}
+                        onClick={() => handleRevokeToken(t.id)}
+                      >
+                        撤销
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
 
             {privateError ? (
               <p className="text-destructive px-4 pb-3 text-xs">{privateError}</p>
