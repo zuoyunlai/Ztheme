@@ -102,7 +102,16 @@ export function usePublishTheme() {
       }
       return result.data;
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
+      // 发布不被规则阻断，但把对比度提示摆出来（同一套阈值，与站点门禁一致）
+      const notes = [...(data?.contrast?.fails ?? []), ...(data?.contrast?.warns ?? [])];
+      if (notes.length) {
+        toast({
+          title: "主题已发布（有对比度提示）",
+          description: notes.slice(0, 3).join("；") + (notes.length > 3 ? ` 等 ${notes.length} 条` : ""),
+        });
+        return;
+      }
       toast({
         title: "主题已发布",
         description: "你的主题已在社区中展示。",

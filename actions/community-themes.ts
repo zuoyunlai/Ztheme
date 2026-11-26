@@ -37,6 +37,8 @@ import type {
 import { unstable_cache, revalidateTag } from "next/cache";
 import { Ratelimit } from "@upstash/ratelimit";
 import { kv } from "@vercel/kv";
+import { evaluateThemeContrast } from "@/utils/contrast-check";
+import { PRESET_CHECKS } from "@/utils/preset-rules";
 
 const ratelimit = new Ratelimit({
   redis: kv,
@@ -285,7 +287,7 @@ export async function getCommunityThemes(
 export async function publishTheme(
   themeId: string,
   tags: string[] = []
-): Promise<ActionResult<{ id: string }>> {
+): Promise<ActionResult<{ id: string; contrast: { fails: string[]; warns: string[] } }>> {
   try {
     const userId = await getCurrentUserId();
 
@@ -313,6 +315,14 @@ export async function publishTheme(
     if (!existingTheme) {
       throw new ThemeNotFoundError("Theme not found or not owned by user");
     }
+
+    // 发布前跑一遍对比度规则：只提示，不阻断（规则默认不挡创作者，
+    // 这也是 data/preset-checks.json 的同一套阈值，与 check:presets / CLI 一致）
+    const contrast = evaluateThemeContrast(
+      existingTheme.styles,
+      PRESET_CHECKS.pairs,
+      PRESET_CHECKS.boundary
+    );
 
     // Check not already published
     const [existing] = await db
@@ -365,7 +375,7 @@ export async function publishTheme(
     revalidateTag("community-themes");
     revalidateTag("community-tag-counts");
 
-    return actionSuccess({ id });
+    return actionSuccess({ id, contrast });
   } catch (error) {
     logError(error as Error, { action: "publishTheme", themeId });
     throw error;
