@@ -15,6 +15,7 @@
     "start": "next start",
     "lint": "next lint",
     "verify": "tsc --noEmit && next lint && npm run check:text && npm run i18n:scan:strict && npm run check:presets && npm run check:rules && npm run check:eol",
+    "verify:full": "npm run verify && npm run build",
     "check:eol": "node scripts/check-eol.mjs",
     "check:presets": "node scripts/check-presets.mjs",
     "check:rules": "node scripts/check-rules.mjs",

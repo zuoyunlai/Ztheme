@@ -1,5 +1,17 @@
 #!/bin/sh
-# 推送前跑完整门禁（类型检查 + lint），比提交前那条更重。
+# 推送前跑完整门禁：verify（类型/lint/文案/i18n/预设/规则/行尾）+ 生产构建。
+#
+# 为什么要带 build：2026-11-26 出过一次只有 Next 编译期才拦的错误
+# （"use server" 文件导出非 async 常量），tsc 与 verify 全绿，dev 一打开就炸。
+# build 约 10–20 秒，比一次坏提交到远端便宜得多。
 set -e
 command -v npm >/dev/null 2>&1 || exit 0
-npm run verify
+
+# 本地有 env 才跑 build：缺 env 时 build 会因配置失败而误拦提交，
+# 那种失败与本次改动无关（CI 的 build job 有完整 env，仍会兜住）。
+if [ -f .env.local ] || [ -n "$DATABASE_URL" ]; then
+  npm run verify:full
+else
+  echo "[pre-push] 未找到 .env.local / DATABASE_URL，跳过生产构建（CI 会跑）"
+  npm run verify
+fi
