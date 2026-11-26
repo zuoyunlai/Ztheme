@@ -4,6 +4,7 @@ import {
 } from "@/config/theme";
 import { ThemeStyleProps, ThemeStyles } from "@/types/theme";
 import { colorFormatter } from "@/utils/color-converter";
+import { brandRegistryCss } from "./brand-css";
 import { getShadowMap } from "@/utils/shadows";
 import { getPresetThemeStyles } from "@/utils/theme-preset-helper";
 
@@ -114,6 +115,8 @@ export const generateThemeRegistryItemFromStyles = (
           "letter-spacing": "var(--tracking-normal)",
         },
       },
+      // 多品牌：registry 装下来也要带 [data-brand] 变量，否则品牌静默消失
+      ...brandRegistryCss(themeStyles.brands, colorFormatter),
     },
     cssVars: {
       theme: {
