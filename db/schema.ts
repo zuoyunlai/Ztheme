@@ -8,6 +8,7 @@ import {
   integer,
   primaryKey,
   index,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 
 export const user = pgTable("user", {
@@ -91,7 +92,9 @@ export const themeVersion = pgTable(
     createdAt: timestamp("created_at").notNull(),
   },
   (table) => [
-    index("theme_version_theme_idx").on(table.themeId, table.version),
+    // 必须唯一：recordThemeVersion 是「读 max + 1 再插」，
+    // 普通索引下并发保存会写进两条同号版本，回滚按 version 取就会随机命中
+    uniqueIndex("theme_version_theme_idx").on(table.themeId, table.version),
   ]
 );
 

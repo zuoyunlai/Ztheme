@@ -30,39 +30,47 @@ async function getCurrentUserId(): Promise<string> {
 /**
  * 写一条版本快照（内部用，不校验归属——调用方已经校验过）。
  *
- * 刻意做成「先算 max+1 再插入」，而不是相信客户端传来的版本号：
- * 并发保存时两条都能得到同一个 version 也没关系，唯一索引会让后到的失败，
- * 而不是把历史写成一样的数字。
+ * 「先算 max+1 再插入」+ (theme_id, version) 唯一索引：
+ * 并发保存时必有一方撞唯一约束，重算后再插，不会写出同号历史。
  */
 export async function recordThemeVersion(
   themeId: string,
   name: string,
   styles: ThemeStyles
 ): Promise<void> {
-  const [latest] = await db
-    .select({ version: themeVersion.version })
-    .from(themeVersion)
-    .where(eq(themeVersion.themeId, themeId))
-    .orderBy(desc(themeVersion.version))
-    .limit(1);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const [latest] = await db
+      .select({ version: themeVersion.version })
+      .from(themeVersion)
+      .where(eq(themeVersion.themeId, themeId))
+      .orderBy(desc(themeVersion.version))
+      .limit(1);
 
-  const next = (latest?.version ?? 0) + 1;
+    const next = (latest?.version ?? 0) + 1;
 
-  await db.insert(themeVersion).values({
-    id: cuid(),
-    themeId,
-    version: next,
-    name,
-    styles,
-    createdAt: new Date(),
-  });
+    try {
+      await db.insert(themeVersion).values({
+        id: cuid(),
+        themeId,
+        version: next,
+        name,
+        styles,
+        createdAt: new Date(),
+      });
+    } catch (error) {
+      // 23505 = unique_violation（Postgres 与 PGlite 一致）
+      if ((error as { code?: string })?.code === "23505" && attempt === 0) continue;
+      throw error;
+    }
 
-  // 只留最近 MAX_THEME_VERSIONS 版
-  const cutoff = next - MAX_THEME_VERSIONS;
-  if (cutoff > 0) {
-    await db
-      .delete(themeVersion)
-      .where(and(eq(themeVersion.themeId, themeId), lt(themeVersion.version, cutoff + 1)));
+    // 只留最近 MAX_THEME_VERSIONS 版
+    const cutoff = next - MAX_THEME_VERSIONS;
+    if (cutoff > 0) {
+      await db
+        .delete(themeVersion)
+        .where(and(eq(themeVersion.themeId, themeId), lt(themeVersion.version, cutoff + 1)));
+    }
+    return;
   }
 }
 
