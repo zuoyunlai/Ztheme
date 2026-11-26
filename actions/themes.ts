@@ -21,6 +21,7 @@ import {
 import { MAX_FREE_THEMES } from "@/lib/constants";
 import { getMyActiveSubscription } from "@/lib/subscription";
 import { recordThemeVersion } from "@/actions/theme-versions";
+import { mergeThemeStylesWithDefaults } from "@/utils/theme-styles";
 
 // Helper to get user ID with better error handling
 async function getCurrentUserId(): Promise<string> {
@@ -171,7 +172,16 @@ export async function createTheme(formData: { name: string; styles: ThemeStyles 
   try {
     const userId = await getCurrentUserId();
 
-    const validation = createThemeSchema.safeParse(formData);
+    // 上游预设（如 twitter）缺个别排版键：先补默认值再校验，否则保存直接报「无效输入」
+    const normalizedStyles = mergeThemeStylesWithDefaults({
+      light: formData.styles?.light,
+      dark: formData.styles?.dark,
+      brands: formData.styles?.brands,
+    });
+    const validation = createThemeSchema.safeParse({
+      name: formData.name,
+      styles: normalizedStyles,
+    });
     if (!validation.success) {
       throw new ValidationError("Invalid input", validation.error.format());
     }
@@ -223,7 +233,19 @@ export async function updateTheme(formData: { id: string; name?: string; styles?
   try {
     const userId = await getCurrentUserId();
 
-    const validation = updateThemeSchema.safeParse(formData);
+    // 同样先补默认值再校验（只有传了 styles 时才需要）
+    const validation = updateThemeSchema.safeParse(
+      formData.styles
+        ? {
+            ...formData,
+            styles: mergeThemeStylesWithDefaults({
+              light: formData.styles.light,
+              dark: formData.styles.dark,
+              brands: formData.styles.brands,
+            }),
+          }
+        : formData
+    );
     if (!validation.success) {
       throw new ValidationError("Invalid input", validation.error.format());
     }
