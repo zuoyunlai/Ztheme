@@ -68,9 +68,11 @@ const Editor: React.FC<EditorProps> = ({ themePromise }) => {
     if (appliedThemeRef.current === initialTheme.id) return;
     appliedThemeRef.current = initialTheme.id;
     const prev = useEditorStore.getState().themeState;
+    // 同一个预设刷新时保住用户没保存的品牌集：预设本身不带 brands，直接覆盖会静默丢
+    const keepBrands = prev.preset === initialTheme.id ? prev.styles.brands : undefined;
     setThemeState({
       ...prev,
-      styles: initialTheme.styles,
+      styles: keepBrands ? { ...initialTheme.styles, brands: keepBrands } : initialTheme.styles,
       preset: initialTheme.id,
     });
   }, [initialTheme, setThemeState]);
