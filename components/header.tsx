@@ -10,7 +10,7 @@ import Link from "next/link";
 import { GetProCTA } from "./get-pro-cta";
 
 export function Header() {
-  const { stargazersCount } = useGithubStars("zuoyunlai", "Ztheme");
+  const { stargazersCount } = useGithubStars();
 
   return (
     <header className="border-b">

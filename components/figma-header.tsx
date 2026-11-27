@@ -18,7 +18,7 @@ interface FigmaHeaderProps {
 }
 
 export function FigmaHeader({ isScrolled, mobileMenuOpen, setMobileMenuOpen }: FigmaHeaderProps) {
-  const { stargazersCount } = useGithubStars("zuoyunlai", "Ztheme");
+  const { stargazersCount } = useGithubStars();
 
   return (
     <header

@@ -43,7 +43,7 @@ const navbarItems = [
 ] as const;
 
 export function Header({ isScrolled, mobileMenuOpen, setMobileMenuOpen }: HeaderProps) {
-  const { stargazersCount } = useGithubStars("zuoyunlai", "Ztheme");
+  const { stargazersCount } = useGithubStars();
   const t = useT();
 
   const handleScrollToSection = (e: React.MouseEvent<HTMLAnchorElement>) => {
