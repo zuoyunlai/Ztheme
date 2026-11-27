@@ -1,4 +1,5 @@
-import { Row } from "@tanstack/react-table";
+import type { RowData } from "@tanstack/react-table";
+import type { LegacyRow } from "@tanstack/react-table/legacy";
 import { MoreHorizontal } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -19,11 +20,11 @@ import {
 import { labels } from "../data/data";
 import { taskSchema } from "../data/schema";
 
-interface DataTableRowActionsProps<TData> {
-  row: Row<TData>;
+interface DataTableRowActionsProps<TData extends RowData> {
+  row: LegacyRow<TData>;
 }
 
-export function DataTableRowActions<TData>({
+export function DataTableRowActions<TData extends RowData>({
   row,
 }: DataTableRowActionsProps<TData>) {
   const task = taskSchema.parse(row.original);
