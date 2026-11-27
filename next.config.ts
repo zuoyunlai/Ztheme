@@ -74,8 +74,17 @@ export default sentryOrg && sentryProject && sentryAuthToken
       org: sentryOrg,
       project: sentryProject,
       authToken: sentryAuthToken,
+      // 自建 / 私有 Sentry 实例的根地址；官方云留空时插件自动回退到 https://sentry.io
+      sentryUrl: process.env.SENTRY_URL,
       silent: !sentryBuildDebug,
       debug: sentryBuildDebug,
+      // 连同 node_modules 与 Next 内置代码的 Source Map 一起上传，
+      // 依赖栈才能还原成可读源码（代价是构建期上传体积更大）
       widenClientFileUpload: true,
+      sourcemaps: {
+        // 上传完成后从 .next 里删掉客户端 .map，避免 Source Map 被直接公开下载；
+        // 服务端 map 不删，本地排查仍可用
+        deleteSourcemapsAfterUpload: true,
+      },
     })
   : nextConfig;
