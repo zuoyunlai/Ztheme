@@ -154,7 +154,8 @@ export default function CustomTextarea({
       if (currentContent === nextContent) return;
 
       // Preserve cursor position at the end
-      editor.commands.setContent(externalEditorContent, false);
+      // v3 起 setContent 第二参数改为选项对象
+      editor.commands.setContent(externalEditorContent, { emitUpdate: false });
       editor.commands.focus("end");
     } catch (_e) {
       // If setContent fails for any reason, silently ignore; user can keep typing

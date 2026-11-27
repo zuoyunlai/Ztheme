@@ -12,6 +12,8 @@ export const mentionPluginKey = new PluginKey("mentionSuggestions");
 
 export const suggestion = {
   pluginKey: mentionPluginKey,
+  // v3 默认只允许「行首或空格后」触发 @；v2 默认任意位置都能触发，这里还原旧行为。
+  allowedPrefixes: null,
   items: ({ query }: { query: string }) => {
     // Get all presets from the store
     const allPresets = useThemePresetStore.getState().getAllPresets();
@@ -37,20 +39,31 @@ export const suggestion = {
   render: () => {
     let component: ReactRenderer | null = null;
     let popup: any | null = null;
+    // v3 的 SuggestionProps 里 clientRect 是可选的，弹层锚点改为 decorationNode（包住 @ 的 span）。
+    // 用 currentProps 保存最新 props，tippy 每次定位都重新取值，避免拿旧坐标。
+    let currentProps: any | null = null;
+
+    const getReferenceClientRect = () => {
+      const rect = currentProps?.clientRect?.();
+      if (rect) return rect;
+      const node = currentProps?.decorationNode as Element | null | undefined;
+      return node?.getBoundingClientRect() ?? new DOMRect(0, 0, 0, 0);
+    };
 
     return {
       onStart: (props: any) => {
+        currentProps = props;
         component = new ReactRenderer(MentionList, {
           props,
           editor: props.editor,
         });
 
-        if (!props.clientRect) {
+        if (!props.clientRect && !props.decorationNode) {
           return;
         }
 
         popup = tippy("body", {
-          getReferenceClientRect: props.clientRect,
+          getReferenceClientRect,
           appendTo: () => document.body,
           content: component.element,
           showOnCreate: true,
@@ -61,14 +74,15 @@ export const suggestion = {
       },
 
       onUpdate(props: any) {
+        currentProps = props;
         component?.updateProps(props);
 
-        if (!props.clientRect) {
+        if (!props.clientRect && !props.decorationNode) {
           return;
         }
 
         popup?.[0]?.setProps({
-          getReferenceClientRect: props.clientRect,
+          getReferenceClientRect,
         });
       },
 
@@ -87,6 +101,7 @@ export const suggestion = {
         component?.destroy();
         popup = null;
         component = null;
+        currentProps = null;
       },
     };
   },
