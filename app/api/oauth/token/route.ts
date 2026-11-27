@@ -2,6 +2,7 @@ import { db } from "@/db";
 import { oauthAuthorizationCode, oauthToken } from "@/db/schema";
 import {
   authenticateClient,
+  claimRefreshToken,
   createTokenPair,
   hashToken,
   oauthError,
@@ -171,11 +172,11 @@ async function handleRefreshToken(body: FormData) {
     return oauthError("invalid_grant", "Refresh token expired");
   }
 
-  // Revoke the old token pair
-  await db
-    .update(oauthToken)
-    .set({ revokedAt: new Date(), updatedAt: new Date() })
-    .where(eq(oauthToken.id, tokenRecord.id));
+  // 原子占用旧刷新令牌：并发重放只能有一个请求拿到轮换权
+  const claimed = await claimRefreshToken(tokenRecord.id);
+  if (!claimed) {
+    return oauthError("invalid_grant", "Refresh token already used");
+  }
 
   // Issue new token pair
   const tokenResponse = await createTokenPair(

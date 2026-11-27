@@ -78,6 +78,22 @@ export function verifyCodeChallenge(
 
 // --- Token creation ---
 
+/**
+ * 原子占用刷新令牌：只有「仍未撤销」时更新才会成功。
+ *
+ * 先查再撤销在多连接并发下会两个请求都通过校验，各自签发一套新令牌，
+ * 轮换随之失效。这里把判定放进 UPDATE 的 WHERE，由数据库保证只有一个赢家。
+ */
+export async function claimRefreshToken(tokenId: string): Promise<boolean> {
+  const [claimed] = await db
+    .update(oauthToken)
+    .set({ revokedAt: new Date(), updatedAt: new Date() })
+    .where(and(eq(oauthToken.id, tokenId), isNull(oauthToken.revokedAt)))
+    .returning({ id: oauthToken.id });
+
+  return Boolean(claimed);
+}
+
 export async function createTokenPair(
   appId: string,
   userId: string,
