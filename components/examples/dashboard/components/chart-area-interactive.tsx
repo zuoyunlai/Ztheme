@@ -256,7 +256,7 @@ export function ChartAreaInteractive() {
               content={
                 <ChartTooltipContent
                   labelFormatter={(value) => {
-                    return formatShortDate(value);
+                    return formatShortDate(String(value ?? ""));
                   }}
                   indicator="dot"
                 />

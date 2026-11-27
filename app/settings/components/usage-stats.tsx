@@ -127,7 +127,7 @@ export function UsageStats() {
                 <YAxis hide />
                 <ChartTooltip
                   content={<ChartTooltipContent />}
-                  labelFormatter={(value) => formatAxisLabel(value, timeframe)}
+                  labelFormatter={(value) => formatAxisLabel(String(value ?? ""), timeframe)}
                 />
                 <Bar
                   dataKey="totalRequests"
