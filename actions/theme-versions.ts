@@ -1,6 +1,6 @@
 "use server";
 
-import { and, desc, eq, lt } from "drizzle-orm";
+import { and, desc, eq, inArray, lt } from "drizzle-orm";
 import { headers } from "next/headers";
 import cuid from "cuid";
 
@@ -15,6 +15,7 @@ import {
   type ActionResult,
 } from "@/types/errors";
 import type { ThemeStyles } from "@/types/theme";
+import { diffThemeVersions, type ThemeVersionDiff } from "@/utils/theme-token-diff";
 
 // "use server" 文件只允许导出 async 函数，常量留在模块内（不导出）
 const MAX_THEME_VERSIONS = 20;
@@ -112,6 +113,73 @@ export async function listThemeVersions(
         name: r.name,
         createdAt: r.createdAt.toISOString(),
       }))
+    );
+  } catch (error) {
+    if (error instanceof ThemeNotFoundError) {
+      return actionError(ErrorCode.THEME_NOT_FOUND, error.message);
+    }
+    throw error;
+  }
+}
+
+/**
+ * 读取两版之间的令牌差异。仅限主题归属者：版本快照含未发布样式，
+ * 与 listThemeVersions 同一套归属校验。
+ */
+export async function getThemeVersionDiff(
+  themeId: string,
+  fromVersion: number,
+  toVersion: number
+): Promise<ActionResult<ThemeVersionDiff>> {
+  try {
+    if (!themeId) {
+      return actionError(ErrorCode.UNKNOWN_ERROR, "缺少主题 ID");
+    }
+    if (
+      !Number.isInteger(fromVersion) ||
+      !Number.isInteger(toVersion) ||
+      fromVersion < 1 ||
+      toVersion < 1
+    ) {
+      return actionError(ErrorCode.UNKNOWN_ERROR, "无效的版本号");
+    }
+
+    const userId = await getCurrentUserId();
+
+    const [owned] = await db
+      .select({ id: themeTable.id })
+      .from(themeTable)
+      .where(and(eq(themeTable.id, themeId), eq(themeTable.userId, userId)))
+      .limit(1);
+
+    if (!owned) throw new ThemeNotFoundError("Theme not found or not owned by user");
+
+    const rows = await db
+      .select({
+        version: themeVersion.version,
+        name: themeVersion.name,
+        styles: themeVersion.styles,
+      })
+      .from(themeVersion)
+      .where(
+        and(
+          eq(themeVersion.themeId, themeId),
+          inArray(themeVersion.version, [fromVersion, toVersion])
+        )
+      );
+
+    const from = rows.find((row) => row.version === fromVersion);
+    const to = rows.find((row) => row.version === toVersion);
+
+    if (!from || !to) {
+      return actionError(ErrorCode.UNKNOWN_ERROR, "版本不存在或已超出保留范围");
+    }
+
+    return actionSuccess(
+      diffThemeVersions(
+        { name: from.name, styles: from.styles },
+        { name: to.name, styles: to.styles }
+      )
     );
   } catch (error) {
     if (error instanceof ThemeNotFoundError) {

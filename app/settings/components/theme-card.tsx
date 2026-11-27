@@ -44,6 +44,8 @@ import {
   Globe,
   GlobeLock,
   Tag,
+  ArrowRight,
+  GitCompare,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
@@ -52,10 +54,12 @@ import { useDeleteTheme } from "@/hooks/themes";
 import {
   usePublishTheme,
   useThemeVersions,
+  useThemeVersionDiff,
   useRestoreThemeVersion,
   useUnpublishTheme,
   useUpdateCommunityThemeTags,
 } from "@/hooks/themes";
+import type { TokenChange } from "@/utils/theme-token-diff";
 import Link from "next/link";
 import { toast } from "@/components/ui/use-toast";
 import { ThemePreview } from "@/components/theme-preview";
@@ -85,6 +89,13 @@ export function ThemeCard({
     showVersionsDialog
   );
   const restoreVersionMutation = useRestoreThemeVersion();
+  const [diffPair, setDiffPair] = useState<{ from: number; to: number } | null>(null);
+  const { data: diffResult, isLoading: diffLoading } = useThemeVersionDiff(
+    theme.id,
+    diffPair,
+    !!diffPair
+  );
+  const versionNumbers = new Set((versionsResult ?? []).map((v) => v.version));
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const mode = themeState.currentMode;
 
@@ -153,6 +164,19 @@ export function ThemeCard({
   const handleUnpublish = () => {
     unpublishMutation.mutate(theme.id);
   };
+
+  // 差异按作用域分组，顺序沿用 diff 输出的稳定排序
+  const changesByScope = (diffResult?.changes ?? []).reduce<
+    Array<{ scope: string; items: TokenChange[] }>
+  >((groups, change) => {
+    const last = groups[groups.length - 1];
+    if (last && last.scope === change.scope) {
+      last.items.push(change);
+    } else {
+      groups.push({ scope: change.scope, items: [change] });
+    }
+    return groups;
+  }, []);
 
   return (
     <Card
@@ -338,19 +362,108 @@ export function ThemeCard({
                       {new Date(v.createdAt).toLocaleString()}
                     </p>
                   </div>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={restoreVersionMutation.isPending}
-                    onClick={() =>
-                      restoreVersionMutation.mutate({ themeId: theme.id, version: v.version })
-                    }
-                  >
-                    恢复
-                  </Button>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    {versionNumbers.has(v.version - 1) && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setDiffPair({ from: v.version - 1, to: v.version })}
+                      >
+                        <GitCompare className="size-3.5" />
+                        变更
+                      </Button>
+                    )}
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={restoreVersionMutation.isPending}
+                      onClick={() =>
+                        restoreVersionMutation.mutate({ themeId: theme.id, version: v.version })
+                      }
+                    >
+                      恢复
+                    </Button>
+                  </div>
                 </li>
               ))}
             </ul>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!diffPair} onOpenChange={(open) => !open && setDiffPair(null)}>
+        <DialogContent className="max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>
+              版本变更 v{diffPair?.from} → v{diffPair?.to}
+            </DialogTitle>
+            <DialogDescription>
+              按 light / dark / 品牌分组列出令牌的增删改；两侧只比较真实存在的键。
+            </DialogDescription>
+          </DialogHeader>
+
+          {diffLoading ? (
+            <div className="text-muted-foreground flex items-center gap-2 py-8 text-sm">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              读取中…
+            </div>
+          ) : !diffResult ? (
+            <p className="text-muted-foreground py-8 text-sm">暂时读不到这两版的差异。</p>
+          ) : !diffResult.name.changed && diffResult.changes.length === 0 ? (
+            <p className="text-muted-foreground py-8 text-sm">两版之间没有令牌差异。</p>
+          ) : (
+            <div className="space-y-4">
+              {diffResult.name.changed && (
+                <p className="text-sm">
+                  主题名：
+                  <span className="text-muted-foreground line-through">
+                    {diffResult.name.before}
+                  </span>{" "}
+                  → {diffResult.name.after}
+                </p>
+              )}
+
+              <div className="flex flex-wrap gap-1.5 text-xs">
+                <Badge variant="secondary">新增 {diffResult.summary.added}</Badge>
+                <Badge variant="secondary">删除 {diffResult.summary.removed}</Badge>
+                <Badge variant="secondary">修改 {diffResult.summary.changed}</Badge>
+              </div>
+
+              {changesByScope.map(({ scope, items }) => (
+                <div key={scope} className="space-y-1.5">
+                  <p className="text-muted-foreground text-xs font-medium">{formatDiffScope(scope)}</p>
+                  <ul className="divide-border divide-y rounded-md border">
+                    {items.map((change) => (
+                      <li
+                        key={`${change.scope}:${change.token}`}
+                        className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-xs"
+                      >
+                        <span className="font-mono">{change.token}</span>
+                        <span className="flex items-center gap-1.5 font-mono">
+                          <span
+                            className={cn(
+                              change.kind === "added" && "text-muted-foreground/50",
+                              change.kind === "removed" && "text-destructive line-through"
+                            )}
+                          >
+                            {change.before ?? "—"}
+                          </span>
+                          <ArrowRight className="text-muted-foreground size-3" />
+                          <span
+                            className={cn(
+                              change.kind === "removed" && "text-muted-foreground/50",
+                              change.kind === "added" && "text-emerald-600"
+                            )}
+                          >
+                            {change.after ?? "—"}
+                          </span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
           )}
         </DialogContent>
       </Dialog>
@@ -432,4 +545,12 @@ export function ThemeCard({
       </Dialog>
     </Card>
   );
+}
+
+function formatDiffScope(scope: string): string {
+  if (scope === "light") return "亮色 light";
+  if (scope === "dark") return "暗色 dark";
+  const match = /^brand:([^:]+):(light|dark)$/.exec(scope);
+  if (!match) return scope;
+  return `品牌 ${match[1]} · ${match[2] === "light" ? "亮色" : "暗色"}`;
 }

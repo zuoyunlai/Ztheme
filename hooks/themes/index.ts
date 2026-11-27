@@ -1,6 +1,6 @@
 export { useThemesData, useThemeData, usePrefetchThemes, themeKeys } from "./use-themes-data";
 export { useCreateTheme, useUpdateTheme, useDeleteTheme } from "./use-theme-mutations";
-export { useThemeVersions, useRestoreThemeVersion } from "./use-theme-versions";
+export { useThemeVersions, useRestoreThemeVersion, useThemeVersionDiff } from "./use-theme-versions";
 export {
   useCommunityThemes,
   useCommunityTagCounts,
