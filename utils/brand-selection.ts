@@ -6,11 +6,16 @@
  * （否则一条链接发出去，收件人看到的是他自己的上次选择）。
  * 两边都指向不存在的品牌时回落到默认集，不留悬空状态。
  */
-export type BrandSelectionSource = "url" | "persisted" | "none";
+export type BrandSelectionSource = "url" | "persisted" | "current" | "none";
 
 export interface BrandSelectionInput {
   urlBrand?: string | null;
   persistedBrand?: string | null;
+  /**
+   * 用户当前正在编辑的品牌。它排在 URL/记忆之后，只用于「手动切换后保持选择」：
+   * 否则每次切品牌都会先被解析成默认集再靠写 URL 绕回来，等于每轮多一次状态回跳。
+   */
+  currentBrand?: string | null;
   /** 当前主题的品牌集；undefined 表示持久化还没水合，无法判断 */
   brands?: Record<string, unknown> | null;
 }
@@ -31,6 +36,9 @@ export function resolveActiveBrand(input: BrandSelectionInput): BrandSelection {
   }
   if (hasBrand(input.brands, input.persistedBrand)) {
     return { brand: input.persistedBrand as string, source: "persisted" };
+  }
+  if (hasBrand(input.brands, input.currentBrand)) {
+    return { brand: input.currentBrand as string, source: "current" };
   }
   return { brand: null, source: "none" };
 }

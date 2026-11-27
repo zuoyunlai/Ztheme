@@ -34,6 +34,23 @@ test("品牌集还没水合（undefined）时一律不认，避免误清状态",
   });
 });
 
+test("手动切到一个存在的品牌后保持住，不被回落成默认集", () => {
+  assert.deepEqual(resolveActiveBrand({ currentBrand: "globex", brands }), {
+    brand: "globex",
+    source: "current",
+  });
+  // URL 和记忆仍然优先；当前选择只做兜底
+  assert.deepEqual(
+    resolveActiveBrand({ urlBrand: "acme", currentBrand: "globex", brands }),
+    { brand: "acme", source: "url" }
+  );
+  // 当前选择已从品牌集里删掉时不保留
+  assert.deepEqual(resolveActiveBrand({ currentBrand: "gone", brands }), {
+    brand: null,
+    source: "none",
+  });
+});
+
 test("持久化写入按主题分开，删除时清掉该主题的键", () => {
   const map = setPersistedBrand(undefined, "theme-1", "acme");
   assert.deepEqual(map, { "theme-1": "acme" });

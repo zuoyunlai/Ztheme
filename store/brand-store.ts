@@ -21,13 +21,22 @@ export const useBrandStore = create<BrandStore>()(
     (set) => ({
       activeBrand: null,
       activeBrandByTheme: {},
-      setActiveBrand: (activeBrand) => set({ activeBrand }),
+      // 幂等写：值没变就返回原 state，避免 effect 里的重复 set 触发无意义的通知/重渲染
+      setActiveBrand: (activeBrand) =>
+        set((state) => (state.activeBrand === activeBrand ? state : { activeBrand })),
       rememberBrandForTheme: (themeId, brandId) =>
         set((state) => {
           if (!themeId) return state;
+          const current = state.activeBrandByTheme[themeId];
+          if (brandId) {
+            if (current === brandId) return state;
+            return {
+              activeBrandByTheme: { ...state.activeBrandByTheme, [themeId]: brandId },
+            };
+          }
+          if (current === undefined) return state;
           const next = { ...state.activeBrandByTheme };
-          if (brandId) next[themeId] = brandId;
-          else delete next[themeId];
+          delete next[themeId];
           return { activeBrandByTheme: next };
         }),
     }),

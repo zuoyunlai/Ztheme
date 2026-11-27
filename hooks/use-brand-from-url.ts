@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { useBrandStore } from "@/store/brand-store";
 import { useEditorStore } from "@/store/editor-store";
@@ -45,35 +45,41 @@ export function useBrandFromUrl() {
     return persistApi.onFinishHydration(() => setHydrated(true));
   }, []);
 
-  const brandMap = brands ?? {};
+  // 只把「值」放进 effect 依赖：searchParams / brands 的对象引用在每次渲染都可能变，
+  // 依赖它们会让 effect 每帧都跑，一旦和手动切换互相回写就会触发 Maximum update depth。
+  const brandMap = useMemo(() => brands ?? {}, [brands]);
+  const urlBrand = searchParams.get("brand");
+  const persistedBrand = themeId ? (activeBrandByTheme[themeId] ?? null) : null;
 
   // 决定当前该编辑哪个品牌
   useEffect(() => {
     if (!hydrated) return;
-    const resolved = resolveActiveBrand({
-      urlBrand: searchParams.get("brand"),
-      persistedBrand: themeId ? activeBrandByTheme[themeId] : null,
+    const next = resolveActiveBrand({
+      urlBrand,
+      persistedBrand,
+      currentBrand: activeBrand,
       brands: brandMap,
-    });
-    if (resolved.brand !== activeBrand) setActiveBrand(resolved.brand);
-  }, [hydrated, searchParams, brandMap, activeBrand, setActiveBrand, themeId, activeBrandByTheme]);
+    }).brand;
+    if (next !== activeBrand) setActiveBrand(next);
+  }, [hydrated, urlBrand, persistedBrand, brandMap, activeBrand, setActiveBrand]);
 
   // 记住「这个主题选了哪个品牌」，下次不带品牌参数也能回到这里
   useEffect(() => {
     if (!hydrated || !themeId) return;
-    if (resolveActiveBrand({ urlBrand: null, persistedBrand: activeBrand, brands: brandMap }).brand !== activeBrand) {
+    if (persistedBrand === activeBrand) return;
+    if (resolveActiveBrand({ persistedBrand: activeBrand, brands: brandMap }).brand !== activeBrand) {
       return; // 指向已删除的品牌时不写记忆
     }
-    if ((activeBrandByTheme[themeId] ?? null) === activeBrand) return;
     rememberBrandForTheme(themeId, activeBrand);
-  }, [hydrated, activeBrand, brandMap, themeId, activeBrandByTheme, rememberBrandForTheme]);
+  }, [hydrated, activeBrand, brandMap, persistedBrand, themeId, rememberBrandForTheme]);
 
   // 状态 → URL（URL 里写着不存在的品牌时，这一步顺手把参数删掉）
   useEffect(() => {
     if (!hydrated) return;
-    const current = searchParams.get("brand");
-    if ((activeBrand ?? null) === current) return;
-    const params = new URLSearchParams(searchParams.toString());
+    if ((activeBrand ?? null) === urlBrand) return;
+    // 用地址栏的真实 query 而不是 useSearchParams 的快照：后者可能还没跟上
+    // history.replaceState 写入的参数，重算一次参数会导致来回写。
+    const params = new URLSearchParams(window.location.search);
     if (activeBrand) params.set("brand", activeBrand);
     else params.delete("brand");
     const query = params.toString();
@@ -83,5 +89,5 @@ export function useBrandFromUrl() {
     if (typeof window !== "undefined") {
       window.history.replaceState(null, "", query ? pathname + "?" + query : pathname);
     }
-  }, [hydrated, activeBrand, searchParams, pathname]);
+  }, [hydrated, activeBrand, urlBrand, pathname]);
 }
