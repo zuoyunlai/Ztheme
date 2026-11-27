@@ -10,6 +10,19 @@ const nextConfig: NextConfig = {
    * edge 侧根本不会执行到这段，所以直接把这两个包在 edge 目标里换成空模块。
    */
   webpack: (config, { nextRuntime }) => {
+    // SVG 目前只配了 Turbopack 的 SVGR 规则。webpack 构建若不补齐同一规则，
+    // `import Logo from "@/assets/logo.svg"` 会拿到文件信息对象，
+    // 渲染时直接报 Element type is invalid: got object。
+    config.module = config.module ?? { rules: [] };
+    config.module.rules = config.module.rules ?? [];
+    config.module.rules.push({
+      test: /\.svg$/i,
+      // App Router 下 issuer 可能是 next-app-loader 而非组件文件，不能靠 issuer 过滤；
+      // 只排除 Next 处理 metadata 图标时的 ?__next_metadata__ 请求。
+      resourceQuery: { not: [/__next_metadata__/] },
+      use: [{ loader: "@svgr/webpack", options: { icon: true } }],
+    });
+
     if (nextRuntime === "edge") {
       config.resolve = config.resolve ?? {};
       config.resolve.alias = {
