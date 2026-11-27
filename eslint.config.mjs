@@ -1,7 +1,7 @@
 import { dirname } from "path";
 import { fileURLToPath } from "url";
 import nextPlugin from "@next/eslint-plugin-next";
-import reactPlugin from "eslint-plugin-react";
+import eslintReact from "@eslint-react/eslint-plugin";
 import hooksPlugin from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
 
@@ -21,20 +21,31 @@ const eslintConfig = [
     },
   },
   {
+    /**
+     * ESLint 10 生态里 eslint-plugin-react 7.x 的 peer 只到 ^9，无法安装。
+     * 这里换成 @eslint-react（peer eslint: *），只启用与旧 react/recommended
+     * 等价、且当前代码仍有意义的规则；React 19 已废弃的 string refs / findDOMNode
+     * 之外的若干旧规则（jsx-uses-vars、prop-types 等）由 TS + 新 JSX 运行时接管。
+     * 无等价物的 jsx-no-duplicate-props / no-unescaped-entities 由 TS 与人工评审覆盖
+     * （升级前这两条在仓库中本就是零违规）。
+     */
     plugins: {
-      react: reactPlugin,
+      "@eslint-react": eslintReact,
     },
     rules: {
-      ...reactPlugin.configs.recommended.rules,
-      "react/react-in-jsx-scope": "off",
-      "react/prop-types": "off",
-      "react/no-unknown-property": "off",
-      "react/jsx-no-target-blank": "off",
-    },
-    settings: {
-      react: {
-        version: "detect",
-      },
+      "@eslint-react/no-missing-key": "error",
+      "@eslint-react/no-duplicate-key": "error",
+      "@eslint-react/no-missing-component-display-name": "error",
+      "@eslint-react/no-direct-mutation-state": "error",
+      "@eslint-react/jsx-no-children-prop": "error",
+      "@eslint-react/jsx-no-comment-textnodes": "error",
+      "@eslint-react/dom-no-dangerously-set-innerhtml-with-children": "error",
+      "@eslint-react/dom-no-find-dom-node": "error",
+      "@eslint-react/dom-no-render-return-value": "error",
+      // 与旧配置保持一致：属性名交给 TS/浏览器校验
+      "@eslint-react/dom-no-unknown-property": "off",
+      // 旧配置关闭 unsafe target blank，保持关闭
+      "@eslint-react/dom-no-unsafe-target-blank": "off",
     },
   },
   {
