@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { getViewableTheme } from "@/actions/themes";
-import { PRESET_CHECKS, deriveRules, getPresetRules } from "@/utils/preset-rules";
+import { PRESET_CHECKS, assertionsFor, deriveRules, evaluateAssertions, getPresetRules } from "@/utils/preset-rules";
 import { summarizeThemeContrastApca } from "@/utils/contrast-apca-config";
 import { defaultPresets } from "@/utils/theme-presets";
 
@@ -24,11 +24,16 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
   if (preset) {
     const { rules, source } = getPresetRules(slug, preset.label ?? slug, preset.styles);
+    // 断言是规则层里「能被机器判」的那部分：agent 读到 assertions 就知道该守住什么，
+    // 读到 assertionResults 就知道当前主题守住了没有（批次 D）
+    const assertions = rules.assertions ?? assertionsFor(rules, preset.styles);
     return NextResponse.json(
       {
         slug,
         label: preset.label,
         rules,
+        assertions,
+        assertionResults: evaluateAssertions(assertions, preset.styles),
         source,
         coverage: source === "curated" ? "curated" : "derived",
         checks,
@@ -43,11 +48,14 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     // 已发布 → 公开可读；未发布但属于当前用户 → 也允许（同 getViewableTheme 的语义）
     const theme = await getViewableTheme(slug);
     const rules = deriveRules(theme.name ?? slug, theme.styles);
+    const assertions = rules.assertions ?? assertionsFor(rules, theme.styles);
     return NextResponse.json(
       {
         slug,
         label: theme.name,
         rules,
+        assertions,
+        assertionResults: evaluateAssertions(assertions, theme.styles),
         source: "derived",
         coverage: "derived",
         checks,

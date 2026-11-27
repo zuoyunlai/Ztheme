@@ -108,11 +108,15 @@ const expandCssTargets = (input) => {
  *
  * 返回 { fails, warns, unknown }，其中 unknown 不是通过。
  */
-const postCheck = async (vars) => {
+const postCheck = async (vars, assertions) => {
   const res = await fetch(BASE + "/r/check", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ light: vars.light, dark: vars.dark }),
+    body: JSON.stringify({
+      light: vars.light,
+      dark: vars.dark,
+      ...(assertions ? { assertions } : {}),
+    }),
   });
   if (res.status === 404) {
     die("站点没有 /r/check 接口（版本过旧？）——请升级站点，或改用 ztheme-cli@0.0.3 之前的 check");
@@ -120,7 +124,12 @@ const postCheck = async (vars) => {
   if (!res.ok) die("判定请求失败 " + res.status + "：" + BASE + "/r/check");
   const body = await res.json();
   if (!Array.isArray(body.fails) || !Array.isArray(body.warns)) die("判定响应格式不对（缺 fails/warns）");
-  return { fails: body.fails, warns: body.warns, unknown: Array.isArray(body.unknown) ? body.unknown : [] };
+  return {
+    fails: body.fails,
+    warns: body.warns,
+    unknown: Array.isArray(body.unknown) ? body.unknown : [],
+    assertionResults: Array.isArray(body.assertionResults) ? body.assertionResults : undefined,
+  };
 };
 
 const TOKENS = [
@@ -164,6 +173,8 @@ const main = async () => {
   ztheme check --file globals.css [--strict]
                                     校验你自己的 globals.css（也接受目录，CI 里当门禁用）;
                                     判定走站点 POST /r/check，无法判定的配色 --strict 也算失败
+  ztheme check --file globals.css --rules <slug>
+                                    同时校验该主题的规则断言（圆角档位/字距/底色明暗）
 环境变量：
   ZTHEME_BASE   站点地址，默认 ${BASE}`);
     return;
@@ -246,6 +257,19 @@ const main = async () => {
     const checks = await getChecks();
     const boundary = checks.boundary ?? 2.6;
 
+    // --rules [slug]：把这些主题的规则断言一并交给站点判定（批次 D）
+    const rulesAt = argv.indexOf("--rules");
+    const rulesSlug = rulesAt >= 0 ? (argv[rulesAt + 1] && !argv[rulesAt + 1].startsWith("--") ? argv[rulesAt + 1] : positionals[0]) : null;
+    let assertions = null;
+    if (rulesAt >= 0) {
+      const slugForRules = rulesSlug ?? positionals[0];
+      if (!slugForRules) die("--rules 需要一个 slug：ztheme check --file x.css --rules modern-minimal");
+      const rulesRes = await getJson("/r/themes/" + slugForRules + "/rules");
+      assertions = rulesRes.assertions;
+      if (!Array.isArray(assertions) || !assertions.length) die("该主题没有返回 assertions（站点版本过旧？）");
+      console.log("规则断言：" + assertions.length + " 条（来自 " + slugForRules + "）");
+    }
+
     // --file 支持目录：一次 CI 跑完整个项目
     let targets;
     if (isFile) {
@@ -277,7 +301,7 @@ const main = async () => {
         console.log(target + "：" + (missing.length ? "dark 缺 " + missing.length + " 个键" : "亮暗键集一致"));
       }
 
-      const { fails, warns, unknown } = await postCheck(vars);
+      const { fails, warns, unknown, assertionResults } = await postCheck(vars, assertions);
       console.log(
         label + "：检查 " + checks.pairs.length + " 组配对（边界 " + boundary + "，站点契约）"
       );
@@ -294,7 +318,17 @@ const main = async () => {
         console.log("无法判定 " + unknown.length + " 条（不算达标，请改用可解析的颜色写法）：");
         for (const u of unknown) console.log("  ? " + u);
       }
-      if (!fails.length && !warns.length && !unknown.length) console.log("对比度全部达标");
+      if (assertionResults) {
+        const bad = assertionResults.filter((r) => !r.ok);
+        if (bad.length) {
+          console.log("规则断言不满足 " + bad.length + " 条：");
+          for (const b of bad) console.log("  × " + b.about + " —— " + b.detail);
+        } else {
+          console.log("规则断言 " + assertionResults.length + " 条全部满足");
+        }
+        totalFails += bad.length;
+      }
+      if (!fails.length && !warns.length && !unknown.length && !assertionResults) console.log("对比度全部达标");
       totalFails += fails.length;
       totalWarns += warns.length;
       totalUnknown += unknown.length;

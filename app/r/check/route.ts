@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { PRESET_CHECKS } from "@/utils/preset-rules";
 import { evaluateThemeContrast, type ContrastPair } from "@/utils/contrast-check";
+import { evaluateAssertions, type RuleAssertion } from "@/utils/preset-rules";
 
 /**
  * POST /r/check —— 全站对比度判定的**唯一入口**。
@@ -66,8 +67,25 @@ export async function POST(req: Request) {
     PRESET_CHECKS.boundary
   );
 
+  // 可选：把规则断言一并发来，这里逐条判（断言仍然只有一份实现，
+  // 在 utils/preset-rules.ts 的 evaluateAssertions）
+  const rawAssertions = (body as { assertions?: unknown }).assertions;
+  const assertions = Array.isArray(rawAssertions)
+    ? (rawAssertions.filter(
+        (a) => !!a && typeof a === "object" && typeof (a as { kind?: unknown }).kind === "string"
+      ) as RuleAssertion[])
+    : undefined;
+  const assertionResults = assertions?.length
+    ? evaluateAssertions(assertions, { light, dark })
+    : undefined;
+
   return NextResponse.json(
-    { ...report, boundary: PRESET_CHECKS.boundary, pairs: PRESET_CHECKS.pairs },
+    {
+      ...report,
+      boundary: PRESET_CHECKS.boundary,
+      pairs: PRESET_CHECKS.pairs,
+      ...(assertionResults ? { assertionResults } : {}),
+    },
     { headers: { "cache-control": "no-store" } }
   );
 }

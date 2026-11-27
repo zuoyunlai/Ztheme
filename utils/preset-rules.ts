@@ -24,8 +24,10 @@ export type PresetRuleEntry = {
   elevation: { level: 0 | 1 | 2; when: string }[];
   /** 间距节奏：基础单位 + 常用段间距 */
   rhythm: { baseUnit: number; sectionGap: number[] };
-  /** 硬性禁令：写给 agent 的「不要这样做」 */
+  /** 硬性禁令：写给 agent 的「不要这样做」（散文，判不了的留在这里） */
   forbidden: string[];
+  /** 可判定的断言；由 assertionsFor() 派生，人工规则可按需覆盖 */
+  assertions?: RuleAssertion[];
 };
 
 export const PRESET_RULES = curatedRulesJson as Record<string, PresetRuleEntry>;
@@ -141,4 +143,125 @@ export function getPresetRules(slug: string, label: string, styles: StylesLike):
   const curated = PRESET_RULES[slug];
   if (curated) return { rules: curated, source: "curated" };
   return { rules: deriveRules(label, styles), source: "derived" };
+}
+
+/**
+ * 可判定的规则断言（批次 D）。
+ *
+ * 现状：`forbidden` 是自然语言——「不要引入第三个强调色」这种话，agent 读完既不知道
+ * 当前主题算不算违规，也没法自检。规则层是 Ztheme 相对通用 token 工具的差异点，
+ * 却停在散文层面，等于没有约束力。
+ *
+ * 这里只收**能靠令牌直接判定**的断言；判不了的（比如「衬线标题旁不要用同字重」）
+ * 继续留在 forbidden 里当人写建议，不硬塞进断言——把判不了的写成断言，
+ * 只会制造一批永远 unknown 的假门。
+ */
+export type RuleAssertion =
+  | { kind: "radius-tier"; token: "control" | "card" | "modal"; expect: "sm" | "md" | "lg" | "xl" }
+  | { kind: "tracking"; expect: "tight" | "normal" | "wide" }
+  | { kind: "dark-surface"; expect: "dark" | "neutral" }
+  | { kind: "light-surface"; expect: "white-ish" | "tinted" };
+
+export type RuleAssertionResult = {
+  kind: RuleAssertion["kind"];
+  /** 一句话描述要判什么，便于 agent 引用 */
+  about: string;
+  ok: boolean;
+  detail: string;
+};
+
+/** 主题声明了哪个字距令牌（三者择一，缺省 normal）。 */
+function declaredTracking(styles: StylesLike): "tight" | "normal" | "wide" {
+  const light = (styles?.light ?? {}) as Record<string, unknown>;
+  const dark = (styles?.dark ?? {}) as Record<string, unknown>;
+  const keys = new Set([...Object.keys(light), ...Object.keys(dark)]);
+  if (keys.has("tracking-tight")) return "tight";
+  if (keys.has("tracking-wide")) return "wide";
+  return "normal";
+}
+
+/** 从规则 + 令牌派生断言。同一份输入永远给同一份输出。 */
+export function assertionsFor(rules: PresetRuleEntry, styles: StylesLike): RuleAssertion[] {
+  // 人工规则若显式给了断言，以人工为准（派生只是兜底：42 套里 39 套没有人工规则）
+  if (rules.assertions?.length) return rules.assertions;
+
+  const light = (styles?.light ?? {}) as Record<string, unknown>;
+  const dark = (styles?.dark ?? {}) as Record<string, unknown>;
+  const radiusRem = numberFromRem(light.radius) ?? numberFromRem(dark.radius) ?? 0.5;
+  const tiers = radiusTiers(radiusRem);
+  const lightL = lightnessOf(light.background);
+  const darkL = lightnessOf(dark.background);
+
+  const assertions: RuleAssertion[] = [
+    { kind: "radius-tier", token: "control", expect: tiers.control },
+    { kind: "radius-tier", token: "card", expect: tiers.card },
+    { kind: "radius-tier", token: "modal", expect: tiers.modal },
+    // 用令牌实测值，而不是规则里那句散文——断言必须是「这主题实际成立的事实」
+    { kind: "tracking", expect: declaredTracking(styles) },
+  ];
+
+  if (darkL !== null) {
+    assertions.push({ kind: "dark-surface", expect: darkL < 0.45 ? "dark" : "neutral" });
+  }
+  if (lightL !== null) {
+    assertions.push({ kind: "light-surface", expect: lightL < 0.9 ? "tinted" : "white-ish" });
+  }
+
+  return assertions;
+}
+
+/** 逐条判定；每条都给 ok（不产生 unknown，这是批次 D 的验收标准）。 */
+export function evaluateAssertions(
+  assertions: RuleAssertion[],
+  styles: StylesLike
+): RuleAssertionResult[] {
+  const light = (styles?.light ?? {}) as Record<string, unknown>;
+  const dark = (styles?.dark ?? {}) as Record<string, unknown>;
+  // 有 2 套预设（doom-64 / neo-brutalism）压根没声明 radius，实际生效的是
+  // Tailwind 默认 0.5rem。断言判的是「生效值」，所以这里按 0.5 兜底并在 detail 里说明，
+  // 而不是报「缺令牌」——那会让断言永远红，红久了的门就没人看了。
+  const declaredRadius = numberFromRem(light.radius) ?? numberFromRem(dark.radius);
+  const radiusRem = declaredRadius ?? 0.5;
+  const tiers = radiusTiers(radiusRem);
+  const lightL = lightnessOf(light.background);
+  const darkL = lightnessOf(dark.background);
+  const actualTracking = declaredTracking(styles);
+
+  return assertions.map((a): RuleAssertionResult => {
+    if (a.kind === "radius-tier") {
+      const actual = tiers ? tiers[a.token] : null;
+      return {
+        kind: a.kind,
+        about: a.token + " 圆角档位应为 " + a.expect,
+        ok: actual === a.expect,
+        detail:
+          "实测 " + actual + "（" + String(radiusRem) + "rem" +
+          (declaredRadius === null ? "，未声明、按默认值" : "") + "）",
+      };
+    }
+    if (a.kind === "tracking") {
+      return {
+        kind: a.kind,
+        about: "字距应为 " + a.expect,
+        ok: actualTracking === a.expect,
+        detail: "实测 " + actualTracking,
+      };
+    }
+    if (a.kind === "dark-surface") {
+      const actual = darkL === null ? null : darkL < 0.45 ? "dark" : "neutral";
+      return {
+        kind: a.kind,
+        about: "深色模式底色应为 " + a.expect,
+        ok: actual === a.expect,
+        detail: actual === null ? "缺 dark.background" : "实测 " + actual + "（L≈" + darkL!.toFixed(2) + "）",
+      };
+    }
+    const actual = lightL === null ? null : lightL < 0.9 ? "tinted" : "white-ish";
+    return {
+      kind: a.kind,
+      about: "浅色模式底色应为 " + a.expect,
+      ok: actual === a.expect,
+      detail: actual === null ? "缺 light.background" : "实测 " + actual + "（L≈" + lightL!.toFixed(2) + "）",
+    };
+  });
 }
