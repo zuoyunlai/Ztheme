@@ -1,45 +1,39 @@
 import * as culori from "culori";
 
-/**
- * Calculates the luminance of a color according to WCAG standard
- * @param colorValue - The color in any supported format
- * @returns The relative luminance of the color (0-1)
- */
-function getLuminance(colorValue: string): number {
-  try {
-    const color = culori.parse(colorValue);
-    if (!color) {
-      console.warn(`Invalid color: ${colorValue}`);
-      return 0;
-    }
-
-    // Culori directly provides the luminance according to WCAG standard
-    return culori.wcagLuminance(color);
-  } catch (error) {
-    console.error(`Error calculating luminance: ${colorValue}`, error);
-    return 0;
-  }
-}
+import { contrastRatio } from "./contrast-check";
 
 /**
- * Calculates the contrast ratio between two colors according to WCAG guidelines
- * @param color1 - First color (in any format)
- * @param color2 - Second color (in any format)
- * @returns The contrast ratio as a string (e.g. "4.50")
+ * 编辑器面板用的对比度（**不再自带一份数学**）。
+ *
+ * 历史：这里曾用 culori 自己算亮度，于是同一份配色在「面板」与「门禁/服务端」两条链路上
+ * 可能给出不同结论（面板认 hsl/命名色，服务端旧实现不认）。现在统一委托给
+ * utils/contrast-check.ts 的唯一实现；本文件只负责把结果格式化成面板要的字符串。
+ *
+ * 保留 `getLuminance` 的导出形态是因为它曾被外部引用；内部同样走唯一实现。
  */
 export function getContrastRatio(color1: string, color2: string): string {
-  try {
-    const lum1 = getLuminance(color1);
-    const lum2 = getLuminance(color2);
+  const ratio = contrastRatio(color1, color2);
+  // 无法判定时返回空串：面板据此显示「N/A」，而不是伪装成 1.00 或 21.00
+  if (ratio === null) return "";
+  return ratio.toFixed(2);
+}
 
-    // WCAG contrast ratio formula
-    const ratio = (Math.max(lum1, lum2) + 0.05) / (Math.min(lum1, lum2) + 0.05);
-    return ratio.toFixed(2);
-  } catch (error) {
-    console.error(
-      `Error calculating contrast between ${color1} and ${color2}:`,
-      error
-    );
-    return "1.00"; // Fallback value indicating low contrast
+/** 颜色是否可被判定（面板用它区分「不达标」与「没法判」）。 */
+export function isJudged(color1: string, color2: string): boolean {
+  return contrastRatio(color1, color2) !== null;
+}
+
+/** 兼容旧调用：返回 WCAG 相对亮度，0–1；无法解析返回 null（不再用 0 冒充黑）。 */
+export function luminanceOf(color: string): number | null {
+  let parsed: culori.Color | undefined;
+  try {
+    parsed = culori.parse(color);
+  } catch {
+    parsed = undefined;
   }
+  if (!parsed) return null;
+  const alpha = (parsed as { alpha?: number }).alpha;
+  if (typeof alpha === "number" && alpha < 1) return null;
+  const lum = culori.wcagLuminance(parsed);
+  return typeof lum === "number" && !Number.isNaN(lum) ? lum : null;
 }

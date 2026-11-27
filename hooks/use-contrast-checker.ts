@@ -10,6 +10,7 @@ type ColorPair = {
 
 type ContrastResult = {
   id: string;
+  /** WCAG 对比度；无法判定时是 NaN（面板显示「N/A」，不当成通过） */
   contrastRatio: number;
 };
 
@@ -30,12 +31,12 @@ export function useContrastChecker(colorPairs: ColorPair[]) {
 
       try {
         const results = pairs.map((pair) => {
-          const ratio = parseFloat(
-            getContrastRatio(pair.foreground, pair.background)
-          );
+          // 空串 = 无���判定（color-mix / 半透明 / 缺值）：转成 NaN，
+          // 面板据此显示「N/A」而不是把它当成「通过」
+          const raw = getContrastRatio(pair.foreground, pair.background);
           return {
             id: pair.id,
-            contrastRatio: ratio,
+            contrastRatio: raw === "" ? Number.NaN : parseFloat(raw),
           };
         });
 

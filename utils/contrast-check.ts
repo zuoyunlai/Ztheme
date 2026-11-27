@@ -1,10 +1,22 @@
 /**
- * 主题对比度评估（服务端用）。
+ * 主题对比度评估（**全站唯一实现**）。
  *
- * 刻意做成**零依赖纯函数**：pairs/thresholds 由调用方传入（真源是
- * data/preset-checks.json → PRESET_CHECKS），这样它可以被 publishTheme、
- * 规则接口、以及命令行脚本共用，也不必为测试起 Next。
+ * 历史包袱：这套判定曾经散在四处 —— 门禁脚本 `scripts/check-presets.mjs`、本文件、
+ * 编辑器面板 `utils/contrast-checker.ts`、CLI `cli/ztheme.mjs`。四份实现各认一部分颜色格式
+ * （CLI 不认 rgb、本文件不认 hsl、面板用 culori 全认），同一份配色在不同入口给出不同结论，
+ * 而且解析不了就静默跳过、报"全部达标"。这比不检查更危险。
+ *
+ * 现在规矩只有三条：
+ *   1. 颜色解析只在这里做一次，颜色格式交给 culori（hex / rgb / hsl / oklch / 命名色）；
+ *   2. **解析不了必须出现在 unknown 里**，不许静默跳过；`color-mix()` 与半透明色一律算 unknown
+ *      （前者 culori 不支持；后者没有底色就算不出真实对比度）；
+ *   3. 遍历范围包含品牌集 `styles.brands`，报告项前缀品牌名，别让多品牌成为盲区。
+ *
+ * 阈值与配对仍由调用方传入（真源 `data/preset-checks.json` → `PRESET_CHECKS`），
+ * 本文件不持有第二份阈值。
  */
+import * as culori from "culori";
+
 import { PRESET_CHECKS } from "./preset-rules";
 
 export type ContrastPair = [foreground: string, background: string, min: number];
@@ -14,55 +26,73 @@ export type ContrastReport = {
   fails: string[];
   /** 边界到阈值之间：肉眼基本看不出，仅提示 */
   warns: string[];
+  /** 无法判定的配对（缺值 / 不支持的颜色写法 / 半透明）：既不算通过也不算失败 */
+  unknown: string[];
 };
 
-type StylesLike = { light?: Record<string, unknown>; dark?: Record<string, unknown> } | undefined;
+type TokenSet = Record<string, unknown>;
+
+export type StylesLike = {
+  light?: TokenSet;
+  dark?: TokenSet;
+  brands?: Record<string, { light?: TokenSet; dark?: TokenSet } | undefined>;
+} | undefined;
 
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 
-/** 任意颜色 → 相对亮度（WCAG）。支持 #rgb/#rrggbb/oklch()/rgb()。 */
+/**
+ * 任意颜色 → WCAG 相对亮度。
+ *
+ * 返回 null 表示**无法判定**：调用方必须把它记进 unknown，而不是当成 0 或跳过。
+ * 半透明（alpha < 1）与 `transparent` 也算无法判定 —— 没有底色时真实对比度不存在，
+ * 把它们当纯黑会把判定结果算成"更差"或"更好"，都是假的。
+ */
 export function luminance(input: unknown): number | null {
   if (typeof input !== "string") return null;
+  const raw = input.trim();
+  if (!raw) return null;
+  if (raw.toLowerCase() === "transparent") return null;
+
+  let parsed: culori.Color | undefined;
+  try {
+    parsed = culori.parse(raw);
+  } catch {
+    parsed = undefined;
+  }
+  if (!parsed) return null;
+
+  // 半透明色需要底色才能算，单独判定没有意义
+  const alpha = (parsed as { alpha?: number }).alpha;
+  if (typeof alpha === "number" && alpha < 1) return null;
+
+  try {
+    const lum = culori.wcagLuminance(parsed);
+    if (typeof lum !== "number" || Number.isNaN(lum)) return null;
+    return clamp01(lum);
+  } catch {
+    return null;
+  }
+}
+
+/** 给 unknown 项写人话原因：调用方拿它给用户/agent 解释「为什么没验」。 */
+export function unknownReason(input: unknown): string {
+  if (input === undefined || input === null) return "缺值";
+  if (typeof input !== "string") return "不是字符串";
   const s = input.trim();
-
-  const hex = s.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
-  if (hex) {
-    let h = hex[1];
-    if (h.length === 3) h = h.split("").map((c) => c + c).join("");
-    const chan = (v: number) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : Math.pow((v / 255 + 0.055) / 1.055, 2.4));
-    const r = chan(parseInt(h.slice(0, 2), 16));
-    const g = chan(parseInt(h.slice(2, 4), 16));
-    const b = chan(parseInt(h.slice(4, 6), 16));
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  if (!s) return "空值";
+  if (s.toLowerCase() === "transparent") return "transparent 没有底色";
+  if (/^color-mix\(/i.test(s)) return "color-mix 暂不支持解析";
+  const parsed = (() => {
+    try {
+      return culori.parse(s);
+    } catch {
+      return undefined;
+    }
+  })();
+  if (parsed && typeof (parsed as { alpha?: number }).alpha === "number" && (parsed as { alpha?: number }).alpha! < 1) {
+    return "半透明色需要底色";
   }
-
-  const ok = s.match(/^oklch\(\s*([\d.]+)(%?)\s+([\d.]+)\s+([\d.]+)\s*(?:\/\s*[\d.]+%?\s*)?\)$/i);
-  if (ok) {
-    const L = ok[2] === "%" ? parseFloat(ok[1]) / 100 : parseFloat(ok[1]);
-    const C = parseFloat(ok[3]);
-    const H = (parseFloat(ok[4]) * Math.PI) / 180;
-    const a = C * Math.cos(H);
-    const b = C * Math.sin(H);
-    const l_ = L + 0.3963377774 * a + 0.2158037573 * b;
-    const m_ = L - 0.1055613458 * a - 0.0638541728 * b;
-    const s_ = L - 0.0894841775 * a - 1.291485548 * b;
-    const l3 = l_ ** 3, m3 = m_ ** 3, s3 = s_ ** 3;
-    const R = 4.0767416621 * l3 - 3.3077115913 * m3 + 0.2309699292 * s3;
-    const G = -1.2684380046 * l3 + 2.6097574011 * m3 - 0.3413193965 * s3;
-    const B = -0.0041960863 * l3 - 0.7034186147 * m3 + 1.707614701 * s3;
-    return 0.2126 * clamp01(R) + 0.7152 * clamp01(G) + 0.0722 * clamp01(B);
-  }
-
-  const rgb = s.match(/^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i);
-  if (rgb) {
-    const chan = (v: number) => {
-      const c = v / 255;
-      return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
-    };
-    return 0.2126 * chan(parseFloat(rgb[1])) + 0.7152 * chan(parseFloat(rgb[2])) + 0.0722 * chan(parseFloat(rgb[3]));
-  }
-
-  return null;
+  return "无法解析的颜色";
 }
 
 export function contrastRatio(fg: unknown, bg: unknown): number | null {
@@ -72,41 +102,67 @@ export function contrastRatio(fg: unknown, bg: unknown): number | null {
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 }
 
-/** 按给定配对跑一遍，分「建议修 / 边界」两档。 */
+/** 遍历「一组令牌」的配对，把结果按 scope 前缀写进三个桶。 */
+function evaluateSets(
+  scope: string,
+  vars: TokenSet,
+  pairs: ContrastPair[],
+  boundary: number,
+  buckets: { fails: string[]; warns: string[]; unknown: string[] }
+) {
+  for (const [fg, bg, min] of pairs) {
+    // 这一档根本没声明这对令牌（例如品牌只覆盖了 light）：整档跳过，不算「无法判定」。
+    // 只有「声明了一半」才是真正判定不了，进 unknown。
+    if (!(fg in vars) && !(bg in vars)) continue;
+    const ratio = contrastRatio(vars[fg], vars[bg]);
+    if (ratio === null) {
+      const reasons = [unknownReason(vars[fg]), unknownReason(vars[bg])].filter(
+        (r) => r !== "无法解析的颜色"
+      );
+      const why = Array.from(new Set(reasons.length ? reasons : ["无法解析的颜色"])).join("、");
+      buckets.unknown.push(`${scope} ${fg}/${bg}（${why}）`);
+      continue;
+    }
+    const label = `${scope} ${fg}/${bg}=${ratio.toFixed(2)}`;
+    if (min >= 4.5 && ratio < min) buckets.fails.push(`${label} < ${min}（正文级）`);
+    else if (ratio < min) {
+      if (ratio < boundary) buckets.fails.push(`${label} < ${boundary}`);
+      else buckets.warns.push(`${label}（${boundary}–${min} 边界）`);
+    }
+  }
+}
+
+/**
+ * 按给定配对跑一遍，分「建议修 / 边界 / 无法判定」三档。
+ *
+ * 范围：默认集 light+dark，**外加每一套品牌集**（`styles.brands.<id>.light/dark`）。
+ * 品牌只覆盖颜色，所以配对与阈值与默认集完全相同，不需要第二套规则。
+ */
 export function evaluateThemeContrast(
   styles: StylesLike,
   pairs: ContrastPair[],
   boundary = 2.6
 ): ContrastReport {
-  const fails: string[] = [];
-  const warns: string[] = [];
+  const buckets = { fails: [] as string[], warns: [] as string[], unknown: [] as string[] };
 
-  for (const [mode, vars] of [
-    ["light", styles?.light ?? {}],
-    ["dark", styles?.dark ?? {}],
-  ] as const) {
-    for (const [fg, bg, min] of pairs) {
-      const ratio = contrastRatio(vars[fg], vars[bg]);
-      if (ratio === null) continue;
-      const label = `${mode} ${fg}/${bg}=${ratio.toFixed(2)}`;
-      if (min >= 4.5 && ratio < min) fails.push(`${label} < ${min}（正文级）`);
-      else if (ratio < min) {
-        if (ratio < boundary) fails.push(`${label} < ${boundary}`);
-        else warns.push(`${label}（${boundary}–${min} 边界）`);
-      }
-    }
+  evaluateSets("light", styles?.light ?? {}, pairs, boundary, buckets);
+  evaluateSets("dark", styles?.dark ?? {}, pairs, boundary, buckets);
+
+  for (const [brandId, brand] of Object.entries(styles?.brands ?? {})) {
+    if (!brand) continue;
+    evaluateSets(`brand:${brandId} light`, brand.light ?? {}, pairs, boundary, buckets);
+    evaluateSets(`brand:${brandId} dark`, brand.dark ?? {}, pairs, boundary, buckets);
   }
 
-  return { fails, warns };
+  return buckets;
 }
 
 /**
- * 按站点契约（data/preset-checks.json）跑一遍对比度。
+ * 按站点契约（`data/preset-checks.json`）跑一遍对比度。
  *
- * 抽出来是为了让「保存时提示」和「发布时提示」「规则接口」共用同一份阈值，
- * 而不是在三个地方各写一遍配对与边界值。
+ * 保存时提示、发布时提示、规则接口、CLI 的 `/r/check` 都走这里，
+ * 保证同一份配色在任何入口得到同一个结论。
  */
 export function summarizeThemeContrast(styles: StylesLike): ContrastReport {
   return evaluateThemeContrast(styles, PRESET_CHECKS.pairs, PRESET_CHECKS.boundary);
 }
-

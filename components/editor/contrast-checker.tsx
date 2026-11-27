@@ -158,8 +158,9 @@ const ContrastChecker = ({ currentStyles, open, onOpenChange }: ContrastCheckerP
     return contrastResults?.find((res) => res.id === pairId);
   };
 
+  // 无法判定（NaN）不计入 Issues：它既不是问题也不是通过，单独在卡片上显示 N/A
   const totalIssues = contrastResults?.filter(
-    (result) => result.contrastRatio < MIN_CONTRAST_RATIO
+    (result) => !Number.isNaN(result.contrastRatio) && result.contrastRatio < MIN_CONTRAST_RATIO
   ).length;
 
   const filteredPairs =
@@ -167,7 +168,11 @@ const ContrastChecker = ({ currentStyles, open, onOpenChange }: ContrastCheckerP
       ? colorPairsToCheck
       : colorPairsToCheck.filter((pair) => {
           const result = getContrastResult(pair.id);
-          return result && result.contrastRatio < MIN_CONTRAST_RATIO;
+          return (
+            result &&
+            !Number.isNaN(result.contrastRatio) &&
+            result.contrastRatio < MIN_CONTRAST_RATIO
+          );
         });
 
   // Group color pairs by category
@@ -258,10 +263,12 @@ const ContrastChecker = ({ currentStyles, open, onOpenChange }: ContrastCheckerP
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   {group.pairs.map((pair) => {
                     const result = getContrastResult(pair.id);
-                    const isValid =
+                    // 三态：达标 / 不达标 / 无法判定（NaN 不能算通过）
+                    const judged =
                       result?.contrastRatio !== undefined &&
-                      result?.contrastRatio >= MIN_CONTRAST_RATIO;
-                    const contrastRatio = result?.contrastRatio?.toFixed(2) ?? "N/A";
+                      !Number.isNaN(result.contrastRatio);
+                    const isValid = judged && result!.contrastRatio >= MIN_CONTRAST_RATIO;
+                    const contrastRatio = judged ? result!.contrastRatio.toFixed(2) : "N/A";
                     return (
                       <Card
                         key={pair.id}
