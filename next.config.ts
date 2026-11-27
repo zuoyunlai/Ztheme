@@ -1,4 +1,5 @@
 import { type NextConfig } from "next";
+import { withSentryConfig } from "@sentry/nextjs";
 
 const nextConfig: NextConfig = {
   /**
@@ -42,4 +43,23 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+/**
+ * Source Map 上传只在三件套齐全时启用。
+ *
+ * 关键取舍：缺任一变量就完全不包裹 withSentryConfig，构建行为与本轮之前完全一致，
+ * 避免没有 Sentry 账号的环境被构建插件拖慢或直接失败。运行期 DSN 与构建期上传凭据
+ * 刻意分开：只投递事件、不上传 Source Map 也是合法组合。
+ */
+const sentryOrg = process.env.SENTRY_ORG;
+const sentryProject = process.env.SENTRY_PROJECT;
+const sentryAuthToken = process.env.SENTRY_AUTH_TOKEN;
+
+export default sentryOrg && sentryProject && sentryAuthToken
+  ? withSentryConfig(nextConfig, {
+      org: sentryOrg,
+      project: sentryProject,
+      authToken: sentryAuthToken,
+      silent: true,
+      widenClientFileUpload: true,
+    })
+  : nextConfig;
