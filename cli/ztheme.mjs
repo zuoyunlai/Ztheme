@@ -273,6 +273,9 @@ const main = async () => {
     const outDir = join(root, "ztheme");
     mkdirSync(outDir, { recursive: true });
     const cssFile = join(outDir, slug + ".css");
+    // 给用户看/写进 AGENTS.md 的路径一律相对项目根：--dir 常是绝对路径，
+    // 而 globals.css 与 AGENTS.md 都在项目根，绝对路径贴进去既不可移植也难看
+    const relCss = "ztheme/" + slug + ".css";
     writeFileSync(cssFile, toCss(slug, item));
 
     const agentsFile = join(root, "AGENTS.md");
@@ -291,7 +294,7 @@ const main = async () => {
       "",
       "改配色后的硬性验收（必须跑，别只看截图）：",
       "",
-      "    npx ztheme-cli check --file " + cssFile.split("\\").join("/") + " --rules " + slug + " --strict",
+      "    npx ztheme-cli check --file " + relCss + " --rules " + slug + " --strict",
       "",
       "### 可判定断言",
       "",
@@ -345,7 +348,7 @@ const main = async () => {
     console.log("已写入 " + join(root, LOCK_FILE) + "（digest " + lock.themeDigest + "）");
     console.log("");
     console.log("下一步：把主题 import 进 globals.css（放在 Tailwind 之后）：");
-    console.log("  @import \"./" + cssFile.split("\\").join("/") + "\";");
+    console.log("  @import \"" + relCss + "\";");
     return;
   }
 

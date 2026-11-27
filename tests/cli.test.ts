@@ -184,6 +184,9 @@ test("init 生成 CSS / AGENTS.md / 锁文件，check --lock 能判漂移", asyn
     assert.ok(agents.includes("<!-- ztheme:begin -->"), "缺标记块");
     assert.ok(agents.includes("radius-tier"), "缺断言清单");
     assert.ok(agents.includes("check --file"), "缺验收命令");
+    // AGENTS.md 会被提交进仓库：里面不能出现本机绝对路径
+    assert.ok(!agents.includes(root), "AGENTS.md 混进了本机绝对路径：" + root);
+    assert.ok(agents.includes("ztheme/fake.css"), "验收命令应是相对项目根的路径");
 
     const lockPath = join(root, ".ztheme", "theme-lock.json");
     const lock = JSON.parse(readFileSync(lockPath, "utf8")) as { themeDigest: string; assertions: unknown[] };

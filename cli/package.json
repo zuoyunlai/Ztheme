@@ -1,6 +1,6 @@
 {
   "name": "ztheme-cli",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "description": "Ztheme 主题 CLI：不依赖 shadcn，从站点直接拉取主题 CSS 变量",
   "type": "module",
   "bin": {
