@@ -1,4 +1,6 @@
 import * as culori from "culori";
+
+import { clampChromaToSrgb } from "./color-gamut";
 import { ColorFormat } from "../types";
 import { Hsl } from "culori";
 
@@ -32,7 +34,9 @@ export const colorFormatter = (
         return culori.formatRgb(color); // e.g., "rgb(64, 128, 192)"
       case "oklch": {
         const oklch = culori.converter("oklch")(color);
-        return `oklch(${formatNumber(oklch.l)} ${formatNumber(oklch.c)} ${formatNumber(oklch.h)})`;
+        // 超界色度先按 sRGB 收口：直接交给 formatHex 会逐通道截断，色相会漂。
+        const C = clampChromaToSrgb(oklch.l, oklch.c, oklch.h ?? 0);
+        return `oklch(${formatNumber(oklch.l)} ${formatNumber(C)} ${formatNumber(oklch.h)})`;
       }
       case "hex":
         return culori.formatHex(color); // e.g., "#4080c0"
