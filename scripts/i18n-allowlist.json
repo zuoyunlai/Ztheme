@@ -77,7 +77,7 @@
   ],
   "filesIgnore": [
     "next.config.ts",
-    "middleware.ts"
+    "proxy.ts"
   ],
   "pathIgnore": [
     "components/ui/",

@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 
 // 首页 OG 图：1200x630，文案来自 lib/site 的 HOME_OG，改文案后分享卡片自动同步。
 // 中文字体从 public/fonts 加载：优先衬线（noto-serif-sc-900.ttf）做标题，缺失回退无衬线粗体。
-// 注意：必须是静态字体（不含 fvar 表），@vercel/og 0.6.x 解析可变字体崩溃。
+// 注意：必须是静态字体（不含 fvar 表），next/og 底层的 satori 解析可变字体崩溃。
 // 当前子集保留 ASCII、常用标点与 GB2312 一级常用字；新增非常用汉字文案时需检查字形覆盖。
 export const size = {
   width: 1200,

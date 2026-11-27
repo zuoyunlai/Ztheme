@@ -9,13 +9,14 @@ export const size = {
 
 export const contentType = "image/png";
 
-// Dynamic route params
+// Dynamic route params：Next 16 起 opengraph-image 的 params 是 Promise
 export default async function Image({
   params,
 }: {
-  params: { themeId: string };
+  params: Promise<{ themeId: string }>;
 }) {
-  const theme = await getPublicTheme(params.themeId);
+  const { themeId } = await params;
+  const theme = await getPublicTheme(themeId);
 
   // Set default colors if theme doesn't exist
   const primaryColor = theme?.styles?.light?.primary || "#000000";

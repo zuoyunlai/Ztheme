@@ -34,6 +34,8 @@ import type {
   CommunityTimeRange,
   CommunityThemesResponse,
 } from "@/types/community";
+// Next 16 起 revalidateTag 必须带 profile。{ expire: 0 } 等价于 15 的立即失效
+// （官方：profile 解析为 expire: 0 时与 updateTag 行为一致），保持用户发布/点赞后立刻可见。
 import { unstable_cache, revalidateTag } from "next/cache";
 import { Ratelimit } from "@upstash/ratelimit";
 import { kv } from "@vercel/kv";
@@ -375,8 +377,8 @@ export async function publishTheme(
       }
     }
 
-    revalidateTag("community-themes");
-    revalidateTag("community-tag-counts");
+    revalidateTag("community-themes", { expire: 0 });
+    revalidateTag("community-tag-counts", { expire: 0 });
 
     return actionSuccess({ id, contrast, apca });
   } catch (error) {
@@ -411,8 +413,8 @@ export async function unpublishTheme(
       );
     }
 
-    revalidateTag("community-themes");
-    revalidateTag("community-tag-counts");
+    revalidateTag("community-themes", { expire: 0 });
+    revalidateTag("community-tag-counts", { expire: 0 });
 
     return actionSuccess({ success: true });
   } catch (error) {
@@ -450,7 +452,7 @@ export async function toggleLikeTheme(
         .where(eq(communityTheme.id, communityThemeId))
         .returning({ likeCount: communityTheme.likeCount });
 
-      revalidateTag("community-themes");
+      revalidateTag("community-themes", { expire: 0 });
 
       return actionSuccess({
         liked: false,
@@ -485,7 +487,7 @@ export async function toggleLikeTheme(
       .where(eq(communityTheme.id, communityThemeId))
       .returning({ likeCount: communityTheme.likeCount });
 
-    revalidateTag("community-themes");
+    revalidateTag("community-themes", { expire: 0 });
 
     return actionSuccess({
       liked: true,
@@ -653,8 +655,8 @@ export async function updateCommunityThemeTags(
       );
     }
 
-    revalidateTag("community-themes");
-    revalidateTag("community-tag-counts");
+    revalidateTag("community-themes", { expire: 0 });
+    revalidateTag("community-tag-counts", { expire: 0 });
 
     return actionSuccess({ tags: validTags });
   } catch (error) {
