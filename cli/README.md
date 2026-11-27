@@ -4,63 +4,159 @@
 > CLI 是本仓原创代码，与 upstream tweakcn 无关。
 
 不依赖 shadcn 的主题 CLI。只走 HTTP，不需要 shadcn CLI、不需要 MCP、不需要登录。
+当前版本 **0.0.5**（`npm i -g ztheme-cli` 或 `npx ztheme-cli@0.0.5` 都行，下文统一写 `ztheme`）。
 
-## 用法
+## 前提：告诉它站点在哪
 
 ```bash
-# 站点地址（默认 http://localhost:3001）
-export ZTHEME_BASE=https://你的站点
-
-node cli/ztheme.mjs list                        # 列出 42 套
-node cli/ztheme.mjs show modern-minimal         # 打印单套 JSON
-node cli/ztheme.mjs add modern-minimal          # 生成 ztheme/modern-minimal.css
-node cli/ztheme.mjs add modern-minimal --print   # 直接输出到 stdout
-node cli/ztheme.mjs add modern-minimal --patch globals.css           # 写进标记块（幂等）
-node cli/ztheme.mjs add modern-minimal --patch globals.css --dry-run # 只报告会改什么
-node cli/ztheme.mjs check bold-tech --strict     # 亮暗成对 + 对比度自查
-node cli/ztheme.mjs check --file app/globals.css --strict  # 校验你自己的 CSS（可当 CI 门禁）
+export ZTHEME_BASE=https://你的站点      # 默认 http://localhost:3001
 ```
 
-`check` 的阈值不写死在 CLI 里：它先读站点 `/r/themes/<slug>/rules` 的 `checks` 字段
-（与仓库门禁 `check:presets` 共用 `data/preset-checks.json`），站点改阈值 CLI 自动跟随。
-分两档报告：低于边界（默认 2.6）记「建议修」，边界到阈值之间记「边界」；
-`--strict` 时两档都会 exit 1，不带时只打印。
+CLI **自己不算**对比度：它把解析出的变量 `POST` 给站点的 `/r/check`，和仓库门禁
+`check:presets`、规则接口 `/r/themes/<slug>/rules`、编辑器面板是**同一份实现**。
+所以站点版本要够新，否则会明确报「站点没有 /r/check 接口（版本过旧？）」——不会退回本地估算。
 
-`add` 默认写到 `./ztheme/<slug>.css`，内容是 `:root` 与 `.dark` 两段 CSS 变量。
-把它 `@import` 到 `globals.css`（放在 Tailwind 之后）即可。
+## 1. 挑主题
+
+```bash
+ztheme list                      # 列出全部主题（对本地站点实测输出「共 42 套」）
+ztheme show modern-minimal       # 单套完整 JSON（light / dark 全部令牌）
+```
+
+## 2. 落进项目
+
+```bash
+ztheme add modern-minimal                                   # 生成 ./ztheme/modern-minimal.css
+ztheme add modern-minimal --print                           # 直接打到 stdout，不落盘
+ztheme add modern-minimal --patch globals.css --dry-run      # 只报告会改什么
+ztheme add modern-minimal --patch globals.css               # 真正写入
+```
+
+`--patch` 用 `/* ztheme:begin <slug> */` … `/* ztheme:end <slug> */` 标记块定位，**幂等**：
+重复执行只替换同名块，不重复追加，也不碰标记外的任何一行。
+输出目录可以用 `--out <dir>` 改，默认 `./ztheme/`。
+
+## 3. 校验你自己的 CSS（进 CI 的就是这条）
+
+```bash
+ztheme check --file app/globals.css             # 只报告
+ztheme check --file app/globals.css --strict     # 不达标 / 无法判定 -> exit 1
+ztheme check --file src/                        # 接受目录，一次跑完，末尾给合计
+ztheme check bold-tech --strict                 # 直接校验站点上的某套预设
+```
+
+实测输出长这样：
+
+```
+modern-minimal：dark 缺 1 个键
+modern-minimal：检查 5 组配对（边界 2.6，站点契约）
+对比度全部达标
+```
+
+**三档结果，别混着看**：
+
+| 档 | 含义 | `--strict` |
+|---|---|---|
+| 建议修 | 低于边界（默认 2.6），真读不清 | exit 1 |
+| 边界 | 2.6 到阈值之间，肉眼基本看不出 | 只提示 |
+| 无法判定 | `color-mix()`、`transparent`、半透明色——没有底色算不出真实对比度 | **exit 1** |
+
+第三档在 `--strict` 下也算失败是刻意的：0.0.2 时代这些配色被静默跳过，然后打印
+「对比度全部达标」。**假绿比不检查更危险**。
+
+## 4. 连规则断言一起校验
+
+```bash
+ztheme check --file app/globals.css --rules modern-minimal --strict
+```
+
+除了对比度，还会判这套主题的**可判定断言**：圆角档位（control / card / modal）、字距、
+深浅底明暗。实测输出「规则断言 6 条全部满足」；把 `--radius` 改成 `1.5rem` 会逐条报错并 exit 1。
+判不了的规则（比如「衬线标题旁不要用同字重」）不以断言形式出现，它们留在规则的
+`forbidden` 里当人写建议——判不了的东西写成断言，只会造一批永远 unknown 的假门。
+
+## 5. 建立「本项目设计系统」：`init`
+
+```bash
+ztheme init modern-minimal          # 写到当前目录
+ztheme init modern-minimal --dir .  # 显式指定项目根
+```
+
+产物三件套：
+
+| 文件 | 内容 |
+|---|---|
+| `ztheme/<slug>.css` | `:root` + `.dark` 两段 CSS 变量 |
+| `AGENTS.md` | 一个幂等标记块：令牌表 + 可判定断言 + 禁用组合 + **改完必须跑的那条命令** |
+| `.ztheme/theme-lock.json` | slug + 主题 digest + 阈值 + 断言 + 锁定时刻的判定结果 |
+
+`AGENTS.md` 里写的是**相对项目根**的路径（`ztheme/<slug>.css`），可以直接提交进仓库。
+（0.0.4 曾把本机绝对路径写进去，换台机器就跑不了；0.0.5 修了，并有测试守着。）
+
+## 6. 防「站点主题更新了、项目还停在旧版」：`check --lock`
+
+```bash
+ztheme check --lock --file ztheme/modern-minimal.css
+ztheme check --lock --file ztheme/modern-minimal.css --strict
+```
+
+报两类漂移：① 本地 CSS 比锁定版本变差；② 站点上那套主题的 digest 变了。
+正常时输出「无漂移：主题与锁定版本一致」；`--strict` 下有漂移即 exit 1。
+
+## 7. CI 里最小接入
+
+```yaml
+- run: npx ztheme-cli@0.0.5 check --file app/globals.css --rules 你的主题 --strict
+  env:
+    ZTHEME_BASE: https://你的生产站点
+```
+
+## 命令速查
+
+| 命令 | 作用 |
+|---|---|
+| `list` | 列出全部主题 |
+| `show <slug>` | 打印单套主题 JSON |
+| `add <slug> [--out dir] [--print]` | 生成 `<dir>/<slug>.css` |
+| `add <slug> --patch <css> [--dry-run]` | 写进标记块（幂等） |
+| `check <slug> [--strict]` | 校验站点上的预设 |
+| `check --file <path> [--strict]` | 校验本地 CSS（也接受目录），可当 CI 门禁 |
+| `check --file <path> --rules <slug>` | 同时校验该主题的规则断言 |
+| `init <slug> [--dir .]` | 生成 CSS + `AGENTS.md` 片段 + 主题锁 |
+| `check --lock [--file <css>]` | 与锁文件比对，报漂移 |
+| `--help` | 打印用法 |
+
+退出码：`0` 通过；`1` `--strict` 下出现「建议修」或「无法判定」，或有漂移。
 
 ## 为什么这么小
 
-- **零依赖**：只用 Node 内置 `fetch` 与 `node:fs`，不引入 commander / chalk 之类
-- **改文件只改自己那块**：默认只生成新文件；`--patch` 用
-  `/* ztheme:begin <slug> */ … /* ztheme:end <slug> */` 标记块定位，
-  重复执行替换同名块、不会重复追加，也不碰标记外的内容
+- **零依赖**：只用 Node 内置 `fetch`、`node:fs`、`node:crypto`
+- **算法只有一份，在服务端**：CLI 不自带亮度计算。多一份实现就多一个漂移源——
+  实测 0.0.2 的 CLI 认 hex / oklch 但不认 rgb / hsl / 命名色，于是把不达标配色判成「全部达标」
+- **改文件只改自己那块**：默认只生成新文件；`--patch` 只动标记块内
 - **数据面与站点同一套**：`/r/themes/<slug>` 的 `cssVars` 就是站点门禁校验过的产物
 
-## 0.0.3 变了什么
+## 变更记录
 
-- **判定交给站点**：`check` 不再自带亮度算法，而是把解析出的变量
-  `POST` 到站点的 `/r/check`（与门禁、规则接口、编辑器面板同一份实现）。
-  0.0.2 各自算一份，实测 hex 判失败、rgb/hsl/命名色却打印「对比度全部达标」。
-- **无法判定不再静默跳过**：`color-mix()`、`transparent`、半透明色有底色才算得出，
-  CLI 会把它们列成「无法判定」；`--strict` 下这些也算失败（不达标 ≠ 达标）。
-- **CSS 变量解析不再要求末尾分号**：原来靠正则 `--x: y;`，globals.css 最后一行的
-  变量会被静默丢掉。
-- **`check --file` 支持目录**：一次 CI 跑完整个项目，最后给一条合计。
-
-## 0.0.5 修了什么
+### 0.0.5
 
 - `init` 打印的 `@import` 与写进 `AGENTS.md` 的验收命令**改成相对项目根的路径**。
   0.0.4 在 `--dir` 传绝对路径时会写出本机绝对路径，那条命令贴进别人的仓库就跑不了。
 
-## 0.0.4 变了什么
+### 0.0.4
 
-- `init <slug>`：一条命令建立「本项目设计系统」——
-  生成 `ztheme/<slug>.css`、往 `AGENTS.md` 写一个幂等标记块（令牌表 + 可判定断言 +
-  禁止组合 + **改完必须跑的那条命令**）、生成 `.ztheme/theme-lock.json`
-- `check --lock`：与锁文件比对。本地 CSS 比锁定版本变差、或站点上的主题已更新，
-  都报漂移；`--strict` 判失败。防「站点主题更新了、项目还停在旧版」
-- 锁文件记的是**判定结果**（fails/warns/unknown + 断言），不是「差不多能过」）
+- `init <slug>`：一条命令建立「本项目设计系统」——生成 `ztheme/<slug>.css`、
+  往 `AGENTS.md` 写幂等标记块、生成 `.ztheme/theme-lock.json`
+- `check --lock`：本地 CSS 变差、或站点主题已更新都报漂移；`--strict` 判失败
+- 锁文件记的是**判定结果**（fails / warns / unknown + 断言），不是「差不多能过」
+
+### 0.0.3
+
+- **判定交给站点**：`check` 不再自带亮度算法，改为 `POST /r/check`。0.0.2 各自算一份，
+  实测 hex 判失败、rgb / hsl / 命名色却打印「对比度全部达标」
+- **无法判定不再静默跳过**：单独列出，`--strict` 下算失败
+- **CSS 变量解析不再要求末尾分号**：原来靠带分号的正则，globals.css 最后一行的变量会被静默丢掉
+- **`check --file` 支持目录**：一次 CI 跑完整个项目，末尾给一条合计
 
 ## 尚未做
 
@@ -69,14 +165,17 @@ node cli/ztheme.mjs check --file app/globals.css --strict  # 校验你自己的 
 
 ## 发版（维护者）
 
-本机 `~/.npmrc` 默认 `registry=https://registry.npmmirror.com`（国内镜像）。
+本机 `~/.npmrc` 默认指向 `registry.npmmirror.com`（国内镜像）。
 **所有写操作必须显式指向官方 registry**，否则请求打到镜像并返回
-`401 Unauthorized … Login first`——那不是没登录，是镜像不提供写接口：
+`401 Unauthorized`——那不是没登录，是镜像不提供写接口：
 
 ```bash
 cd cli
 npm publish --registry=https://registry.npmjs.org
 ```
+
+注意语法：`npm publish` 后面跟的是**本地目录或 tarball**。写成 `npm publish ztheme-cli@0.0.5`
+会被当成「去 registry 找一个还不存在的包」，报 `ETARGET`——先有鸡还是先有蛋。
 
 账号是 `auth-and-writes` 2FA 时，写操作会要求一次性密码：
 
@@ -85,11 +184,13 @@ npm error code EOTP
 npm error Open this URL in your browser to authenticate:
 ```
 
-在**能交互的终端**里跑，按提示打开 URL 或输入 6 位 OTP。CI / 非交互环境
-要绕过这道门，得用 npmjs.com 生成的 **Automation** token（该类 token 不受
-OTP 拦截），写进 `~/.npmrc` 的 `//registry.npmjs.org/:_authToken`。
+在**能交互的终端**里跑，按提示打开 URL 或输入 6 位 OTP。CI / 非交互环境要绕过这道门，
+得用 npmjs.com 生成的 **Automation** token（该类 token 不受 OTP 拦截），
+写进 `~/.npmrc` 的 `//registry.npmjs.org/:_authToken`。
 
-发布后用官方 registry 核对，别信 `npm view` 的默认值（可能命中镜像或本地缓存）：
+**「CLI 打印了 + 包名@版本」不等于「registry 能查到」**：实测 0.0.4 要轮询 5 次、
+0.0.5 要轮询 6 次（约 100 秒）才出现。发布后用官方 registry 核对，
+别信 `npm view` 的默认值（本机 registry 指向镜像时读到的是镜像值）：
 
 ```bash
 curl -s https://registry.npmjs.org/ztheme-cli | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const j=JSON.parse(s);console.log(j['dist-tags'].latest,Object.keys(j.versions).join(','))})"
