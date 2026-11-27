@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { getPublicTheme } from "@/actions/themes";
 import { ThemeNotFoundError } from "@/types/errors";
 import { generateThemeRegistryItemFromStyles } from "@/utils/registry/themes";
-import { registryItemSchema } from "shadcn/schema";
+import { registryItemSchema } from "@/utils/registry/schema";
 import { getBuiltInThemeStyles } from "@/utils/theme-preset-helper";
 import { ThemeStyles } from "@/types/theme";
 
@@ -30,8 +30,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
     const generatedRegistryItem = generateThemeRegistryItemFromStyles(themeName, themeStyles);
 
-    // Validate the generated registry item against the official shadcn registry item schema
-    // https://ui.shadcn.com/docs/registry/registry-item-json
+    // 返回前再校验一次：本地 schema 覆盖本站实际产出的字段
+    // （原先用 shadcn 官方 schema，为避免为它引入整个 CLI 包，已改为本地实现）
     const parsedRegistryItem = registryItemSchema.safeParse(generatedRegistryItem);
     if (!parsedRegistryItem.success) {
       console.error(
