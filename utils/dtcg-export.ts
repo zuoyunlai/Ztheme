@@ -8,6 +8,11 @@
  * 关于「模式」：DTCG 稳定版没有 mode 概念，只有 $type/$value。这里显式按
  * light / dark 分组（color.light.* / color.dark.*），而不是自造 $extensions——
  * 宁可多一层嵌套，也不要让消费方去猜私有字段。
+ *
+ * 兼容性取向（对 Style Dictionary / Tokens Studio 这类消费方）：
+ * - 颜色值保留原始 CSS 字符串（hex / oklch / hsl），不强制转成 colorSpace 对象；
+ * - 主题名是元数据，放 $extensions。DTCG 没有 string 类型，写成
+ *   `$type: "string"` 会被严格校验器判为非法令牌。
  */
 
 type TokenMap = Record<string, unknown>;
@@ -39,10 +44,9 @@ const fontStack = (v: string): string[] =>
     .map((s) => s.trim().replace(/^["']|["']$/g, ""))
     .filter(Boolean);
 
-/** 令牌名 → 分组：color / radius / fontFamily / other，保证输出可预测。 */
+/** 令牌名 → 分组：color / radius / fontFamily，保证输出可预测。 */
 function groupTokens(map: TokenMap): DtcgNode {
   const color: DtcgNode = {};
-  const other: DtcgNode = {};
   const out: DtcgNode = {};
 
   for (const key of Object.keys(map).sort()) {
@@ -60,7 +64,6 @@ function groupTokens(map: TokenMap): DtcgNode {
   }
 
   if (Object.keys(color).length) out.color = color;
-  if (Object.keys(other).length) out.other = other;
   return out;
 }
 
@@ -99,12 +102,11 @@ export function themeToDtcg(input: DtcgInput): DtcgNode {
   }
 
   const merged = merge(groupTokens(asMap(input.light)), groupTokens(asMap(input.dark)));
-  delete merged.other;
 
   return {
     $description:
       "Ztheme 导出的 DTCG 令牌。颜色按 light/dark（以及 brand）显式分组；此文档不是完整设计系统，只包含主题里真实存在的令牌。",
-    name: { $type: "string", $value: input.name },
+    $extensions: { "com.ztheme.theme": { name: input.name } },
     color,
     ...(merged.radius ? { radius: merged.radius } : {}),
     ...(merged.fontFamily ? { fontFamily: merged.fontFamily } : {}),
