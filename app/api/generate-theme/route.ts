@@ -14,6 +14,7 @@ import { kv } from "@vercel/kv";
 import { createUIMessageStream, createUIMessageStreamResponse, isStepCount, streamText } from "ai";
 import { headers } from "next/headers";
 import { NextRequest } from "next/server";
+import { summarizeThemeContrast } from "@/utils/contrast-check";
 
 const ratelimit = new Ratelimit({
   redis: kv,
@@ -112,7 +113,10 @@ export async function POST(req: NextRequest) {
             messageMetadata: ({ part }) => {
               // `toolName` is not typed for some reason, must be kept in sync with the actual tool names
               if (part.type === "tool-result" && part.toolName === "generateTheme") {
-                return { themeStyles: part.output };
+                // 把判定结果一起带回前端/agent：让「生成即过闸门」有可读的证据，
+                // 而不是等用户落地后才发现白字压浅底
+                const styles = part.output as Parameters<typeof summarizeThemeContrast>[0];
+                return { themeStyles: part.output, contrast: summarizeThemeContrast(styles) };
               }
             },
           })

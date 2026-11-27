@@ -4,6 +4,8 @@ import { mergeThemeStylesWithDefaults } from "@/utils/theme-styles";
 import { toast } from "@/components/ui/use-toast";
 import { sanitizeThemeStyles } from "@/utils/theme-sanitize";
 
+import { describeContrastRepair, repairThemeContrast } from "./contrast-repair";
+
 export function applyGeneratedTheme(themeStyles: ThemeStyles) {
   const { themeState, setThemeState } = useEditorStore.getState();
 
@@ -22,16 +24,28 @@ export function applyGeneratedTheme(themeStyles: ThemeStyles) {
     });
   }
 
+  // 过了非法色这一关，再过对比度这一关：模型稳定地交出「白字压浅灰」这类 1.61:1，
+  // 以前只在发布时才提示、AI 路径根本不查。这里先修，修不动才告知。
+  const contrast = repairThemeContrast(safeStyles);
+  const contrastNote = describeContrastRepair(contrast);
+  if (contrastNote) {
+    toast({
+      title: contrast.remaining.length ? "对比度仍有问题" : "已自动修正对比度",
+      description: contrastNote,
+    });
+  }
+  const finalStyles = contrast.styles;
+
   if (!document.startViewTransition) {
     setThemeState({
       ...themeState,
-      styles: safeStyles,
+      styles: finalStyles,
     });
   } else {
     document.startViewTransition(() => {
       setThemeState({
         ...themeState,
-        styles: safeStyles,
+        styles: finalStyles,
       });
     });
   }

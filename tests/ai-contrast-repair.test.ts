@@ -1,0 +1,100 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { describeContrastRepair, repairThemeContrast } from "../utils/ai/contrast-repair";
+import { contrastRatio } from "../utils/contrast-check";
+import type { ThemeStyles } from "../types/theme";
+import { diffThemeVersions } from "../utils/theme-token-diff";
+
+function baseStyles(): ThemeStyles {
+  return {
+    light: {
+      background: "#ffffff",
+      foreground: "#111111",
+      card: "#ffffff",
+      "card-foreground": "#111111",
+      popover: "#ffffff",
+      "popover-foreground": "#111111",
+      primary: "#cccccc",
+      "primary-foreground": "#ffffff", // 1.61:1，正是 AI 常交出来的东西
+      secondary: "#f5f5f5",
+      "secondary-foreground": "#111111",
+    },
+    dark: {
+      background: "#111111",
+      foreground: "#ffffff",
+      card: "#111111",
+      "card-foreground": "#ffffff",
+      popover: "#111111",
+      "popover-foreground": "#ffffff",
+      primary: "#333333",
+      "primary-foreground": "#ffffff",
+      secondary: "#222222",
+      "secondary-foreground": "#ffffff",
+    },
+  } as unknown as ThemeStyles;
+}
+
+test("1.61 的配对会被自动修到阈值以上，其余令牌不动", () => {
+  const before = baseStyles();
+  const result = repairThemeContrast(before);
+
+  const pairRepairs = result.repairs.filter((r) => r.pair === "primary/primary-foreground");
+  assert.ok(pairRepairs.length >= 1, "应修 primary/primary-foreground");
+
+  const after = result.styles as unknown as Record<string, Record<string, string>>;
+  const ratio = contrastRatio(after.light.primary, after.light["primary-foreground"]);
+  assert.ok(ratio !== null && ratio >= 3, "primary/primary-foreground 应 >= 3，实得 " + ratio);
+
+  // 令牌级 diff 只应包含被判定不合格的那一对
+  const diff = diffThemeVersions(
+    { name: "before", styles: before },
+    { name: "after", styles: result.styles }
+  );
+  const touched = new Set(diff.changes.map((c) => c.scope + " " + c.token));
+  for (const item of touched) {
+    assert.ok(
+      item.endsWith("primary-foreground") || item.endsWith("primary"),
+      "不应改到无关令牌：" + item
+    );
+  }
+  assert.ok(touched.size > 0, "至少改了一个令牌");
+});
+
+test("已经是达标的配色不会被改动", () => {
+  const ok = baseStyles();
+  (ok.light as unknown as Record<string, string>).primary = "#111111";
+  (ok.light as unknown as Record<string, string>)["primary-foreground"] = "#ffffff";
+  const result = repairThemeContrast(ok);
+  assert.equal(result.repairs.length, 0);
+  assert.equal(result.remaining.length, 0);
+  assert.equal(describeContrastRepair(result), null);
+});
+
+test("推不动时如实报 remaining，不谎称已达标", () => {
+  const stuck = baseStyles();
+  const light = stuck.light as unknown as Record<string, string>;
+  light.primary = "#7f7f7f";
+  light["primary-foreground"] = "#808080"; // 约 1.0，推 L 也够不到 3
+  const result = repairThemeContrast(stuck);
+  assert.ok(
+    result.repairs.length + result.remaining.length > 0,
+    "要么修要么报，不能静默"
+  );
+  if (result.remaining.length) {
+    assert.ok(result.remaining[0].includes("/"), "remaining 要指名配对");
+  }
+});
+
+test("品牌集也参与修复", () => {
+  const styles = baseStyles();
+  (styles as unknown as Record<string, unknown>).brands = {
+    acme: {
+      light: { primary: "#cccccc", "primary-foreground": "#ffffff" },
+      dark: {},
+    },
+  };
+  const result = repairThemeContrast(styles);
+  const brandFixes = result.repairs.filter((r) => r.scope.startsWith("brand:acme"));
+  assert.ok(brandFixes.length >= 1, "品牌集的不达标配对也要修");
+});
