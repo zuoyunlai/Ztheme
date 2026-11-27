@@ -1,8 +1,9 @@
 import { useEditorStore } from "@/store/editor-store";
 import { EmbedMessage, IframeStatus, MESSAGE } from "@/types/live-preview-embed";
 import { useBrandStore } from "@/store/brand-store";
-import { applyThemeToElement } from "@/utils/apply-theme";
+import { applyThemeToElement, formatThemeColorForElement } from "@/utils/apply-theme";
 import { composeBrandStyles } from "@/utils/brand-compose";
+import { probeInjectedTheme, PROBE_KEYS, type ProbeResult } from "@/utils/injected-theme-probe";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 const THEME_UPDATE_DEBOUNCE_MS = 50;
@@ -28,6 +29,8 @@ export const useIframeThemeInjector = ({
   const activeBrand = useBrandStore((state) => state.activeBrand);
   const [status, setStatus] = useState<IframeStatus>("unknown");
   const [themeInjectionError, setThemeInjectionError] = useState<string | null>(null);
+  // 注入后的回读结果：写入成功 ≠ 生效（宿主样式表可能覆盖）
+  const [themeProbe, setThemeProbe] = useState<ProbeResult | null>(null);
   const validationTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const themeUpdateTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -39,10 +42,29 @@ export const useIframeThemeInjector = ({
     if (!iframeRoot) return;
 
     // 品牌编辑时 iframe 预览也要跟着切，否则同一份主题在两种预览里不一样
-    applyThemeToElement(
-      { ...themeState, styles: composeBrandStyles(themeState.styles, activeBrand) },
-      iframeRoot
-    );
+    const composed = { ...themeState, styles: composeBrandStyles(themeState.styles, activeBrand) };
+    applyThemeToElement(composed, iframeRoot);
+
+    // 回读校验：只读一次计算值，与期望值比对；不阻断渲染，写入空洞时表现为 ok=false
+    const view = iframe?.contentWindow;
+    if (view) {
+      const cs = view.getComputedStyle(iframeRoot);
+      // 两处都必须对齐 applyThemeToElement：① 按当前明暗模式取那套 styles；
+      // ② 颜色要过同一个 HSL 变换，否则拿 #ffffff 比 hsl(0 0% 100%) 必然误报。
+      const modeStyles = (composed.styles?.[composed.currentMode] ?? {}) as Record<string, unknown>;
+      const expected: Record<string, unknown> = {};
+      for (const key of PROBE_KEYS) {
+        const raw = modeStyles[key];
+        if (typeof raw === "string") expected[key] = formatThemeColorForElement(raw);
+      }
+      const next = probeInjectedTheme(
+        (key) => cs.getPropertyValue("--" + key),
+        expected
+      );
+      setThemeProbe((prev) =>
+        prev && prev.ok === next.ok && prev.mismatches.join("|") === next.mismatches.join("|") ? prev : next
+      );
+    }
   }, [allowCrossOrigin, ref, themeState, activeBrand]);
 
   const postMessage = useCallback(
@@ -98,7 +120,9 @@ export const useIframeThemeInjector = ({
 
     iframe.addEventListener("load", handleLoad);
     return () => iframe.removeEventListener("load", handleLoad);
-  }, [allowCrossOrigin, startCrossOriginValidation, applySameOriginTheme]);
+    // ref 是 iframeRef ?? internalRef，两者身份稳定；列进来是因为下面读了 ref.current，
+    // 父组件若换了 ref 对象，这个 effect 必须重跑并重新挂 load 监听。
+  }, [allowCrossOrigin, startCrossOriginValidation, applySameOriginTheme, ref]);
 
   // Listen for cross-origin messages (only when needed)
   useEffect(() => {
@@ -181,5 +205,6 @@ export const useIframeThemeInjector = ({
     status: allowCrossOrigin ? status : "supported", // Same-origin is always "supported"
     retryValidation: allowCrossOrigin ? startCrossOriginValidation : applySameOriginTheme,
     themeInjectionError,
+    themeProbe,
   };
 };

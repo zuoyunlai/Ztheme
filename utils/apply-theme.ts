@@ -32,6 +32,15 @@ const applyCommonStyles = (root: HTMLElement, themeStyles: ThemeStyleProps) => {
     });
 };
 
+/**
+ * 写入元素时的颜色变换。
+ *
+ * 回读校验（hooks/use-iframe-theme-injector 的 probe）必须用同一个函数，
+ * 否则拿 `#ffffff` 去比对 `hsl(0 0% 100%)`，会永远报 mismatch。
+ */
+export const formatThemeColorForElement = (value: string): string =>
+  colorFormatter(value, "hsl", "4");
+
 const applyThemeColors = (
   root: HTMLElement,
   themeStyles: ThemeStyles,
@@ -44,8 +53,7 @@ const applyThemeColors = (
         key as (typeof COMMON_NON_COLOR_KEYS)[number]
       )
     ) {
-      const hslValue = colorFormatter(value, "hsl", "4");
-      applyStyleToElement(root, key, hslValue);
+      applyStyleToElement(root, key, formatThemeColorForElement(value));
     }
   });
 };

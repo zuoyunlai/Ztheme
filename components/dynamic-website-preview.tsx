@@ -158,7 +158,7 @@ function DynamicWebsitePreviewProvider({
   const websitePreviewState = useWebsitePreview({ allowCrossOrigin });
   const posthog = usePostHog();
 
-  const { status, retryValidation, themeInjectionError } = useIframeThemeInjector({
+  const { status, retryValidation, themeInjectionError, themeProbe } = useIframeThemeInjector({
     allowCrossOrigin: allowCrossOrigin && !!websitePreviewState.currentUrl,
     iframeRef: websitePreviewState.iframeRef,
   });
@@ -183,6 +183,7 @@ function DynamicWebsitePreviewProvider({
     status,
     retryValidation,
     themeInjectionError,
+    themeProbe,
   };
 
   return (
