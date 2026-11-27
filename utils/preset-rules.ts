@@ -36,9 +36,17 @@ export const PRESET_RULES = curatedRulesJson as Record<string, PresetRuleEntry>;
  * 三个消费者共用一份：check-presets 门禁、/r/themes/[id]/rules 的 checks 字段、
  * CLI（拿它校验用户项目，不必把阈值抄进第 N 个地方）。
  */
+export type ApcaRole = { id: string; weight?: number; sizePx?: number; mono?: boolean; minLc: number };
+
 export const PRESET_CHECKS = presetChecksJson as unknown as {
   boundary: number;
   pairs: [string, string, number][];
+  apca?: {
+    version?: string;
+    minLc?: number;
+    roles?: ApcaRole[];
+    pairRoles?: Record<string, string>;
+  };
 };
 
 type StylesLike = { light?: Record<string, unknown>; dark?: Record<string, unknown> } | undefined;

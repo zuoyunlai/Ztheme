@@ -38,6 +38,7 @@ import { unstable_cache, revalidateTag } from "next/cache";
 import { Ratelimit } from "@upstash/ratelimit";
 import { kv } from "@vercel/kv";
 import { evaluateThemeContrast } from "@/utils/contrast-check";
+import { summarizeThemeContrastApca } from "@/utils/contrast-apca-config";
 import { PRESET_CHECKS } from "@/utils/preset-rules";
 
 const ratelimit = new Ratelimit({
@@ -323,6 +324,8 @@ export async function publishTheme(
       PRESET_CHECKS.pairs,
       PRESET_CHECKS.boundary
     );
+    // 第二道门：WCAG 放行但感知对比度不足的配对（只提示，同样不阻断）
+    const apca = summarizeThemeContrastApca(existingTheme.styles);
 
     // Check not already published
     const [existing] = await db
@@ -375,7 +378,7 @@ export async function publishTheme(
     revalidateTag("community-themes");
     revalidateTag("community-tag-counts");
 
-    return actionSuccess({ id, contrast });
+    return actionSuccess({ id, contrast, apca });
   } catch (error) {
     logError(error as Error, { action: "publishTheme", themeId });
     throw error;

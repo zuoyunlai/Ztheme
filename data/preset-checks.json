@@ -27,5 +27,23 @@
       "secondary-foreground",
       3
     ]
-  ]
+  ],
+  "apca": {
+    "$comment": "APCA 第二道门（C3-c）：WCAG 放行但感知对比度不足的配对只告警，不阻断。阈值随字重/字号变化，roles 是缺省近似，真需要精确时按角色查表。",
+    "version": "0.0.98G-4g",
+    "minLc": 60,
+    "roles": [
+      { "id": "body", "weight": 400, "sizePx": 14, "minLc": 60, "$note": "正文/卡片/弹层：设计系统用 text-sm 400" },
+      { "id": "control", "weight": 500, "sizePx": 14, "minLc": 55, "$note": "按钮标签：components/ui/button.tsx 实测为 text-sm font-medium（14px/500），不是大字" },
+      { "id": "code", "weight": 400, "sizePx": 14, "mono": true, "minLc": 60, "$note": "代码块：globals.css 用 font-mono text-sm" },
+      { "id": "large", "weight": 600, "sizePx": 20, "minLc": 45, "$note": "标题档（text-xl 600）；当前没有配对使用，留作备用" }
+    ],
+    "pairRoles": {
+      "background/foreground": "body",
+      "card/card-foreground": "body",
+      "popover/popover-foreground": "body",
+      "primary/primary-foreground": "control",
+      "secondary/secondary-foreground": "control"
+    }
+  }
 }

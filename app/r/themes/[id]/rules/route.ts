@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { getViewableTheme } from "@/actions/themes";
 import { PRESET_CHECKS, deriveRules, getPresetRules } from "@/utils/preset-rules";
+import { summarizeThemeContrastApca } from "@/utils/contrast-apca-config";
 import { defaultPresets } from "@/utils/theme-presets";
 
 /**
@@ -31,6 +32,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         source,
         coverage: source === "curated" ? "curated" : "derived",
         checks,
+        // 第二道门：WCAG 已放行但 APCA 不达标的配对（角色阈值见 checks.apca）
+        apca: summarizeThemeContrastApca(preset.styles),
       },
       { headers: { "cache-control": "public, max-age=3600" } }
     );
@@ -48,6 +51,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         source: "derived",
         coverage: "derived",
         checks,
+        apca: summarizeThemeContrastApca(theme.styles),
       },
       // 可能含私有主题的派生结果，不进共享缓存
       { headers: { "cache-control": "private, no-store" } }

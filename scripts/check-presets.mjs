@@ -13,6 +13,8 @@
  *   node scripts/check-presets.mjs --dir X    # 检查指定目录（回归测试用）
  */
 import { readdirSync, readFileSync } from "node:fs";
+
+import { apcaLc, minLcForPair } from "./lib/apca.mjs";
 import { join } from "node:path";
 
 const args = process.argv.slice(2);
@@ -29,6 +31,10 @@ const soft = [];
 const C3_BOUNDARY = CHECKS.boundary ?? 2.6;
 const c3MustFix = [];
 const c3Border = [];
+// C3-c：APCA 第二道门。阈值真源是 preset-checks.json 的 apca 段；
+// 数学在本文件内独立实现（本脚本是纯 .mjs，不能 import utils 里的 TS）。
+const APCA_MIN_LC = CHECKS.apca?.minLc ?? 60; // 仅作缺省兜底；实际阈值走 minLcForPair(角色表)
+const c3Apca = [];
 
 const isKebab = (s) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(s);
 // 非颜色令牌：字体、字距、圆角、间距、阴影（letter-spacing 属字距一族）
@@ -105,7 +111,7 @@ for (const name of onDisk) {
   let item;
   try {
     item = JSON.parse(readFileSync(file, "utf8"));
-  } catch (e) {
+  } catch {
     hard.push("C2 " + name + "：JSON 解析失败");
     continue;
   }
@@ -147,7 +153,21 @@ for (const name of onDisk) {
       if (!styles[fg] || !styles[bg]) continue;
       const ratio = contrast(styles[fg], styles[bg]);
       if (ratio === null) { soft.push("C3 " + name + "（" + mode + "）：" + fg + "/" + bg + " 无法解析，跳过"); continue; }
-      if (ratio >= min) continue;
+      if (ratio >= min) {
+        // C3-c：WCAG 已放行，再看 APCA 正文级门槛
+        // 极性注意：pairs 里第一个元素是底色、第二个才是压在上面的文字。
+        // WCAG 比值对称，这个命名反转一直无害；APCA 有极性，必须按「文字, 底色」传。
+        const lc = apcaLc(styles[bg], styles[fg]);
+        // 门槛按角色取（apca.pairRoles → apca.roles），不再一刀切 60。
+        const need = minLcForPair(CHECKS.apca, fg + "/" + bg);
+        if (lc !== null && Math.abs(lc) < need) {
+          c3Apca.push(
+            name + "（" + mode + "）：" + fg + "/" + bg +
+              " WCAG " + ratio.toFixed(2) + " 过，APCA Lc " + Math.abs(lc).toFixed(1) + " < " + need
+          );
+        }
+        continue;
+      }
       const label = name + "（" + mode + "）：" + fg + "/" + bg + "=" + ratio.toFixed(2);
       // 4.5 这一档是正文/卡片/弹层，缺多少都要修
       if (min >= 4.5) { c3MustFix.push(label + " < " + min + "（正文级）"); continue; }
@@ -171,6 +191,12 @@ if (c3Border.length) {
   console.log("[check:presets] C3-b 边界 " + c3Border.length + " 条（" + C3_BOUNDARY + "–3.0，肉眼基本看不出，保持上游）：");
   for (const s of c3Border) console.log("  · " + s);
 }
+if (c3Apca.length) {
+  console.log(
+    "[check:presets] C3-c APCA 未达正文级 " + c3Apca.length + " 条（WCAG 已放行，|Lc| < " + APCA_MIN_LC + "，只告警）："
+  );
+  for (const s of c3Apca) console.log("  · " + s);
+}
 if (soft.length) {
   console.log("[check:presets] 其他提示 " + soft.length + " 条（不阻断）：");
   for (const s of soft.slice(0, 20)) console.log("  · " + s);
@@ -183,5 +209,5 @@ if (hard.length) {
   process.exit(1);
 }
 console.log(
-  "[check:presets] 通过（阻断 0 条；C3-a " + c3MustFix.length + " 条 / C3-b " + c3Border.length + " 条）"
+  "[check:presets] 通过（阻断 0 条；C3-a " + c3MustFix.length + " 条 / C3-b " + c3Border.length + " 条 / C3-c " + c3Apca.length + " 条）"
 );
