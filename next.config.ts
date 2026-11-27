@@ -53,13 +53,16 @@ const nextConfig: NextConfig = {
 const sentryOrg = process.env.SENTRY_ORG;
 const sentryProject = process.env.SENTRY_PROJECT;
 const sentryAuthToken = process.env.SENTRY_AUTH_TOKEN;
+// 验证上传时设 SENTRY_BUILD_DEBUG=1，构建日志会输出 source map 处理与上传摘要
+const sentryBuildDebug = process.env.SENTRY_BUILD_DEBUG === "1";
 
 export default sentryOrg && sentryProject && sentryAuthToken
   ? withSentryConfig(nextConfig, {
       org: sentryOrg,
       project: sentryProject,
       authToken: sentryAuthToken,
-      silent: true,
+      silent: !sentryBuildDebug,
+      debug: sentryBuildDebug,
       widenClientFileUpload: true,
     })
   : nextConfig;
