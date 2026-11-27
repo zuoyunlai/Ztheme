@@ -1,5 +1,6 @@
 import { useEditorStore } from "@/store/editor-store";
 import { PolarEmbedCheckout } from "@polar-sh/checkout/embed";
+import * as Sentry from "@sentry/nextjs";
 
 export const openCheckout = async (link: string) => {
   const mode = useEditorStore.getState().themeState.currentMode;
@@ -13,5 +14,6 @@ export const openCheckout = async (link: string) => {
     return checkout;
   } catch (error) {
     console.error("打开结账失败", error);
+    Sentry.captureException(error, { extra: { stage: "open-checkout" } });
   }
 };

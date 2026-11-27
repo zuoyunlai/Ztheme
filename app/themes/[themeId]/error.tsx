@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
+import * as Sentry from "@sentry/nextjs";
 import { Button } from "@/components/ui/button";
 
 export default function ThemeError({
@@ -12,7 +13,10 @@ export default function ThemeError({
   reset: () => void;
 }) {
   useEffect(() => {
-    console.error(error);
+    // 这个边界会吃掉整段错误，global-error 收不到，必须在这里上报。
+    // digest 存在说明是服务端抛错转发到客户端，onRequestError 已上报过，避免双条事件。
+    if (error.digest) return;
+    Sentry.captureException(error);
   }, [error]);
 
   return (

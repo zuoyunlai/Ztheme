@@ -12,7 +12,10 @@ export default function GlobalError({
   reset: () => void;
 }) {
   useEffect(() => {
-    Sentry.captureException(error, { extra: { digest: error.digest } });
+    // 服务端抛错会带 digest 转发到客户端，instrumentation.onRequestError 已上报；
+    // 这里只补纯客户端异常，避免同一错误产生两条事件。
+    if (error.digest) return;
+    Sentry.captureException(error);
   }, [error]);
 
   return (

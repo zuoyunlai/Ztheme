@@ -1,6 +1,7 @@
 import { PaginatedFontsResponse } from "@/types/fonts";
 import { FALLBACK_FONTS } from "@/utils/fonts";
 import { CJK_FONTS, SYSTEM_CJK_FONTS } from "@/lib/cjk-fonts";
+import { logError } from "@/lib/shared";
 import { fetchGoogleFonts } from "@/utils/fonts/google-fonts";
 import { unstable_cache } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
@@ -59,7 +60,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(response);
   } catch (error) {
-    console.error("Error in Google Fonts API:", error);
+    logError(error as Error, { route: "/api/google-fonts" });
     return NextResponse.json({ error: "Failed to fetch fonts" }, { status: 500 });
   }
 }

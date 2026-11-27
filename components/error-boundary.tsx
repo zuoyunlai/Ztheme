@@ -1,4 +1,5 @@
 import { FileWarning } from "lucide-react";
+import * as Sentry from "@sentry/nextjs";
 import React from "react";
 
 export class ComponentErrorBoundary extends React.Component<
@@ -16,6 +17,12 @@ export class ComponentErrorBoundary extends React.Component<
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
     console.error(`Error in component ${this.props.name}:`, error, errorInfo);
+    // React 边界里的错误不会再冒泡到 global-error，这里补报一次；
+    // digest 存在说明服务端已由 onRequestError 上报，跳过避免重复。
+    if ((error as Error & { digest?: string }).digest) return;
+    Sentry.captureException(error, {
+      extra: { component: this.props.name, componentStack: errorInfo.componentStack },
+    });
   }
 
   render() {

@@ -19,6 +19,7 @@ import {
 } from "@/types/errors";
 import { MAX_FREE_THEMES } from "@/lib/constants";
 import { getMyActiveSubscription } from "@/lib/subscription";
+import { logError } from "@/lib/shared";
 import { recordThemeVersion } from "@/actions/theme-versions";
 import { mergeThemeStylesWithDefaults } from "@/utils/theme-styles";
 
@@ -33,21 +34,6 @@ async function getCurrentUserId(): Promise<string> {
   }
 
   return session.user.id;
-}
-
-// Log errors for observability
-function logError(error: Error, context: Record<string, unknown>) {
-  console.error("Theme action error:", error, context);
-
-  // TODO: Add server-side error reporting to PostHog or your preferred service
-  // For production, you'd want to send critical errors to an external service
-  if (error.name === "UnauthorizedError" || error.name === "ValidationError") {
-    // These are expected errors, log but don't report
-    console.warn("Expected error:", { error: error.message, context });
-  } else {
-    // Unexpected errors should be reported
-    console.error("Unexpected error:", { error: error.message, stack: error.stack, context });
-  }
 }
 
 /**

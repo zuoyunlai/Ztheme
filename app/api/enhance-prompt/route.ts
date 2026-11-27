@@ -83,6 +83,16 @@ export async function POST(req: NextRequest) {
           logError(error as Error, { action: "updateAIUsageTokens", route: "/api/enhance-prompt" });
         }
       },
+      onError: ({ error }) => {
+        // 与 generate-theme 同口径：流式阶段的错误不会回到外层 catch
+        if (
+          error instanceof Error &&
+          (error.name === "AbortError" || error.name === "ResponseAborted")
+        ) {
+          return;
+        }
+        logError(error as Error, { action: "enhance-prompt-stream" });
+      },
       experimental_transform: smoothStream({
         delayInMs: 10,
         chunking: "word",

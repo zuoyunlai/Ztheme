@@ -2,6 +2,7 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
+import * as Sentry from "@sentry/nextjs";
 import { useState, ReactNode } from "react";
 import posthog from "posthog-js";
 
@@ -9,6 +10,8 @@ function logClientError(error: Error, context: Record<string, unknown>) {
   console.error("查询错误：", error, context);
 
   if (error.name !== "UnauthorizedError" && error.name !== "ValidationError") {
+    // 只报错误本身，不带 variables：里面可能有用户输入的提示词/主题内容
+    Sentry.captureException(error);
     try {
       posthog.capture("query_error", {
         error: error.message,

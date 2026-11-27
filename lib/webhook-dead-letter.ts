@@ -1,6 +1,7 @@
 import { db } from "@/db";
 import { webhookDeadLetter } from "@/db/schema";
 import { processPolarWebhookPayload, type PolarWebhookPayload } from "@/lib/polar-webhook";
+import * as Sentry from "@sentry/nextjs";
 import cuid from "cuid";
 import { eq, sql } from "drizzle-orm";
 
@@ -75,6 +76,9 @@ export async function alertPolarWebhookDeadLetter(input: {
   } catch (alertError) {
     // 告警失败不能覆盖 webhook 的原始处理错误。
     console.error("[webhook:dead-letter] 外部告警发送失败：", alertError);
+    Sentry.captureException(alertError, {
+      extra: { stage: "webhook-dead-letter-alert", deadLetterId: input.id },
+    });
   }
 }
 

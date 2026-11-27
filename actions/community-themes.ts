@@ -27,6 +27,7 @@ import {
   COMMUNITY_THEME_TAGS,
   MAX_TAGS_PER_THEME,
 } from "@/lib/constants";
+import { logError } from "@/lib/shared";
 import type {
   CommunityTheme,
   CommunitySortOption,
@@ -69,18 +70,6 @@ async function getCurrentUserId(): Promise<string> {
   }
 
   return session.user.id;
-}
-
-function logError(error: Error, context: Record<string, unknown>) {
-  if (error.name === "UnauthorizedError" || error.name === "ValidationError") {
-    console.warn("Expected error:", { error: error.message, context });
-  } else {
-    console.error("Unexpected error:", {
-      error: error.message,
-      stack: error.stack,
-      context,
-    });
-  }
 }
 
 const getCommunityThemesSchema = z.object({

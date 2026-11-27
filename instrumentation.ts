@@ -26,6 +26,29 @@ export async function register() {
   const url = process.env.DATABASE_URL;
   if (!url) return;
 
+  // 生产构建 + pglite 是跑不通的组合：打包后动态 import 的路径会变成 URL 对象，
+  // instrumentation 加载时抛 ERR_INVALID_ARG_TYPE，栈里完全看不出原因。
+  // 与其让人排查半小时，不如在启动第一秒就说清楚。
+  // 实测：即便绕过这个守卫，pglite 在 next start 下也起不来
+  // （先是 "path must be string... Received an instance of URL"，再是 "instantiateWasm is not a function"），
+  // 所以这里直接拦死，不提供"假开关"。
+  // 这个守卫放在 try 外：它是可自行修复的配置错误，不必每次重启都占用一条 Sentry 事件。
+  if (url.startsWith("pglite:") && process.env.NODE_ENV === "production") {
+    throw new Error(
+      "生产环境不能用 pglite：请把 DATABASE_URL 指向真实 Postgres（本地开发请用 npm run dev）。"
+    );
+  }
+
+  try {
+    await bootstrapDatabase(url);
+  } catch (error) {
+    // 启动期失败不经过 onRequestError，这里单独上报后再抛，交给进程退出
+    Sentry.captureException(error, { extra: { stage: "database-bootstrap" } });
+    throw error;
+  }
+}
+
+async function bootstrapDatabase(url: string) {
   const globalRef = globalThis as typeof globalThis & {
     __zthemeDb?: unknown;
     __zthemePglite?: unknown;
@@ -58,18 +81,6 @@ export async function register() {
     }
     console.log("[db] Postgres 已连上：" + describePostgresUrl(url) + "，账号 " + userCount + " 个");
     return;
-  }
-
-  // 生产构建 + pglite 是跑不通的组合：打包后动态 import 的路径会变成 URL 对象，
-  // instrumentation 加载时抛 ERR_INVALID_ARG_TYPE，栈里完全看不出原因。
-  // 与其让人排查半小时，不如在启动第一秒就说清楚。
-  // 实测：即便绕过这个守卫，pglite 在 next start 下也起不来
-  // （先是 "path must be string... Received an instance of URL"，再是 "instantiateWasm is not a function"），
-  // 所以这里直接拦死，不提供"假开关"。
-  if (process.env.NODE_ENV === "production") {
-    throw new Error(
-      "生产环境不能用 pglite：请把 DATABASE_URL 指向真实 Postgres（本地开发请用 npm run dev）。"
-    );
   }
 
   if (globalRef.__zthemeDb) return;

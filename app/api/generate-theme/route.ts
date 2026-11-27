@@ -82,8 +82,15 @@ export async function POST(req: NextRequest) {
           messages: modelMessages,
           tools: THEME_GENERATION_TOOLS,
           stopWhen: isStepCount(5),
-          onError: (error) => {
-            if (error instanceof Error) console.error(error);
+          onError: ({ error }) => {
+            // 流式阶段抛错不会再经过外层 catch，这里必须显式上报
+            if (
+              error instanceof Error &&
+              (error.name === "AbortError" || error.name === "ResponseAborted")
+            ) {
+              return;
+            }
+            logError(error as Error, { action: "generate-theme-stream" });
           },
           onEnd: async (result) => {
             const { totalUsage } = result;
