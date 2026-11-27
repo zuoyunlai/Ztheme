@@ -174,9 +174,17 @@ export async function getViewableTheme(themeId: string) {
   return owned;
 }
 
-export async function createTheme(formData: { name: string; styles: ThemeStyles }) {
+/**
+ * `actingUserId` 用于 OAuth 授权场景：那条请求带的是 Bearer token、没有浏览器会话，
+ * 调用方（app/api/v1/themes）已按 scope + token 校验过身份后把 userId 传进来。
+ * 页面/编辑器路径不传，仍走会话。归属校验与配额都还在本函数里，不另写一套。
+ */
+export async function createTheme(
+  formData: { name: string; styles: ThemeStyles },
+  options?: { actingUserId?: string }
+) {
   try {
-    const userId = await getCurrentUserId();
+    const userId = options?.actingUserId ?? (await getCurrentUserId());
 
     // 上游预设（如 twitter）缺个别排版键：先补默认值再校验，否则保存直接报「无效输入」
     const normalizedStyles = mergeThemeStylesWithDefaults({
@@ -275,9 +283,12 @@ export async function forkTheme(themeId: string) {
   }
 }
 
-export async function updateTheme(formData: { id: string; name?: string; styles?: ThemeStyles }) {
+export async function updateTheme(
+  formData: { id: string; name?: string; styles?: ThemeStyles },
+  options?: { actingUserId?: string }
+) {
   try {
-    const userId = await getCurrentUserId();
+    const userId = options?.actingUserId ?? (await getCurrentUserId());
 
     // 同样先补默认值再校验（只有传了 styles 时才需要）
     const validation = updateThemeSchema.safeParse(

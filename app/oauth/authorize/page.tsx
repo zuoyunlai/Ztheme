@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 
 const SCOPE_LABELS: Record<string, string> = {
   "themes:read": "读取你保存的主题",
+  "themes:write": "创建与修改你账号下的主题（写入前会做对比度校验）",
   "profile:read": "Read your profile (name, email)",
 };
 

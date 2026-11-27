@@ -83,10 +83,11 @@ export type ThemeVersionSummary = {
 
 /** 列出版本（只回摘要，不回整份 styles——列表用不着，徒增负载）。 */
 export async function listThemeVersions(
-  themeId: string
+  themeId: string,
+  options?: { actingUserId?: string }
 ): Promise<ActionResult<ThemeVersionSummary[]>> {
   try {
-    const userId = await getCurrentUserId();
+    const userId = options?.actingUserId ?? (await getCurrentUserId());
 
     const [owned] = await db
       .select({ id: themeTable.id })
@@ -129,7 +130,8 @@ export async function listThemeVersions(
 export async function getThemeVersionDiff(
   themeId: string,
   fromVersion: number,
-  toVersion: number
+  toVersion: number,
+  options?: { actingUserId?: string }
 ): Promise<ActionResult<ThemeVersionDiff>> {
   try {
     if (!themeId) {
@@ -144,7 +146,7 @@ export async function getThemeVersionDiff(
       return actionError(ErrorCode.UNKNOWN_ERROR, "无效的版本号");
     }
 
-    const userId = await getCurrentUserId();
+    const userId = options?.actingUserId ?? (await getCurrentUserId());
 
     const [owned] = await db
       .select({ id: themeTable.id })

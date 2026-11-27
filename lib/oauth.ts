@@ -34,7 +34,7 @@ export function hashToken(token: string): string {
 
 // --- Scopes ---
 
-const VALID_SCOPES = ["themes:read", "profile:read"] as const;
+const VALID_SCOPES = ["themes:read", "themes:write", "profile:read"] as const;
 export type OAuthScope = (typeof VALID_SCOPES)[number];
 
 export function validateScopes(scopes: string[]): scopes is OAuthScope[] {

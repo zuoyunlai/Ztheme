@@ -189,11 +189,50 @@ Returns all themes owned by the authenticated user. Requires `themes:read` scope
 
 Returns a single theme by ID. Only returns themes owned by the authenticated user. Requires `themes:read` scope.
 
+### `POST /api/v1/themes`
+
+Creates a theme for the authenticated user. Requires `themes:write`.
+
+**Contrast gate**: the server runs the same contrast contract as the site gate
+(`data/preset-checks.json`). A theme that fails is **not written** — the call returns
+`422` with every failing pair, so an agent can read the detail and fix it:
+
+```json
+{
+  "error": "contrast_failed",
+  "message": "对比度不达标，未写入。请调整后重试。",
+  "details": {
+    "fails": ["light primary/primary-foreground=1.61 < 2.6"],
+    "warns": [],
+    "unknown": []
+  }
+}
+```
+
+On success: `201` with `{ "data": { "id", "name", "url" }, "contrast": { ... } }`.
+Free-plan theme quota exceeded returns `402`.
+
+### `PATCH /api/v1/themes/:themeId`
+
+Updates name and/or styles. Requires `themes:write`. Same contrast gate when `styles` is
+present; name-only updates skip it. Only the owner can update — other themes return `404`
+(not `403`, so the endpoint cannot be used to probe for private theme ids).
+
+### `GET /api/v1/themes/:themeId/versions`
+
+Lists the version snapshots (newest first). Requires `themes:read`; owner only.
+
+### `GET /api/v1/themes/:themeId/diff?from=1&to=2`
+
+Token-level diff between two snapshots (`scope × token`, stable order). Requires
+`themes:read`; owner only.
+
 ## Scopes
 
 | Scope | Description |
 |-------|-------------|
 | `themes:read` | Read the user's saved themes |
+| `themes:write` | Create and update the user's themes (write is gated by the contrast contract) |
 | `profile:read` | Read the user's profile (name, email, avatar) |
 
 ## PKCE support
