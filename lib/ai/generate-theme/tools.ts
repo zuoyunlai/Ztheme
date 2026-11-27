@@ -5,7 +5,6 @@ import { baseProviderOptions, myProvider, needsJsonHint } from "@/lib/ai/provide
 import { AdditionalAIContext } from "@/types/ai";
 import { parsePartialJson, streamObject, streamText, tool } from "ai";
 import z from "zod";
-import { zodToJsonSchema } from "zod-to-json-schema";
 
 /** 从模型输出里抠出 JSON 主体：去掉 ```json 围栏与前后多余文字 */
 function extractJsonCandidate(text: string): string {
@@ -26,7 +25,8 @@ export const THEME_GENERATION_TOOLS = {
       // 国产服务商（DeepSeek 等）：只支持 response_format=json_object，且要求 prompt 里出现 "json"，
       // 不支持 json_schema。因此这里不走 streamObject，改成「提示词约定 Schema + 流式 JSON 解析」。
       if (needsJsonHint) {
-        const schemaJson = zodToJsonSchema(themeStylesOutputSchema, { $refStrategy: "none" });
+        // zod 4 自带 JSON Schema 导出；reused: "inline" 等价于原先的 $refStrategy: "none"
+        const schemaJson = z.toJSONSchema(themeStylesOutputSchema, { reused: "inline" });
         const system = [
           "你是一个主题生成器。只输出一个 JSON 对象：不要解释、不要 Markdown 代码块包裹、不要多余文字。",
           "JSON 必须符合下面的 JSON Schema：",
