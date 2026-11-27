@@ -3,7 +3,10 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { useEditorStore } from "@/store/editor-store";
 import { AIPromptData, type ChatMessage } from "@/types/ai";
+import type { ThemeEditorPreviewProps } from "@/types/theme";
 import { buildAIPromptRender } from "@/utils/ai/ai-prompt";
+import { extractThemeJson } from "@/utils/ai/theme-json-from-text";
+import { useMemo } from "react";
 import ColorPreview from "../theme-preview/color-preview";
 import { ChatImagePreview } from "./chat-image-preview";
 import { ChatThemePreview } from "./chat-theme-preview";
@@ -84,6 +87,8 @@ interface AssistantMessageProps {
 
 function AssistantMessage({ message, isLastMessageStreaming }: AssistantMessageProps) {
   const { themeState } = useEditorStore();
+  // 正常路径的卡片由 tool-generateTheme 渲染；只有模型没走工具时才启用文字里抠 JSON 的兜底
+  const hasThemeToolPart = message.parts.some((part) => part.type === "tool-generateTheme");
 
   return (
     <div className="flex items-start gap-3">
@@ -108,12 +113,12 @@ function AssistantMessage({ message, isLastMessageStreaming }: AssistantMessageP
 
           if (type === "text") {
             return (
-              <StreamText
+              <AssistantTextPart
                 key={key}
                 text={part.text}
-                className="w-fit text-sm leading-relaxed"
                 animate={isLastMessageStreaming}
-                markdown
+                withFallbackCard={!hasThemeToolPart}
+                currentMode={themeState.currentMode}
               />
             );
           }
@@ -148,6 +153,52 @@ function AssistantMessage({ message, isLastMessageStreaming }: AssistantMessageP
         })}
       </div>
     </div>
+  );
+}
+
+interface AssistantTextPartProps {
+  text: string;
+  animate: boolean;
+  withFallbackCard: boolean;
+  currentMode: ThemeEditorPreviewProps["currentMode"];
+}
+
+/**
+ * 普通文字段。withFallbackCard 只在「整条回复没有 tool 卡片」时开启：
+ * 模型偶尔会把主题 JSON 直接写进正文，这里把 JSON 从可见文字里摘掉，
+ * 解析成功就补一张同样的主题卡片，至少不把一屏代码摊给用户。
+ */
+function AssistantTextPart({ text, animate, withFallbackCard, currentMode }: AssistantTextPartProps) {
+  const parsed = useMemo(
+    () => (withFallbackCard ? extractThemeJson(text) : { text, themeStyles: null }),
+    [text, withFallbackCard]
+  );
+
+  return (
+    <>
+      {parsed.text ? (
+        <StreamText
+          text={parsed.text}
+          className="w-fit text-sm leading-relaxed"
+          animate={animate}
+          markdown
+        />
+      ) : null}
+
+      {parsed.themeStyles ? (
+        <ChatThemePreview
+          status="complete"
+          themeStyles={parsed.themeStyles}
+          className="p-0 border-border/40 shadow-sm overflow-hidden rounded-xl"
+        >
+          <ScrollArea className="h-48">
+            <div className="p-3">
+              <ColorPreview styles={parsed.themeStyles} currentMode={currentMode} />
+            </div>
+          </ScrollArea>
+        </ChatThemePreview>
+      ) : null}
+    </>
   );
 }
 
