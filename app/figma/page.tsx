@@ -8,7 +8,7 @@ import { Card } from "@/components/ui/card";
 import Logo from "@/assets/logo.svg";
 import Shadcncraft from "@/assets/shadcraft.svg";
 import FigmaIcon from "@/assets/figma.svg";
-import { Check, X, ArrowUpRight, Figma, Plug, Paintbrush } from "lucide-react";
+import { Check, X, ArrowUpRight, Plug, Paintbrush } from "lucide-react";
 import Link from "next/link";
 import { SITE_URL } from "@/lib/site";
 import { FIGMA_CONSTANTS, redirectToShadcncraft } from "@/lib/figma-constants";
@@ -21,7 +21,7 @@ export default function FigmaPage() {
     ...step,
     icon:
       index === 0 ? (
-        <Figma className="h-6 w-6" />
+        <FigmaIcon className="h-6 w-6" />
       ) : index === 1 ? (
         <Plug className="h-6 w-6" />
       ) : (
