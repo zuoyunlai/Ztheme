@@ -1,19 +1,19 @@
-export function debounce<T extends (...args: any[]) => void>(
-  fn: T,
+export function debounce<TArgs extends unknown[]>(
+  fn: (...args: TArgs) => void,
   delay: number
-): T & { cancel: () => void } {
+): ((...args: TArgs) => void) & { cancel: () => void } {
   let timeoutId: NodeJS.Timeout;
 
-  const debounced = function (this: unknown, ...args: Parameters<T>) {
+  const debounced = (...args: TArgs) => {
     clearTimeout(timeoutId);
     timeoutId = setTimeout(() => {
-      fn.apply(this, args);
+      fn(...args);
     }, delay);
-  } as T & { cancel: () => void };
-
-  debounced.cancel = () => {
-    clearTimeout(timeoutId);
   };
 
-  return debounced;
+  return Object.assign(debounced, {
+    cancel: () => {
+      clearTimeout(timeoutId);
+    },
+  });
 }

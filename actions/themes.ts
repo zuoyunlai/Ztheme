@@ -16,7 +16,6 @@ import {
   ErrorCode,
   actionError,
   actionSuccess,
-  type ActionResult,
 } from "@/types/errors";
 import { MAX_FREE_THEMES } from "@/lib/constants";
 import { getMyActiveSubscription } from "@/lib/subscription";
@@ -37,7 +36,7 @@ async function getCurrentUserId(): Promise<string> {
 }
 
 // Log errors for observability
-function logError(error: Error, context: Record<string, any>) {
+function logError(error: Error, context: Record<string, unknown>) {
   console.error("Theme action error:", error, context);
 
   // TODO: Add server-side error reporting to PostHog or your preferred service

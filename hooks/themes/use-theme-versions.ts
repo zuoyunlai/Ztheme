@@ -49,7 +49,7 @@ export function useRestoreThemeVersion() {
       if (!result.success) throw new Error(result.error.message);
       return result.data;
     },
-    onSuccess: (data, variables) => {
+    onSuccess: (_data, variables) => {
       toast({
         title: `已回滚到 v${variables.version}`,
         description: "回滚本身也记为新的一版，历史只增不改。",

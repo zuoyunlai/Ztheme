@@ -43,7 +43,12 @@ const HSL_PRESETS = [
 
 const HslAdjustmentControls = () => {
   const { themeState, setThemeState, saveThemeCheckpoint, themeCheckpoint } = useEditorStore();
-  const debouncedUpdateRef = useRef<ReturnType<typeof debounce> | null>(null);
+  const debouncedUpdateRef = useRef<
+    | ((
+        hslAdjustments: ThemeEditorState["hslAdjustments"]
+      ) => void) & { cancel: () => void }
+    | null
+  >(null);
   const [isExpanded, setIsExpanded] = useState(false);
 
   // Get current HSL adjustments with fallback to defaults

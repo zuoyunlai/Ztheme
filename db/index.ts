@@ -39,6 +39,6 @@ export const db = new Proxy({} as NeonHttpDatabase, {
         globalRef.__zthemeDb = _db;
       }
     }
-    return (_db as any)[prop];
+    return (_db as unknown as Record<PropertyKey, unknown>)[prop];
   },
 });

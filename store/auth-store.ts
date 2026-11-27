@@ -1,6 +1,10 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { PostLoginActionType, StoredPostLoginAction } from "@/hooks/use-post-login-action";
+import {
+  PostLoginActionType,
+  StoredPostLoginAction,
+  type PostLoginActionData,
+} from "@/hooks/use-post-login-action";
 
 interface AuthStore {
   isOpen: boolean;
@@ -9,7 +13,7 @@ interface AuthStore {
   openAuthDialog: (
     mode?: "signin" | "signup",
     postLoginActionType?: PostLoginActionType,
-    postLoginActionData?: any
+    postLoginActionData?: PostLoginActionData
   ) => void;
   closeAuthDialog: () => void;
   clearPostLoginAction: () => void;
@@ -24,7 +28,7 @@ export const useAuthStore = create<AuthStore>()(
       openAuthDialog: (
         newMode?: "signin" | "signup",
         postLoginActionType?: PostLoginActionType,
-        postLoginActionData?: any
+        postLoginActionData?: PostLoginActionData
       ) => {
         set((state) => ({
           isOpen: true,

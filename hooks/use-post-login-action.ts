@@ -20,20 +20,25 @@ export type PostLoginActionType =
   | "CHECKOUT"
   | "LIKE_THEME";
 
-export interface PostLoginActionPayload<T = any> {
+// 登录后动作的 payload 由各动作自行约定（promptData、messageIndex、communityThemeId 等），
+// 注册表无法用单一结构表达。这里只保留这一处放宽，读取方按动作自行收窄。
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type PostLoginActionData = any;
+
+export interface PostLoginActionPayload<T = PostLoginActionData> {
   type: PostLoginActionType;
   data?: T;
 }
 
 export type StoredPostLoginAction = PostLoginActionPayload | null;
 
-type PostLoginHandler<T = any> = (data?: T) => void | Promise<void>;
+type PostLoginHandler<T = PostLoginActionData> = (data?: T) => void | Promise<void>;
 
 const handlers: Map<PostLoginActionType, PostLoginHandler> = new Map();
 const readyActions: Set<PostLoginActionType> = new Set();
 let pendingAction: StoredPostLoginAction = null;
 
-export function usePostLoginAction<T = any>(
+export function usePostLoginAction<T = PostLoginActionData>(
   actionType: PostLoginActionType,
   handler: PostLoginHandler<T>
 ) {

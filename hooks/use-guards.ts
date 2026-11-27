@@ -1,7 +1,7 @@
 import { authClient } from "@/lib/auth-client";
 import { useAuthStore } from "@/store/auth-store";
 import { useGetProDialogStore } from "@/store/get-pro-dialog-store";
-import { PostLoginActionType } from "./use-post-login-action";
+import { PostLoginActionType, type PostLoginActionData } from "./use-post-login-action";
 import { useSubscription } from "./use-subscription";
 
 export function useGuards() {
@@ -22,7 +22,7 @@ export function useSessionGuard() {
   const checkValidSession = (
     mode: "signin" | "signup" = "signin",
     postLoginActionType?: PostLoginActionType,
-    postLoginActionData?: any
+    postLoginActionData?: PostLoginActionData
   ) => {
     if (!session) {
       openAuthDialog(mode, postLoginActionType, postLoginActionData);
