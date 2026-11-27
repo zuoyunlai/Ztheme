@@ -272,7 +272,32 @@ CLI 缺 `init`（用户项目里没有「本项目设计系统」的上下文，
 
 **仍然没做的（当时写在 §5，结论不变）**：CLI 自带算法、完整 MCP server、规则默认 block 用户主题、registry.json 继续做大。
 
-**留给下一轮的**：`npm publish ztheme-cli@0.0.4` 需要维护者在可交互终端输 2FA（`auth-and-writes`），本机 `~/.npmrc` 指向镜像，写操作必须显式 `--registry=https://registry.npmjs.org`。
+### 4.1 发布记录（2026-11-27 21:3x，含两个当场发现的问题）
+
+**已发布**：ztheme-cli 0.0.4 → 0.0.5，latest 指向 0.0.5。
+
+| 版本 | shasum | 核验方式 |
+|---|---|---|
+| 0.0.4 | d5006642fb546246465cb9a53696f2bb65297313 | 从 registry.npmjs.org 拉 tarball 复算 sha1，与本地 npm pack 逐字一致 |
+| 0.0.5 | 5526d36cbf564a960979479a069adccad8843190 | 同上 |
+
+**坑 1：npm publish 包名@版本 必然 ETARGET。** 这条命令的语法是「publish 一个本地目录或 tarball」，
+写成「包名@版本」会被当成「去 registry 找这个包」，而它正是你要发的东西 —— 先有鸡还是先有蛋。
+正确做法是 cd cli 之后 npm publish --registry=https://registry.npmjs.org。
+
+**坑 2：CLI 打印 + 号之后，registry 仍报 latest=0.0.2 持续约 100 秒**
+（实测 0.0.4 要轮询 5 次、0.0.5 要 6 次才可见）。所以「npm 已接受」不等于「registry 可查」：
+发布后必须直查 https://registry.npmjs.org/<pkg> 的 dist-tags.latest 与 versions，
+**不能用 npm view** —— 本机 registry 指向 npmmirror，读到的是镜像值。
+
+**坑 3（0.0.4 的真实缺陷 → 0.0.5）**：init --dir <绝对路径> 会把本机绝对路径写进 AGENTS.md
+（check --file C:/Users/.../ztheme/x.css）。AGENTS.md 是要提交进仓库的，那条命令换台机器就跑不了。
+0.0.5 改成 ztheme/<slug>.css（相对项目根），并在 tests/cli.test.ts 加了「AGENTS.md 不得含本机绝对路径」的断言。
+
+**发布后核验（不只看 + 号）**：把 tarball 拉下来解开，直接 grep 关键实现 ——
+--file 出现 9 次（0.0.2 是 0 次，正是当初那个「入口没发出去」的根因）、const luminance 赋值 0 次、
+init / --lock / /r/check 各存在；再用发布出来的文件对本地站点跑 check --file（坏配色 exit 1）、
+init（打印相对路径）、check --rules（6 条断言全过）、check --lock（无漂移）。
 
 ## 5. 不建议做
 
