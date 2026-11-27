@@ -1,4 +1,6 @@
 import { themeStylesOutputSchema } from "@/lib/ai/generate-theme";
+import { PRESET_CHECKS } from "@/utils/preset-rules";
+import { solveStyles } from "@/utils/contrast-solve";
 import { baseProviderOptions, myProvider, needsJsonHint } from "@/lib/ai/providers";
 import { AdditionalAIContext } from "@/types/ai";
 import { parsePartialJson, streamObject, streamText, tool } from "ai";
@@ -75,7 +77,8 @@ export const THEME_GENERATION_TOOLS = {
         writer.write({
           id: toolCallId,
           type: "data-generated-theme-styles",
-          data: { status: "ready", themeStyles: parsed.data },
+          // 写盘前求解：新产出直接达标，而不是生成完再标红。
+          data: { status: "ready", themeStyles: solveStyles(parsed.data, PRESET_CHECKS.pairs as [string, string, number][]) },
           transient: true,
         });
 
