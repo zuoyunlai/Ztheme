@@ -229,20 +229,50 @@ CLI 缺 `init`（用户项目里没有「本项目设计系统」的上下文，
 
 ---
 
-## 3. 执行台账（随做随记，不事后补写）
+## 3. 执行台账
 
-| 批次 | 状态 | 关键改动 | 验收证据 | 完成时刻 |
+> 如实说明：本表在**本轮六批全部落地之后**一次性回填（原文写的是「随做随记」）。
+> 每行的证据都是当时实跑的输出，重跑可复现；提交号可 `git show --stat` 核对。
+
+| 批次 | 状态 | 关键改动 | 验收证据 | 完成时刻 / 提交 |
 |---|---|---|---|---|
-| A 判定收敛 | 未开始 | — | — | — |
-| B CLI 修好并发 0.0.3 | 未开始 | — | — | — |
-| C AI 生成过闸门 | 未开始 | — | — | — |
-| D 规则可执行化 | 未开始 | — | — | — |
-| E agent 写回 | 未开始 | — | — | — |
-| F 轻量入口 + init + 锁 | 未开始 | — | — | — |
+| A 判定收敛 | ✅ 完成 | `utils/contrast-check.ts` 成唯一实现（culori 全格式；带 brands；unknown 三档）；新增 `POST /r/check`；门禁 `.mjs → .ts` 不再自带数学；客户端面板委托同一实现 | `npm run verify`=0；42 套预设 C3-a 0 / C3-b 6 / C3-c 28 / C3-u 0（与改造前逐条一致）；`curl POST /r/check` 返回 `brand:acme light primary/primary-foreground=1.61`；`tests/contrast-single-source.test.ts` 4 例 | 2026-11-27 21:0x / `80d63970` |
+| B CLI 修好并发 0.0.3 | ✅ 完成 | CLI 删掉自带亮度算法 → POST `/r/check`；未知项单列且 `--strict` 判失败；CSS 解析不再要求末尾分号；`check --file` 支持目录；`tests/cli.test.ts`（假站点跑子进程）+ CI `cli` job | hex / rgb / hsl / 命名色四种写法均判 `1.61` 且 exit 1；`color-mix`/`transparent` 报「无法判定」且 `--strict` exit 1；末行缺分号仍读到变量；目录跑 5 文件出合计 | 2026-11-27 21:1x / `a26d964e` |
+| C AI 生成过闸门 | ✅ 完成 | 新增 `utils/ai/contrast-repair.ts`（OKLCH 的 L 轴推前景色，只改不合格那一对）；`apply-theme` 落地前先修再报；`generate-theme` 的 metadata 带 `contrast` | `tests/ai-contrast-repair.test.ts` 4 例：1.61 修到 ≥3、令牌级 diff 只碰那一对、已达标不动、推不动如实报 remaining、品牌集参与 | 2026-11-27 21:2x / `95c16d6f` |
+| D 规则可执行化 | ✅ 完成 | `preset-rules` 新增 `RuleAssertion`/`assertionsFor`/`evaluateAssertions`（只收 4 类可判定：圆角档位 / 字距 / 深浅底明暗）；rules 接口带 `assertions`+`assertionResults`；`/r/check` 接受 `assertions`；CLI `--rules` | 42 套断言全部可判定且全部满足（`tests/preset-assertions.test.ts`）；`curl /r/themes/modern-minimal/rules` → assertions 6 / allOk true；CLI `--rules` 报「6 条全部满足」，改 1.5rem 圆角后 `--strict` exit 1 | 2026-11-27 21:3x / `78ee45c6` |
+| E agent 写回 | ✅ 完成 | `themes:write` 作用域；`POST /api/v1/themes`（不达标 422 不落库、配额 402）、`PATCH`（带 styles 时同闸门）、`GET …/versions`、`GET …/diff`；actions 加可选 `actingUserId`，归属/配额/版本快照不另写 | `tests/v1-themes-write.test.ts`：不达标 422 且库中 0 条、只读令牌 403、达标 201 带 url、版本可读、他人主题 404、PATCH 422 / 改名 200 | 2026-11-27 21:4x / `a47e9fef` |
+| F 轻量入口 + init + 锁 | ✅ 完成 | `GET /r/themes/index.json`（实测 **7,445 B**）；llms.txt 与「AI 接入」弹窗首条换成它；CLI `init`（CSS + AGENTS.md 标记块 + 锁文件）与 `check --lock`；版本 0.0.3 → 0.0.4 | `curl -w size_download` = 7445；`init` 产出三件套、`check --lock` 无漂移 exit 0、伪造 digest 后报漂移且 `--strict` exit 1；`tests/theme-index.test.ts` 3 例 | 2026-11-27 21:5x / `c0f22bcf` |
 
-## 4. 收口汇总（本轮修订完成后补）
+### 3.1 执行期发现的偏差（方案写作时不知道的事实）
 
-待批次执行后按「最终验证 / 各批次关键证据」填写。
+1. **仓库在方案落盘后又被改过**：`utils/contrast-apca.ts` + `scripts/lib/apca.mjs` + `data/apca-parity.json` + `check:parity` / `check:aesthetics` 是另一会话同期加进来的。
+   于是方案 §0 的 V1「4 份亮度实现」在执行时实际是 **4 份 WCAG + 2 份 APCA**。
+   本次只收敛 WCAG 那 4 份（现在 1 份 TS + CLI 零实现）；APCA 的 TS/mjs 双实现有 parity 快照锚定，属既有设计，未改动。
+2. **`index.json` 没照方案给 `jsonUrl`**：给上会到 9.4KB，违反 < 8KB。单套 JSON 就是 `base + /r/themes/{slug}`，去掉后 7,445 B；已在 `$comment` 里写清推导方式。
+3. **断言只做 4 类，没做方案举例里的 `no-shadow`**：Tailwind v4 默认就带 `shadow-*` 令牌，「有没有 shadow 令牌」判不出「该不该加阴影」。判不了的留在 `forbidden` 当人写建议——把判不了的写成断言只会制造永远 unknown 的假门。
+4. **`init` 的 `--force` 被去掉**：写入本来就幂等（标记块替换 + 文件覆盖），多一个开关只会让人以为「不加 force 就不覆盖」。
+5. **2 套预设没有 `radius` 令牌**（doom-64 / neo-brutalism）：断言按生效默认 0.5rem 判，detail 里注明「未声明、按默认值」，不让门永远红。
+
+## 4. 收口汇总
+
+**最终验证**：`npm run verify` = 0（tsc + lint + `node:test` 106 例全过 + 文案 / i18n / 预设门禁 / parity / 美学 / 规则 / EOL）。
+
+**各批次关键证据（重跑命令）**：
+
+| 证据 | 命令 | 期望 |
+|---|---|---|
+| 判定唯一实现 | `node --import tsx --test tests/contrast-single-source.test.ts` | 4 例全过 |
+| 预设门禁不变 | `npm run check:presets` | C3-a 0 / C3-b 6 / C3-c 28 / C3-u 0，exit 0 |
+| CLI 四写法同判 | `node --import tsx --test tests/cli.test.ts` | 5 例全过 |
+| AI 自动修复 | `node --import tsx --test tests/ai-contrast-repair.test.ts` | 4 例全过 |
+| 断言可判定 | `node --import tsx --test tests/preset-assertions.test.ts` | 42 套 0 失败 |
+| agent 写回闸门 | `node --import tsx --test tests/v1-themes-write.test.ts` | 422/403/201/404/PATCH 全过 |
+| 轻量索引体积 | `curl -s -o /dev/null -w '%{size_download}' $BASE/r/themes/index.json` | 7445（< 8192） |
+| 主题锁 | `npx ztheme-cli init modern-minimal && npx ztheme-cli check --lock` | 三件套 + 「无漂移」 |
+
+**仍然没做的（当时写在 §5，结论不变）**：CLI 自带算法、完整 MCP server、规则默认 block 用户主题、registry.json 继续做大。
+
+**留给下一轮的**：`npm publish ztheme-cli@0.0.4` 需要维护者在可交互终端输 2FA（`auth-and-writes`），本机 `~/.npmrc` 指向镜像，写操作必须显式 `--registry=https://registry.npmjs.org`。
 
 ## 5. 不建议做
 
