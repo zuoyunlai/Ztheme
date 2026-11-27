@@ -19,8 +19,11 @@ export const THEME_GENERATION_TOOLS = {
     description: `Generates a complete shadcn/ui theme (light and dark) based on the current conversation context. Use this tool once you have a clear understanding of the user's request, which may include a text prompt, images, an SVG, or a base theme reference (@[theme_name]).`,
     inputSchema: z.object({}),
     outputSchema: themeStylesOutputSchema,
-    execute: async (_input, { messages, abortSignal, toolCallId, experimental_context }) => {
-      const { writer } = experimental_context as AdditionalAIContext;
+    // v7 用「每个工具自带的 contextSchema + 调用的 toolsContext」替换 experimental_context。
+    // writer 是流对象，无法用 zod 校验，这里只借 z.custom 声明类型。
+    contextSchema: z.custom<AdditionalAIContext>(),
+    execute: async (_input, { messages, abortSignal, toolCallId, context }) => {
+      const { writer } = context as AdditionalAIContext;
 
       // 国产服务商（DeepSeek 等）：只支持 response_format=json_object，且要求 prompt 里出现 "json"，
       // 不支持 json_schema。因此这里不走 streamObject，改成「提示词约定 Schema + 流式 JSON 解析」。

@@ -11,7 +11,7 @@ import { SubscriptionRequiredError } from "@/types/errors";
 import { convertMessagesToModelMessages } from "@/utils/ai/message-converter";
 import { Ratelimit } from "@upstash/ratelimit";
 import { kv } from "@vercel/kv";
-import { createUIMessageStream, createUIMessageStreamResponse, stepCountIs, streamText } from "ai";
+import { createUIMessageStream, createUIMessageStreamResponse, isStepCount, streamText } from "ai";
 import { headers } from "next/headers";
 import { NextRequest } from "next/server";
 
@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
     const { messages }: { messages: ChatMessage[] } = await req.json();
     const modelMessages = await convertMessagesToModelMessages(messages);
 
-    // 进入流式生成前就占用一次额度：客户端中断也会计入，token 在 onFinish 回填。
+    // 进入流式生成前就占用一次额度：客户端中断也会计入，token 在 onEnd 回填。
     // 免费额度由原子占用最终裁决；前面的校验只用于尽早提示与识别订阅身份。
     const model = myProvider.languageModel("base");
     const usage = subscriptionCheck.isSubscribed
@@ -78,14 +78,14 @@ export async function POST(req: NextRequest) {
           abortSignal: req.signal,
           model: model,
           providerOptions: baseProviderOptions,
-          system: GENERATE_THEME_SYSTEM,
+          instructions: GENERATE_THEME_SYSTEM,
           messages: modelMessages,
           tools: THEME_GENERATION_TOOLS,
-          stopWhen: stepCountIs(5),
+          stopWhen: isStepCount(5),
           onError: (error) => {
             if (error instanceof Error) console.error(error);
           },
-          onFinish: async (result) => {
+          onEnd: async (result) => {
             const { totalUsage } = result;
             try {
               await updateAIUsageTokens(
@@ -97,7 +97,7 @@ export async function POST(req: NextRequest) {
               logError(error as Error, { action: "updateAIUsageTokens", totalUsage });
             }
           },
-          experimental_context: context,
+          toolsContext: { generateTheme: context },
         });
 
         writer.merge(

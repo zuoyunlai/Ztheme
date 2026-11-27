@@ -63,7 +63,7 @@ export async function POST(req: NextRequest) {
     }
 
     const result = streamText({
-      system: ENHANCE_PROMPT_SYSTEM,
+      instructions: ENHANCE_PROMPT_SYSTEM,
       messages: [
         {
           role: "user",
@@ -72,7 +72,7 @@ export async function POST(req: NextRequest) {
       ],
       model,
       providerOptions: baseProviderOptions,
-      onFinish: async ({ totalUsage }) => {
+      onEnd: async ({ totalUsage }) => {
         try {
           await updateAIUsageTokens(
             usage.id,
