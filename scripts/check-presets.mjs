@@ -105,7 +105,7 @@ for (const name of onDisk) {
   let item;
   try {
     item = JSON.parse(readFileSync(file, "utf8"));
-  } catch (e) {
+  } catch {
     hard.push("C2 " + name + "：JSON 解析失败");
     continue;
   }
