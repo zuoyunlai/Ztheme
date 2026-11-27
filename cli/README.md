@@ -37,9 +37,20 @@ node cli/ztheme.mjs check --file app/globals.css --strict  # 校验你自己的 
   重复执行替换同名块、不会重复追加，也不碰标记外的内容
 - **数据面与站点同一套**：`/r/themes/<slug>` 的 `cssVars` 就是站点门禁校验过的产物
 
+## 0.0.3 变了什么
+
+- **判定交给站点**：`check` 不再自带亮度算法，而是把解析出的变量
+  `POST` 到站点的 `/r/check`（与门禁、规则接口、编辑器面板同一份实现）。
+  0.0.2 各自算一份，实测 hex 判失败、rgb/hsl/命名色却打印「对比度全部达标」。
+- **无法判定不再静默跳过**：`color-mix()`、`transparent`、半透明色有底色才算得出，
+  CLI 会把它们列成「无法判定」；`--strict` 下这些也算失败（不达标 ≠ 达标）。
+- **CSS 变量解析不再要求末尾分号**：原来靠正则 `--x: y;`，globals.css 最后一行的
+  变量会被静默丢掉。
+- **`check --file` 支持目录**：一次 CI 跑完整个项目，最后给一条合计。
+
 ## 尚未做
 
-- `init` 脚手架（写 import、提示 Tailwind v4 的 `@theme inline` 映射）
+- `init` 脚手架（写 import、提示 Tailwind v4 的 `@theme inline` 映射）—— 见后续版本
 
 ## 发版（维护者）
 

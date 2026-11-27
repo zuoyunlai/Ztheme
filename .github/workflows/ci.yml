@@ -51,3 +51,25 @@ jobs:
 
       - name: 构建
         run: npm run build
+
+  cli:
+    name: CLI（契约测试 + 冒烟）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: 安装依赖
+        run: npm ci
+
+      # CLI 是纯 .mjs，但它必须跟着站点契约走：这里跑假站点测试，
+      # 锁住「四种颜色写法同判定」「无法判定不算达标」「缺分号不丢变量」。
+      - name: CLI 测试
+        run: node --import tsx --test tests/cli.test.ts
+
+      - name: CLI 冒烟
+        run: node cli/ztheme.mjs --help >/dev/null

@@ -12,7 +12,7 @@
  *
  * 默认站点取 ZTHEME_BASE 环境变量，否则 http://localhost:3001。
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const BASE = (process.env.ZTHEME_BASE ?? "http://localhost:3001").replace(/\/$/, "");
@@ -57,9 +57,14 @@ const getChecks = async () => {
   return checksPromise;
 };
 
-/** 从 globals.css 里抠出 :root 与 .dark 的 CSS 变量。 */
-const readCssVars = (file) => {
-  const text = readFileSync(file, "utf8");
+/**
+ * 从一份 CSS 里抠出 :root 与 .dark 的变量。
+ *
+ * 旧实现用正则要求每个声明以分号结尾，于是 globals.css 里最后一行的变量会被静默丢掉
+ * （实测：缺分号时不报错、也不提示，只是少验一对）。现在按 ";" 切分再逐段匹配，
+ * 最后一段没有分号同样认得。
+ */
+const parseCssVars = (text) => {
   const blockOf = (selector) => {
     const at = text.indexOf(selector);
     if (at < 0) return {};
@@ -67,32 +72,55 @@ const readCssVars = (file) => {
     const close = text.indexOf("}", open);
     if (open < 0 || close < 0) return {};
     const vars = {};
-    for (const m of text.slice(open + 1, close).matchAll(/--([a-zA-Z0-9-]+)\s*:\s*([^;]+);/g)) {
-      vars[m[1]] = m[2].trim();
+    for (const decl of text.slice(open + 1, close).split(";")) {
+      const m = decl.match(/^\s*--([a-zA-Z0-9-]+)\s*:\s*([\s\S]+?)\s*$/);
+      if (m) vars[m[1]] = m[2].replace(/\s+/g, " ").trim();
     }
     return vars;
   };
   return { light: blockOf(":root"), dark: blockOf(".dark") };
 };
 
-/** 按 checks 契约跑对比度：低于边界算「建议修」，边界到阈值之间算提示。 */
-const runChecks = (vars, checks) => {
-  const boundary = checks.boundary ?? 2.6;
-  const fails = [];
-  const warns = [];
-  for (const [mode, map] of [["light", vars.light], ["dark", vars.dark]]) {
-    for (const [fg, bg, min] of checks.pairs) {
-      const r = ratio(map[fg], map[bg]);
-      if (r === null) continue;
-      const label = mode + " " + fg + "/" + bg + "=" + r.toFixed(2);
-      if (min >= 4.5 && r < min) fails.push(label + " < " + min + "（正文级）");
-      else if (r < min) {
-        if (r < boundary) fails.push(label + " < " + boundary);
-        else warns.push(label + "（" + boundary + "–" + min + " 边界）");
+/** 把 --file 的参数展开成文件列表：目录则递归收 .css。 */
+const expandCssTargets = (input) => {
+  const out = [];
+  const walk = (p) => {
+    const st = statSync(p);
+    if (st.isDirectory()) {
+      for (const name of readdirSync(p)) {
+        if (name === "node_modules" || name === ".next" || name === ".git") continue;
+        walk(join(p, name));
       }
+      return;
     }
+    if (/\.css$/i.test(p)) out.push(p);
+  };
+  walk(input);
+  return out;
+};
+
+/**
+ * 判定交给站点：POST /r/check（服务端 utils/contrast-check.ts 的唯一实现）。
+ *
+ * 为什么不自带：CLI 是纯 .mjs、发布在 npm 上，import 不了本仓 TS；自带一份就必然
+ * 与门禁漂移。0.0.2 的实测就是四种颜色写法全部被静默跳过，然后打印「对比度全部达标」——
+ * 假绿比不检查更危险。
+ *
+ * 返回 { fails, warns, unknown }，其中 unknown 不是通过。
+ */
+const postCheck = async (vars) => {
+  const res = await fetch(BASE + "/r/check", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ light: vars.light, dark: vars.dark }),
+  });
+  if (res.status === 404) {
+    die("站点没有 /r/check 接口（版本过旧？）——请升级站点，或改用 ztheme-cli@0.0.3 之前的 check");
   }
-  return { fails, warns };
+  if (!res.ok) die("判定请求失败 " + res.status + "：" + BASE + "/r/check");
+  const body = await res.json();
+  if (!Array.isArray(body.fails) || !Array.isArray(body.warns)) die("判定响应格式不对（缺 fails/warns）");
+  return { fails: body.fails, warns: body.warns, unknown: Array.isArray(body.unknown) ? body.unknown : [] };
 };
 
 const TOKENS = [
@@ -120,38 +148,6 @@ const toCss = (slug, item) => {
   ].join("\n");
 };
 
-// —— 对比度（校验用，与站点门禁同一套阈值）——
-const luminance = (v) => {
-  const s = String(v).trim();
-  const hex = s.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
-  if (hex) {
-    let h = hex[1];
-    if (h.length === 3) h = h.split("").map((c) => c + c).join("");
-    const lin = (c) => (c / 255 <= 0.04045 ? c / 255 / 12.92 : Math.pow((c / 255 + 0.055) / 1.055, 2.4));
-    return 0.2126 * lin(parseInt(h.slice(0, 2), 16)) + 0.7152 * lin(parseInt(h.slice(2, 4), 16)) + 0.0722 * lin(parseInt(h.slice(4, 6), 16));
-  }
-  const ok = s.match(/^oklch\(\s*([\d.]+%?)[ ,]+([\d.]+)[ ,]+([\d.]+)/i);
-  if (!ok) return null;
-  const L = ok[1].endsWith("%") ? parseFloat(ok[1]) / 100 : parseFloat(ok[1]);
-  const C = parseFloat(ok[2]);
-  const H = (parseFloat(ok[3]) * Math.PI) / 180;
-  const a = C * Math.cos(H), b = C * Math.sin(H);
-  const l_ = L + 0.3963377774 * a + 0.2158037573 * b;
-  const m_ = L - 0.1055613458 * a - 0.0638541728 * b;
-  const s_ = L - 0.0894841775 * a - 1.291485548 * b;
-  const l3 = l_ ** 3, m3 = m_ ** 3, s3 = s_ ** 3;
-  const R = 4.0767416621 * l3 - 3.3077115913 * m3 + 0.2309699292 * s3;
-  const G = -1.2684380046 * l3 + 2.6097574011 * m3 - 0.3413193965 * s3;
-  const B = -0.0041960863 * l3 - 0.7034186147 * m3 + 1.707614701 * s3;
-  const clamp = (x) => Math.max(0, Math.min(1, x));
-  return 0.2126 * clamp(R) + 0.7152 * clamp(G) + 0.0722 * clamp(B);
-};
-
-const ratio = (fg, bg) => {
-  const a = luminance(fg), b = luminance(bg);
-  if (a === null || b === null) return null;
-  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-};
 
 const main = async () => {
   if (!cmd || cmd === "help" || flags.has("help")) {
@@ -166,7 +162,8 @@ const main = async () => {
                                     --dry-run 只报告会改什么，不落盘
   ztheme check <slug> [--strict]    检查亮暗成对与对比度；--strict 时有不达标即 exit 1
   ztheme check --file globals.css [--strict]
-                                    校验你自己的 globals.css（CI 里当门禁用）
+                                    校验你自己的 globals.css（也接受目录，CI 里当门禁用）;
+                                    判定走站点 POST /r/check，无法判定的配色 --strict 也算失败
 环境变量：
   ZTHEME_BASE   站点地址，默认 ${BASE}`);
     return;
@@ -243,37 +240,74 @@ const main = async () => {
     const fileAt = argv.indexOf("--file");
     const isFile = fileAt >= 0;
     const target = isFile ? argv[fileAt + 1] : positionals[0];
-    if (!target) die("缺少参数：ztheme check <slug> 或 ztheme check --file globals.css");
+    if (!target) die("缺少参数：ztheme check <slug> 或 ztheme check --file globals.css [或目录]");
 
+    // 契约（阈值与配对）仍从站点读，CLI 不持有第二份
     const checks = await getChecks();
-    let vars;
+    const boundary = checks.boundary ?? 2.6;
+
+    // --file 支持目录：一次 CI 跑完整个项目
+    let targets;
     if (isFile) {
-      vars = readCssVars(target);
-      if (!Object.keys(vars.light).length && !Object.keys(vars.dark).length) {
-        die("没在 " + target + " 里找到 :root / .dark 的 CSS 变量");
-      }
+      if (!existsSync(target)) die("文件不存在：" + target);
+      targets = expandCssTargets(target);
+      if (!targets.length) die("在 " + target + " 下没找到 .css 文件");
     } else {
-      const item = await getJson("/r/themes/" + target);
-      vars = { light: item.cssVars?.light ?? {}, dark: item.cssVars?.dark ?? {} };
-      const lk = Object.keys(vars.light).sort(), dk = Object.keys(vars.dark).sort();
-      const missing = lk.filter((k) => !dk.includes(k));
-      console.log(target + "：" + (missing.length ? "dark 缺 " + missing.length + " 个键" : "亮暗键集一致"));
+      targets = [null]; // null = 用站点上的预设 slug
     }
 
-    const { fails, warns } = runChecks(vars, checks);
-    console.log(
-      target + "：检查 " + checks.pairs.length + " 组配对（边界 " + (checks.boundary ?? 2.6) + "，站点契约）"
-    );
-    if (fails.length) {
-      console.log("建议修 " + fails.length + " 条：");
-      for (const f of fails) console.log("  × " + f);
+    let totalFails = 0;
+    let totalWarns = 0;
+    let totalUnknown = 0;
+
+    for (const file of targets) {
+      let vars;
+      const label = file ?? target;
+      if (file) {
+        vars = parseCssVars(readFileSync(file, "utf8"));
+        if (!Object.keys(vars.light).length && !Object.keys(vars.dark).length) {
+          console.log(label + "：跳过（没有 :root / .dark 的 CSS 变量）");
+          continue;
+        }
+      } else {
+        const item = await getJson("/r/themes/" + target);
+        vars = { light: item.cssVars?.light ?? {}, dark: item.cssVars?.dark ?? {} };
+        const lk = Object.keys(vars.light).sort(), dk = Object.keys(vars.dark).sort();
+        const missing = lk.filter((k) => !dk.includes(k));
+        console.log(target + "：" + (missing.length ? "dark 缺 " + missing.length + " 个键" : "亮暗键集一致"));
+      }
+
+      const { fails, warns, unknown } = await postCheck(vars);
+      console.log(
+        label + "：检查 " + checks.pairs.length + " 组配对（边界 " + boundary + "，站点契约）"
+      );
+      if (fails.length) {
+        console.log("建议修 " + fails.length + " 条：");
+        for (const f of fails) console.log("  × " + f);
+      }
+      if (warns.length) {
+        console.log("边界 " + warns.length + " 条（多数场景可接受）：");
+        for (const w of warns) console.log("  · " + w);
+      }
+      if (unknown.length) {
+        // 无法判定 ≠ 达标：0.0.2 把这些静默跳过后打印「全部达标」，是最危险的那种假绿
+        console.log("无法判定 " + unknown.length + " 条（不算达标，请改用可解析的颜色写法）：");
+        for (const u of unknown) console.log("  ? " + u);
+      }
+      if (!fails.length && !warns.length && !unknown.length) console.log("对比度全部达标");
+      totalFails += fails.length;
+      totalWarns += warns.length;
+      totalUnknown += unknown.length;
     }
-    if (warns.length) {
-      console.log("边界 " + warns.length + " 条（多数场景可接受）：");
-      for (const w of warns) console.log("  · " + w);
+
+    if (targets.length > 1) {
+      console.log(
+        "合计：" + targets.length + " 个文件，建议修 " + totalFails + " / 边界 " + totalWarns +
+          " / 无法判定 " + totalUnknown
+      );
     }
-    if (!fails.length && !warns.length) console.log("对比度全部达标");
-    if (strict && (fails.length || warns.length)) process.exit(1);
+    // --strict：不达标与无法判定都算失败（边界档保持只提示，与站点门禁一致）
+    if (strict && (totalFails || totalUnknown)) process.exit(1);
     return;
   }
 
