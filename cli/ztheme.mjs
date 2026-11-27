@@ -12,6 +12,7 @@
  *
  * 默认站点取 ZTHEME_BASE 环境变量，否则 http://localhost:3001。
  */
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -132,6 +133,13 @@ const postCheck = async (vars, assertions) => {
   };
 };
 
+/** 主题 cssVars 的稳定摘要：锁定文件用它判「站点主题是否变了」。 */
+const digestOf = (value) =>
+  createHash("sha256").update(JSON.stringify(value ?? null)).digest("hex").slice(0, 16);
+
+const LOCK_DIR = ".ztheme";
+const LOCK_FILE = join(LOCK_DIR, "theme-lock.json");
+
 const TOKENS = [
   "background", "foreground", "card", "card-foreground", "popover", "popover-foreground",
   "primary", "primary-foreground", "secondary", "secondary-foreground",
@@ -175,6 +183,9 @@ const main = async () => {
                                     判定走站点 POST /r/check，无法判定的配色 --strict 也算失败
   ztheme check --file globals.css --rules <slug>
                                     同时校验该主题的规则断言（圆角档位/字距/底色明暗）
+  ztheme init <slug> [--dir .]      生成 ztheme/<slug>.css + AGENTS.md 片段 + .ztheme/theme-lock.json
+  ztheme check --lock [--file x.css]
+                                    与锁文件比对：本地 CSS 变差、或站点主题已更新时报警（--strict 判失败）
 环境变量：
   ZTHEME_BASE   站点地址，默认 ${BASE}`);
     return;
@@ -246,12 +257,143 @@ const main = async () => {
     return;
   }
 
+  if (cmd === "init") {
+    const slug = positionals[0] ?? die("缺少 slug：ztheme init <slug>");
+    const dirAt = argv.indexOf("--dir");
+    const root = dirAt >= 0 ? argv[dirAt + 1] : ".";
+
+    const [item, rulesRes, checks] = await Promise.all([
+      getJson("/r/themes/" + slug),
+      getJson("/r/themes/" + slug + "/rules"),
+      getChecks(),
+    ]);
+    const assertions = rulesRes.assertions ?? [];
+    if (!assertions.length) die("该主题没有返回 assertions（站点版本过旧？）");
+
+    const outDir = join(root, "ztheme");
+    mkdirSync(outDir, { recursive: true });
+    const cssFile = join(outDir, slug + ".css");
+    writeFileSync(cssFile, toCss(slug, item));
+
+    const agentsFile = join(root, "AGENTS.md");
+    const begin = "<!-- ztheme:begin -->";
+    const end = "<!-- ztheme:end -->";
+    const lightVars = item.cssVars?.light ?? {};
+    const darkVars = item.cssVars?.dark ?? {};
+    const tokenLines = TOKENS.filter((t) => lightVars[t] !== undefined).map(
+      (t) => "| --" + t + " | " + String(lightVars[t]) + " | " + String(darkVars[t] ?? "（同亮色）") + " |"
+    );
+    const block = [
+      begin,
+      "## 本项目设计系统（Ztheme · " + slug + "）",
+      "",
+      "主题来源：" + BASE + "/r/themes/" + slug + " ；规则：" + BASE + "/r/themes/" + slug + "/rules",
+      "",
+      "改配色后的硬性验收（必须跑，别只看截图）：",
+      "",
+      "    npx ztheme-cli check --file " + cssFile.split("\\").join("/") + " --rules " + slug + " --strict",
+      "",
+      "### 可判定断言",
+      "",
+      ...assertions.map((a) => "- " + a.kind + (a.token ? "（" + a.token + "）" : "") + " 应为 " + a.expect),
+      "",
+      "### 禁用组合",
+      "",
+      ...((rulesRes.rules && rulesRes.rules.forbidden) || []).map((f) => "- " + f),
+      "",
+      "### 令牌",
+      "",
+      "| 令牌 | light | dark |",
+      "|---|---|---|",
+      ...tokenLines,
+      end,
+    ].join("\n");
+
+    const existing = existsSync(agentsFile) ? readFileSync(agentsFile, "utf8") : "";
+    let nextAgents;
+    const bIdx = existing.indexOf(begin);
+    const eIdx = existing.indexOf(end);
+    if (bIdx >= 0 && eIdx > bIdx) {
+      nextAgents = existing.slice(0, bIdx) + block + existing.slice(eIdx + end.length);
+    } else {
+      nextAgents = existing ? existing.replace(/\s*$/, "") + "\n\n" + block + "\n" : "# AGENTS\n\n" + block + "\n";
+    }
+    writeFileSync(agentsFile, nextAgents);
+
+    mkdirSync(join(root, LOCK_DIR), { recursive: true });
+    const verdict = await postCheck({ light: lightVars, dark: darkVars }, assertions);
+    const lock = {
+      slug,
+      label: item.cssVars?.theme?.label ?? slug,
+      base: BASE,
+      lockedAt: new Date().toISOString(),
+      themeDigest: digestOf(item.cssVars),
+      boundary: checks.boundary ?? 2.6,
+      pairs: checks.pairs,
+      assertions,
+      result: {
+        fails: verdict.fails,
+        warns: verdict.warns,
+        unknown: verdict.unknown,
+        assertionFails: (verdict.assertionResults ?? []).filter((r) => !r.ok).map((r) => r.about),
+      },
+    };
+    writeFileSync(join(root, LOCK_FILE), JSON.stringify(lock, null, 2) + "\n");
+
+    console.log("已写入 " + cssFile);
+    console.log("已写入 " + agentsFile + "（标记块 " + begin + "）");
+    console.log("已写入 " + join(root, LOCK_FILE) + "（digest " + lock.themeDigest + "）");
+    console.log("");
+    console.log("下一步：把主题 import 进 globals.css（放在 Tailwind 之后）：");
+    console.log("  @import \"./" + cssFile.split("\\").join("/") + "\";");
+    return;
+  }
+
   if (cmd === "check") {
     const strict = flags.has("strict");
     const fileAt = argv.indexOf("--file");
     const isFile = fileAt >= 0;
     const target = isFile ? argv[fileAt + 1] : positionals[0];
     if (!target) die("缺少参数：ztheme check <slug> 或 ztheme check --file globals.css [或目录]");
+
+    // --lock：本地 CSS 与锁文件 / 站点当前主题比对，报漂移
+    const lockAt = argv.indexOf("--lock");
+    if (lockAt >= 0) {
+      const maybe = argv[lockAt + 1];
+      const lockPath = maybe && !maybe.startsWith("--") ? maybe : LOCK_FILE;
+      if (!existsSync(lockPath)) die("找不到锁文件：" + lockPath + "（先跑 ztheme init <slug>）");
+      const lock = JSON.parse(readFileSync(lockPath, "utf8"));
+      let drift = 0;
+
+      if (isFile && target) {
+        const vars = parseCssVars(readFileSync(target, "utf8"));
+        const verdict = await postCheck(vars, lock.assertions);
+        const thenFails = (lock.result && lock.result.fails ? lock.result.fails : []).length;
+        const thenUnknown = (lock.result && lock.result.unknown ? lock.result.unknown : []).length;
+        console.log(
+          "锁定结果：建议修 " + thenFails + " / 无法判定 " + thenUnknown +
+            "；当前文件：建议修 " + verdict.fails.length + " / 无法判定 " + verdict.unknown.length
+        );
+        if (verdict.fails.length > thenFails) {
+          console.log("漂移：当前文件比锁定版本多了 " + (verdict.fails.length - thenFails) + " 处对比度问题");
+          for (const f of verdict.fails) console.log("  × " + f);
+          drift += 1;
+        }
+      }
+
+      const site = await getJson("/r/themes/" + lock.slug);
+      const siteDigest = digestOf(site.cssVars);
+      if (siteDigest !== lock.themeDigest) {
+        console.log("漂移：站点上的 " + lock.slug + " 已更新（锁定 " + lock.themeDigest + "，当前 " + siteDigest + "）");
+        console.log("  跟随更新：重跑 ztheme init " + lock.slug + "；保持现状：忽略此提示");
+        drift += 1;
+      }
+
+      if (!drift) console.log("无漂移：主题与锁定版本一致");
+      if (strict && drift) process.exit(1);
+      return;
+    }
+
 
     // 契约（阈值与配对）仍从站点读，CLI 不持有第二份
     const checks = await getChecks();

@@ -41,7 +41,9 @@ export async function GET() {
     "",
     "## 怎么用",
     "",
-    "- 全部主题索引：" + SITE + "/r/themes/registry.json",
+    // 轻量入口放第一条：registry.json 是 294KB（约 9.2 万 token），只为挑一套主题不值得
+    "- 轻量主题索引（先看这个，< 8KB）：" + SITE + "/r/themes/index.json",
+    "- 完整索引（含全部 cssVars，体积大）：" + SITE + "/r/themes/registry.json",
     "- 单个主题：" + SITE + "/r/themes/<slug>",
     "- 完整清单与令牌：" + SITE + "/llms-full.txt",
     "- 变量形态：CSS 变量（--background、--foreground、--primary …），亮暗各一套",

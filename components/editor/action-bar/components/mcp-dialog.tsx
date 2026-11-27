@@ -77,7 +77,8 @@ export function MCPDialog({ open, onOpenChange }: MCPDialogProps) {
     if (!open) return;
     let cancelled = false;
 
-    fetch("/r/themes/registry.json")
+    // 轻量索引优先：这里只需要总数与挑几套示例，不需要 294KB 的完整 cssVars
+    fetch("/r/themes/index.json")
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (cancelled || !data) return;
@@ -137,12 +138,12 @@ export function MCPDialog({ open, onOpenChange }: MCPDialogProps) {
   const rows = [
     {
       key: "index",
-      label: "全部主题索引",
+      label: "轻量主题索引",
       hint:
         publicCount !== null
-          ? `${publicCount} 套主题的 slug 与主色，agent 用它做检索`
-          : "所有公开主题的 slug 与主色，agent 用它做检索",
-      value: origin + "/r/themes/registry.json",
+          ? `${publicCount} 套主题的 slug / 主色 / 定位，< 8KB；要完整 cssVars 时用 /r/themes/registry.json`
+          : "所有公开主题的 slug / 主色 / 定位，< 8KB；完整 cssVars 在 registry.json",
+      value: origin + "/r/themes/index.json",
     },
     {
       key: "one",

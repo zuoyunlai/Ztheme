@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -13,6 +13,28 @@ const PAIRS: ContrastPair[] = [
   ["background", "foreground", 4.5],
 ];
 const BOUNDARY = 2.6;
+
+const ASSERTIONS = [
+  { kind: "radius-tier", token: "control", expect: "md" },
+  { kind: "tracking", expect: "normal" },
+];
+
+const FAKE_LIGHT: Record<string, string> = {
+  radius: "0.375rem",
+  background: "#ffffff",
+  foreground: "#111111",
+  primary: "#111111",
+  "primary-foreground": "#ffffff",
+  "tracking-normal": "0em",
+};
+
+const FAKE_DARK: Record<string, string> = {
+  radius: "0.375rem",
+  background: "#111111",
+  foreground: "#ffffff",
+  primary: "#ffffff",
+  "primary-foreground": "#111111",
+};
 
 /**
  * 起一个假站点：只提供 CLI 需要的三个端点。
@@ -28,7 +50,8 @@ async function withFakeSite(fn: (base: string) => Promise<void>) {
       res.end(JSON.stringify(data));
     };
     if (url === "/r/themes/registry.json") return json({ items: [{ name: "fake" }] });
-    if (url === "/r/themes/fake/rules") return json({ checks: { boundary: BOUNDARY, pairs: PAIRS } });
+    if (url === "/r/themes/fake/rules") return json({ checks: { boundary: BOUNDARY, pairs: PAIRS }, assertions: ASSERTIONS });
+    if (url === "/r/themes/fake") return json({ name: "Fake", cssVars: { theme: { label: "Fake" }, light: FAKE_LIGHT, dark: FAKE_DARK } });
     if (url === "/r/check" && req.method === "POST") {
       let raw = "";
       req.on("data", (c) => (raw += c));
@@ -145,5 +168,38 @@ test("达标配色 --strict 退出 0；目录可一次跑完", async () => {
 
     const all = await runCli(base, ["check", "--file", dir]);
     assert.ok(all.stdout.includes("合计："), all.stdout);
+  });
+});
+
+test("init 生成 CSS / AGENTS.md / 锁文件，check --lock 能判漂移", async () => {
+  await withFakeSite(async (base) => {
+    const root = mkdtempSync(join(tmpdir(), "ztheme-init-"));
+    const init = await runCli(base, ["init", "fake", "--dir", root]);
+    assert.equal(init.code, 0, init.stdout);
+    assert.ok(existsSync(join(root, "ztheme", "fake.css")), "缺 CSS");
+    assert.ok(existsSync(join(root, "AGENTS.md")), "缺 AGENTS.md");
+    assert.ok(existsSync(join(root, ".ztheme", "theme-lock.json")), "缺锁文件");
+
+    const agents = readFileSync(join(root, "AGENTS.md"), "utf8");
+    assert.ok(agents.includes("<!-- ztheme:begin -->"), "缺标记块");
+    assert.ok(agents.includes("radius-tier"), "缺断言清单");
+    assert.ok(agents.includes("check --file"), "缺验收命令");
+
+    const lockPath = join(root, ".ztheme", "theme-lock.json");
+    const lock = JSON.parse(readFileSync(lockPath, "utf8")) as { themeDigest: string; assertions: unknown[] };
+    assert.ok(lock.themeDigest.length > 8, "digest 太短");
+    assert.ok(lock.assertions.length >= 2, "锁文件应记录断言");
+
+    // 无漂移
+    const clean = await runCli(base, ["check", "--lock", lockPath, "--file", join(root, "ztheme", "fake.css")]);
+    assert.equal(clean.code, 0, clean.stdout);
+    assert.ok(clean.stdout.includes("无漂移"), clean.stdout);
+
+    // 站点主题变了（伪造 digest）→ 报漂移，--strict 判失败
+    lock.themeDigest = "deadbeefdeadbeef";
+    writeFileSync(lockPath, JSON.stringify(lock), "utf8");
+    const drift = await runCli(base, ["check", "--lock", lockPath, "--file", join(root, "ztheme", "fake.css"), "--strict"]);
+    assert.equal(drift.code, 1, drift.stdout);
+    assert.ok(drift.stdout.includes("漂移"), drift.stdout);
   });
 });

@@ -48,9 +48,19 @@ node cli/ztheme.mjs check --file app/globals.css --strict  # 校验你自己的 
   变量会被静默丢掉。
 - **`check --file` 支持目录**：一次 CI 跑完整个项目，最后给一条合计。
 
+## 0.0.4 变了什么
+
+- `init <slug>`：一条命令建立「本项目设计系统」——
+  生成 `ztheme/<slug>.css`、往 `AGENTS.md` 写一个幂等标记块（令牌表 + 可判定断言 +
+  禁止组合 + **改完必须跑的那条命令**）、生成 `.ztheme/theme-lock.json`
+- `check --lock`：与锁文件比对。本地 CSS 比锁定版本变差、或站点上的主题已更新，
+  都报漂移；`--strict` 判失败。防「站点主题更新了、项目还停在旧版」
+- 锁文件记的是**判定结果**（fails/warns/unknown + 断言），不是「差不多能过」）
+
 ## 尚未做
 
-- `init` 脚手架（写 import、提示 Tailwind v4 的 `@theme inline` 映射）—— 见后续版本
+- Tailwind v4 的 `@theme inline` 映射片段（当前给的是 `:root` / `.dark` 变量，
+  v4 项目照 `docs/presets/README` 的 `@theme inline` 写法接一下即可）
 
 ## 发版（维护者）
 
