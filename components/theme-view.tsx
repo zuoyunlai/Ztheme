@@ -6,12 +6,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/use-toast";
 import { useEditorStore } from "@/store/editor-store";
-import { useToggleLike } from "@/hooks/themes";
+import { useForkTheme, useToggleLike } from "@/hooks/themes";
 import { useSessionGuard } from "@/hooks/use-guards";
 import { usePostLoginAction } from "@/hooks/use-post-login-action";
 import type { Theme } from "@/types/theme";
 import { cn } from "@/lib/utils";
-import { Calendar, Edit, Heart, Moon, Share2, Sun } from "lucide-react";
+import { Calendar, Copy, Edit, Heart, Loader2, Moon, Share2, Sun } from "lucide-react";
 import { notFound, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CodeButton } from "./editor/action-bar/components/code-button";
@@ -39,6 +39,8 @@ export default function ThemeView({ theme, communityData }: ThemeViewProps) {
   const router = useRouter();
   const currentMode = themeState.currentMode;
   const [codePanelOpen, setCodePanelOpen] = useState(false);
+  const forkThemeMutation = useForkTheme();
+  const { checkValidSession } = useSessionGuard();
 
   useEffect(() => {
     saveThemeCheckpoint();
@@ -78,6 +80,13 @@ export default function ThemeView({ theme, communityData }: ThemeViewProps) {
     toast({
       title: "主题链接已复制到剪贴板！",
     });
+  };
+
+  const handleFork = () => {
+    // 未登录先弹登录框；登录后回到本页再点一次即可。fork 需要写库，
+    // 不能用匿名身份在服务端代持。
+    if (!checkValidSession("signin")) return;
+    forkThemeMutation.mutate(theme.id);
   };
 
   const publishedDate = communityData
@@ -135,6 +144,19 @@ export default function ThemeView({ theme, communityData }: ThemeViewProps) {
             <Button variant="outline" size="default" onClick={handleShare}>
               <Share2 className="size-4" />
               分享
+            </Button>
+            <Button
+              variant="outline"
+              size="default"
+              onClick={handleFork}
+              disabled={forkThemeMutation.isPending}
+            >
+              {forkThemeMutation.isPending ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <Copy className="size-4" />
+              )}
+              复制为主题
             </Button>
             <Button variant="outline" size="default" onClick={handleOpenInEditor}>
               <Edit className="size-4" />

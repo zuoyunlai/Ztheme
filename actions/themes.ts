@@ -51,6 +51,31 @@ function logError(error: Error, context: Record<string, any>) {
   }
 }
 
+/**
+ * 主题数量上限：免费用户 MAX_FREE_THEMES 个，订阅用户不限。
+ * createTheme 与 forkTheme 共用，避免两条创建路径口径漂移。
+ */
+async function checkThemeQuota(userId: string) {
+  const userThemes = await db
+    .select({ id: themeTable.id })
+    .from(themeTable)
+    .where(eq(themeTable.userId, userId));
+
+  if (userThemes.length < MAX_FREE_THEMES) return null;
+
+  const activeSubscription = await getMyActiveSubscription(userId);
+  const isSubscribed =
+    !!activeSubscription &&
+    activeSubscription?.productId === process.env.NEXT_PUBLIC_TWEAKCN_PRO_PRODUCT_ID;
+
+  if (isSubscribed) return null;
+
+  return actionError(
+    ErrorCode.THEME_LIMIT_REACHED,
+    `You have reached the limit of ${MAX_FREE_THEMES} themes.`
+  );
+}
+
 const createThemeSchema = z.object({
   name: z.string().min(1, "Theme name cannot be empty").max(50, "Theme name too long"),
   styles: themeStylesSchema,
@@ -183,21 +208,8 @@ export async function createTheme(formData: { name: string; styles: ThemeStyles 
     }
 
     // Check theme limit
-    const userThemes = await db.select().from(themeTable).where(eq(themeTable.userId, userId));
-
-    if (userThemes.length >= MAX_FREE_THEMES) {
-      const activeSubscription = await getMyActiveSubscription(userId);
-      const isSubscribed =
-        !!activeSubscription &&
-        activeSubscription?.productId === process.env.NEXT_PUBLIC_TWEAKCN_PRO_PRODUCT_ID;
-
-      if (!isSubscribed) {
-        return actionError(
-          ErrorCode.THEME_LIMIT_REACHED,
-          `You have reached the limit of ${MAX_FREE_THEMES} themes.`
-        );
-      }
-    }
+    const quotaError = await checkThemeQuota(userId);
+    if (quotaError) return quotaError;
 
     const { name, styles } = validation.data;
     const newThemeId = cuid();
@@ -221,6 +233,59 @@ export async function createTheme(formData: { name: string; styles: ThemeStyles 
     return actionSuccess(insertedTheme);
   } catch (error) {
     logError(error as Error, { action: "createTheme", formData: { name: formData.name } });
+    throw error;
+  }
+}
+
+/**
+ * 复制一个可见主题为当前用户自己的副本。
+ *
+ * 可见性沿用 getViewableTheme：公开主题任何人可复制；他人未发布主题按「不存在」处理，
+ * 避免这个入口变成草稿存在性探测器。副本默认私有，并写入 v1 快照，
+ * 之后与普通主题一样走版本历史与发布流程。
+ */
+export async function forkTheme(themeId: string) {
+  try {
+    if (!themeId) {
+      throw new ValidationError("Theme ID required");
+    }
+
+    const userId = await getCurrentUserId();
+
+    let source: Awaited<ReturnType<typeof getViewableTheme>>;
+    try {
+      source = await getViewableTheme(themeId);
+    } catch (error) {
+      if (error instanceof ThemeNotFoundError) {
+        return actionError(ErrorCode.THEME_NOT_FOUND, "主题不存在或不可见");
+      }
+      throw error;
+    }
+
+    const quotaError = await checkThemeQuota(userId);
+    if (quotaError) return quotaError;
+
+    const now = new Date();
+    // 保留「副本」后缀不被截断：名称上限 50，后缀占 3 个字符
+    const name = `${source.name.slice(0, 47)} 副本`;
+
+    const [inserted] = await db
+      .insert(themeTable)
+      .values({
+        id: cuid(),
+        userId,
+        name,
+        styles: source.styles,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .returning();
+
+    await recordThemeVersion(inserted.id, inserted.name, inserted.styles);
+
+    return actionSuccess(inserted);
+  } catch (error) {
+    logError(error as Error, { action: "forkTheme", themeId });
     throw error;
   }
 }

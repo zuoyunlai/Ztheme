@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { createTheme, updateTheme, deleteTheme } from "@/actions/themes";
+import { createTheme, updateTheme, deleteTheme, forkTheme } from "@/actions/themes";
 import { themeKeys } from "./use-themes-data";
 import { ThemeStyles, Theme } from "@/types/theme";
 import { toast } from "@/components/ui/use-toast";
@@ -113,6 +113,50 @@ export function useCreateTheme() {
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: themeKeys.lists() });
+    },
+  });
+}
+
+export function useForkTheme() {
+  const queryClient = useQueryClient();
+  const { registerPreset } = useThemePresetStore();
+  const { openGetProDialog } = useGetProDialogStore();
+  const router = useRouter();
+
+  return useMutation({
+    mutationFn: async (themeId: string) => {
+      const result = await forkTheme(themeId);
+      if (!result.success) {
+        if (result.error.code === ErrorCode.THEME_LIMIT_REACHED) {
+          toast({
+            title: "已达主题数量上限",
+            description: `You have reached the limit of ${MAX_FREE_THEMES} themes.`,
+            variant: "destructive",
+          });
+          openGetProDialog();
+        }
+        throw new Error(result.error.message);
+      }
+      return result.data;
+    },
+    onSuccess: (data) => {
+      registerPreset(data.id, {
+        label: data.name,
+        source: "SAVED",
+        createdAt: data.createdAt.toISOString(),
+        styles: data.styles,
+      });
+      toast({
+        title: "已创建主题副本",
+        description: `"${data.name}" 已保存为你自己的主题。`,
+      });
+      queryClient.invalidateQueries({ queryKey: themeKeys.lists() });
+      router.push(`/editor/theme/${data.id}`);
+    },
+    onError: (error) => {
+      // 上限提示已在 mutationFn 里给出，避免重复弹两次
+      if ((error as Error).message.includes("limit")) return;
+      handleMutationError(error as Error, "fork");
     },
   });
 }
