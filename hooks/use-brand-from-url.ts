@@ -29,14 +29,20 @@ export function useBrandFromUrl() {
   const setActiveBrand = useBrandStore((state) => state.setActiveBrand);
   const rememberBrandForTheme = useBrandStore((state) => state.rememberBrandForTheme);
 
-  // 持久化是否已经就绪：就绪前不认 URL、也不改 URL，就绪后才按三方优先级收敛
-  const [hydrated, setHydrated] = useState(() => useEditorStore.persist.hasHydrated());
+  // 持久化是否已经就绪：就绪前不认 URL、也不改 URL，就绪后才按三方优先级收敛。
+  // zustand 5.1 起，SSR（没有 localStorage）创建出来的 store 上不挂载 persist API，
+  // 而 useBrandFromUrl 会在服务端渲染时执行，所以这里必须当作可选能力访问。
+  const [hydrated, setHydrated] = useState(
+    () => useEditorStore.persist?.hasHydrated() ?? false
+  );
   useEffect(() => {
-    if (useEditorStore.persist.hasHydrated()) {
+    const persistApi = useEditorStore.persist;
+    if (!persistApi) return;
+    if (persistApi.hasHydrated()) {
       setHydrated(true);
       return;
     }
-    return useEditorStore.persist.onFinishHydration(() => setHydrated(true));
+    return persistApi.onFinishHydration(() => setHydrated(true));
   }, []);
 
   const brandMap = brands ?? {};
