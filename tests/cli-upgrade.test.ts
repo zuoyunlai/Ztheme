@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -46,6 +46,8 @@ async function withFakeSite(fn: (base: string) => Promise<void>) {
       res.end(JSON.stringify(data));
     };
     if (url === "/r/themes/fake") return json({ name: "Fake", cssVars: SITE_CSS_VARS });
+    if (url === "/r/themes/fake/rules")
+      return json({ verified: { ok: true, rules: { basis: "derived" } }, assertions: [] });
     if (url === "/r/check" && req.method === "POST") {
       let raw = "";
       req.on("data", (c) => (raw += c));
@@ -69,17 +71,69 @@ async function withFakeSite(fn: (base: string) => Promise<void>) {
 
 type RunResult = { code: number | null; stdout: string };
 
-function runCli(base: string, args: string[]): Promise<RunResult> {
+const CLI = join(process.cwd(), "cli", "ztheme.mjs");
+
+function runCli(base: string, args: string[], cwd = process.cwd()): Promise<RunResult> {
   return new Promise((resolve) => {
-    const child = spawn(process.execPath, ["cli/ztheme.mjs", ...args], {
-      cwd: process.cwd(),
-      env: { ...process.env, ZTHEME_BASE: base },
+    const child = spawn(process.execPath, [CLI, ...args], {
+      cwd,
+      env: {
+        ...process.env,
+        ZTHEME_BASE: base,
+        GIT_AUTHOR_NAME: "ztheme-test",
+        GIT_AUTHOR_EMAIL: "ztheme-test@example.invalid",
+        GIT_COMMITTER_NAME: "ztheme-test",
+        GIT_COMMITTER_EMAIL: "ztheme-test@example.invalid",
+      },
     });
     let stdout = "";
     child.stdout.on("data", (c) => (stdout += c));
     child.stderr.on("data", (c) => (stdout += c));
     child.on("close", (code) => resolve({ code, stdout }));
   });
+}
+
+const cssFor = (vars: { light: Record<string, string>; dark: Record<string, string> }) =>
+  [
+    "/* ztheme: fake —— 由测试生成 */",
+    ":root {",
+    ...Object.entries(vars.light).map(([token, value]) => `  --${token}: ${value};`),
+    "}",
+    "",
+    ".dark {",
+    ...Object.entries(vars.dark).map(([token, value]) => `  --${token}: ${value};`),
+    "}",
+    "",
+  ].join("\n");
+
+function gitProject(lock: unknown, css: string) {
+  const root = mkdtempSync(join(tmpdir(), "ztheme-pr-"));
+  const git = (...args: string[]) =>
+    execFileSync("git", args, {
+      cwd: root,
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        GIT_AUTHOR_NAME: "ztheme-test",
+        GIT_AUTHOR_EMAIL: "ztheme-test@example.invalid",
+        GIT_COMMITTER_NAME: "ztheme-test",
+        GIT_COMMITTER_EMAIL: "ztheme-test@example.invalid",
+      },
+    });
+  mkdirSync(join(root, ".ztheme"), { recursive: true });
+  mkdirSync(join(root, "ztheme"), { recursive: true });
+  writeFileSync(join(root, ".ztheme", "theme-lock.json"), JSON.stringify(lock), "utf8");
+  writeFileSync(join(root, "ztheme", "fake.css"), css, "utf8");
+  git("init", "-q");
+  git("add", "-A");
+  git("commit", "-q", "-m", "init");
+  return {
+    root,
+    git,
+    lockPath: join(root, ".ztheme", "theme-lock.json"),
+    cssPath: join(root, "ztheme", "fake.css"),
+    cleanup: () => rmSync(root, { recursive: true, force: true }),
+  };
 }
 
 function lockFile(lock: unknown) {
@@ -178,5 +232,129 @@ test("不带 --check 时提示当前只支持检查", async () => {
     });
   } finally {
     cleanup();
+  }
+});
+
+test("upgrade --pr 默认 dry-run：打印计划，不改文件、不建分支", async () => {
+  const project = gitProject(OLD_LOCK, cssFor(OLD_LOCK.tokens));
+  try {
+    await withFakeSite(async (base) => {
+      const run = await runCli(
+        base,
+        ["upgrade", "--pr", "--lock", ".ztheme/theme-lock.json", "--file", "ztheme/fake.css"],
+        project.root
+      );
+      assert.equal(run.code, 0, run.stdout);
+      assert.match(run.stdout, /dry-run/);
+      assert.match(run.stdout, /ztheme\/upgrade-fake/);
+      assert.equal(project.git("branch", "--list", "ztheme/*").trim(), "");
+      assert.match(readFileSync(project.cssPath, "utf8"), /--primary: #111111;/);
+    });
+  } finally {
+    project.cleanup();
+  }
+});
+
+test("本地 CSS 与锁定令牌不一致时拒绝升级，--force 才继续", async () => {
+  const driftedCss = cssFor({
+    light: { ...OLD_LOCK.tokens.light, primary: "#999999" },
+    dark: OLD_LOCK.tokens.dark,
+  });
+  const project = gitProject(OLD_LOCK, driftedCss);
+  try {
+    await withFakeSite(async (base) => {
+      const refused = await runCli(
+        base,
+        [
+          "upgrade",
+          "--pr",
+          "--write",
+          "--lock",
+          ".ztheme/theme-lock.json",
+          "--file",
+          "ztheme/fake.css",
+        ],
+        project.root
+      );
+      assert.equal(refused.code, 2, refused.stdout);
+      assert.match(refused.stdout, /--force/);
+
+      const forced = await runCli(
+        base,
+        [
+          "upgrade",
+          "--pr",
+          "--write",
+          "--force",
+          "--lock",
+          ".ztheme/theme-lock.json",
+          "--file",
+          "ztheme/fake.css",
+        ],
+        project.root
+      );
+      assert.equal(forced.code, 0, forced.stdout);
+      assert.match(readFileSync(project.cssPath, "utf8"), /--primary: #000000;/);
+    });
+  } finally {
+    project.cleanup();
+  }
+});
+
+test("upgrade --pr --write 创建分支、重写 CSS 并更新锁文件", async () => {
+  const project = gitProject(OLD_LOCK, cssFor(OLD_LOCK.tokens));
+  try {
+    await withFakeSite(async (base) => {
+      const run = await runCli(
+        base,
+        [
+          "upgrade",
+          "--pr",
+          "--write",
+          "--lock",
+          ".ztheme/theme-lock.json",
+          "--file",
+          "ztheme/fake.css",
+        ],
+        project.root
+      );
+      assert.equal(run.code, 0, run.stdout);
+      assert.match(run.stdout, /已创建分支 ztheme\/upgrade-fake/);
+      assert.equal(project.git("branch", "--show-current").trim(), "ztheme/upgrade-fake");
+
+      const css = readFileSync(project.cssPath, "utf8");
+      assert.match(css, /--primary: #000000;/);
+
+      const lock = JSON.parse(readFileSync(project.lockPath, "utf8")) as {
+        tokens: { light: Record<string, string> };
+        themeDigest: string;
+      };
+      assert.equal(lock.tokens.light.primary, "#000000");
+      assert.notEqual(lock.themeDigest, OLD_LOCK.themeDigest);
+      assert.equal(project.git("status", "--porcelain").trim(), "");
+    });
+  } finally {
+    project.cleanup();
+  }
+});
+
+test("没有漂移时 upgrade --pr 直接说明不需要升级", async () => {
+  const project = gitProject(
+    { ...OLD_LOCK, themeDigest: digestOf(SITE_CSS_VARS) },
+    cssFor(OLD_LOCK.tokens)
+  );
+  try {
+    await withFakeSite(async (base) => {
+      const run = await runCli(
+        base,
+        ["upgrade", "--pr", "--lock", ".ztheme/theme-lock.json", "--file", "ztheme/fake.css"],
+        project.root
+      );
+      assert.equal(run.code, 0, run.stdout);
+      assert.match(run.stdout, /无漂移，不需要升级/);
+      assert.equal(project.git("branch", "--list", "ztheme/*").trim(), "");
+    });
+  } finally {
+    project.cleanup();
   }
 });

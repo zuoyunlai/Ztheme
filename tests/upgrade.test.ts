@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { contrastImpact, diffTokens, summarizeChanges } from "../cli/upgrade.mjs";
+import { contrastImpact, diffTokens, localDrift, summarizeChanges } from "../cli/upgrade.mjs";
 
 test("diffTokens 逐项列出 light / dark 的增删改", () => {
   const changes = diffTokens(
@@ -54,4 +54,25 @@ test("问题消失时进入 resolved，而不是凭空新增", () => {
   assert.deepEqual(impact.newFails, []);
   assert.deepEqual(impact.resolvedFails, ["light a/b=2.00"]);
   assert.deepEqual(impact.resolvedUnknown, ["dark b/c（无法解析的颜色）"]);
+});
+
+test("localDrift 只报本地与锁定值不同的令牌（手改检测）", () => {
+  const drift = localDrift(
+    { light: { primary: "#111111", radius: "0.5rem" }, dark: {} },
+    { light: { primary: "#000000", radius: "0.5rem" }, dark: {} }
+  );
+  assert.deepEqual(drift, [
+    { mode: "light", token: "primary", local: "#111111", locked: "#000000" },
+  ]);
+});
+
+test("localDrift 把本地新增/删除的令牌也算差异，不给「应该没事」的余地", () => {
+  const drift = localDrift(
+    { light: { primary: "#111111", "font-mono": "Menlo, monospace" }, dark: {} },
+    { light: { primary: "#111111" }, dark: { accent: "#222222" } }
+  );
+  assert.deepEqual(drift, [
+    { mode: "light", token: "font-mono", local: "Menlo, monospace", locked: null },
+    { mode: "dark", token: "accent", local: null, locked: "#222222" },
+  ]);
 });

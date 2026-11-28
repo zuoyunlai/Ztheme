@@ -41,6 +41,31 @@ export function summarizeChanges(changes) {
   };
 }
 
+/**
+ * 本地 CSS 与锁定令牌的差异（手改检测）。
+ *
+ * 生成文件头写着「勿手改」，但人总会改。升级前先比对本地当前值与锁定快照，
+ * 有差异就要求显式 --force，避免把本地调整一口吞掉。
+ */
+export function localDrift(localVars, lockedTokens) {
+  const drift = [];
+  for (const mode of ["light", "dark"]) {
+    const local = localVars?.[mode] ?? {};
+    const locked = lockedTokens?.[mode] ?? {};
+    const tokens = new Set([...Object.keys(local), ...Object.keys(locked)]);
+    for (const token of [...tokens].sort()) {
+      if (local[token] === locked[token]) continue;
+      drift.push({
+        mode,
+        token,
+        local: local[token] ?? null,
+        locked: locked[token] ?? null,
+      });
+    }
+  }
+  return drift;
+}
+
 const listOf = (value) => (Array.isArray(value) ? value : []);
 
 /** 对比度判定的差分：新出现的问题与已修复的问题分开列，不许混成净变化数。 */

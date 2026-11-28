@@ -114,6 +114,18 @@ ztheme upgrade --check --strict   # 有漂移即 exit 1（CI 用）
 报告新增问题、已修复、新增无法判定的数量。旧锁文件没有令牌快照时只报 digest 漂移，
 提示重跑 `init` 升级锁格式；不会拿 digest 反推内容，也不自动改写任何文件。
 
+确认要跟之后，用 `upgrade --pr` 生成本地分支：
+
+```bash
+ztheme upgrade --pr            # 默认 dry-run：只打印计划
+ztheme upgrade --pr --write    # 建分支 ztheme/upgrade-<slug>、重写 ztheme/<slug>.css、更新锁并提交
+```
+
+要求工作区干净（脏了会让「这次升级改了什么」混进无关改动），不会 push、不会合入；
+下一步由你 `git push -u origin <branch>` 后开 PR 人审。生成文件头写着「勿手改」，
+所以升级会整份重写；如果本地 CSS 与锁定令牌不一致（可能手改过），默认拒绝，
+确认要覆盖时加 `--force`。
+
 ## 7. CI 里最小接入
 
 ```yaml
@@ -250,6 +262,7 @@ workflow 按 `<!-- ztheme-audit -->` 更新同一条评论，不刷屏；完整 
 | `init <slug> [--dir .]` | 生成 CSS + `AGENTS.md` 片段 + 主题锁 |
 | `check --lock [--file <css>]` | 与锁文件比对，报漂移 |
 | `upgrade --check [--lock <json>] [--strict]` | 与锁文件比对站点当前主题：令牌 diff + 对比度影响 |
+| `upgrade --pr [--write]` | 生成本地升级分支：重写主题 CSS、更新锁并提交（默认 dry-run） |
 | `audit [path] [--json] [--theme <slug>] [--max-warnings n]` | 扫组件源码里的硬编码颜色与任意值 |
 | `audit [path] --fix [--write]` | 打印可审阅的 patch；`--write` 才落盘 |
 | `--help` | 打印用法 |
@@ -271,9 +284,12 @@ error / 超过 `--max-warnings`；`2` audit 的参数、配置或扫描错误，
 
 - 新增 `upgrade --check`：与锁文件比对站点当前主题，逐项列出 light / dark 令牌增删改，
   并按锁定时的断言重判对比度影响（新增问题 / 修复 / 新增无法判定分开报）；`--strict` 判失败。
+- 新增 `upgrade --pr`：默认 dry-run；`--write` 时要求工作区干净，建分支
+  `ztheme/upgrade-<slug>`、重写生成的 CSS、更新锁并提交，不 push、不自动合入。
+  本地 CSS 与锁定令牌不一致时拒绝覆盖，`--force` 才继续。
 - 锁文件增加 `tokens` 令牌快照；站点返回验证结论时记录 `verifiedOk` 与 `verifiedAt`。
   旧锁文件仍可读，只是没有令牌快照时无法逐项 diff。
-- 新增 `cli/upgrade.mjs`（纯函数：`diffTokens` / `summarizeChanges` / `contrastImpact`）。
+- 新增 `cli/upgrade.mjs`（纯函数：`diffTokens` / `summarizeChanges` / `contrastImpact` / `localDrift`）。
 
 ### 0.0.8
 
@@ -322,8 +338,6 @@ error / 超过 `--max-warnings`；`2` audit 的参数、配置或扫描错误，
 
 ## 尚未做
 
-- `upgrade --pr`：把上游令牌变化生成本地 patch / 分支，附 diff 与对比度影响，人审后合入；
-  当前只做 `--check`，不自动改写任何文件。
 - 锁文件 `schemaVersion`：目前靠字段存在与否兼容旧格式。
 - Tailwind v4 的 `@theme inline` 映射片段（当前给的是 `:root` / `.dark` 变量，
   v4 项目照 `docs/presets/README` 的 `@theme inline` 写法接一下即可）
