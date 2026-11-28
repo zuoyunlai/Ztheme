@@ -1,6 +1,7 @@
 import { ThemePreset } from "../types/theme";
+import { applyCjkFallbacks } from "./preset-fonts";
 
-export const defaultPresets: Record<string, ThemePreset> = {
+const RAW_PRESETS: Record<string, ThemePreset> = {
   "modern-minimal": {
     label: "Modern Minimal",
     styles: {
@@ -3600,3 +3601,9 @@ export const defaultPresets: Record<string, ThemePreset> = {
     },
   },
 };
+
+/**
+ * 预设对外统一走这里：字体栈在导出时补一次中文回退（见 utils/preset-fonts.ts）。
+ * 判定（CJK ready / verified）与实际写进 CSS 的必须看到同一个栈。
+ */
+export const defaultPresets: Record<string, ThemePreset> = applyCjkFallbacks(RAW_PRESETS);

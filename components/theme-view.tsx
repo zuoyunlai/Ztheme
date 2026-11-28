@@ -10,8 +10,9 @@ import { useForkTheme, useToggleLike } from "@/hooks/themes";
 import { useSessionGuard } from "@/hooks/use-guards";
 import { usePostLoginAction } from "@/hooks/use-post-login-action";
 import type { Theme } from "@/types/theme";
+import type { VerificationReport } from "@/utils/theme-verified";
 import { cn } from "@/lib/utils";
-import { Calendar, Copy, Edit, Heart, Loader2, Moon, Share2, Sun } from "lucide-react";
+import { BadgeCheck, Calendar, Copy, Edit, Heart, Loader2, Moon, Share2, Sun } from "lucide-react";
 import { notFound, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CodeButton } from "./editor/action-bar/components/code-button";
@@ -31,9 +32,11 @@ interface CommunityData {
 interface ThemeViewProps {
   theme: Theme;
   communityData?: CommunityData | null;
+  /** 对比度 + 规则 + CJK 的判定结果；由服务端算好，客户端只负责展示 */
+  verification?: VerificationReport | null;
 }
 
-export default function ThemeView({ theme, communityData }: ThemeViewProps) {
+export default function ThemeView({ theme, communityData, verification }: ThemeViewProps) {
   const { themeState, setThemeState, saveThemeCheckpoint, restoreThemeCheckpoint } =
     useEditorStore();
   const router = useRouter();
@@ -93,12 +96,36 @@ export default function ThemeView({ theme, communityData }: ThemeViewProps) {
     ? formatDate(communityData.publishedAt, { day: "numeric", month: "long", year: "numeric" })
     : null;
 
+  // 徽章只在三项都通过时出现；tooltip 写清依据，不让人猜「已验证」是什么意思。
+  const rulesText = (() => {
+    if (!verification) return "";
+    if (!verification.rules.ok) return "未通过";
+    // 没有人工断言时，期望值与实测值同源——如实说「与令牌一致」，不说「通过」。
+    return verification.rules.basis === "curated" ? "人工断言通过" : "与令牌一致";
+  })();
+  const verificationTitle = verification
+    ? "对比度：" +
+      (verification.contrast.ok ? "通过" : "未通过") +
+      " · 规则：" +
+      rulesText +
+      " · CJK：" +
+      (verification.cjk.ok ? "就绪" : "缺中文回退")
+    : undefined;
+
   return (
     <>
       <div className="space-y-4">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="space-y-3">
-            <h1 className="text-3xl font-bold">{theme.name}</h1>
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-3xl font-bold">{theme.name}</h1>
+              {verification?.ok && (
+                <Badge variant="secondary" className="text-xs" title={verificationTitle}>
+                  <BadgeCheck className="size-3.5" />
+                  已验证
+                </Badge>
+              )}
+            </div>
             {communityData && (
               <>
                 <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">

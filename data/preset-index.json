@@ -24,8 +24,8 @@
         "darkL": 0.205
       },
       "fonts": {
-        "sans": "Inter, sans-serif",
-        "serif": "Source Serif 4, serif",
+        "sans": "Inter, \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "\"Source Serif 4\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "JetBrains Mono, monospace"
       },
       "tags": [
@@ -60,8 +60,8 @@
         "darkL": 0.217
       },
       "fonts": {
-        "sans": "Geist, sans-serif",
-        "serif": "\"Lora\", Georgia, serif",
+        "sans": "Geist, \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "Lora, Georgia, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "\"Fira Code\", \"Courier New\", monospace"
       },
       "tags": [
@@ -96,8 +96,8 @@
         "darkL": 0.208
       },
       "fonts": {
-        "sans": "Roboto, sans-serif",
-        "serif": "Playfair Display, serif",
+        "sans": "Roboto, \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "\"Playfair Display\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "Fira Code, monospace"
       },
       "tags": [
@@ -132,8 +132,8 @@
         "darkL": 0.25
       },
       "fonts": {
-        "sans": "Poppins, sans-serif",
-        "serif": "Lora, serif",
+        "sans": "Poppins, \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "Lora, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "Fira Code, monospace"
       },
       "tags": [
@@ -150,7 +150,7 @@
     {
       "slug": "caffeine",
       "label": "Caffeine",
-      "intent": "Caffeine：无衬线标题，圆角 0.5rem，深色模式为深底",
+      "intent": "Caffeine：衬线标题，圆角 0.5rem，深色模式为深底",
       "hue": {
         "family": "warm",
         "peak": 42,
@@ -167,8 +167,8 @@
         "darkL": 0.178
       },
       "fonts": {
-        "sans": "",
-        "serif": "",
+        "sans": "ui-sans-serif, system-ui, \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "ui-serif, Georgia, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": ""
       },
       "tags": [
@@ -177,14 +177,15 @@
         "低饱和",
         "深色底",
         "浅色底",
-        "微圆"
+        "微圆",
+        "无衬线字"
       ],
       "source": "derived"
     },
     {
       "slug": "candyland",
       "label": "Candyland",
-      "intent": "Candyland：无衬线标题，圆角 0.5rem，深色模式为深底",
+      "intent": "Candyland：衬线标题，圆角 0.5rem，深色模式为深底",
       "hue": {
         "family": "warm",
         "peak": 7.1,
@@ -201,8 +202,8 @@
         "darkL": 0.23
       },
       "fonts": {
-        "sans": "Poppins, sans-serif",
-        "serif": "",
+        "sans": "Poppins, \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "ui-serif, Georgia, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "Roboto Mono, monospace"
       },
       "tags": [
@@ -236,8 +237,8 @@
         "darkL": 0.216
       },
       "fonts": {
-        "sans": "Montserrat, sans-serif",
-        "serif": "Georgia, serif",
+        "sans": "Montserrat, \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "Georgia, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "Fira Code, monospace"
       },
       "tags": [
@@ -255,7 +256,7 @@
     {
       "slug": "claude",
       "label": "Claude",
-      "intent": "Claude：无衬线标题，圆角 0.5rem，深色模式为深底",
+      "intent": "Claude：衬线标题，圆角 0.5rem，深色模式为深底",
       "hue": {
         "family": "warm",
         "peak": 39,
@@ -272,8 +273,8 @@
         "darkL": 0.268
       },
       "fonts": {
-        "sans": "",
-        "serif": "",
+        "sans": "ui-sans-serif, system-ui, \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "ui-serif, Georgia, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": ""
       },
       "tags": [
@@ -282,7 +283,8 @@
         "中饱和",
         "中性深底",
         "浅色底",
-        "微圆"
+        "微圆",
+        "无衬线字"
       ],
       "source": "derived"
     },
@@ -306,8 +308,8 @@
         "darkL": 0.224
       },
       "fonts": {
-        "sans": "Plus Jakarta Sans, sans-serif",
-        "serif": "Lora, serif",
+        "sans": "\"Plus Jakarta Sans\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "Lora, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "Roboto Mono, monospace"
       },
       "tags": [
@@ -341,8 +343,8 @@
         "darkL": 0.208
       },
       "fonts": {
-        "sans": "Inter, sans-serif",
-        "serif": "Merriweather, serif",
+        "sans": "Inter, \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "Merriweather, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "JetBrains Mono, monospace"
       },
       "tags": [
@@ -377,8 +379,8 @@
         "darkL": 0.174
       },
       "fonts": {
-        "sans": "Inter, sans-serif",
-        "serif": "Georgia, serif",
+        "sans": "Inter, \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "Georgia, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "JetBrains Mono, monospace"
       },
       "tags": [
@@ -396,7 +398,7 @@
     {
       "slug": "cyberpunk",
       "label": "Cyberpunk",
-      "intent": "Cyberpunk：无衬线标题，圆角 0.5rem，深色模式为深底",
+      "intent": "Cyberpunk：衬线标题，圆角 0.5rem，深色模式为深底",
       "hue": {
         "family": "warm",
         "peak": 341.4,
@@ -413,8 +415,8 @@
         "darkL": 0.165
       },
       "fonts": {
-        "sans": "Outfit, sans-serif",
-        "serif": "",
+        "sans": "Outfit, \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "ui-serif, Georgia, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "Fira Code, monospace"
       },
       "tags": [
@@ -448,8 +450,8 @@
         "darkL": 0.18
       },
       "fonts": {
-        "sans": "Geist Mono, ui-monospace, monospace",
-        "serif": "serif",
+        "sans": "\"Geist Mono\", ui-monospace, \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "\"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "JetBrains Mono, monospace"
       },
       "tags": [
@@ -460,6 +462,7 @@
         "浅色底",
         "大圆",
         "等宽字",
+        "衬线标题",
         "无衬线字"
       ],
       "source": "derived"
@@ -484,8 +487,8 @@
         "darkL": 0.218
       },
       "fonts": {
-        "sans": "\"Oxanium\", sans-serif",
-        "serif": "ui-serif, Georgia, Cambria, \"Times New Roman\", Times, serif",
+        "sans": "Oxanium, \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "ui-serif, Georgia, Cambria, \"Times New Roman\", Times, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "\"Source Code Pro\", monospace"
       },
       "tags": [
@@ -518,8 +521,8 @@
         "darkL": 0.216
       },
       "fonts": {
-        "sans": "Poppins, sans-serif",
-        "serif": "Libre Baskerville, serif",
+        "sans": "Poppins, \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "\"Libre Baskerville\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "IBM Plex Mono, monospace"
       },
       "tags": [
@@ -554,8 +557,8 @@
         "darkL": 0.218
       },
       "fonts": {
-        "sans": "Montserrat, sans-serif",
-        "serif": "Georgia, serif",
+        "sans": "Montserrat, \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "Georgia, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "Fira Code, monospace"
       },
       "tags": [
@@ -590,8 +593,8 @@
         "darkL": 0.33
       },
       "fonts": {
-        "sans": "Merriweather, serif",
-        "serif": "Source Serif 4, serif",
+        "sans": "Merriweather, \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "\"Source Serif 4\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "JetBrains Mono, monospace"
       },
       "tags": [
@@ -625,8 +628,8 @@
         "darkL": 0.23
       },
       "fonts": {
-        "sans": "Montserrat, sans-serif",
-        "serif": "Playfair Display, serif",
+        "sans": "Montserrat, \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "\"Playfair Display\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "Source Code Pro, monospace"
       },
       "tags": [
@@ -661,8 +664,8 @@
         "darkL": 0.272
       },
       "fonts": {
-        "sans": "DM Sans, sans-serif",
-        "serif": "Georgia, serif",
+        "sans": "\"DM Sans\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "Georgia, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "Menlo, monospace"
       },
       "tags": [
@@ -697,8 +700,8 @@
         "darkL": 0.205
       },
       "fonts": {
-        "sans": "Inter, sans-serif",
-        "serif": "Source Serif 4, serif",
+        "sans": "Inter, \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "\"Source Serif 4\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "JetBrains Mono, monospace"
       },
       "tags": [
@@ -733,8 +736,8 @@
         "darkL": 0.145
       },
       "fonts": {
-        "sans": "Geist Mono, monospace",
-        "serif": "Geist Mono, monospace",
+        "sans": "\"Geist Mono\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "\"Geist Mono\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "Geist Mono, monospace"
       },
       "tags": [
@@ -770,8 +773,8 @@
         "darkL": 0.268
       },
       "fonts": {
-        "sans": "Montserrat, sans-serif",
-        "serif": "Merriweather, serif",
+        "sans": "Montserrat, \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "Merriweather, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "Source Code Pro, monospace"
       },
       "tags": [
@@ -789,7 +792,7 @@
     {
       "slug": "neo-brutalism",
       "label": "Neo Brutalism",
-      "intent": "Neo Brutalism：无衬线标题，圆角 0.5rem，深色模式为深底",
+      "intent": "Neo Brutalism：衬线标题，圆角 0.5rem，深色模式为深底",
       "hue": {
         "family": "warm",
         "peak": 27,
@@ -806,8 +809,8 @@
         "darkL": 0
       },
       "fonts": {
-        "sans": "DM Sans, sans-serif",
-        "serif": "",
+        "sans": "\"DM Sans\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "ui-serif, Georgia, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "Space Mono, monospace"
       },
       "tags": [
@@ -841,8 +844,8 @@
         "darkL": 0.23
       },
       "fonts": {
-        "sans": "Plus Jakarta Sans, sans-serif",
-        "serif": "Source Serif 4, serif",
+        "sans": "\"Plus Jakarta Sans\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "\"Source Serif 4\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "JetBrains Mono, monospace"
       },
       "tags": [
@@ -877,8 +880,8 @@
         "darkL": 0.289
       },
       "fonts": {
-        "sans": "Architects Daughter, sans-serif",
-        "serif": "\"Times New Roman\", Times, serif",
+        "sans": "\"Architects Daughter\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "\"Times New Roman\", Times, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "\"Courier New\", Courier, monospace"
       },
       "tags": [
@@ -913,8 +916,8 @@
         "darkL": 0.208
       },
       "fonts": {
-        "sans": "DM Sans, sans-serif",
-        "serif": "Lora, serif",
+        "sans": "\"DM Sans\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "Lora, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "IBM Plex Mono, monospace"
       },
       "tags": [
@@ -949,8 +952,8 @@
         "darkL": 0.216
       },
       "fonts": {
-        "sans": "Open Sans, sans-serif",
-        "serif": "Source Serif 4, serif",
+        "sans": "\"Open Sans\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "\"Source Serif 4\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "IBM Plex Mono, monospace"
       },
       "tags": [
@@ -968,7 +971,7 @@
     {
       "slug": "perpetuity",
       "label": "Perpetuity",
-      "intent": "Perpetuity：衬线标题，圆角 0.125rem，深色模式为深底，等宽字族",
+      "intent": "Perpetuity：衬线标题，圆角 0.125rem，深色模式为深底",
       "hue": {
         "family": "cool",
         "peak": 203.3,
@@ -985,8 +988,8 @@
         "darkL": 0.207
       },
       "fonts": {
-        "sans": "Courier New, monospace",
-        "serif": "Courier New, monospace",
+        "sans": "\"Courier New\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "\"Courier New\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "Courier New, monospace"
       },
       "tags": [
@@ -1021,8 +1024,8 @@
         "darkL": 0.181
       },
       "fonts": {
-        "sans": "Poppins, sans-serif",
-        "serif": "Playfair Display, serif",
+        "sans": "Poppins, \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "\"Playfair Display\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "Space Mono, monospace"
       },
       "tags": [
@@ -1040,7 +1043,7 @@
     {
       "slug": "retro-arcade",
       "label": "Retro Arcade",
-      "intent": "Retro Arcade：无衬线标题，圆角 0.25rem，深色模式为深底",
+      "intent": "Retro Arcade：衬线标题，圆角 0.25rem，深色模式为深底",
       "hue": {
         "family": "warm",
         "peak": 355.9,
@@ -1057,8 +1060,8 @@
         "darkL": 0.267
       },
       "fonts": {
-        "sans": "Outfit, sans-serif",
-        "serif": "",
+        "sans": "Outfit, \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "ui-serif, Georgia, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "Space Mono, monospace"
       },
       "tags": [
@@ -1092,8 +1095,8 @@
         "darkL": 0.145
       },
       "fonts": {
-        "sans": "Antic, ui-sans-serif, sans-serif, system-ui",
-        "serif": "Signifier, Georgia, serif",
+        "sans": "Antic, ui-sans-serif, system-ui, \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "Signifier, Georgia, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "JetBrains Mono, Courier New, monospace"
       },
       "tags": [
@@ -1128,8 +1131,8 @@
         "darkL": 0
       },
       "fonts": {
-        "sans": "DM Sans, sans-serif",
-        "serif": "DM Sans, sans-serif",
+        "sans": "\"DM Sans\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "\"DM Sans\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "Space Mono, monospace"
       },
       "tags": [
@@ -1164,8 +1167,8 @@
         "darkL": 0.216
       },
       "fonts": {
-        "sans": "Oxanium, sans-serif",
-        "serif": "Merriweather, serif",
+        "sans": "Oxanium, \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "Merriweather, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "Fira Code, monospace"
       },
       "tags": [
@@ -1183,7 +1186,7 @@
     {
       "slug": "starry-night",
       "label": "Starry Night",
-      "intent": "Starry Night：无衬线标题，圆角 0.5rem，深色模式为深底",
+      "intent": "Starry Night：衬线标题，圆角 0.5rem，深色模式为深底",
       "hue": {
         "family": "cool",
         "peak": 263.4,
@@ -1200,8 +1203,8 @@
         "darkL": 0.22
       },
       "fonts": {
-        "sans": "Libre Baskerville, serif",
-        "serif": "",
+        "sans": "\"Libre Baskerville\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "ui-serif, Georgia, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": ""
       },
       "tags": [
@@ -1235,8 +1238,8 @@
         "darkL": 0.257
       },
       "fonts": {
-        "sans": "Montserrat, sans-serif",
-        "serif": "Merriweather, serif",
+        "sans": "Montserrat, \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "Merriweather, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "Ubuntu Mono, monospace"
       },
       "tags": [
@@ -1271,8 +1274,8 @@
         "darkL": 0.182
       },
       "fonts": {
-        "sans": "Outfit, sans-serif",
-        "serif": "ui-serif, Georgia, Cambria, \"Times New Roman\", Times, serif",
+        "sans": "Outfit, \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "ui-serif, Georgia, Cambria, \"Times New Roman\", Times, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "monospace"
       },
       "tags": [
@@ -1289,7 +1292,7 @@
     {
       "slug": "t3-chat",
       "label": "T3 Chat",
-      "intent": "T3 Chat：无衬线标题，圆角 0.5rem，深色模式为深底",
+      "intent": "T3 Chat：衬线标题，圆角 0.5rem，深色模式为深底",
       "hue": {
         "family": "warm",
         "peak": 355.2,
@@ -1306,8 +1309,8 @@
         "darkL": 0.241
       },
       "fonts": {
-        "sans": "",
-        "serif": "",
+        "sans": "ui-sans-serif, system-ui, \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "ui-serif, Georgia, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": ""
       },
       "tags": [
@@ -1316,7 +1319,8 @@
         "中饱和",
         "中性深底",
         "浅色底",
-        "微圆"
+        "微圆",
+        "无衬线字"
       ],
       "source": "derived"
     },
@@ -1340,8 +1344,8 @@
         "darkL": 0.26
       },
       "fonts": {
-        "sans": "Inter, sans-serif",
-        "serif": "Source Serif 4, serif",
+        "sans": "Inter, \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "\"Source Serif 4\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "JetBrains Mono, monospace"
       },
       "tags": [
@@ -1375,8 +1379,8 @@
         "darkL": 0
       },
       "fonts": {
-        "sans": "Open Sans, sans-serif",
-        "serif": "Georgia, serif",
+        "sans": "\"Open Sans\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "Georgia, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "Menlo, monospace"
       },
       "tags": [
@@ -1411,8 +1415,8 @@
         "darkL": 0
       },
       "fonts": {
-        "sans": "Geist, sans-serif",
-        "serif": "Georgia, serif",
+        "sans": "Geist, \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "Georgia, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "Geist Mono, monospace"
       },
       "tags": [
@@ -1446,8 +1450,8 @@
         "darkL": 0.275
       },
       "fonts": {
-        "sans": "Libre Baskerville, serif",
-        "serif": "Lora, serif",
+        "sans": "\"Libre Baskerville\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "Lora, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "IBM Plex Mono, monospace"
       },
       "tags": [
@@ -1482,8 +1486,8 @@
         "darkL": 0.222
       },
       "fonts": {
-        "sans": "Plus Jakarta Sans, sans-serif",
-        "serif": "Lora, serif",
+        "sans": "\"Plus Jakarta Sans\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "Lora, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "IBM Plex Mono, monospace"
       },
       "tags": [

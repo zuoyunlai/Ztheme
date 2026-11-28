@@ -3,6 +3,7 @@ import test from "node:test";
 
 import { buildThemeIndex } from "../utils/theme-index";
 import { defaultPresets } from "../utils/theme-presets";
+import { verifyTheme } from "../utils/theme-verified";
 
 test("/r/themes/index.json 的体积 < 8KB（给 agent 的入口不能烧上下文）", () => {
   const index = buildThemeIndex("https://ztheme.example.com");
@@ -32,4 +33,14 @@ test("索引条目按 slug 稳定排序，且不含 cssVars", () => {
   const slugs = index.items.map((i) => i.slug);
   assert.deepEqual(slugs, [...slugs].sort());
   assert.equal(JSON.stringify(index).includes("cssVars"), false);
+});
+
+test("索引带 verified 标记，结论与 verifyTheme 一致", () => {
+  const index = buildThemeIndex("https://ztheme.example.com");
+  for (const item of index.items) {
+    assert.equal(typeof item.verified, "boolean", item.slug);
+    const preset = defaultPresets[item.slug];
+    const expected = verifyTheme(item.slug, preset.label ?? item.slug, preset.styles as never).ok;
+    assert.equal(item.verified, expected, item.slug);
+  }
 });

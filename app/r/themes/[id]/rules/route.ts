@@ -6,6 +6,7 @@ import { ruleConstraints } from "@/utils/preset-constraints";
 import { lifecycleOf, resolveSlug } from "@/utils/preset-lifecycle";
 import { summarizeThemeContrastApca } from "@/utils/contrast-apca-config";
 import { defaultPresets } from "@/utils/theme-presets";
+import { verifyTheme } from "@/utils/theme-verified";
 
 /**
  * GET /r/themes/<slug>/rules
@@ -30,6 +31,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     // 断言是规则层里「能被机器判」的那部分：agent 读到 assertions 就知道该守住什么，
     // 读到 assertionResults 就知道当前主题守住了没有（批次 D）
     const assertions = rules.assertions ?? assertionsFor(rules, preset.styles);
+    const verification = verifyTheme(slug, preset.label ?? slug, preset.styles);
     return NextResponse.json(
       {
         slug,
@@ -45,6 +47,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         checks,
         // 第二道门：WCAG 已放行但 APCA 不达标的配对（角色阈值见 checks.apca）
         apca: summarizeThemeContrastApca(preset.styles),
+        // 第三道门：对比度 + 规则 + CJK 三项都过才 verified；依据随响应返回，不只给布尔
+        cjk: verification.cjk,
+        verified: verification,
       },
       { headers: { "cache-control": "public, max-age=3600" } }
     );
@@ -55,6 +60,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     const theme = await getViewableTheme(slug);
     const rules = deriveRules(theme.name ?? slug, theme.styles);
     const assertions = rules.assertions ?? assertionsFor(rules, theme.styles);
+    const verification = verifyTheme(slug, theme.name ?? slug, theme.styles);
     return NextResponse.json(
       {
         slug,
@@ -68,6 +74,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         coverage: "derived",
         checks,
         apca: summarizeThemeContrastApca(theme.styles),
+        cjk: verification.cjk,
+        verified: verification,
       },
       // 可能含私有主题的派生结果，不进共享缓存
       { headers: { "cache-control": "private, no-store" } }

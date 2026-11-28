@@ -1,0 +1,53 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { analyzeCjk } from "../utils/cjk-check";
+
+const styles = (sans: string | null, serif: string | null = 'Lora, "Songti SC", serif') => {
+  const light: Record<string, unknown> = {};
+  if (sans !== null) light["font-sans"] = sans;
+  if (serif !== null) light["font-serif"] = serif;
+  return { light };
+};
+
+test("纯拉丁字体栈不通过", () => {
+  const report = analyzeCjk(styles("Inter, sans-serif"));
+  assert.equal(report.ok, false);
+  const sans = report.checks.find((check) => check.name === "cjk-sans");
+  assert.ok(sans && !sans.ok, JSON.stringify(report.checks));
+});
+
+test("带对应类别中文回退的字体栈通过", () => {
+  const report = analyzeCjk(
+    styles('Inter, "PingFang SC", "Microsoft YaHei", sans-serif', 'Lora, "Songti SC", serif')
+  );
+  assert.equal(report.ok, true, JSON.stringify(report.checks));
+});
+
+test("serif 栈配 sans 中文回退不算通过（风格不匹配）", () => {
+  const report = analyzeCjk(
+    styles('Inter, "PingFang SC", sans-serif', 'Lora, "PingFang SC", serif')
+  );
+  assert.equal(report.ok, false);
+  const serif = report.checks.find((check) => check.name === "cjk-serif");
+  assert.ok(serif && !serif.ok, JSON.stringify(report.checks));
+});
+
+test("缺 font-sans 不通过，不静默放过", () => {
+  const report = analyzeCjk(styles(null, 'Lora, "Songti SC", serif'));
+  assert.equal(report.ok, false);
+  const sans = report.checks.find((check) => check.name === "cjk-sans");
+  assert.ok(sans && !sans.ok);
+});
+
+test("家族名带引号或不带引号都认", () => {
+  const quoted = analyzeCjk(styles('Inter, "PingFang SC", sans-serif', 'Lora, "Songti SC", serif'));
+  const bare = analyzeCjk(styles("Inter, PingFang SC, sans-serif", "Lora, Songti SC, serif"));
+  assert.equal(quoted.ok, true);
+  assert.equal(bare.ok, true);
+});
+
+test("已知的中文 webfont 也算回退（Noto Sans SC）", () => {
+  const report = analyzeCjk(styles("Noto Sans SC, sans-serif", "Noto Serif SC, serif"));
+  assert.equal(report.ok, true, JSON.stringify(report.checks));
+});

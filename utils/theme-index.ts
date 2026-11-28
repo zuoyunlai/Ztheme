@@ -1,5 +1,6 @@
 import { deriveRules, getPresetRules } from "@/utils/preset-rules";
 import { defaultPresets } from "@/utils/theme-presets";
+import { verifyTheme } from "@/utils/theme-verified";
 
 /**
  * 轻量主题索引（批次 F）。
@@ -19,6 +20,8 @@ export type ThemeIndexItem = {
   primary: string;
   /** 相对路径：客户端拿 base 拼即可，绝对值 42 套要多花 2.3KB */
   rulesUrl: string;
+  /** 对比度 + 规则 + CJK 三项都通过（判定依据见 rulesUrl） */
+  verified: boolean;
 };
 
 export type ThemeIndex = {
@@ -53,6 +56,7 @@ export function buildThemeIndex(origin: string, presets: Record<string, { label?
         intent: trimIntent(rules.intent || deriveRules(label, preset.styles).intent, label),
         primary,
         rulesUrl: "/r/themes/" + slug + "/rules",
+        verified: verifyTheme(slug, label, preset.styles).ok,
       };
     });
 

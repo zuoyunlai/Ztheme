@@ -2,6 +2,7 @@ import { getViewableTheme } from "@/actions/themes";
 import { notFound } from "next/navigation";
 import { getCommunityDataForTheme } from "@/actions/community-themes";
 import ThemeView from "@/components/theme-view";
+import { verifyTheme } from "@/utils/theme-verified";
 import { Metadata } from "next";
 
 interface ThemePageProps {
@@ -69,11 +70,13 @@ export default async function ThemePage({ params }: ThemePageProps) {
     notFound();
   }
   const communityData = await communityPromise;
+  // 判定在服务端算一次，客户端只渲染：对比度 / 规则 / CJK 的依据都随 props 下去。
+  const verification = verifyTheme(theme.id, theme.name ?? theme.id, theme.styles as never);
 
   return (
     <div className="flex flex-1 flex-col">
       <div className="container mx-auto px-4 py-8">
-        <ThemeView theme={theme} communityData={communityData} />
+        <ThemeView theme={theme} communityData={communityData} verification={verification} />
       </div>
     </div>
   );
