@@ -1,0 +1,10 @@
+name: PR audit
+
+on: pull_request
+
+jobs:
+  design:
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/ztheme-audit.yml
