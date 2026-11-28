@@ -2,6 +2,7 @@ import { recordAIUsage, tryConsumeFreeQuota, updateAIUsageTokens } from "@/actio
 import { THEME_GENERATION_TOOLS } from "@/lib/ai/generate-theme/tools";
 import { GENERATE_THEME_SYSTEM } from "@/lib/ai/prompts";
 import { buildGenerationBrief, buildShortlist, buildShortlistInstructions } from "@/lib/ai/shortlist";
+import { sanitizeSuggestedName } from "@/utils/ai/suggested-name";
 import { baseProviderOptions, myProvider } from "@/lib/ai/providers";
 import { handleError } from "@/lib/error-response";
 import { AI_REQUEST_FREE_TIER_LIMIT } from "@/lib/constants";
@@ -120,10 +121,16 @@ export async function POST(req: NextRequest) {
           },
         });
 
+        // 模型在 tool-call 里给的建议名要留到 tool-result 才能随 metadata 发出去
+        let suggestedName: string | undefined;
         writer.merge(
           result.toUIMessageStream({
             messageMetadata: ({ part }) => {
               // `toolName` is not typed for some reason, must be kept in sync with the actual tool names
+              if (part.type === "tool-call" && part.toolName === "generateTheme") {
+                suggestedName = sanitizeSuggestedName((part as { input?: { suggestedName?: unknown } }).input?.suggestedName);
+                return undefined;
+              }
               if (part.type === "tool-result" && part.toolName === "generateTheme") {
                 // 把判定结果一起带回前端/agent：让「生成即过闸门」有可读的证据，
                 // 而不是等用户落地后才发现白字压浅底
@@ -133,6 +140,7 @@ export async function POST(req: NextRequest) {
                   contrast: summarizeThemeContrast(styles),
                   // 让用户看见这次参考了哪几套（检索结果之前完全不可见）
                   basedOn: shortlist.map((item) => ({ slug: item.slug, label: item.label })),
+                  suggestedName,
                 };
               }
             },

@@ -28,6 +28,7 @@ const SNAPSHOTS = [
   "data/preset-lifecycle.json",
   "lib/ai/prompts.ts",
   "lib/ai/shortlist.ts",
+  "lib/ai/generate-theme/tools.ts",
   "data/ai-eval-cases.json",
 ];
 const checkOnly = process.argv.includes("--check");

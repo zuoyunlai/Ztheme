@@ -139,6 +139,7 @@ function AssistantMessage({ message, isLastMessageStreaming }: AssistantMessageP
                   <ChatThemePreview
                     status="complete"
                     themeStyles={themeStyles}
+                    suggestedName={message.metadata?.suggestedName}
                     className="p-0 border-border/40 shadow-sm overflow-hidden rounded-xl"
                   >
                     <ScrollArea className="h-48">

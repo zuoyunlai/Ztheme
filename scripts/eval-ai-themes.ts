@@ -25,7 +25,15 @@ const verbose = args.includes("--verbose");
 
 const cases = loadCases(CASES);
 const fixtures = readdirSync(FIXTURES).filter((f) => f.endsWith(".json")).sort();
-const sourceFiles = ["lib/ai/prompts.ts", "lib/ai/shortlist.ts", "scripts/lib/ai-eval.ts", CASES, ...fixtures.map((f) => join(FIXTURES, f))];
+const sourceFiles = [
+  "lib/ai/prompts.ts",
+  "lib/ai/shortlist.ts",
+  // 工具描述与输入 schema 也会改变生成行为，一起绑进指纹
+  "lib/ai/generate-theme/tools.ts",
+  "scripts/lib/ai-eval.ts",
+  CASES,
+  ...fixtures.map((f) => join(FIXTURES, f)),
+];
 const print = fingerprint(sourceFiles);
 
 let failed = 0;

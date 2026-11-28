@@ -500,6 +500,21 @@ brief 现在由三段组成：候选清单（骨架）、**前 2 套的规则摘
 **没做修复后的二次点击复核**：Radix 下拉菜单需要真实指针事件，JS `.click()` 不触发；逐次点击到第三步时菜单状态不稳。改成「单测锁决策 + tsc/build 双绿」，比再花几轮点菜单更可靠。
 
 **顺带记一笔 a11y 缺口**（没改）：顶栏那个「更多」触发按钮是纯图标（`MoreVertical`），没有 aria-label，屏幕阅读器只会念成「按钮」。
+### 追加（同日，AI 给主题命名建议；方案 A）
+
+问题：AI 生成主题时**不命名**——输出 schema 只有 light/dark，提示词没要求，`applyGeneratedTheme` 只写 styles，保存对话框的 `initialThemeName` 默认空。于是生成完名字仍是原预设名，保存时从零手填。
+
+方案 A（不动主题输出 schema，避免波及 registry/CLI/card/评测）：
+
+- `generateTheme` 的 `inputSchema` 加可选 `suggestedName`（描述里要求 2–8 字、用户语言、不带引号书名号）；
+- 系统提示新增第 3 条「Name it」；
+- 路由在 `tool-call` 里捕获、在 `tool-result` 时随 `messageMetadata.suggestedName` 发出；
+- `sanitizeSuggestedName` 清洗：去包裹引号/书名号、压空白、限 2–16 字、带句读（说明它不是名字）直接丢弃——不编名字；
+- store 加 `suggestedThemeName`；`applyGeneratedTheme(styles, name)` 写入；切预设与保存成功后清空；保存对话框 `initialThemeName` 预填，用户可改可清空。
+
+配套口径修正：AI 评测指纹原先只覆盖 `prompts.ts`/`shortlist.ts`，现在把 `lib/ai/generate-theme/tools.ts` 也绑进去（工具描述与输入 schema 同样改变生成行为）；catalog 快照同步加这一项。
+
+**未验证（不假装绿）**：模型是否真的按提示传 `suggestedName`、以及保存框预填的真实观感——两者都需要一次真实生成（登录态 + 额度）。能验证的部分已验：sanitize 的 6 条单测、tsc、build、全量 verify（150 测试）。
 **验证口径**：`npm run verify` 真实退出码 0（tsc / lint / 116 个测试 / check:text / i18n / check:presets /
 check:parity / check:aesthetics / check:rules / check:ai-eval / check:catalog / check:lifecycle / check:fonts / check:eol）。
 运行 `npm run verify` 时必须用 `set -o pipefail` 或直接看 `$?`——管道接 `tail` 会吞掉失败码，本轮踩过一次。

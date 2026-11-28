@@ -29,6 +29,9 @@ interface EditorStore {
   redo: () => void;
   canUndo: () => boolean;
   canRedo: () => boolean;
+  /** 模型给的主题名建议，仅用于保存对话框预填；用户确认后清空 */
+  suggestedThemeName: string | null;
+  setSuggestedThemeName: (name: string | null) => void;
 }
 
 export const useEditorStore = create<EditorStore>()(
@@ -36,6 +39,8 @@ export const useEditorStore = create<EditorStore>()(
     (set, get) => ({
       themeState: defaultThemeState,
       themeCheckpoint: null,
+      suggestedThemeName: null,
+      setSuggestedThemeName: (name: string | null) => set({ suggestedThemeName: name }),
       history: [],
       future: [],
       setThemeState: (newState: ThemeEditorState) => {
@@ -105,6 +110,8 @@ export const useEditorStore = create<EditorStore>()(
         set({
           themeState: newThemeState,
           themeCheckpoint: newThemeState, // Applying a preset also updates the checkpoint
+          // 切了预设，之前 AI 给的建议名就过期了，别让它继续预填保存框
+          suggestedThemeName: null,
           history: updatedHistory,
           future: [],
         });

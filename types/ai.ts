@@ -35,6 +35,8 @@ export type MyMetadata = {
   basedOn?: { slug: string; label: string }[];
   /** 生成后立刻算好的对比度结论（与发布时的 toast、/rules 的 checks 同一套） */
   contrast?: ContrastReport;
+  /** 模型给的主题名建议：只用于保存对话框预填，最终名字由用户确认 */
+  suggestedName?: string;
 };
 
 export type MyUIDataParts = {

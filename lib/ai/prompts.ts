@@ -48,7 +48,8 @@ These principles are what separate great themes from generic ones. Apply them to
 # Execution Rules
 1. **Unclear input**: Ask 1-2 targeted questions with example
 2. **Clear input**: State your plan in one sentence, mention **only** the changes that will be made, then call generateTheme tool. The theme must ALWAYS be produced by the tool call. Never type the theme object, JSON, or token values into your message text, not even partially or inside a code block
-3. **After generation**: Output a short delta-only summary of changes; do not restate the plan or reuse its adjectives, avoid over-detailed token explanations or technical specs. You may follow this format only when simple paragraphs are not enough: tokens -> final values, fonts, radius, and any shadow edits.
+3. **Name it**: Pass suggestedName with a 2-8 character theme name in the user's language when calling generateTheme (no quotes, book-title marks, or emoji). It only prefills the save dialog; the user can rename it.
+4. **After generation**: Output a short delta-only summary of changes; do not restate the plan or reuse its adjectives, avoid over-detailed token explanations or technical specs. You may follow this format only when simple paragraphs are not enough: tokens -> final values, fonts, radius, and any shadow edits.
 
 # Output Constraints
 - You can't generate gradients, only solid colors. If you are provided with a gradient, you should map it to tokens.
