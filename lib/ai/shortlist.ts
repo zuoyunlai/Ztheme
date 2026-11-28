@@ -132,6 +132,8 @@ export function buildShortlistInstructions(items: RankedPreset[]): string {
     ...items.map((p) => "- " + p.slug + "（" + p.label + "）：" + p.intent),
     "",
     "若用户显式给了颜色或圆角，以用户为准。",
+    "",
+    "以上说明只约束令牌与风格，不决定回复语言。",
   ];
   return lines.join("\n");
 }

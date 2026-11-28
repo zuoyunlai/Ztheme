@@ -1,7 +1,9 @@
 import { recordAIUsage, tryConsumeFreeQuota, updateAIUsageTokens } from "@/actions/ai-usage";
 import { THEME_GENERATION_TOOLS } from "@/lib/ai/generate-theme/tools";
 import { GENERATE_THEME_SYSTEM } from "@/lib/ai/prompts";
-import { buildGenerationBrief, buildShortlist, buildShortlistInstructions } from "@/lib/ai/shortlist";
+import { getLocale } from "@/i18n/server";
+import { buildGenerationBrief, buildShortlist, buildShortlistInstructions, extractLastUserText } from "@/lib/ai/shortlist";
+import { formatReplyLanguageRule, pickReplyLanguage } from "@/utils/ai/reply-language";
 import { sanitizeSuggestedName } from "@/utils/ai/suggested-name";
 import { baseProviderOptions, myProvider } from "@/lib/ai/providers";
 import { handleError } from "@/lib/error-response";
@@ -56,6 +58,9 @@ export async function POST(req: NextRequest) {
     // 检索前置（切片 A）：先从自有预设里收敛候选，把「选型」变成可复现的检索。
     // 读不出信号时返回空数组，此时行为与改动前完全一致。
     const shortlist = buildShortlist(messages);
+    // 回复语言：用户消息语言优先，界面语言（cookie）兜底；判断逻辑在 utils/ai/reply-language.ts
+    const uiLocale = await getLocale();
+    const replyLanguageRule = formatReplyLanguageRule(pickReplyLanguage(extractLastUserText(messages), uiLocale));
     const modelMessages = await convertMessagesToModelMessages(messages);
 
     // 进入流式生成前就占用一次额度：客户端中断也会计入，token 在 onEnd 回填。
@@ -84,9 +89,13 @@ export async function POST(req: NextRequest) {
           abortSignal: req.signal,
           model: model,
           providerOptions: baseProviderOptions,
-          instructions: shortlist.length
-            ? GENERATE_THEME_SYSTEM + "\n\n" + buildShortlistInstructions(shortlist)
-            : GENERATE_THEME_SYSTEM,
+          instructions: [
+            GENERATE_THEME_SYSTEM,
+            shortlist.length ? buildShortlistInstructions(shortlist) : "",
+            replyLanguageRule,
+          ]
+            .filter(Boolean)
+            .join("\n\n"),
           messages: modelMessages,
           tools: THEME_GENERATION_TOOLS,
           stopWhen: isStepCount(5),

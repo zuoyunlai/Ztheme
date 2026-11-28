@@ -515,6 +515,26 @@ brief 现在由三段组成：候选清单（骨架）、**前 2 套的规则摘
 配套口径修正：AI 评测指纹原先只覆盖 `prompts.ts`/`shortlist.ts`，现在把 `lib/ai/generate-theme/tools.ts` 也绑进去（工具描述与输入 schema 同样改变生成行为）；catalog 快照同步加这一项。
 
 **未验证（不假装绿）**：模型是否真的按提示传 `suggestedName`、以及保存框预填的真实观感——两者都需要一次真实生成（登录态 + 额度）。能验证的部分已验：sanitize 的 6 条单测、tsc、build、全量 verify（150 测试）。
+### 追加（同日，回复语言：用户语言优先、界面语言兜底）
+
+现状核查：模型只被告知 `Match user's exact language`，而界面 locale（cookie `ztheme-locale`）**从未进入请求**——`app/api/generate-theme`、`lib/ai/**`、`hooks/use-ai*` 里 0 处 locale。于是 `@[modern-minimal]`、`🔆 再暗点` 这类语言特征弱的输入全靠模型猜；另外我加的 brief 是中文写的，理论上会把英文用户的回复往中文拽。
+
+方案 A 落地：
+
+- `utils/ai/reply-language.ts`：先剥掉 @引用 / 十六进制色值 / URL / 数字 / emoji，再判语言——CJK 命中按中文、拉丁词按英文、其余回落界面 locale；`formatReplyLanguageRule` 把它拼成一条可粘贴的规则。
+- 路由用 `getLocale()`（服务端读 cookie，**无需改客户端**）拿到 `zh-CN`/`en`，把规则追加进 instructions；界面切语言后下一次生成即生效。
+- 提示词第 57 行改成带兜底的版本；`suggestedName` 那条同步改成「用户语言，判不出时用界面语言」；shortlist 块尾部加一句「以上只约束令牌与风格，不决定回复语言」，抵消 brief 中文的偏置。
+
+**实测**（`scripts/probe-reply-language.ts`，默认不发请求，本轮共 6 次调用含两次脚本调整）：
+
+```
+√ @[modern-minimal] + 界面中文        → 当前选中的基础主题是 **modern-minimal**，我只应用它…
+√ make it warmer and softer + 界面中文 → I'll build a warm, soft theme with cream-tinted surfaces…
+```
+
+第一条验证「界面语言兜底」，第二条验证「用户语言优先、不被界面覆盖」——正是方案 A 的两侧。
+
+**边界与未验证**：中英混排输入按中文判（有意，母语更可能按中文读回复）；用户明说「reply in English」时模型会跟随用户指令，规则不禁止；探针不挂工具，所以测的是语言规则本身，真实链路里工具调用后的回复文本没单独验（要真实生成，登录态 + 额度）。
 **验证口径**：`npm run verify` 真实退出码 0（tsc / lint / 116 个测试 / check:text / i18n / check:presets /
 check:parity / check:aesthetics / check:rules / check:ai-eval / check:catalog / check:lifecycle / check:fonts / check:eol）。
 运行 `npm run verify` 时必须用 `set -o pipefail` 或直接看 `$?`——管道接 `tail` 会吞掉失败码，本轮踩过一次。
