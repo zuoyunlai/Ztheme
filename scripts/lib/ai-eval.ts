@@ -170,32 +170,50 @@ export function loadCases(path: string): EvalCase[] {
 }
 
 /**
- * 取「会被提交的那份内容」：优先读 git 索引，读不到（临时目录、未跟踪文件）再退回工作区。
+ * 指纹不读文件内容，只读 git 为每个文件算好的 blob 哈希。
  *
- * 只哈希工作区文件时，Windows 的 CRLF/BOM、编辑器回写都可能让同一份提交在本地和 CI
- * 算出两个指纹（2026-11-28 实测：两边各算出一个值，门禁因此长期只在一边可用）。
- * 索引里的内容与 CI 检出的内容是同一份，指纹才真正表示「这次提交改了什么」。
+ * 读内容时，同一份提交在 Windows 与 Linux 上会因为 CRLF、BOM、编辑器回写算出两个值
+ * （2026-11-28 实测：本机一个、CI 一个，门禁长期只在一边有效）。blob 哈希存在 .git 里，
+ * 由提交本身决定，跨平台、跨机器都只有一个值。
+ *
+ * 未跟踪文件（临时目录里的测试文件、还没 git add 的新样本）没有 blob，退回哈希内容。
  */
-function committedText(rel: string): string {
+function blobHashes(files: string[]): Map<string, string> {
+  const map = new Map<string, string>();
   try {
-    return execFileSync("git", ["show", ":" + rel], {
+    const out = execFileSync("git", ["ls-files", "-s", "--", ...files], {
       cwd: process.cwd(),
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"],
       maxBuffer: 8 * 1024 * 1024,
     });
+    for (const line of out.split("\n")) {
+      const tab = line.indexOf("\t");
+      if (tab < 0) continue;
+      const blob = line.slice(0, tab).split(" ")[1];
+      if (blob) map.set(line.slice(tab + 1), blob);
+    }
   } catch {
-    return readFileSync(join(process.cwd(), rel), "utf8");
+    // 不是 git 仓库：全部走内容哈希
   }
+  return map;
 }
 
 /** 指纹覆盖「提示词 + 评测器 + 用例 + 样本」：任一改动都会让旧批准失效。 */
 export function fingerprint(files: string[]): string {
   const digest = createHash("sha256");
+  const blobs = blobHashes(files);
   for (const rel of [...files].sort()) {
     digest.update(rel + "\0");
-    // 再归一 BOM 与换行：索引里的历史文件可能本来就是 CRLF，两种写法收敛成同一种。
-    digest.update(committedText(rel).replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n"));
+    const blob = blobs.get(rel);
+    if (blob) {
+      digest.update("blob:" + blob);
+    } else {
+      const text = readFileSync(join(process.cwd(), rel), "utf8")
+        .replace(/^\uFEFF/, "")
+        .replace(/\r\n?/g, "\n");
+      digest.update("file:" + createHash("sha256").update(text).digest("hex"));
+    }
     digest.update("\0");
   }
   return digest.digest("hex");
