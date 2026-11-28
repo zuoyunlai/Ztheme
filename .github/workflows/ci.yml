@@ -43,6 +43,12 @@ jobs:
         if: always()
         run: npm run check:text && npm run i18n:scan:strict
 
+      # public/r/themes 是构建产物、被 .gitignore 忽略，而 check:presets 校验的
+      # 正是这份产物。干净检出里没有该目录，不先生成就会秒挂在「读不到 registry.json」。
+      - name: 生成 registry 产物
+        if: always()
+        run: npm run generate-theme-registry
+
       - name: 预设与规则
         if: always()
         run: |
