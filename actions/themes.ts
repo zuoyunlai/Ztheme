@@ -16,12 +16,15 @@ import {
   ErrorCode,
   actionError,
   actionSuccess,
+  type ActionResult,
 } from "@/types/errors";
 import { MAX_FREE_THEMES } from "@/lib/constants";
 import { getMyActiveSubscription } from "@/lib/subscription";
 import { logError } from "@/lib/shared";
 import { recordThemeVersion } from "@/actions/theme-versions";
 import { mergeThemeStylesWithDefaults } from "@/utils/theme-styles";
+import { describeVerification, type VerificationSummary } from "@/utils/verification-summary";
+import { verifyTheme } from "@/utils/theme-verified";
 
 // Helper to get user ID with better error handling
 async function getCurrentUserId(): Promise<string> {
@@ -172,6 +175,44 @@ export async function getViewableTheme(themeId: string) {
   }
 
   return owned;
+}
+
+/**
+ * 「提交验证」：按当前用户与主题 id 现算三项判定（对比度 / 规则 / CJK）。
+ *
+ * 只查 themeTable 且带 userId 条件：已发布主题的公开读取走 getViewableTheme，
+ * 这里不该成为按 id 探测他人私有主题的入口。
+ *
+ * 验证是纯函数判定，不写库：徽章永远跟当前 styles 一致，保存主题后自然重算，
+ * 不存在「曾经通过」这种会过期的状态。
+ */
+export async function verifyMyTheme(themeId: string): Promise<ActionResult<VerificationSummary>> {
+  try {
+    if (!themeId) return actionError(ErrorCode.VALIDATION_ERROR, "Theme ID required");
+
+    const userId = await getCurrentUserId();
+    const [owned] = await db
+      .select({
+        id: themeTable.id,
+        name: themeTable.name,
+        styles: themeTable.styles,
+      })
+      .from(themeTable)
+      .where(and(eq(themeTable.id, themeId), eq(themeTable.userId, userId)))
+      .limit(1);
+
+    if (!owned) return actionError(ErrorCode.THEME_NOT_FOUND, "Theme not found");
+
+    return actionSuccess(
+      describeVerification(verifyTheme(owned.id, owned.name ?? owned.id, owned.styles as never))
+    );
+  } catch (error) {
+    logError(error as Error, { action: "verifyMyTheme", themeId });
+    if ((error as Error)?.name === "UnauthorizedError") {
+      return actionError(ErrorCode.UNAUTHORIZED, "Unauthorized");
+    }
+    return actionError(ErrorCode.UNKNOWN_ERROR, "验证失败，请稍后重试");
+  }
 }
 
 /**

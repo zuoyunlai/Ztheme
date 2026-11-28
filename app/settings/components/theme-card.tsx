@@ -46,6 +46,9 @@ import {
   Tag,
   ArrowRight,
   GitCompare,
+  BadgeCheck,
+  CheckCircle2,
+  XCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
@@ -63,16 +66,22 @@ import type { TokenChange } from "@/utils/theme-token-diff";
 import Link from "next/link";
 import { toast } from "@/components/ui/use-toast";
 import { ThemePreview } from "@/components/theme-preview";
+import { VerifiedBadge } from "@/components/verified-badge";
+import { verifyMyTheme } from "@/actions/themes";
+import type { VerificationSummary } from "@/utils/verification-summary";
 
 interface ThemeCardProps {
   theme: Theme;
   isPublished?: boolean;
+  /** 服务端现算的三项判定，作为徽章初始状态 */
+  verification: VerificationSummary;
   className?: string;
 }
 
 export function ThemeCard({
   theme,
   isPublished = false,
+  verification: initialVerification,
   className,
 }: ThemeCardProps) {
   const { themeState, setThemeState } = useEditorStore();
@@ -98,6 +107,34 @@ export function ThemeCard({
   const versionNumbers = new Set((versionsResult ?? []).map((v) => v.version));
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const mode = themeState.currentMode;
+
+  // 徽章以服务端现算结果为初始值；点「提交验证」后按最新 styles 重算并就地更新
+  const [verification, setVerification] = useState<VerificationSummary>(initialVerification);
+  const [showVerifyDialog, setShowVerifyDialog] = useState(false);
+  const [verifying, setVerifying] = useState(false);
+  const [verifyError, setVerifyError] = useState<string | null>(null);
+
+  const runVerification = async () => {
+    setVerifying(true);
+    setVerifyError(null);
+    try {
+      const result = await verifyMyTheme(theme.id);
+      if (result.success) {
+        setVerification(result.data);
+      } else {
+        setVerifyError(result.error.message);
+      }
+    } catch (error) {
+      setVerifyError(error instanceof Error ? error.message : "验证失败，请稍后重试");
+    } finally {
+      setVerifying(false);
+    }
+  };
+
+  const handleOpenVerify = () => {
+    setShowVerifyDialog(true);
+    void runVerification();
+  };
 
   const handleDelete = () => {
     setShowDeleteDialog(true);
@@ -200,6 +237,9 @@ export function ThemeCard({
               <h3 className={cn("text-foreground text-sm font-medium")}>
                 {theme.name}
               </h3>
+              {verification.ok && (
+                <VerifiedBadge title="已验证：对比度、规则（与令牌一致）、CJK 三项都通过" />
+              )}
               {isPublished && (
                 <Badge
                   variant="secondary"
@@ -243,6 +283,10 @@ export function ThemeCard({
             >
               <History className="h-4 w-4" />
               版本历史
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={handleOpenVerify} className="gap-2">
+              <BadgeCheck className="h-4 w-4" />
+              提交验证
             </DropdownMenuItem>
             <DropdownMenuItem onClick={handleShare} className="gap-2">
               <Copy className="h-4 w-4" />
@@ -540,6 +584,79 @@ export function ThemeCard({
                 "保存标签"
               )}
             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog
+        open={showVerifyDialog}
+        onOpenChange={(open) => {
+          setShowVerifyDialog(open);
+          if (!open) setVerifyError(null);
+        }}
+      >
+        <DialogContent className="max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>验证「{theme.name}」</DialogTitle>
+            <DialogDescription>
+              对比度、规则、CJK 三项都通过才会显示「已验证」徽章。
+              <span className="block">验证按当前保存的内容现算，不会改动主题。</span>
+            </DialogDescription>
+          </DialogHeader>
+
+          {verifying ? (
+            <div className="text-muted-foreground flex items-center gap-2 py-8 text-sm">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              验证中…
+            </div>
+          ) : verifyError ? (
+            <p className="text-destructive py-6 text-sm">验证失败：{verifyError}</p>
+          ) : (
+            <div className="space-y-4">
+              <div
+                className={cn(
+                  "flex items-center gap-2 text-sm font-medium",
+                  verification.ok ? "text-emerald-600" : "text-destructive"
+                )}
+              >
+                {verification.ok ? (
+                  <CheckCircle2 className="size-4" />
+                ) : (
+                  <XCircle className="size-4" />
+                )}
+                {verification.ok ? "三项都通过" : "未通过，原因如下"}
+              </div>
+              <ul className="space-y-3">
+                {verification.checks.map((check) => (
+                  <li key={check.id} className="rounded-md border p-3">
+                    <div className="flex items-center gap-2 text-sm font-medium">
+                      {check.ok ? (
+                        <CheckCircle2 className="size-4 text-emerald-600" />
+                      ) : (
+                        <XCircle className="text-destructive size-4" />
+                      )}
+                      {check.label}
+                    </div>
+                    <ul className="text-muted-foreground mt-1.5 space-y-1 text-xs">
+                      {check.details.map((detail) => (
+                        <li key={detail}>{detail}</li>
+                      ))}
+                    </ul>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <DialogFooter>
+            {!verifying && !verification.ok && (
+              <Button variant="outline" asChild>
+                <Link href={`/editor/theme/${theme.id}`}>
+                  <Edit className="mr-2 size-4" />
+                  去编辑主题
+                </Link>
+              </Button>
+            )}
+            <Button onClick={() => setShowVerifyDialog(false)}>关闭</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

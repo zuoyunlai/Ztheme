@@ -15,10 +15,10 @@ import { ThemePreset } from "@/types/theme";
 import { getPresetThemeStyles } from "@/utils/theme-preset-helper";
 import { isVerifiedPreset } from "@/utils/preset-verified";
 import { verifyTheme } from "@/utils/theme-verified";
+import { VerifiedBadge } from "@/components/verified-badge";
 import {
   ArrowLeft,
   ArrowRight,
-  BadgeCheck,
   Check,
   ChevronDown,
   Heart,
@@ -67,18 +67,6 @@ const isThemeNew = (preset: ThemePreset) => {
   timePeriod.setDate(timePeriod.getDate() - 5);
   return createdAt > timePeriod;
 };
-
-/** 三项判定（对比度 / 规则 / CJK）都通过才出现；依据写在 title 里。 */
-const VerifiedBadge: React.FC = () => (
-  <Badge
-    variant="secondary"
-    className="shrink-0 gap-1 rounded-full px-1.5 text-[10px] font-normal"
-    title="已验证：对比度、规则、CJK 三项都通过"
-  >
-    <BadgeCheck className="size-3" />
-    已验证
-  </Badge>
-);
 
 const ThemeControls = () => {
   const applyThemePreset = useEditorStore((store) => store.applyThemePreset);

@@ -1,5 +1,7 @@
 import { getThemes } from "@/actions/themes";
 import { ThemesList } from "@/app/settings/components/themes-list";
+import { describeVerification } from "@/utils/verification-summary";
+import { verifyTheme } from "@/utils/theme-verified";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { auth } from "@/lib/auth";
@@ -17,7 +19,15 @@ export default async function ThemesPage() {
   if (!session) redirect("/editor/theme");
 
   const themes = await getThemes();
-  const sortedThemes = themes.sort((a, b) => {
+  // 验证是纯函数、按当前保存的 styles 现算：不写库，徽章永远与内容一致，
+  // 也避免「曾经通过」这种保存后仍未更新的过期状态。
+  const themesWithVerification = themes.map((theme) => ({
+    ...theme,
+    verification: describeVerification(
+      verifyTheme(theme.id, theme.name ?? theme.id, theme.styles as never)
+    ),
+  }));
+  const sortedThemes = themesWithVerification.sort((a, b) => {
     return (b.createdAt?.getTime() || 0) - (a.createdAt?.getTime() || 0);
   });
 

@@ -12,12 +12,15 @@ import {
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useImeSafeInput } from "@/hooks/use-ime-safe-input";
 import type { Theme } from "@/types/theme";
+import type { VerificationSummary } from "@/utils/verification-summary";
 import { ArrowUpDown, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ThemeCard } from "./theme-card";
 
 interface ThemeWithPublished extends Theme {
   isPublished: boolean;
+  /** 服务端按当前 styles 现算的三项判定；卡片据此显示徽章 */
+  verification: VerificationSummary;
 }
 
 interface ThemesListProps {
@@ -102,6 +105,7 @@ export function ThemesList({ themes }: ThemesListProps) {
                 key={theme.id}
                 theme={theme}
                 isPublished={theme.isPublished}
+                verification={theme.verification}
               />
             ))}
           </div>
