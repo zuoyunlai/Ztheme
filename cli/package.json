@@ -1,18 +1,23 @@
 {
   "name": "ztheme-cli",
-  "version": "0.0.5",
-  "description": "Ztheme 主题 CLI：不依赖 shadcn，从站点直接拉取主题 CSS 变量",
+  "version": "0.0.6",
+  "description": "Ztheme 主题 CLI：从站点拉取主题 CSS 变量，并在仓库里扫设计漂移",
   "type": "module",
   "bin": {
     "ztheme": "ztheme.mjs"
   },
   "files": [
     "ztheme.mjs",
+    "audit.mjs",
+    "color.mjs",
     "README.md",
     "LICENSE"
   ],
   "engines": {
     "node": ">=18"
+  },
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org"
   },
   "license": "MIT",
   "repository": {

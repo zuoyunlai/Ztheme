@@ -2,19 +2,23 @@
 /**
  * ztheme —— 不依赖 shadcn 的主题 CLI。
  *
- * 只做三件事，全部走 HTTP：读索引、看单套、落到本地 CSS。
+ * 只做四件事：读索引、看单套、落到本地 CSS、扫仓库漂移。
+ * 前 3 件全部走 HTTP；audit 在本地静态扫描，不复制服务端的判定算法。
  * 不用 shadcn CLI、不用 MCP、不需要登录，只要求 Node 18+（用内置 fetch）。
  *
  *   node cli/ztheme.mjs list
  *   node cli/ztheme.mjs show modern-minimal
  *   node cli/ztheme.mjs add modern-minimal [--out ztheme] [--print]
  *   node cli/ztheme.mjs check modern-minimal [--strict]
+ *   node cli/ztheme.mjs audit [path] [--json]
  *
  * 默认站点取 ZTHEME_BASE 环境变量，否则 http://localhost:3001。
  */
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
+
+import { auditProject, formatHuman, formatJson } from "./audit.mjs";
 
 const BASE = (process.env.ZTHEME_BASE ?? "http://localhost:3001").replace(/\/$/, "");
 
@@ -140,6 +144,150 @@ const digestOf = (value) =>
 const LOCK_DIR = ".ztheme";
 const LOCK_FILE = join(LOCK_DIR, "theme-lock.json");
 
+const failWith = (msg, code = 1) => {
+  console.error("[ztheme] " + msg);
+  process.exit(code);
+};
+
+const tryGetJson = async (path) => {
+  try {
+    const res = await fetch(BASE + path);
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+};
+
+/** 支持 --name value 与 --name=value；缺值返回 undefined */
+const valueOf = (name) => {
+  const prefix = "--" + name + "=";
+  const inline = argv.find((arg) => arg.startsWith(prefix));
+  if (inline) return inline.slice(prefix.length);
+  const index = argv.indexOf("--" + name);
+  if (index < 0) return undefined;
+  const value = argv[index + 1];
+  return value && !value.startsWith("--") ? value : undefined;
+};
+
+/** audit 的位置参数：跳过 --theme / --max-warnings 的取值 */
+const auditTargetOf = () => {
+  const rest = argv.slice(1);
+  for (let index = 0; index < rest.length; index++) {
+    const arg = rest[index];
+    if (arg === "--theme" || arg === "--max-warnings") {
+      index += 1;
+      continue;
+    }
+    if (arg.startsWith("--")) continue;
+    return arg;
+  }
+  return ".";
+};
+
+const loadAuditConfig = (root) => {
+  const file = join(root, LOCK_DIR, "audit.json");
+  if (!existsSync(file)) return { config: {}, warnings: [] };
+
+  let parsed;
+  try {
+    parsed = JSON.parse(readFileSync(file, "utf8"));
+  } catch (error) {
+    failWith("无法解析 " + file + "：" + (error?.message ?? error), 2);
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    failWith("audit 配置必须是对象：" + file, 2);
+  }
+
+  const warnings = [];
+  const allowed = ["theme", "include", "exclude", "severity", "ignore", "maxWarnings"];
+  for (const key of Object.keys(parsed)) {
+    if (!allowed.includes(key)) warnings.push("未知配置项 " + key + "（已忽略）");
+  }
+  for (const key of ["include", "exclude"]) {
+    if (
+      parsed[key] !== undefined &&
+      (!Array.isArray(parsed[key]) || parsed[key].some((value) => typeof value !== "string"))
+    ) {
+      failWith("audit." + key + " 必须是字符串数组", 2);
+    }
+  }
+  if (parsed.theme !== undefined && typeof parsed.theme !== "string") {
+    failWith("audit.theme 必须是字符串", 2);
+  }
+  if (
+    parsed.maxWarnings !== undefined &&
+    (!Number.isInteger(parsed.maxWarnings) || parsed.maxWarnings < 0)
+  ) {
+    failWith("audit.maxWarnings 必须是非负整数", 2);
+  }
+  if (parsed.severity !== undefined) {
+    if (!parsed.severity || typeof parsed.severity !== "object" || Array.isArray(parsed.severity)) {
+      failWith("audit.severity 必须是对象", 2);
+    }
+    for (const [rule, level] of Object.entries(parsed.severity)) {
+      if (!["off", "warn", "error"].includes(level)) {
+        failWith("audit.severity." + rule + " 必须是 off / warn / error", 2);
+      }
+    }
+  }
+  if (parsed.ignore !== undefined) {
+    if (!Array.isArray(parsed.ignore)) failWith("audit.ignore 必须是数组", 2);
+    for (const entry of parsed.ignore) {
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+        failWith("audit.ignore 的每一项必须是对象", 2);
+      }
+      for (const key of ["rule", "file", "value"]) {
+        if (entry[key] !== undefined && typeof entry[key] !== "string") {
+          failWith("audit.ignore." + key + " 必须是字符串", 2);
+        }
+      }
+    }
+  }
+
+  return { config: parsed, warnings };
+};
+
+const readLockFile = (root) => {
+  const file = join(root, LOCK_FILE);
+  if (!existsSync(file)) return null;
+  try {
+    return JSON.parse(readFileSync(file, "utf8"));
+  } catch (error) {
+    failWith("无法解析锁文件 " + file + "：" + (error?.message ?? error), 2);
+  }
+};
+
+/**
+ * audit 的主题来源：本地 CSS 优先（离线、可复现），否则回站点。
+ * 拉取失败不阻断扫描，只关闭建议。
+ */
+const loadAuditTheme = async (root, slug) => {
+  const cssFile = join(root, "ztheme", slug + ".css");
+  if (existsSync(cssFile)) {
+    const vars = parseCssVars(readFileSync(cssFile, "utf8"));
+    if (Object.keys(vars.light).length || Object.keys(vars.dark).length) {
+      return { slug, source: "lock", tokens: vars };
+    }
+  }
+
+  const item = await tryGetJson("/r/themes/" + slug);
+  if (item?.cssVars) {
+    return {
+      slug,
+      source: "site",
+      tokens: {
+        light: item.cssVars.light ?? {},
+        dark: item.cssVars.dark ?? {},
+      },
+    };
+  }
+
+  console.error("[ztheme] 无法读取主题 " + slug + "，继续扫描但关闭 token 建议");
+  return { slug, source: "none", tokens: undefined };
+};
+
+
 const TOKENS = [
   "background", "foreground", "card", "card-foreground", "popover", "popover-foreground",
   "primary", "primary-foreground", "secondary", "secondary-foreground",
@@ -186,8 +334,13 @@ const main = async () => {
   ztheme init <slug> [--dir .]      生成 ztheme/<slug>.css + AGENTS.md 片段 + .ztheme/theme-lock.json
   ztheme check --lock [--file x.css]
                                     与锁文件比对：本地 CSS 变差、或站点主题已更新时报警（--strict 判失败）
+  ztheme audit [path] [--json] [--theme <slug>] [--max-warnings <n>] [--quiet]
+                                    扫描 TSX/JSX/TS/JS 里的硬编码颜色与任意值；
+                                    --json 只输出 JSON；默认只告警，不阻断
 环境变量：
-  ZTHEME_BASE   站点地址，默认 ${BASE}`);
+  ZTHEME_BASE            站点地址，默认 ${BASE}
+  ZTHEME_THEME           audit 的对照主题（等价 --theme）
+  ZTHEME_MAX_WARNINGS    audit 的告警阈值（等价 --max-warnings）`);
     return;
   }
 
@@ -295,6 +448,10 @@ const main = async () => {
       "改配色后的硬性验收（必须跑，别只看截图）：",
       "",
       "    npx ztheme-cli check --file " + relCss + " --rules " + slug + " --strict",
+      "",
+      "提交前自查（必须跑，别只看截图）：",
+      "",
+      "    npx ztheme-cli audit --json",
       "",
       "### 可判定断言",
       "",
@@ -487,6 +644,57 @@ const main = async () => {
     }
     // --strict：不达标与无法判定都算失败（边界档保持只提示，与站点门禁一致）
     if (strict && (totalFails || totalUnknown)) process.exit(1);
+    return;
+  }
+
+  if (cmd === "audit") {
+    const target = auditTargetOf();
+    const root = resolve(target);
+    if (!existsSync(root)) failWith("扫描目录不存在：" + root, 2);
+
+    const { config, warnings } = loadAuditConfig(root);
+    for (const warning of warnings) console.error("[ztheme] 警告：" + warning);
+
+    const flagTheme = valueOf("theme");
+    const envTheme = process.env.ZTHEME_THEME;
+    const configTheme = typeof config.theme === "string" ? config.theme : undefined;
+    const lock = readLockFile(root);
+    const slug =
+      (flagTheme && flagTheme.trim()) ||
+      (envTheme && envTheme.trim()) ||
+      configTheme ||
+      lock?.slug ||
+      null;
+
+    const rawMax = valueOf("max-warnings") ?? process.env.ZTHEME_MAX_WARNINGS ?? config.maxWarnings;
+    let maxWarnings = null;
+    if (rawMax !== undefined && rawMax !== null && String(rawMax).trim() !== "") {
+      const parsed = Number(rawMax);
+      if (!Number.isInteger(parsed) || parsed < 0) {
+        failWith("--max-warnings 需要非负整数", 2);
+      }
+      maxWarnings = parsed;
+    }
+
+    const theme = slug ? await loadAuditTheme(root, slug) : null;
+    const result = await auditProject({
+      root,
+      include: config.include,
+      exclude: config.exclude,
+      severity: config.severity,
+      ignore: config.ignore,
+      theme,
+    });
+
+    if (flags.has("json")) console.log(formatJson(result));
+    else console.log(formatHuman(result, { quiet: flags.has("quiet") }));
+
+    if (result.errors.length > 0) {
+      process.exitCode = 2;
+      return;
+    }
+    const overBudget = maxWarnings !== null && result.summary.warnings > maxWarnings;
+    if (result.summary.errors > 0 || overBudget) process.exitCode = 1;
     return;
   }
 

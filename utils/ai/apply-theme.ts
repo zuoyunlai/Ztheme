@@ -6,8 +6,10 @@ import { sanitizeThemeStyles } from "@/utils/theme-sanitize";
 
 import { describeContrastRepair, repairThemeContrast } from "./contrast-repair";
 
-export function applyGeneratedTheme(themeStyles: ThemeStyles) {
-  const { themeState, setThemeState } = useEditorStore.getState();
+export function applyGeneratedTheme(themeStyles: ThemeStyles, suggestedName?: string) {
+  const { themeState, setThemeState, setSuggestedThemeName } = useEditorStore.getState();
+  // 名字只是保存对话框的预填建议，不写进 token，也不改 preset
+  setSuggestedThemeName(suggestedName ?? null);
 
   // Merge the generated theme styles with the default theme styles
   // if the generated theme styles are missing a value, use the default theme styles

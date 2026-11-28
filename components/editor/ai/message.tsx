@@ -136,9 +136,17 @@ function AssistantMessage({ message, isLastMessageStreaming }: AssistantMessageP
               const themeStyles = part.output;
               return (
                 <div key={key} className="flex flex-col gap-1.5">
+                  {message.metadata?.suggestedName ? (
+                    <p className="px-0.5 text-xs">
+                      <span className="text-muted-foreground">主题名：</span>
+                      <span className="text-foreground font-medium">{message.metadata.suggestedName}</span>
+                      <span className="text-muted-foreground/70">（保存时可改）</span>
+                    </p>
+                  ) : null}
                   <ChatThemePreview
                     status="complete"
                     themeStyles={themeStyles}
+                    suggestedName={message.metadata?.suggestedName}
                     className="p-0 border-border/40 shadow-sm overflow-hidden rounded-xl"
                   >
                     <ScrollArea className="h-48">

@@ -56,6 +56,8 @@ interface DialogActionsContextType {
   setCssImportOpen: (open: boolean) => void;
   setCodePanelOpen: (open: boolean) => void;
   setSaveDialogOpen: (open: boolean) => void;
+  /** AI 建议的主题名（保存对话框预填）；用掉即清空 */
+  suggestedThemeName: string | null;
   setShareDialogOpen: (open: boolean) => void;
 
   // Handler functions
@@ -76,8 +78,15 @@ function useDialogActionsStore(): DialogActionsContextType {
   const [shareUrl, setShareUrl] = useState("");
   const [dialogKey, _setDialogKey] = useState(0);
 
-  const { themeState, setThemeState, applyThemePreset, hasThemeChangedFromCheckpoint, hasUnsavedChanges } =
-    useEditorStore();
+  const {
+    themeState,
+    setThemeState,
+    applyThemePreset,
+    hasThemeChangedFromCheckpoint,
+    hasUnsavedChanges,
+    suggestedThemeName,
+    setSuggestedThemeName,
+  } = useEditorStore();
   const { getPreset } = useThemePresetStore();
   const { data: session } = authClient.useSession();
   const { openAuthDialog } = useAuthStore();
@@ -157,6 +166,8 @@ function useDialogActionsStore(): DialogActionsContextType {
         theme_name: theme?.name,
       });
       if (!theme) return;
+      // 名字已经被采纳（或用户改过），建议名用掉就清空，避免下次保存又预填旧名字
+      setSuggestedThemeName(null);
       applyThemePreset(theme?.id || themeState.preset || "default");
       if (pendingAction === "share") {
         handleShareClick(theme?.id);
@@ -263,6 +274,7 @@ function useDialogActionsStore(): DialogActionsContextType {
     cssImportOpen,
     codePanelOpen,
     saveDialogOpen,
+    suggestedThemeName,
     shareDialogOpen,
     shareUrl,
     dialogKey,
@@ -316,6 +328,8 @@ export function DialogActionsProvider({ children }: { children: ReactNode }) {
         onOpenChange={store.setSaveDialogOpen}
         onSave={store.saveTheme}
         isSaving={store.isCreatingTheme}
+        // AI 生成后把建议名带进输入框；用户可改可清空
+        initialThemeName={store.suggestedThemeName ?? ""}
         existingThemeName={store.existingThemeName}
         onUpdateExisting={store.handleUpdateExisting}
         isUpdating={store.isUpdatingTheme}

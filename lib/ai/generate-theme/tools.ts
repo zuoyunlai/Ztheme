@@ -16,8 +16,11 @@ function extractJsonCandidate(text: string): string {
 
 export const THEME_GENERATION_TOOLS = {
   generateTheme: tool({
-    description: `Generates a complete shadcn/ui theme (light and dark) based on the current conversation context. Use this tool once you have a clear understanding of the user's request, which may include a text prompt, images, an SVG, or a base theme reference (@[theme_name]). The theme must always be produced through this tool call; never write theme JSON or token values into the assistant message text.`,
-    inputSchema: z.object({}),
+    description: `Generates a complete shadcn/ui theme (light and dark) based on the current conversation context. Use this tool once you have a clear understanding of the user's request, which may include a text prompt, images, an SVG, or a base theme reference (@[theme_name]). The theme must always be produced through this tool call; never write theme JSON or token values into the assistant message text. Also pass a short suggestedName (2-8 characters in the user's language) so the save dialog can prefill it; the user can rename it later.`,
+    inputSchema: z.object({
+      /** 只是保存对话框的预填建议；最终名字由用户确认 */
+      suggestedName: z.string().max(24).optional(),
+    }),
     outputSchema: themeStylesOutputSchema,
     // v7 用「每个工具自带的 contextSchema + 调用的 toolsContext」替换 experimental_context。
     // writer 是流对象，无法用 zod 校验，这里只借 z.custom 声明类型。

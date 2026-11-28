@@ -1,0 +1,532 @@
+/**
+ * ztheme audit —— 在用户仓库里找设计漂移（零依赖）。
+ *
+ * 只做静态、高置信度的检查：Tailwind 任意值、行内颜色、裸色值（默认关闭）。
+ * 不解析动态字符串、不做 AST、不复制对比度算法；对比度仍归 check / POST /r/check。
+ */
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { join, sep } from "node:path";
+
+import { deltaE, parseColor } from "./color.mjs";
+
+export const TOOL = "ztheme-cli";
+export const SCHEMA_VERSION = 1;
+
+const VERSION = (() => {
+  try {
+    const pkg = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8"));
+    return typeof pkg.version === "string" ? pkg.version : "0.0.0";
+  } catch {
+    return "0.0.0";
+  }
+})();
+
+export const DEFAULT_SEVERITY = {
+  "no-arbitrary-color": "warn",
+  "no-arbitrary-size": "warn",
+  "no-inline-color": "warn",
+  "no-hardcoded-color": "off",
+};
+
+const DEFAULT_INCLUDE = ["app", "components", "src", "pages"];
+const DEFAULT_EXCLUDE = [
+  "node_modules",
+  ".next",
+  ".git",
+  "dist",
+  "build",
+  "coverage",
+  ".ztheme",
+  "ztheme",
+  "components/ui",
+  "**/icons/**",
+  "**/opengraph-image.tsx",
+  "**/twitter-image.tsx",
+  "**/icon.tsx",
+  "**/apple-icon.tsx",
+];
+const SOURCE_EXT = /\.(tsx|jsx|ts|js)$/i;
+const MAX_FILE_SIZE = 1024 * 1024;
+
+const COLOR_TOKENS = [
+  "background",
+  "foreground",
+  "card",
+  "card-foreground",
+  "popover",
+  "popover-foreground",
+  "primary",
+  "primary-foreground",
+  "secondary",
+  "secondary-foreground",
+  "muted",
+  "muted-foreground",
+  "accent",
+  "accent-foreground",
+  "destructive",
+  "destructive-foreground",
+  "border",
+  "input",
+  "ring",
+  "chart-1",
+  "chart-2",
+  "chart-3",
+  "chart-4",
+  "chart-5",
+];
+
+const COLOR_PATTERN =
+  /#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})\b|rgba?\([^)]*\)|hsla?\([^)]*\)|oklch\([^)]*\)/i;
+
+const R_COLOR_VALUE =
+  /\b(?:bg|text|border(?:-[trblxy])?|fill|stroke|from|via|to|ring|outline(?:-[a-z]+)?|divide(?:-[xy])?|decoration|caret|accent)-\[([^\]\n]+)\]/g;
+const R_ARBITRARY_SIZE =
+  /\b(?:rounded(?:-[a-z]+)?|p[xytrbl]?|m[xytrbl]?|gap(?:-[xy])?|space-[xy]|shadow)-\[([^\]\n]+)\]/g;
+const R_STYLE_BLOCK = /style\s*=\s*\{\{([\s\S]*?)\}\}/g;
+const R_STYLE_COLOR =
+  /(?:^|[,{\s])(color|background|backgroundColor|borderColor|fill|stroke|boxShadow)\s*:\s*(["'`])([^"'`]*)\2/g;
+const R_QUOTED = /(["'`])([^"'`]*)\1/g;
+const R_IGNORE = /ztheme-ignore(?:-next-line)?\s*([a-z-]+)?/;
+
+const toPosix = (value) => value.split(sep).join("/");
+
+function globToRegExp(pattern) {
+  const normalized = pattern.replace(/\\/g, "/").replace(/^\.\//, "");
+  let source = "";
+  for (let index = 0; index < normalized.length; index++) {
+    const char = normalized[index];
+    if (char === "*") {
+      if (normalized[index + 1] === "*") {
+        source += ".*";
+        index += 1;
+        if (normalized[index + 1] === "/") index += 1;
+      } else {
+        source += "[^/]*";
+      }
+    } else if (char === "?") {
+      source += "[^/]";
+    } else {
+      source += char.replace(/[.+^${}()|[\]\\]/g, "\\$&");
+    }
+  }
+  return new RegExp("^" + source + "$");
+}
+
+function isExcluded(relPath, exclude) {
+  for (const pattern of exclude) {
+    if (!/[*?]/.test(pattern)) {
+      const trimmed = pattern.replace(/\/+$/, "");
+      if (relPath === trimmed || relPath.startsWith(trimmed + "/")) return true;
+    } else if (globToRegExp(pattern).test(relPath)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function lineStartsOf(text) {
+  const starts = [0];
+  for (let index = 0; index < text.length; index++) {
+    if (text[index] === "\n") starts.push(index + 1);
+  }
+  return starts;
+}
+
+function positionAt(starts, index) {
+  let low = 0;
+  let high = starts.length - 1;
+  while (low <= high) {
+    const mid = Math.floor((low + high) / 2);
+    if (starts[mid] <= index) low = mid + 1;
+    else high = mid - 1;
+  }
+  const lineIndex = Math.max(0, high);
+  return { line: lineIndex + 1, column: index - starts[lineIndex] + 1 };
+}
+
+function lineAt(text, starts, index) {
+  const { line } = positionAt(starts, index);
+  const start = starts[line - 1];
+  const end = text.indexOf("\n", start);
+  return text.slice(start, end < 0 ? text.length : end);
+}
+
+function extractColor(text) {
+  const match = COLOR_PATTERN.exec(text);
+  return match ? match[0] : null;
+}
+
+function isColorValue(value) {
+  if (/^(?:white|black)$/i.test(value.trim())) return true;
+  return COLOR_PATTERN.test(value);
+}
+
+/** 只有「整个值就是颜色」才算颜色；`shadow-[0_2px_4px_#000]` 仍是尺寸类 */
+function isPureColorValue(value) {
+  const trimmed = value.trim();
+  if (/^(?:white|black)$/i.test(trimmed)) return true;
+  if (parseColor(trimmed)) return true;
+  return (
+    /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(trimmed) ||
+    /^(?:rgba?|hsla?|oklch)\([^)]*\)$/i.test(trimmed)
+  );
+}
+
+function isNonScaleValue(value) {
+  if (value.includes("var(")) return true;
+  if (
+    /^(?:inherit|initial|unset|revert|revert-layer|auto|none|full|transparent|currentcolor)$/i.test(
+      value.trim()
+    )
+  ) {
+    return true;
+  }
+  return (
+    /^(?:var|calc|clamp|min|max|env|theme)\(/i.test(value.trim()) ||
+    /^-?[\d.]+(?:ch|em|ex|cap|ic|lh|rlh)$/i.test(value.trim())
+  );
+}
+
+function buildPalette(theme) {
+  const palette = new Map();
+  for (const mode of ["light", "dark"]) {
+    const tokens = theme?.tokens?.[mode];
+    if (!tokens) continue;
+    for (const token of COLOR_TOKENS) {
+      if (palette.has(token)) continue;
+      const parsed = parseColor(tokens[token]);
+      if (parsed) palette.set(token, parsed);
+    }
+  }
+  return palette;
+}
+
+function suggestColor(value, palette) {
+  if (!palette.size) return null;
+  const parsed = parseColor(value) ?? parseColor(extractColor(value) ?? "");
+  if (!parsed) return null;
+  let best = null;
+  for (const [token, candidate] of palette) {
+    const distance = deltaE(parsed, candidate);
+    if (!best || distance < best.distance) best = { token, distance };
+  }
+  if (!best || best.distance >= 10) return null;
+  return "--" + best.token;
+}
+
+function ignoredLinesOf(lines) {
+  const ignored = new Map();
+  const mark = (lineNumber, rule) => {
+    if (!ignored.has(lineNumber)) ignored.set(lineNumber, { all: false, rules: new Set() });
+    const entry = ignored.get(lineNumber);
+    if (rule) entry.rules.add(rule);
+    else entry.all = true;
+  };
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index];
+    const match = R_IGNORE.exec(line);
+    if (!match) continue;
+    const rule = match[1] || null;
+    if (line.includes("ztheme-ignore-next-line")) mark(index + 2, rule);
+    else mark(index + 1, rule);
+  }
+  return ignored;
+}
+
+function isIgnored(ignored, line, rule) {
+  const entry = ignored.get(line);
+  if (!entry) return false;
+  return entry.all || entry.rules.has(rule);
+}
+
+function isCommentLine(text, starts, index) {
+  const line = lineAt(text, starts, index).trim();
+  return (
+    line.startsWith("//") || line.startsWith("/*") || line.startsWith("*") || line.startsWith("{/*")
+  );
+}
+
+/**
+ * @param {object} options
+ * @param {string} options.root
+ * @param {string[]} [options.include]
+ * @param {string[]} [options.exclude]
+ * @param {{ slug?: string | null, source?: string, tokens?: { light?: Record<string,string>, dark?: Record<string,string> } }} [options.theme]
+ * @param {Record<string, string>} [options.severity]
+ * @param {Array<{ rule?: string, file?: string, value?: string }>} [options.ignore]
+ * @param {Date} [options.now]
+ */
+export async function auditProject(options) {
+  const root = options.root ?? process.cwd();
+  const include = (options.include ?? DEFAULT_INCLUDE).filter((entry) =>
+    existsSync(join(root, entry))
+  );
+  const effectiveInclude = include.length ? include : ["."];
+  const exclude = [...DEFAULT_EXCLUDE, ...(options.exclude ?? [])];
+  const severity = { ...DEFAULT_SEVERITY, ...(options.severity ?? {}) };
+  const ignoreConfig = options.ignore ?? [];
+  const palette = buildPalette(options.theme);
+  const theme = {
+    slug: options.theme?.slug ?? null,
+    source: options.theme?.source ?? null,
+    suggestions: palette.size > 0,
+  };
+
+  const findings = [];
+  const errors = [];
+  const skipped = [];
+  const seen = new Set();
+  let scannedFiles = 0;
+  let summaryIgnored = 0;
+
+  const addFinding = (file, starts, index, rule, value, evidence, suggestion) => {
+    const level = severity[rule] ?? "off";
+    if (level === "off") return;
+    const { line, column } = positionAt(starts, index);
+    const key = [file, line, column, rule, value].join("\u0000");
+    if (seen.has(key)) return;
+    seen.add(key);
+    findings.push({
+      file,
+      line,
+      column,
+      rule,
+      severity: level,
+      value,
+      evidence,
+      suggestion: suggestion ?? null,
+    });
+  };
+
+  const scanFile = (absolute, rel) => {
+    let text;
+    try {
+      text = readFileSync(absolute, "utf8");
+    } catch (error) {
+      errors.push({ file: rel, message: String(error?.message ?? error) });
+      return;
+    }
+    scannedFiles += 1;
+    const starts = lineStartsOf(text);
+    const lines = text.split(/\r?\n/);
+    const ignored = ignoredLinesOf(lines);
+
+    const emit = (match, rule, value, suggestion) => {
+      const { line } = positionAt(starts, match.index);
+      if (isIgnored(ignored, line, rule)) return "ignored";
+      const ignoreMatch = ignoreConfig.find(
+        (entry) =>
+          (!entry.rule || entry.rule === rule) &&
+          (!entry.value || entry.value === value) &&
+          (!entry.file || globToRegExp(entry.file).test(rel))
+      );
+      if (ignoreMatch) return "ignored";
+      addFinding(rel, starts, match.index, rule, value, match[0], suggestion);
+      return "added";
+    };
+
+    let ignoredCount = 0;
+
+    R_COLOR_VALUE.lastIndex = 0;
+    for (const match of text.matchAll(R_COLOR_VALUE)) {
+      const value = match[1];
+      if (!isColorValue(value) || value.includes("var(")) continue;
+      if (isCommentLine(text, starts, match.index)) continue;
+      const outcome = emit(match, "no-arbitrary-color", value, suggestColor(value, palette));
+      if (outcome === "ignored") ignoredCount += 1;
+    }
+
+    R_ARBITRARY_SIZE.lastIndex = 0;
+    for (const match of text.matchAll(R_ARBITRARY_SIZE)) {
+      const value = match[1];
+      if (isPureColorValue(value) || isNonScaleValue(value)) continue;
+      if (isCommentLine(text, starts, match.index)) continue;
+      const outcome = emit(match, "no-arbitrary-size", value, null);
+      if (outcome === "ignored") ignoredCount += 1;
+    }
+
+    R_STYLE_BLOCK.lastIndex = 0;
+    for (const block of text.matchAll(R_STYLE_BLOCK)) {
+      const blockStart = block.index ?? 0;
+      const body = block[1] ?? "";
+      R_STYLE_COLOR.lastIndex = 0;
+      for (const property of body.matchAll(R_STYLE_COLOR)) {
+        const rawValue = property[3] ?? "";
+        if (!isColorValue(rawValue) || rawValue.includes("var(")) continue;
+        const value = extractColor(rawValue) ?? rawValue;
+        const index = blockStart + (property.index ?? 0);
+        const fakeMatch = { index, 0: property[0] };
+        const outcome = emit(fakeMatch, "no-inline-color", value, suggestColor(value, palette));
+        if (outcome === "ignored") ignoredCount += 1;
+      }
+    }
+
+    const hardcodedLevel = severity["no-hardcoded-color"] ?? "off";
+    if (hardcodedLevel !== "off") {
+      for (let index = 0; index < lines.length; index++) {
+        const line = lines[index];
+        if (isCommentLine(text, starts, starts[index])) continue;
+        if (line.includes("className") || line.includes("style") || line.includes("import "))
+          continue;
+        R_QUOTED.lastIndex = 0;
+        for (const quoted of line.matchAll(R_QUOTED)) {
+          const raw = quoted[2] ?? "";
+          if (!isColorValue(raw)) continue;
+          const value = extractColor(raw) ?? raw;
+          const fakeMatch = { index: starts[index] + (quoted.index ?? 0), 0: quoted[0] };
+          const outcome = emit(
+            fakeMatch,
+            "no-hardcoded-color",
+            value,
+            suggestColor(value, palette)
+          );
+          if (outcome === "ignored") ignoredCount += 1;
+        }
+      }
+    }
+
+    // 标记数可能大于实际命中数；以实际被抑制的 finding 为准
+    summaryIgnored += ignoredCount;
+  };
+
+  const visit = (absolute, rel) => {
+    let stat;
+    try {
+      stat = statSync(absolute);
+    } catch (error) {
+      errors.push({ file: rel || ".", message: String(error?.message ?? error) });
+      return;
+    }
+    if (stat.isDirectory()) {
+      let entries;
+      try {
+        entries = readdirSync(absolute);
+      } catch (error) {
+        errors.push({ file: rel || ".", message: String(error?.message ?? error) });
+        return;
+      }
+      for (const entry of entries) {
+        const childRel = rel && rel !== "." ? rel + "/" + entry : entry;
+        if (isExcluded(childRel, exclude)) continue;
+        visit(join(absolute, entry), childRel);
+      }
+      return;
+    }
+    if (!stat.isFile() || !SOURCE_EXT.test(absolute)) return;
+    if (stat.size > MAX_FILE_SIZE) {
+      skipped.push({ file: rel, reason: "too-large" });
+      return;
+    }
+    scanFile(absolute, rel);
+  };
+
+  for (const entry of effectiveInclude) {
+    const absolute = entry === "." ? root : join(root, entry);
+    if (!existsSync(absolute)) continue;
+    visit(absolute, entry === "." ? "" : toPosix(entry));
+  }
+
+  findings.sort((left, right) => {
+    return (
+      left.file.localeCompare(right.file) ||
+      left.line - right.line ||
+      left.column - right.column ||
+      left.rule.localeCompare(right.rule) ||
+      left.value.localeCompare(right.value)
+    );
+  });
+
+  const warnings = findings.filter((finding) => finding.severity === "warn").length;
+  const errorCount = findings.filter((finding) => finding.severity === "error").length;
+  const generatedAt = (options.now instanceof Date ? options.now : new Date()).toISOString();
+
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    tool: TOOL,
+    toolVersion: VERSION,
+    generatedAt,
+    theme,
+    config: {
+      include: effectiveInclude,
+      exclude: options.exclude ?? [],
+      severity,
+    },
+    summary: {
+      files: scannedFiles,
+      errors: errorCount,
+      warnings,
+      ignored: summaryIgnored,
+      skipped: skipped.length,
+    },
+    findings,
+    skipped,
+    errors,
+  };
+}
+
+export function formatJson(result) {
+  return JSON.stringify(result, null, 2);
+}
+
+export function formatHuman(result, options = {}) {
+  const quiet = options.quiet === true;
+  const lines = [];
+  lines.push(
+    "ztheme audit · " +
+      result.summary.files +
+      " 个文件 · " +
+      result.summary.warnings +
+      " 条告警 · " +
+      result.summary.errors +
+      " 条错误"
+  );
+  if (result.theme.slug) {
+    lines.push(
+      "主题 " +
+        result.theme.slug +
+        "（" +
+        result.theme.source +
+        (result.theme.suggestions ? "" : "，建议已关闭") +
+        "）"
+    );
+  } else {
+    lines.push("未指定主题：只报告漂移，不给 token 建议");
+  }
+  if (result.summary.ignored) lines.push("已忽略 " + result.summary.ignored + " 条");
+  if (quiet) return lines.join("\n");
+
+  let currentFile = null;
+  const limit = options.limit ?? 10;
+  for (const finding of result.findings.slice(0, limit)) {
+    if (finding.file !== currentFile) {
+      currentFile = finding.file;
+      lines.push("");
+      lines.push(finding.file);
+    }
+    lines.push(
+      "  " +
+        finding.line +
+        ":" +
+        finding.column +
+        "  " +
+        finding.severity +
+        "  " +
+        finding.rule +
+        "  " +
+        finding.evidence +
+        (finding.suggestion ? "  →  " + finding.suggestion : "")
+    );
+  }
+  if (result.findings.length > limit) {
+    lines.push("");
+    lines.push("前 " + limit + " 条已展示；完整结果用 --json。");
+  }
+  if (result.errors.length) {
+    lines.push("");
+    lines.push("无法扫描 " + result.errors.length + " 个文件：");
+    for (const error of result.errors.slice(0, 5)) {
+      lines.push("  ! " + error.file + "：" + error.message);
+    }
+  }
+  return lines.join("\n");
+}

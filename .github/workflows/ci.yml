@@ -24,8 +24,61 @@ jobs:
       - name: 安装依赖
         run: npm ci
 
-      - name: 类型检查 + Lint
-        run: npm run verify
+      # 拆成带名字的步骤：串成一条 npm run verify 时，任何一环失败都只报
+      # 「exit code 1」，看不出死在哪；拆开后 Actions 界面直接指出哪一步红。
+      # if: always() 让所有步骤都跑完，一次就能看到全部失败项，而不是逐个修。
+      - name: 类型检查
+        if: always()
+        run: npx tsc --noEmit
+
+      - name: Lint
+        if: always()
+        run: npm run lint
+
+      - name: 测试
+        if: always()
+        run: npm run test
+
+      - name: 中文文案与 i18n
+        if: always()
+        run: npm run check:text && npm run i18n:scan:strict
+
+      # public/r/themes 是构建产物、被 .gitignore 忽略，而 check:presets 校验的
+      # 正是这份产物。干净检出里没有该目录，不先生成就会秒挂在「读不到 registry.json」。
+      - name: 生成 registry 产物
+        if: always()
+        run: npm run generate-theme-registry
+
+      - name: 预设检查
+        if: always()
+        run: npm run check:presets
+
+      - name: APCA 一致性
+        if: always()
+        run: npm run check:parity
+
+      - name: 美学阈值
+        if: always()
+        run: npm run check:aesthetics
+
+      - name: 规则校验
+        if: always()
+        run: npm run check:rules
+
+      - name: AI 评测
+        if: always()
+        run: npm run check:ai-eval
+
+      - name: 生成物与快照一致
+        if: always()
+        run: |
+          npm run check:catalog
+          npm run check:lifecycle
+          npm run check:fonts
+
+      - name: 换行符
+        if: always()
+        run: npm run check:eol
 
   build:
     name: 生产构建

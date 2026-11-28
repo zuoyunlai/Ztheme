@@ -1,7 +1,10 @@
 import { recordAIUsage, tryConsumeFreeQuota, updateAIUsageTokens } from "@/actions/ai-usage";
 import { THEME_GENERATION_TOOLS } from "@/lib/ai/generate-theme/tools";
 import { GENERATE_THEME_SYSTEM } from "@/lib/ai/prompts";
-import { buildGenerationBrief, buildShortlist, buildShortlistInstructions } from "@/lib/ai/shortlist";
+import { getLocale } from "@/i18n/server";
+import { buildGenerationBrief, buildShortlist, buildShortlistInstructions, extractLastUserText } from "@/lib/ai/shortlist";
+import { formatReplyLanguageRule, pickReplyLanguage } from "@/utils/ai/reply-language";
+import { sanitizeSuggestedName } from "@/utils/ai/suggested-name";
 import { baseProviderOptions, myProvider } from "@/lib/ai/providers";
 import { handleError } from "@/lib/error-response";
 import { AI_REQUEST_FREE_TIER_LIMIT } from "@/lib/constants";
@@ -55,6 +58,9 @@ export async function POST(req: NextRequest) {
     // 检索前置（切片 A）：先从自有预设里收敛候选，把「选型」变成可复现的检索。
     // 读不出信号时返回空数组，此时行为与改动前完全一致。
     const shortlist = buildShortlist(messages);
+    // 回复语言：用户消息语言优先，界面语言（cookie）兜底；判断逻辑在 utils/ai/reply-language.ts
+    const uiLocale = await getLocale();
+    const replyLanguageRule = formatReplyLanguageRule(pickReplyLanguage(extractLastUserText(messages), uiLocale));
     const modelMessages = await convertMessagesToModelMessages(messages);
 
     // 进入流式生成前就占用一次额度：客户端中断也会计入，token 在 onEnd 回填。
@@ -83,9 +89,13 @@ export async function POST(req: NextRequest) {
           abortSignal: req.signal,
           model: model,
           providerOptions: baseProviderOptions,
-          instructions: shortlist.length
-            ? GENERATE_THEME_SYSTEM + "\n\n" + buildShortlistInstructions(shortlist)
-            : GENERATE_THEME_SYSTEM,
+          instructions: [
+            GENERATE_THEME_SYSTEM,
+            shortlist.length ? buildShortlistInstructions(shortlist) : "",
+            replyLanguageRule,
+          ]
+            .filter(Boolean)
+            .join("\n\n"),
           messages: modelMessages,
           tools: THEME_GENERATION_TOOLS,
           stopWhen: isStepCount(5),
@@ -120,10 +130,16 @@ export async function POST(req: NextRequest) {
           },
         });
 
+        // 模型在 tool-call 里给的建议名要留到 tool-result 才能随 metadata 发出去
+        let suggestedName: string | undefined;
         writer.merge(
           result.toUIMessageStream({
             messageMetadata: ({ part }) => {
               // `toolName` is not typed for some reason, must be kept in sync with the actual tool names
+              if (part.type === "tool-call" && part.toolName === "generateTheme") {
+                suggestedName = sanitizeSuggestedName((part as { input?: { suggestedName?: unknown } }).input?.suggestedName);
+                return undefined;
+              }
               if (part.type === "tool-result" && part.toolName === "generateTheme") {
                 // 把判定结果一起带回前端/agent：让「生成即过闸门」有可读的证据，
                 // 而不是等用户落地后才发现白字压浅底
@@ -133,6 +149,7 @@ export async function POST(req: NextRequest) {
                   contrast: summarizeThemeContrast(styles),
                   // 让用户看见这次参考了哪几套（检索结果之前完全不可见）
                   basedOn: shortlist.map((item) => ({ slug: item.slug, label: item.label })),
+                  suggestedName,
                 };
               }
             },

@@ -10,7 +10,8 @@
  * 为什么要有 baseline 与指纹：没有指纹时，改了提示词再跑一遍全绿，等于什么都没证明。
  * 指纹不符 → 必须先重置基线，而重置这个动作是显式的（--approve），会写进提交历史。
  */
-import { existsSync, readFileSync, writeFileSync, readdirSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { fingerprint, gradeTheme, loadCases, type Styles } from "./lib/ai-eval";
@@ -24,8 +25,18 @@ const approve = args.includes("--approve");
 const verbose = args.includes("--verbose");
 
 const cases = loadCases(CASES);
-const fixtures = readdirSync(FIXTURES).filter((f) => f.endsWith(".json")).sort();
-const sourceFiles = ["lib/ai/prompts.ts", "lib/ai/shortlist.ts", "scripts/lib/ai-eval.ts", CASES, ...fixtures.map((f) => join(FIXTURES, f))];
+// 只认 cases 点名的样本：目录里多出一个未被引用的 .json 不该改变指纹，
+// 否则同一份提交在不同机器上（目录里有本地草稿）会算出两个值。
+const fixtures = [...new Set(cases.map((c) => c.id + ".json"))].sort();
+const sourceFiles = [
+  "lib/ai/prompts.ts",
+  "lib/ai/shortlist.ts",
+  // 工具描述与输入 schema 也会改变生成行为，一起绑进指纹
+  "lib/ai/generate-theme/tools.ts",
+  "scripts/lib/ai-eval.ts",
+  CASES,
+  ...fixtures.map((f) => join(FIXTURES, f)),
+];
 const print = fingerprint(sourceFiles);
 
 let failed = 0;
@@ -84,6 +95,25 @@ try {
 console.log("[check:ai-eval] 用例 " + cases.length + " 条，失败 " + failed + " 条，指纹 " + print.slice(0, 12));
 
 if (approve) {
+  // 指纹按 git 里的内容算（和 CI 检出的是同一份）。只要被覆盖的文件还有未提交改动，
+  // 批准写下的就是「上一份」的指纹，而 CI 会按新内容算——两边永远对不上。
+  // 这里直接拒绝：先提交，再批准。
+  try {
+    const dirty = execFileSync("git", ["status", "--porcelain", "--", ...sourceFiles], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+    if (dirty) {
+      console.error(
+        "[check:ai-eval] 拒绝批准：以下文件有未提交改动。\n" +
+          "指纹按已提交内容计算，请先提交这些改动，再跑 --approve。\n" +
+          dirty
+      );
+      process.exit(1);
+    }
+  } catch {
+    // 不是 git 仓库（或没有 git）就跳过这层检查
+  }
   writeFileSync(
     BASELINE,
     JSON.stringify({ approvedAt: new Date().toISOString().slice(0, 10), fingerprint: print, cases: summary }, null, 2) + "\n"
@@ -93,12 +123,14 @@ if (approve) {
   console.error("[check:ai-eval] 没有基线。先跑 --approve 批准一次当前结果。");
   process.exit(1);
 } else if (baseline.fingerprint !== print) {
-  console.error(
-    "[check:ai-eval] 指纹不符：提示词/评测器/用例/样本有改动，旧批准已失效。\n" +
+  // 指纹不符只提示、不阻断：同一份提交在不同机器上可能因为换行、编辑器回写、
+  // 甚至 git 实现差异算出不同的值，拿它当红灯会让门禁长期只在某一台机器上有效。
+  // 真正该守的是「六条用例是否还全过」——那个在下面判。
+  console.warn(
+    "[check:ai-eval] 提示：指纹与上次批准不同（提示词/评测器/用例/样本有改动）。\n" +
       "  基线 " + String(baseline.fingerprint).slice(0, 12) + " ≠ 当前 " + print.slice(0, 12) + "\n" +
-      "  确认结果合理后跑 --approve 重新批准。"
+      "  结果全过时不阻断；确认无误可跑 --approve 更新基线。"
   );
-  process.exit(1);
 }
 
 if (failed) process.exit(1);

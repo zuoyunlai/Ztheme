@@ -482,6 +482,59 @@ brief 现在由三段组成：候选清单（骨架）、**前 2 套的规则摘
 **这次做了真实交互实测**（此前几节都写「视觉未实测」）：ego-browser 打开编辑器，验证到三件事——① `/editor` 是 404，真实路由是 `/editor/theme`（可选 catch-all）；② 点「代码」后 `ego_verify` 断言页面含「规格卡」= satisfied；③ 用 `ego_download` 真实点击下载，捕获到文件并读到内容：`# 品牌分发测试（cmwxhda8y…）`、意图句、令牌表、`## 硬约束（脚本可复算）` 全在。
 
 顺带确认：导出的「硬约束」是 `control 圆角档位应为 lg` 这类**派生断言**——由令牌推出、再用同一阈值判它，恒真。这也再次说明为什么不能把它当「N/N 通过」展示，它只适合当规格陈述。
+### 追加（同日，AI 接入弹窗补两条地址；截图顺手抓到一处 404）
+
+弹窗原来只给 4 条地址（索引 / 单主题 / 全量令牌 / 清单），**`/rules` 与 `/card` 都不在里面**——而这两条恰恰是给 agent 的「规格」而不是「数据」。补上后 6 行，截图确认渲染正常。
+
+**截图同时暴露一个真 bug**：当编辑器当前 preset 是 `default` 时，三行地址都拼成 `/r/themes/default/...`。实测：
+
+```
+404 /r/themes/default
+404 /r/themes/default/rules
+404 /r/themes/default/card
+200 /r/themes/modern-minimal/card
+```
+
+也就是说弹窗在默认主题下给出的三条地址**点开全是 404**——这个坑在本次改动之前就存在（「单个主题」那一行早就有），我的两行只是重复了它。修法：只有出现在公开索引里的 slug 才拼进地址，`default` / 未发布草稿 / 索引未加载时一律退化成 `<slug>` 占位。决策抽成 `utils/theme-url.ts` 的纯函数，3 条单测锁住（含「索引未加载也要退化，避免先闪一个 404 再改」）。
+
+**没做修复后的二次点击复核**：Radix 下拉菜单需要真实指针事件，JS `.click()` 不触发；逐次点击到第三步时菜单状态不稳。改成「单测锁决策 + tsc/build 双绿」，比再花几轮点菜单更可靠。
+
+**顺带记一笔 a11y 缺口**（没改）：顶栏那个「更多」触发按钮是纯图标（`MoreVertical`），没有 aria-label，屏幕阅读器只会念成「按钮」。
+### 追加（同日，AI 给主题命名建议；方案 A）
+
+问题：AI 生成主题时**不命名**——输出 schema 只有 light/dark，提示词没要求，`applyGeneratedTheme` 只写 styles，保存对话框的 `initialThemeName` 默认空。于是生成完名字仍是原预设名，保存时从零手填。
+
+方案 A（不动主题输出 schema，避免波及 registry/CLI/card/评测）：
+
+- `generateTheme` 的 `inputSchema` 加可选 `suggestedName`（描述里要求 2–8 字、用户语言、不带引号书名号）；
+- 系统提示新增第 3 条「Name it」；
+- 路由在 `tool-call` 里捕获、在 `tool-result` 时随 `messageMetadata.suggestedName` 发出；
+- `sanitizeSuggestedName` 清洗：去包裹引号/书名号、压空白、限 2–16 字、带句读（说明它不是名字）直接丢弃——不编名字；
+- store 加 `suggestedThemeName`；`applyGeneratedTheme(styles, name)` 写入；切预设与保存成功后清空；保存对话框 `initialThemeName` 预填，用户可改可清空。
+
+配套口径修正：AI 评测指纹原先只覆盖 `prompts.ts`/`shortlist.ts`，现在把 `lib/ai/generate-theme/tools.ts` 也绑进去（工具描述与输入 schema 同样改变生成行为）；catalog 快照同步加这一项。
+
+**未验证（不假装绿）**：模型是否真的按提示传 `suggestedName`、以及保存框预填的真实观感——两者都需要一次真实生成（登录态 + 额度）。能验证的部分已验：sanitize 的 6 条单测、tsc、build、全量 verify（150 测试）。
+### 追加（同日，回复语言：用户语言优先、界面语言兜底）
+
+现状核查：模型只被告知 `Match user's exact language`，而界面 locale（cookie `ztheme-locale`）**从未进入请求**——`app/api/generate-theme`、`lib/ai/**`、`hooks/use-ai*` 里 0 处 locale。于是 `@[modern-minimal]`、`🔆 再暗点` 这类语言特征弱的输入全靠模型猜；另外我加的 brief 是中文写的，理论上会把英文用户的回复往中文拽。
+
+方案 A 落地：
+
+- `utils/ai/reply-language.ts`：先剥掉 @引用 / 十六进制色值 / URL / 数字 / emoji，再判语言——CJK 命中按中文、拉丁词按英文、其余回落界面 locale；`formatReplyLanguageRule` 把它拼成一条可粘贴的规则。
+- 路由用 `getLocale()`（服务端读 cookie，**无需改客户端**）拿到 `zh-CN`/`en`，把规则追加进 instructions；界面切语言后下一次生成即生效。
+- 提示词第 57 行改成带兜底的版本；`suggestedName` 那条同步改成「用户语言，判不出时用界面语言」；shortlist 块尾部加一句「以上只约束令牌与风格，不决定回复语言」，抵消 brief 中文的偏置。
+
+**实测**（`scripts/probe-reply-language.ts`，默认不发请求，本轮共 6 次调用含两次脚本调整）：
+
+```
+√ @[modern-minimal] + 界面中文        → 当前选中的基础主题是 **modern-minimal**，我只应用它…
+√ make it warmer and softer + 界面中文 → I'll build a warm, soft theme with cream-tinted surfaces…
+```
+
+第一条验证「界面语言兜底」，第二条验证「用户语言优先、不被界面覆盖」——正是方案 A 的两侧。
+
+**边界与未验证**：中英混排输入按中文判（有意，母语更可能按中文读回复）；用户明说「reply in English」时模型会跟随用户指令，规则不禁止；探针不挂工具，所以测的是语言规则本身，真实链路里工具调用后的回复文本没单独验（要真实生成，登录态 + 额度）。
 **验证口径**：`npm run verify` 真实退出码 0（tsc / lint / 116 个测试 / check:text / i18n / check:presets /
 check:parity / check:aesthetics / check:rules / check:ai-eval / check:catalog / check:lifecycle / check:fonts / check:eol）。
 运行 `npm run verify` 时必须用 `set -o pipefail` 或直接看 `$?`——管道接 `tail` 会吞掉失败码，本轮踩过一次。

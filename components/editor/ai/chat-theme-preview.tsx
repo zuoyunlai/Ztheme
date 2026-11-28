@@ -16,23 +16,28 @@ type ChatThemePreviewPropsBase =
       status: "loading";
       expanded?: boolean;
       themeStyles?: Partial<ThemeStyles>;
+      suggestedName?: string;
     }
   | {
       status: "error";
       expanded?: boolean;
       errorText?: string;
       themeStyles?: Partial<ThemeStyles>;
+      suggestedName?: string;
     }
   | {
       status: "complete";
       expanded?: boolean;
       themeStyles: ThemeStyles;
+      /** 模型给的主题名建议，只用于预填保存对话框 */
+      suggestedName?: string;
     };
 
 export function ChatThemePreview({
   status,
   expanded = false,
   themeStyles,
+  suggestedName,
   className,
   children,
   ...props
@@ -76,7 +81,7 @@ export function ChatThemePreview({
   const handleApplyTheme = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
     e.stopPropagation();
-    if (status === "complete") applyGeneratedTheme(themeStyles);
+    if (status === "complete") applyGeneratedTheme(themeStyles, suggestedName);
   };
 
   if (status === "complete")

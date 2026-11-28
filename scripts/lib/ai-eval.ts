@@ -8,6 +8,7 @@
  * - 不联网、不调模型。评测对象是**已保存的模型输出样本**（tests/fixtures/ai-themes）。
  * - 不判「好不好看」。判的是「有没有踩到我们在提示词里明确禁止的坑」。
  */
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -168,12 +169,51 @@ export function loadCases(path: string): EvalCase[] {
   return parsed.cases;
 }
 
+/**
+ * 指纹不读文件内容，只读 git 为每个文件算好的 blob 哈希。
+ *
+ * 读内容时，同一份提交在 Windows 与 Linux 上会因为 CRLF、BOM、编辑器回写算出两个值
+ * （2026-11-28 实测：本机一个、CI 一个，门禁长期只在一边有效）。blob 哈希存在 .git 里，
+ * 由提交本身决定，跨平台、跨机器都只有一个值。
+ *
+ * 未跟踪文件（临时目录里的测试文件、还没 git add 的新样本）没有 blob，退回哈希内容。
+ */
+function blobHashes(files: string[]): Map<string, string> {
+  const map = new Map<string, string>();
+  try {
+    const out = execFileSync("git", ["ls-tree", "HEAD", "--", ...files], {
+      cwd: process.cwd(),
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+      maxBuffer: 8 * 1024 * 1024,
+    });
+    for (const line of out.split("\n")) {
+      const tab = line.indexOf("\t");
+      if (tab < 0) continue;
+      const blob = line.slice(0, tab).split(/\s+/)[2];
+      if (blob) map.set(line.slice(tab + 1), blob);
+    }
+  } catch {
+    // 不是 git 仓库：全部走内容哈希
+  }
+  return map;
+}
+
 /** 指纹覆盖「提示词 + 评测器 + 用例 + 样本」：任一改动都会让旧批准失效。 */
 export function fingerprint(files: string[]): string {
   const digest = createHash("sha256");
+  const blobs = blobHashes(files);
   for (const rel of [...files].sort()) {
     digest.update(rel + "\0");
-    digest.update(readFileSync(join(process.cwd(), rel)));
+    const blob = blobs.get(rel);
+    if (blob) {
+      digest.update("blob:" + blob);
+    } else {
+      const text = readFileSync(join(process.cwd(), rel), "utf8")
+        .replace(/^\uFEFF/, "")
+        .replace(/\r\n?/g, "\n");
+      digest.update("file:" + createHash("sha256").update(text).digest("hex"));
+    }
     digest.update("\0");
   }
   return digest.digest("hex");
