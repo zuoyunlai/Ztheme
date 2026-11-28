@@ -471,6 +471,17 @@ brief 现在由三段组成：候选清单（骨架）、**前 2 套的规则摘
 4 条单测：条目形状（确认没有 prompt 字段）、去重只更时间、超上限裁最旧、坏数据当空不崩界面。
 
 **这一节没证明什么**：事件是否真的到达 PostHog 未验证（开发环境 `initPostHog` 直接 return，生产才有 key）；也**没有后端消费方**——本地清单与事件流只是材料，不是 KPI。要让它变成判断依据，得有人（或下次会话）回看这 50 条，而不是把它接到仪表盘上充数。
+### 追加（同日，规格卡导出；以及本系列第一次真实交互实测）
+
+编辑器「主题代码」标题右侧多了一个「规格卡」按钮：一键下载 `ztheme-card-<slug>-<日期>.md`。实现分三层，都可测：
+
+- `themeCardFilename`：非法 slug（`../..`、大写）退化成 `custom`，不让路径注入。
+- `buildThemeCardMarkdown`：复用 `renderThemeCard`，`source` 固定 derived——未保存的草稿也能导，不必先发布。
+- `downloadTextFile`：无 DOM 时返回 false 而不是抛。
+
+**这次做了真实交互实测**（此前几节都写「视觉未实测」）：ego-browser 打开编辑器，验证到三件事——① `/editor` 是 404，真实路由是 `/editor/theme`（可选 catch-all）；② 点「代码」后 `ego_verify` 断言页面含「规格卡」= satisfied；③ 用 `ego_download` 真实点击下载，捕获到文件并读到内容：`# 品牌分发测试（cmwxhda8y…）`、意图句、令牌表、`## 硬约束（脚本可复算）` 全在。
+
+顺带确认：导出的「硬约束」是 `control 圆角档位应为 lg` 这类**派生断言**——由令牌推出、再用同一阈值判它，恒真。这也再次说明为什么不能把它当「N/N 通过」展示，它只适合当规格陈述。
 **验证口径**：`npm run verify` 真实退出码 0（tsc / lint / 116 个测试 / check:text / i18n / check:presets /
 check:parity / check:aesthetics / check:rules / check:ai-eval / check:catalog / check:lifecycle / check:fonts / check:eol）。
 运行 `npm run verify` 时必须用 `set -o pipefail` 或直接看 `$?`——管道接 `tail` 会吞掉失败码，本轮踩过一次。
