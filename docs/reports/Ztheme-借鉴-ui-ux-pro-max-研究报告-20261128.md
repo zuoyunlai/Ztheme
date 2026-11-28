@@ -482,6 +482,24 @@ brief 现在由三段组成：候选清单（骨架）、**前 2 套的规则摘
 **这次做了真实交互实测**（此前几节都写「视觉未实测」）：ego-browser 打开编辑器，验证到三件事——① `/editor` 是 404，真实路由是 `/editor/theme`（可选 catch-all）；② 点「代码」后 `ego_verify` 断言页面含「规格卡」= satisfied；③ 用 `ego_download` 真实点击下载，捕获到文件并读到内容：`# 品牌分发测试（cmwxhda8y…）`、意图句、令牌表、`## 硬约束（脚本可复算）` 全在。
 
 顺带确认：导出的「硬约束」是 `control 圆角档位应为 lg` 这类**派生断言**——由令牌推出、再用同一阈值判它，恒真。这也再次说明为什么不能把它当「N/N 通过」展示，它只适合当规格陈述。
+### 追加（同日，AI 接入弹窗补两条地址；截图顺手抓到一处 404）
+
+弹窗原来只给 4 条地址（索引 / 单主题 / 全量令牌 / 清单），**`/rules` 与 `/card` 都不在里面**——而这两条恰恰是给 agent 的「规格」而不是「数据」。补上后 6 行，截图确认渲染正常。
+
+**截图同时暴露一个真 bug**：当编辑器当前 preset 是 `default` 时，三行地址都拼成 `/r/themes/default/...`。实测：
+
+```
+404 /r/themes/default
+404 /r/themes/default/rules
+404 /r/themes/default/card
+200 /r/themes/modern-minimal/card
+```
+
+也就是说弹窗在默认主题下给出的三条地址**点开全是 404**——这个坑在本次改动之前就存在（「单个主题」那一行早就有），我的两行只是重复了它。修法：只有出现在公开索引里的 slug 才拼进地址，`default` / 未发布草稿 / 索引未加载时一律退化成 `<slug>` 占位。决策抽成 `utils/theme-url.ts` 的纯函数，3 条单测锁住（含「索引未加载也要退化，避免先闪一个 404 再改」）。
+
+**没做修复后的二次点击复核**：Radix 下拉菜单需要真实指针事件，JS `.click()` 不触发；逐次点击到第三步时菜单状态不稳。改成「单测锁决策 + tsc/build 双绿」，比再花几轮点菜单更可靠。
+
+**顺带记一笔 a11y 缺口**（没改）：顶栏那个「更多」触发按钮是纯图标（`MoreVertical`），没有 aria-label，屏幕阅读器只会念成「按钮」。
 **验证口径**：`npm run verify` 真实退出码 0（tsc / lint / 116 个测试 / check:text / i18n / check:presets /
 check:parity / check:aesthetics / check:rules / check:ai-eval / check:catalog / check:lifecycle / check:fonts / check:eol）。
 运行 `npm run verify` 时必须用 `set -o pipefail` 或直接看 `$?`——管道接 `tail` 会吞掉失败码，本轮踩过一次。

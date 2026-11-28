@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/revola";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import { useEditorStore } from "@/store/editor-store";
+import { usablePresetSlug } from "@/utils/theme-url";
 import { Check, Copy } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -31,6 +32,9 @@ export function MCPDialog({ open, onOpenChange }: MCPDialogProps) {
   const currentPreset = useEditorStore((state) => state.themeState.preset);
   // 主题数量不写死：直接读公开索引，加预设/发布主题后这里自然跟着变
   const [publicCount, setPublicCount] = useState<number | null>(null);
+  // 只有真正存在于公开索引里的预设才配出现在地址里：preset 可能是 "default" 或未发布的草稿，
+  // 直接拼进 URL 会给出一个 404（实测 /r/themes/default、/rules、/card 全是 404）
+  const [publicSlugs, setPublicSlugs] = useState<Set<string> | null>(null);
   const [privateUrl, setPrivateUrl] = useState<string | null>(null);
   const [longToken, setLongToken] = useState<string | null>(null);
   const [privateError, setPrivateError] = useState<string | null>(null);
@@ -82,7 +86,9 @@ export function MCPDialog({ open, onOpenChange }: MCPDialogProps) {
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (cancelled || !data) return;
-        setPublicCount(Array.isArray(data.items) ? data.items.length : null);
+        const items = Array.isArray(data.items) ? data.items : [];
+        setPublicCount(items.length);
+        setPublicSlugs(new Set(items.map((it: { slug?: string }) => String(it.slug ?? "")).filter(Boolean)));
       })
       .catch(() => {
         // 拿不到就退回不带数字的文案，不阻塞弹窗
@@ -135,6 +141,9 @@ export function MCPDialog({ open, onOpenChange }: MCPDialogProps) {
     }
   };
 
+  // 索引没加载完、或当前预设不在公开索引里时，一律用 <slug> 占位而不是给一个点开就 404 的地址
+  const usablePreset = usablePresetSlug(currentPreset, publicSlugs);
+
   const rows = [
     {
       key: "index",
@@ -147,11 +156,23 @@ export function MCPDialog({ open, onOpenChange }: MCPDialogProps) {
     },
     {
       key: "one",
-      label: currentPreset ? `当前主题（${currentPreset}）` : "单个主题",
-      hint: currentPreset
+      label: usablePreset ? `当前主题（${usablePreset}）` : "单个主题",
+      hint: usablePreset
         ? "已填入你当前正在编辑的预设，可直接复制"
-        : "把 <slug> 换成上面索引里的任意一项（手动调过的配色不绑定预设）",
-      value: currentPreset ? origin + "/r/themes/" + currentPreset : origin + "/r/themes/<slug>",
+        : "把 <slug> 换成上面索引里的任意一项（default 与未保存的草稿没有独立地址）",
+      value: usablePreset ? origin + "/r/themes/" + usablePreset : origin + "/r/themes/<slug>",
+    },
+    {
+      key: "rules",
+      label: usablePreset ? `用法规则（${usablePreset}）` : "用法规则",
+      hint: "constraints 里 level=hard 是脚本可复算的断言，advisory 只是建议——别把两者混着读",
+      value: usablePreset ? origin + "/r/themes/" + usablePreset + "/rules" : origin + "/r/themes/<slug>/rules",
+    },
+    {
+      key: "card",
+      label: "规格卡（一页 Markdown）",
+      hint: "定位 + 令牌 + 两级约束 + 用法，agent 一次请求就够，不必拼三个端点",
+      value: usablePreset ? origin + "/r/themes/" + usablePreset + "/card" : origin + "/r/themes/<slug>/card",
     },
     {
       key: "full",
