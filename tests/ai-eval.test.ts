@@ -24,7 +24,8 @@ test("评测真的在判：色相漂移、圆角跨档、纯白底、高色度�
 
   const broken: Styles = JSON.parse(JSON.stringify(base));
   broken.light!.primary = "#2563eb";
-  broken.light!.radius = "1.5rem";
+  // 用 0rem：咖啡用例接受 soft|round（校准后 1.5rem 也算 round），方角才是它真不该有的
+  broken.light!.radius = "0rem";
   broken.light!.background = "#ffffff";
   const failed = gradeTheme(broken, cases[0].expect).filter((x) => !x.ok).map((x) => x.name);
   for (const name of ["primary-hue", "radius-tier", "no-pure-surface"]) {
