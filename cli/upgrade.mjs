@@ -1,0 +1,59 @@
+/**
+ * 主题锁升级的纯函数部分（批次 D）。
+ *
+ * 只做「比较」：把锁定时的令牌快照与站点当前令牌逐项对比，再把两次对比度
+ * 判定的结果差分。不做网络、不读文件——CLI 负责取数，这里负责给出可复核的事实。
+ */
+
+/**
+ * 逐项比较 { light, dark } 两份令牌表。
+ * 返回按 (mode, token) 稳定排序的增删改；值相同的不出现。
+ */
+export function diffTokens(before, after) {
+  const changes = [];
+  for (const mode of ["light", "dark"]) {
+    const a = before?.[mode] ?? {};
+    const b = after?.[mode] ?? {};
+    const tokens = new Set([...Object.keys(a), ...Object.keys(b)]);
+    for (const token of [...tokens].sort()) {
+      const had = Object.prototype.hasOwnProperty.call(a, token);
+      const has = Object.prototype.hasOwnProperty.call(b, token);
+      if (had && has && a[token] === b[token]) continue;
+      if (!had) {
+        changes.push({ mode, token, kind: "added", before: null, after: b[token] });
+      } else if (!has) {
+        changes.push({ mode, token, kind: "removed", before: a[token], after: null });
+      } else {
+        changes.push({ mode, token, kind: "changed", before: a[token], after: b[token] });
+      }
+    }
+  }
+  return changes;
+}
+
+export function summarizeChanges(changes) {
+  const count = (kind) => changes.filter((change) => change.kind === kind).length;
+  return {
+    added: count("added"),
+    removed: count("removed"),
+    changed: count("changed"),
+    total: changes.length,
+  };
+}
+
+const listOf = (value) => (Array.isArray(value) ? value : []);
+
+/** 对比度判定的差分：新出现的问题与已修复的问题分开列，不许混成净变化数。 */
+export function contrastImpact(before = {}, after = {}) {
+  const added = (key) => listOf(after[key]).filter((item) => !listOf(before[key]).includes(item));
+  const resolved = (key) =>
+    listOf(before[key]).filter((item) => !listOf(after[key]).includes(item));
+  return {
+    newFails: added("fails"),
+    resolvedFails: resolved("fails"),
+    newWarns: added("warns"),
+    resolvedWarns: resolved("warns"),
+    newUnknown: added("unknown"),
+    resolvedUnknown: resolved("unknown"),
+  };
+}

@@ -88,7 +88,7 @@ ztheme init modern-minimal --dir .  # 显式指定项目根
 |---|---|
 | `ztheme/<slug>.css` | `:root` + `.dark` 两段 CSS 变量 |
 | `AGENTS.md` | 一个幂等标记块：令牌表 + 可判定断言 + 禁用组合 + **改完必须跑的那条命令** |
-| `.ztheme/theme-lock.json` | slug + 主题 digest + 阈值 + 断言 + 锁定时刻的判定结果 |
+| `.ztheme/theme-lock.json` | slug + 主题 digest + 令牌快照 + 阈值 + 断言 + 锁定时刻的判定结果（与验证结论） |
 
 `AGENTS.md` 里写的是**相对项目根**的路径（`ztheme/<slug>.css`），可以直接提交进仓库。
 （0.0.4 曾把本机绝对路径写进去，换台机器就跑不了；0.0.5 修了，并有测试守着。）
@@ -102,6 +102,17 @@ ztheme check --lock --file ztheme/modern-minimal.css --strict
 
 报两类漂移：① 本地 CSS 比锁定版本变差；② 站点上那套主题的 digest 变了。
 正常时输出「无漂移：主题与锁定版本一致」；`--strict` 下有漂移即 exit 1。
+
+只想知道「上游改了什么、会不会把对比度弄坏」时，用 `upgrade --check`：
+
+```bash
+ztheme upgrade --check            # 读 .ztheme/theme-lock.json
+ztheme upgrade --check --strict   # 有漂移即 exit 1（CI 用）
+```
+
+它逐项列出 light / dark 的令牌增删改，并按**锁定时的断言**重判站点当前版本，
+报告新增问题、已修复、新增无法判定的数量。旧锁文件没有令牌快照时只报 digest 漂移，
+提示重跑 `init` 升级锁格式；不会拿 digest 反推内容，也不自动改写任何文件。
 
 ## 7. CI 里最小接入
 
@@ -238,12 +249,13 @@ workflow 按 `<!-- ztheme-audit -->` 更新同一条评论，不刷屏；完整 
 | `check --file <path> --rules <slug>` | 同时校验该主题的规则断言 |
 | `init <slug> [--dir .]` | 生成 CSS + `AGENTS.md` 片段 + 主题锁 |
 | `check --lock [--file <css>]` | 与锁文件比对，报漂移 |
+| `upgrade --check [--lock <json>] [--strict]` | 与锁文件比对站点当前主题：令牌 diff + 对比度影响 |
 | `audit [path] [--json] [--theme <slug>] [--max-warnings n]` | 扫组件源码里的硬编码颜色与任意值 |
 | `audit [path] --fix [--write]` | 打印可审阅的 patch；`--write` 才落盘 |
 | `--help` | 打印用法 |
 
 退出码：`0` 通过；`1` `--strict` 下出现「建议修」或「无法判定」，或有漂移，或 audit 有
-error / 超过 `--max-warnings`；`2` audit 的参数、配置或扫描错误。
+error / 超过 `--max-warnings`；`2` audit 的参数、配置或扫描错误，或 upgrade 的参数 / 锁文件错误。
 
 ## 为什么这么小
 
@@ -254,6 +266,14 @@ error / 超过 `--max-warnings`；`2` audit 的参数、配置或扫描错误。
 - **数据面与站点同一套**：`/r/themes/<slug>` 的 `cssVars` 就是站点门禁校验过的产物
 
 ## 变更记录
+
+### 0.0.9（未发布）
+
+- 新增 `upgrade --check`：与锁文件比对站点当前主题，逐项列出 light / dark 令牌增删改，
+  并按锁定时的断言重判对比度影响（新增问题 / 修复 / 新增无法判定分开报）；`--strict` 判失败。
+- 锁文件增加 `tokens` 令牌快照；站点返回验证结论时记录 `verifiedOk` 与 `verifiedAt`。
+  旧锁文件仍可读，只是没有令牌快照时无法逐项 diff。
+- 新增 `cli/upgrade.mjs`（纯函数：`diffTokens` / `summarizeChanges` / `contrastImpact`）。
 
 ### 0.0.8
 
@@ -302,6 +322,9 @@ error / 超过 `--max-warnings`；`2` audit 的参数、配置或扫描错误。
 
 ## 尚未做
 
+- `upgrade --pr`：把上游令牌变化生成本地 patch / 分支，附 diff 与对比度影响，人审后合入；
+  当前只做 `--check`，不自动改写任何文件。
+- 锁文件 `schemaVersion`：目前靠字段存在与否兼容旧格式。
 - Tailwind v4 的 `@theme inline` 映射片段（当前给的是 `:root` / `.dark` 变量，
   v4 项目照 `docs/presets/README` 的 `@theme inline` 写法接一下即可）
 

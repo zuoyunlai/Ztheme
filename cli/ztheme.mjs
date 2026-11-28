@@ -21,6 +21,7 @@ import { join, resolve } from "node:path";
 import { auditProject, formatHuman, formatJson } from "./audit.mjs";
 import { applyFixes, diffLines } from "./fix.mjs";
 import { validateRules } from "./rules.mjs";
+import { contrastImpact, diffTokens, summarizeChanges } from "./upgrade.mjs";
 
 const BASE = (process.env.ZTHEME_BASE ?? "http://localhost:3001").replace(/\/$/, "");
 
@@ -452,6 +453,8 @@ const main = async () => {
   ztheme init <slug> [--dir .]      生成 ztheme/<slug>.css + AGENTS.md 片段 + .ztheme/theme-lock.json
   ztheme check --lock [--file x.css]
                                     与锁文件比对：本地 CSS 变差、或站点主题已更新时报警（--strict 判失败）
+  ztheme upgrade --check [--lock x.json] [--strict]
+                                    与锁文件比对站点当前主题：列出令牌增删改与对比度影响（--strict 判失败）
   ztheme audit [path] [--json] [--theme <slug>] [--max-warnings <n>] [--quiet]
   ztheme audit [path] --fix [--write]    打印可审阅的 patch；--write 才落盘
                                     扫描 TSX/JSX/TS/JS 里的硬编码颜色与任意值；
@@ -607,6 +610,11 @@ const main = async () => {
       base: BASE,
       lockedAt: new Date().toISOString(),
       themeDigest: digestOf(item.cssVars),
+      // 批次 D：锁住令牌快照，upgrade --check 才能逐项 diff；站点返回验证结论时一并记录
+      tokens: { light: lightVars, dark: darkVars },
+      ...(rulesRes.verified
+        ? { verifiedOk: !!rulesRes.verified.ok, verifiedAt: new Date().toISOString() }
+        : {}),
       boundary: checks.boundary ?? 2.6,
       pairs: checks.pairs,
       assertions,
@@ -625,6 +633,68 @@ const main = async () => {
     console.log("");
     console.log("下一步：把主题 import 进 globals.css（放在 Tailwind 之后）：");
     console.log("  @import \"" + relCss + "\";");
+    return;
+  }
+
+  if (cmd === "upgrade") {
+    if (!flags.has("check")) failWith("目前只支持 ztheme upgrade --check（--pr 见后续版本）", 2);
+    const lockPath = valueOf("lock") ?? LOCK_FILE;
+    if (!existsSync(lockPath)) {
+      failWith("找不到锁文件：" + lockPath + "（先跑 ztheme init <slug>）", 2);
+    }
+
+    let lock;
+    try {
+      lock = JSON.parse(readFileSync(lockPath, "utf8"));
+    } catch (error) {
+      failWith("无法解析锁文件 " + lockPath + "：" + (error?.message ?? error), 2);
+    }
+    if (!lock?.slug) failWith("锁文件缺少 slug：" + lockPath, 2);
+
+    const site = await getJson("/r/themes/" + lock.slug);
+    const siteVars = site.cssVars ?? {};
+    const siteDigest = digestOf(siteVars);
+
+    if (siteDigest === lock.themeDigest) {
+      console.log(`无漂移：站点上的 ${lock.slug} 与锁定版本一致（digest ${siteDigest}）`);
+      return;
+    }
+
+    console.log(
+      `漂移：站点上的 ${lock.slug} 已更新（锁定 ${lock.themeDigest}，当前 ${siteDigest}）`
+    );
+
+    if (!lock.tokens) {
+      // 旧锁文件只存 digest，逐项 diff 需要令牌快照；不拿 digest 反推，也不假装能比
+      console.log(
+        `  锁文件里没有令牌快照（旧格式），无法逐项列出改动；重跑 ztheme init ${lock.slug} 可升级锁格式。`
+      );
+    } else {
+      const variables = { light: siteVars.light ?? {}, dark: siteVars.dark ?? {} };
+      const changes = diffTokens(lock.tokens, variables);
+      const summary = summarizeChanges(changes);
+      console.log(
+        `  令牌变化：新增 ${summary.added} / 删除 ${summary.removed} / 修改 ${summary.changed}`
+      );
+      for (const change of changes) {
+        console.log(
+          `  · ${change.mode} --${change.token}：${change.before ?? "—"} → ${change.after ?? "—"}`
+        );
+      }
+
+      // 影响必须按「锁定时的断言」重判当前站点，而不是拿新主题自己跟自己比
+      const now = await postCheck(variables, lock.assertions ?? []);
+      const impact = contrastImpact(lock.result ?? {}, now);
+      console.log(
+        `  对比度影响：新增问题 ${impact.newFails.length}、修复 ${impact.resolvedFails.length}、新增无法判定 ${impact.newUnknown.length}`
+      );
+      for (const item of impact.newFails) console.log("    × " + item);
+      for (const item of impact.resolvedFails) console.log("    ✓ " + item);
+      for (const item of impact.newUnknown) console.log("    ? " + item);
+    }
+
+    console.log(`  跟随更新：重跑 ztheme init ${lock.slug}；保持现状：忽略此提示。`);
+    if (flags.has("strict")) process.exit(1);
     return;
   }
 
