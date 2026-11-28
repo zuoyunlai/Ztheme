@@ -1,7 +1,7 @@
 import { recordAIUsage, tryConsumeFreeQuota, updateAIUsageTokens } from "@/actions/ai-usage";
 import { THEME_GENERATION_TOOLS } from "@/lib/ai/generate-theme/tools";
 import { GENERATE_THEME_SYSTEM } from "@/lib/ai/prompts";
-import { buildShortlist, buildShortlistInstructions } from "@/lib/ai/shortlist";
+import { buildGenerationBrief, buildShortlist, buildShortlistInstructions } from "@/lib/ai/shortlist";
 import { baseProviderOptions, myProvider } from "@/lib/ai/providers";
 import { handleError } from "@/lib/error-response";
 import { AI_REQUEST_FREE_TIER_LIMIT } from "@/lib/constants";
@@ -111,7 +111,13 @@ export async function POST(req: NextRequest) {
               logError(error as Error, { action: "updateAIUsageTokens", totalUsage });
             }
           },
-          toolsContext: { generateTheme: context },
+          toolsContext: {
+            generateTheme: {
+              ...context,
+              // 检索候选与硬约束必须进入内层产值调用，否则只影响外层规划那句话
+              brief: buildGenerationBrief(messages),
+            },
+          },
         });
 
         writer.merge(

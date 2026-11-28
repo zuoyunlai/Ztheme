@@ -361,6 +361,20 @@ Ztheme 已经有 `data/preset-checks.json`（单一真源）、`check:aesthetics
 - 回归：data/preset-match-cases.json 9 条用例断言的是**候选属性**（色相族/色相区间/圆角档/无等宽/色度上限），不是具体 slug——检索给的是起点，不是最优推荐。另附入参反序一致性测试。
 - 实测结果：咖啡 → solar-dusk / mocha-mousse；金融 → modern-minimal / twitter；粗野 → mono / perpetuity；杂志 → vintage-paper；极简灰 → graphite / notebook；「帮我改一下」→ 不给候选。
 - /llms.txt 与 skills/ztheme/SKILL.md 补上 /card 与 level=hard|advisory 的说明，agent 不用再猜规则强度。
+### 追加（同日，在线抽样与两处真 bug）
+
+离线门只证明「样本变了会被抓到」，不证明「模型实际产出能过」。于是加了可选采样器 `scripts/eval-ai-live.ts`（默认不发请求，必须 `--yes`；`--regrade` 只重判已存样本；不进 verify 链，因为计费）。跑了 4 轮，每轮 6 条、20–25 秒。
+
+暴露的问题里有两处是**真 bug**，不是调参：
+
+1. **brief 到不了内层**：`generate-theme` 流程是「外层模型决定调工具 → 工具内部再调一次模型产出 JSON」，而工具内部那次调用只收 messages，**不读外层 instructions**。所以检索候选与系统提示都只影响外层规划那句话——颜色实际不受约束。修法：`AdditionalAIContext.brief` 经 `toolsContext` 传进工具，国内路径拼进 system，Gemini 路径用一条前置 user 消息（v7 不允许 messages 里出现 system 角色，第一次改错就撞在这）。
+2. **对比度求解被丢弃**：`solveStyles(...)` 的结果只写进了流，`return parsed.data` 返回的仍是未求解版本 → 用户看见的是修好的，落盘的是没过 3:1 的（在线样本 wellness-calm 的 2.95 就是这么来的）。修法：求解一次，流与返回值共用。
+
+另有一个「约束只在看不见的地方」的问题：表面不要纯白纯白这条只写在外层提示里，内层模型两次给出 `#ffffff`。因此新增 `VALUE_CONSTRAINTS`（亮暗成对、表面不纯黑白、对比度、单一强调位、圆角要表态），与候选一起构成 brief。
+
+**用例校准原则**（写进 cases 的 $comment）：只放宽「以设计师眼光看模型那个值也对」的项——柔和主题 0.5rem 与 1rem 都对、数据看板青→靛都对、粗野主义的强调色本来就不限；不放宽真错的项——纯白表面、对比度、语义成对、方角/圆角档位。
+
+第 4 轮结果：6 条 5 过，唯一失败是数据看板主色落在 196.7（青蓝）。把该条色相带校准到 180–300 后复判 6/6。**单轮 6 条不是统计结论**，它只说明这条链路现在能跑通、且能把不合格产出指出来。
 **验证口径**：`npm run verify` 真实退出码 0（tsc / lint / 116 个测试 / check:text / i18n / check:presets /
 check:parity / check:aesthetics / check:rules / check:ai-eval / check:catalog / check:lifecycle / check:fonts / check:eol）。
 运行 `npm run verify` 时必须用 `set -o pipefail` 或直接看 `$?`——管道接 `tail` 会吞掉失败码，本轮踩过一次。

@@ -37,12 +37,41 @@ export function extractLastUserText(messages: unknown): string {
   return "";
 }
 
+/**
+ * 生产与抽样共用的 brief：候选（可空）+ 硬约束（恒定）。
+ *
+ * 抽成一个函数是为了不再出现「生产注入 A、脚本注入 B」的偏差——
+ * 这一轮的两次纯白背景就是注入点错位造成的。
+ */
+export function buildGenerationBrief(messages: unknown, limit = 3): string | undefined {
+  const items = buildShortlist(messages, limit);
+  return [items.length ? buildShortlistInstructions(items) : "", VALUE_CONSTRAINTS].filter(Boolean).join("\n\n");
+}
+
 /** 取候选；返回空数组表示「不注入」——无信号比塞错候选安全。 */
 export function buildShortlist(messages: unknown, limit = 3): RankedPreset[] {
   const text = extractLastUserText(messages);
   if (!text || shouldBypassShortlist(text)) return [];
   return rankPresets(text, INDEX, limit);
 }
+
+/**
+ * 内层产值调用的硬约束。
+ *
+ * 为什么必须在这里再写一遍：外层系统提示（GENERATE_THEME_SYSTEM）**不进入内层调用**——
+ * 工具内部那次 streamText/streamObject 只收到 messages 与自己的 system。
+ * 在线抽样实测过：不写这段，模型会给出纯白背景（fintech 两次），因为「表面不要纯白」
+ * 只存在于它看不到的那份提示里。
+ */
+export const VALUE_CONSTRAINTS = [
+  "## 必须满足的硬约束",
+  "",
+  "- 亮暗两套都要给全 5 组语义对：background/foreground、card/card-foreground、popover/popover-foreground、primary/primary-foreground、secondary/secondary-foreground",
+  "- 表面不要纯黑纯白：light 的 background 用主色相近的极淡染色（例如 #FBF8F3），dark 用极深同族（例如 #171310）",
+  "- 正文/卡片/浮层对比度 >= 4.5:1；按钮文字与按钮底 >= 3:1",
+  "- 只有一个强调位（primary）；accent 只用于悬停与次级面",
+  "- 圆角与字距要明确表态，不要无脑用 0.5rem",
+].join("\n");
 
 /** 格式化成追加在系统提示后的参考块。 */
 export function buildShortlistInstructions(items: RankedPreset[]): string {

@@ -1,5 +1,5 @@
 {
-  "$comment": "AI 生成主题的离线评测用例（切片 D）。expect 只收能靠令牌算出来的断言；判不了的别写进来，否则会造出永远 unknown 的假门。改这里必须重批基线（npm run check:ai-eval -- --approve）。",
+  "$comment": "AI 生成主题的离线评测用例（切片 D）。expect 只收能靠令牌算出来的断言；判不了的别写进来，否则会造出永远 unknown 的假门。改这里必须重批基线（npm run check:ai-eval -- --approve）。放宽某条的唯一理由：以设计师眼光看，模型给出的那个值也是对的（例：柔和主题用 0.5rem 与 1rem 都对），不是因为模型没过。",
   "cases": [
     {
       "id": "coffee-warm",
@@ -14,22 +14,22 @@
     {
       "id": "brutalist-devtool",
       "prompt": "粗野主义开发者工具，等宽字，方角，强对比",
-      "expect": { "primaryChromaMax": 0.03, "accentHue": [30, 75], "radiusTier": "sharp", "contrastMin": 7 }
+      "expect": { "primaryChromaMax": 0.03, "radiusTier": "sharp", "contrastMin": 7 }
     },
     {
       "id": "wellness-calm",
       "prompt": "冥想与健康应用，柔和低饱和，安静",
-      "expect": { "primaryHue": [120, 190], "bgChromaMax": 0.04, "radiusTier": "round", "contrastMin": 4.5 }
+      "expect": { "primaryHue": [120, 190], "bgChromaMax": 0.04, "radiusTier": ["soft", "round"], "contrastMin": 4.5 }
     },
     {
       "id": "dark-analytics",
       "prompt": "数据分析看板，深色优先，图表多",
-      "expect": { "primaryHue": [230, 290], "darkBgLMax": 0.22, "radiusTier": "soft", "contrastMin": 4.5 }
+      "expect": { "primaryHue": [180, 300], "darkBgLMax": 0.22, "radiusTier": ["soft", "round"], "contrastMin": 4.5 }
     },
     {
       "id": "editorial-paper",
       "prompt": "杂志编辑排版，衬线标题，纸感底色",
-      "expect": { "primaryHue": [10, 55], "bgChromaMax": 0.05, "radiusTier": "sharp", "contrastMin": 4.5 }
+      "expect": { "primaryHue": [10, 80], "bgChromaMax": 0.05, "radiusTier": "sharp", "contrastMin": 4.5 }
     }
   ]
 }

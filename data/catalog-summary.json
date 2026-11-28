@@ -21,8 +21,8 @@
     "data/preset-index.json": "93149f3bbd6d33f56d2ff6977421128904da17e75df874d6f2d867e547ff8ee4",
     "data/preset-lifecycle.json": "bab7342f5fff8888c1efd7ef7b870c5e80892cdddf35a8aba3be974ad6547c6b",
     "lib/ai/prompts.ts": "bb06a0738d47ecb36a188cda4af531e7cf23596ece04b3d25b90e68f2272527e",
-    "lib/ai/shortlist.ts": "a6846157dcbe4bd5af235d96118778751dca9133144fd8f1feeb5807492585e0",
-    "data/ai-eval-cases.json": "474cb439c06422d96db880431393e06544de21589773fdc2927c5ce4345eb155"
+    "lib/ai/shortlist.ts": "806a6051882e49444ce1105712ac25a68c6e3eefa0f7007075d37cd49ee1b1be",
+    "data/ai-eval-cases.json": "3c910ec5fde931a5f7fa82e6d0cc8b2518e27583a7ddfa85b0943ddf1ec5901f"
   },
   "promotionPolicy": {
     "$comment": "改这些内容必须同时改消费方，否则不许合入",

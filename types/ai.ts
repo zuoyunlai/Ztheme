@@ -43,4 +43,13 @@ export type MyUITools = ThemeGenerationUITools;
 
 export type ChatMessage = UIMessage<MyMetadata, MyUIDataParts, MyUITools>;
 
-export type AdditionalAIContext = { writer: UIMessageStreamWriter<ChatMessage> };
+export type AdditionalAIContext = {
+  writer: UIMessageStreamWriter<ChatMessage>;
+  /**
+   * 内层产值调用的附加说明（检索候选 + 硬约束）。
+   *
+   * 为什么要单独传：工具内部会再调一次模型产出 JSON，那次调用只收到 messages，
+   * **不读外层 instructions**。不显式转交，外层写再多约束也不会影响最终颜色。
+   */
+  brief?: string;
+};

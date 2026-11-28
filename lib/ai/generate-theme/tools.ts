@@ -23,7 +23,10 @@ export const THEME_GENERATION_TOOLS = {
     // writer 是流对象，无法用 zod 校验，这里只借 z.custom 声明类型。
     contextSchema: z.custom<AdditionalAIContext>(),
     execute: async (_input, { messages, abortSignal, toolCallId, context }) => {
-      const { writer } = context as AdditionalAIContext;
+      const { writer, brief } = context as AdditionalAIContext;
+      // 内层调用只吃 messages/system，不读外层 instructions；不把 brief 带进来，约束就只是装饰。
+      // AI SDK v7 不允许 messages 里出现 system 角色，所以国内路径拼进 system，Gemini 路径用一条前置 user 消息。
+      const pairs = PRESET_CHECKS.pairs as [string, string, number][];
 
       // 国产服务商（DeepSeek 等）：只支持 response_format=json_object，且要求 prompt 里出现 "json"，
       // 不支持 json_schema。因此这里不走 streamObject，改成「提示词约定 Schema + 流式 JSON 解析」。
@@ -31,10 +34,13 @@ export const THEME_GENERATION_TOOLS = {
         // zod 4 自带 JSON Schema 导出；reused: "inline" 等价于原先的 $refStrategy: "none"
         const schemaJson = z.toJSONSchema(themeStylesOutputSchema, { reused: "inline" });
         const system = [
+          brief,
           "你是一个主题生成器。只输出一个 JSON 对象：不要解释、不要 Markdown 代码块包裹、不要多余文字。",
           "JSON 必须符合下面的 JSON Schema：",
           JSON.stringify(schemaJson),
-        ].join("\n\n");
+        ]
+          .filter(Boolean)
+          .join("\n\n");
 
         const result = streamText({
           abortSignal,
@@ -77,15 +83,17 @@ export const THEME_GENERATION_TOOLS = {
           );
         }
 
+        // 求解结果必须**同时**用于流与返回值：此前只写进流、返回未求解的 parsed.data，
+        // 用户看到的是修好的，落盘的却是没过对比度的（在线抽样里 wellness-calm 的 2.95 就是这么来的）。
+        const solved = solveStyles(parsed.data, pairs);
         writer.write({
           id: toolCallId,
           type: "data-generated-theme-styles",
-          // 写盘前求解：新产出直接达标，而不是生成完再标红。
-          data: { status: "ready", themeStyles: solveStyles(parsed.data, PRESET_CHECKS.pairs as [string, string, number][]) },
+          data: { status: "ready", themeStyles: solved },
           transient: true,
         });
 
-        return parsed.data;
+        return solved;
       }
 
       // Gemini：原生支持结构化输出
@@ -94,6 +102,7 @@ export const THEME_GENERATION_TOOLS = {
         model: myProvider.languageModel("theme-generation"),
         providerOptions: baseProviderOptions,
         schema: themeStylesOutputSchema,
+        system: brief,
         messages,
       });
 
@@ -107,15 +116,16 @@ export const THEME_GENERATION_TOOLS = {
       }
 
       const themeStyles = await object;
+      const solved = solveStyles(themeStyles, pairs);
 
       writer.write({
         id: toolCallId,
         type: "data-generated-theme-styles",
-        data: { status: "ready", themeStyles },
+        data: { status: "ready", themeStyles: solved },
         transient: true,
       });
 
-      return themeStyles;
+      return solved;
     },
   }),
 };

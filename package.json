@@ -28,6 +28,7 @@
     "check:presets": "node --import tsx scripts/check-presets.ts",
     "check:rules": "node scripts/check-rules.mjs",
     "check:ai-eval": "node --import tsx scripts/eval-ai-themes.ts",
+    "eval:ai-live": "node --conditions=react-server --import tsx scripts/eval-ai-live.ts",
     "gen:preset-index": "node --import tsx scripts/gen-preset-index.ts",
     "check:preset-index": "node --import tsx scripts/gen-preset-index.ts --check",
     "gen:catalog": "node --import tsx scripts/gen-catalog-summary.ts",
