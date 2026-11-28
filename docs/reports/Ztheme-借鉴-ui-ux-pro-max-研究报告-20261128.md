@@ -446,6 +446,18 @@ brief 现在由三段组成：候选清单（骨架）、**前 2 套的规则摘
 没有候选时不显示（无信号、或用户显式给了颜色），所以这行不会变成噪音。文案拼接抽成 `utils/ai/based-on.ts` 的纯函数，3 条单测覆盖空值 / 单候选 / 多候选 / 缺 label。
 
 **未做视觉实测**：这行只在一次真实生成之后出现，需要登录态与模型额度，我没有拿你的账号去跑。类型检查、构建、单测都过；要确认观感，你在编辑器里生成一次就能看到。
+### 追加（同日，生成结果显示对比度；以及一次提议作废）
+
+上一节原本提议「生成后显示硬约束 N/N 通过」。动手前核实了一遍，**这个提议是错的**：派生断言（圆角档位 / 字距 / 明暗）本身就是从令牌推出来的，再用同一套阈值判它，恒真——显示 6/6 只会给一个假的安心感。所以不做，理由记在这里，免得以后有人又把它捡回来。
+
+改做**对比度**：这是独立测得的。`metadata.contrast` 其实早就在传（`summarizeThemeContrast`），但全仓 grep「contrast」在 `components/editor/ai` 下 0 处命中——这个字段一直是死数据。现在主题卡片下方一行：
+
+- 全绿：`对比度：5 组配对全部达标`
+- 有问题：`对比度：1 项建议修（light primary/primary-foreground=2.95 < 2.6）`，边界项与无法判定分开计数
+
+文案抽成 `utils/ai/contrast-caption.ts` 纯函数，4 条单测覆盖：全达标、有失败（含明细数值）、边界与无法判定不混成失败、无报告返回 null（旧消息或模型没走工具）。
+
+视觉仍未实测——同样需要登录态与一次真实生成。
 **验证口径**：`npm run verify` 真实退出码 0（tsc / lint / 116 个测试 / check:text / i18n / check:presets /
 check:parity / check:aesthetics / check:rules / check:ai-eval / check:catalog / check:lifecycle / check:fonts / check:eol）。
 运行 `npm run verify` 时必须用 `set -o pipefail` 或直接看 `$?`——管道接 `tail` 会吞掉失败码，本轮踩过一次。

@@ -1,5 +1,7 @@
 import { THEME_GENERATION_TOOLS } from "@/lib/ai/generate-theme/tools";
 import { DeepPartial, InferUITools, UIMessage, UIMessageStreamWriter } from "ai";
+import type { ContrastReport } from "@/utils/contrast-check";
+
 import { ThemeStylesWithoutSpacing, type ThemeStyleProps, type ThemeStyles } from "./theme";
 
 export type MentionReference = {
@@ -31,6 +33,8 @@ export type MyMetadata = {
    * 无从判断「这次踩的是哪套主题的路子」，也就无法给检索质量任何反馈。
    */
   basedOn?: { slug: string; label: string }[];
+  /** 生成后立刻算好的对比度结论（与发布时的 toast、/rules 的 checks 同一套） */
+  contrast?: ContrastReport;
 };
 
 export type MyUIDataParts = {

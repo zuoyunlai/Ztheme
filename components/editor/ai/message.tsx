@@ -6,6 +6,7 @@ import { AIPromptData, type ChatMessage } from "@/types/ai";
 import type { ThemeEditorPreviewProps } from "@/types/theme";
 import { buildAIPromptRender } from "@/utils/ai/ai-prompt";
 import { formatBasedOn } from "@/utils/ai/based-on";
+import { formatContrastCaption } from "@/utils/ai/contrast-caption";
 import { extractThemeJson } from "@/utils/ai/theme-json-from-text";
 import { useMemo } from "react";
 import ColorPreview from "../theme-preview/color-preview";
@@ -92,6 +93,7 @@ function AssistantMessage({ message, isLastMessageStreaming }: AssistantMessageP
   const hasThemeToolPart = message.parts.some((part) => part.type === "tool-generateTheme");
   // 检索前置的候选（可能为空：无信号或用户显式给了颜色时就不检索）
   const basedOnText = formatBasedOn(message.metadata?.basedOn);
+  const contrastCaption = formatContrastCaption(message.metadata?.contrast);
 
   return (
     <div className="flex items-start gap-3">
@@ -148,6 +150,16 @@ function AssistantMessage({ message, isLastMessageStreaming }: AssistantMessageP
                     <p className="text-muted-foreground px-0.5 text-xs">
                       {basedOnText}
                       <span className="opacity-60">（只取骨架，颜色按你的描述重算）</span>
+                    </p>
+                  ) : null}
+                  {contrastCaption ? (
+                    <p
+                      className={cn(
+                        "px-0.5 text-xs",
+                        contrastCaption.tone === "ok" ? "text-muted-foreground" : "text-destructive/90"
+                      )}
+                    >
+                      {contrastCaption.text}
                     </p>
                   ) : null}
                 </div>
