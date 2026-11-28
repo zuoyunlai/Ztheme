@@ -24,7 +24,8 @@ test("索引覆盖全部预设，且每项都有挑主题需要的字段", () =>
     assert.ok(item.intent.length > 0, "缺 intent: " + item.slug);
     assert.ok(item.intent.length <= 30, "intent 过长: " + item.slug);
     assert.match(item.primary, /^#|oklch|rgb|hsl/i, "primary 不像颜色: " + item.slug);
-    assert.equal(item.rulesUrl, "/r/themes/" + item.slug + "/rules");
+    // rulesUrl 与 slug 可推导（{base}/r/themes/{slug}/rules），不再重复占用体积
+    assert.equal("rulesUrl" in item, false, "rulesUrl 应已移除: " + item.slug);
   }
 });
 

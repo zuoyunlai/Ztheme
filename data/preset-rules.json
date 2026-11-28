@@ -36,6 +36,41 @@
       "不要用第二个强调色：主色只有 primary 一个",
       "不要给正文加阴影或描边",
       "不要用大于 lg 的圆角"
+    ],
+    "assertions": [
+      {
+        "kind": "radius-tier",
+        "token": "control",
+        "expect": "md"
+      },
+      {
+        "kind": "radius-tier",
+        "token": "card",
+        "expect": "md"
+      },
+      {
+        "kind": "radius-tier",
+        "token": "modal",
+        "expect": "lg"
+      },
+      {
+        "kind": "font-category",
+        "token": "font-sans",
+        "expect": "sans"
+      },
+      {
+        "kind": "font-category",
+        "token": "font-serif",
+        "expect": "serif"
+      },
+      {
+        "kind": "dark-surface",
+        "expect": "dark"
+      },
+      {
+        "kind": "light-surface",
+        "expect": "white-ish"
+      }
     ]
   },
   "bold-tech": {
@@ -75,6 +110,41 @@
       "深色底上不要用纯黑文字（对比度会塌）",
       "不要在同一个视图里混用两种圆角档位",
       "不要用细于 300 的字重做标题"
+    ],
+    "assertions": [
+      {
+        "kind": "radius-tier",
+        "token": "control",
+        "expect": "lg"
+      },
+      {
+        "kind": "radius-tier",
+        "token": "card",
+        "expect": "lg"
+      },
+      {
+        "kind": "radius-tier",
+        "token": "modal",
+        "expect": "lg"
+      },
+      {
+        "kind": "font-category",
+        "token": "font-sans",
+        "expect": "sans"
+      },
+      {
+        "kind": "font-category",
+        "token": "font-serif",
+        "expect": "serif"
+      },
+      {
+        "kind": "dark-surface",
+        "expect": "dark"
+      },
+      {
+        "kind": "light-surface",
+        "expect": "white-ish"
+      }
     ]
   },
   "vintage-paper": {
@@ -82,7 +152,7 @@
     "radius": {
       "control": "sm",
       "card": "md",
-      "modal": "md"
+      "modal": "lg"
     },
     "type": {
       "headingWeight": "700",
@@ -114,6 +184,32 @@
       "不要用纯白背景（会破坏纸张感）",
       "不要在衬线标题旁用无衬线副标题抢层级",
       "不要用高饱和强调色，强调靠字重与留白"
+    ],
+    "assertions": [
+      {
+        "kind": "radius-tier",
+        "token": "control",
+        "expect": "sm"
+      },
+      {
+        "kind": "radius-tier",
+        "token": "card",
+        "expect": "md"
+      },
+      {
+        "kind": "radius-tier",
+        "token": "modal",
+        "expect": "lg"
+      },
+      {
+        "kind": "font-category",
+        "token": "font-serif",
+        "expect": "serif"
+      },
+      {
+        "kind": "dark-surface",
+        "expect": "dark"
+      }
     ]
   }
 }

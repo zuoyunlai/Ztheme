@@ -55,8 +55,8 @@ verified = 对比度通过 && 规则通过 && CJK 通过
 响应：
 
 - `GET /r/themes/<slug>/rules` 增加 `cjk`（判定明细）与 `verified`（完整依据对象）。
-- `GET /r/themes/index.json` 每项增加 `verified: boolean`。实测 **8083 字节 / 8192**，
-  下一批若要再加字段，先删 `rulesUrl`（与 slug 可推导，可省 1190 字节）。
+- `GET /r/themes/index.json` 每项增加 `verified: boolean`。2026-11-29 删掉可推导的 `rulesUrl`
+  （路径 = `{base}/r/themes/{slug}/rules`），实测从 8083 降到 **6407 字节 / 8192**。
 - 主题页标题旁显示「已验证」徽章，`title` 写清三项依据；未通过不显示。
 
 ## 5. 用户主题怎么获得 verified
@@ -73,8 +73,10 @@ verified = 对比度通过 && 规则通过 && CJK 通过
 
 ## 6. 已知缺口
 
-- **规则这条腿不会独立失败**：42 套都没有人工 `assertions`，期望值由同一份令牌派生。
-  徽章文案因此写「与令牌一致」而不是「规则通过」。要让这条腿有牙齿，需要为 curated
-  预设补独立断言。
-- `data/preset-rules.json` 里 vintage-paper 的 `modal: "md"` 与数值映射（0.25rem → lg）
-  不一致；当前断言忽略这条 curated 值，所以不影响 verified，但属于待清理的数据漂移。
+- **规则这条腿大部分仍是派生事实**：42 套里只有 3 套人工规则（modern-minimal / bold-tech /
+  vintage-paper）补了显式 `assertions`，这 3 套的规则腿能独立失败（`basis: curated`）；
+  其余 39 套与所有用户主题仍是 `derived`，期望值与实测值同源，只能证明主题自洽。
+  徽章文案对 derived 写「与令牌一致」而不是「规则通过」。铺开 curated 需要逐套的设计输入。
+- 2026-11-29 已清理 vintage-paper 的 `modal: "md"` 数据漂移（改为与 0.25rem → lg 一致的
+  `"lg"`），`check:rules` 的 modal 不再保留 md 例外，并新增一条测试锁定「人工规则档位
+  必须与 radius 数值一致」。

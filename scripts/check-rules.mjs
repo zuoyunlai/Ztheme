@@ -7,7 +7,7 @@
  * - `forbidden` 字段已废弃，出现即阻断（改用 advisory，level 由接口如实标注）
  * - advisory 至少 3 条、每条非空
  * - assertions 可省略（省略时由令牌派生），一旦写了就必须是白名单里的种类与取值
- * - control / card 档位必须与 radius 数值一致（modal 允许 md/lg 两种意图，只告警）
+ * - control / card / modal 档位必须与 radius 数值一致（modal 不再有 "md" 例外）
  * - headingWeight 必须是 400-900 的数字字符串，且不小于 bodyWeight
  *
  * 阈值与 utils/preset-rules.ts 的 radiusTiers() 保持同一套：
@@ -29,6 +29,7 @@ const ASSERTION_KINDS = {
   tracking: { expect: ["tight", "normal", "wide"] },
   "dark-surface": { expect: ["dark", "neutral"] },
   "light-surface": { expect: ["white-ish", "tinted"] },
+  "font-category": { token: ["font-sans", "font-serif"], expect: ["sans", "serif"] },
 };
 
 let rules;
@@ -84,8 +85,8 @@ for (const [slug, rule] of Object.entries(rules)) {
           continue;
         }
         assertionTotal += 1;
-        if (a.kind === "radius-tier" && !spec.token.includes(a.token)) {
-          hard.push(slug + "：radius-tier 的 token 非法 " + String(a.token));
+        if (spec.token && !spec.token.includes(a.token)) {
+          hard.push(slug + "：" + a.kind + " 的 token 非法 " + String(a.token));
         }
         if (!spec.expect.includes(a.expect)) {
           hard.push(slug + "：assertions." + a.kind + " 的 expect 非法 " + String(a.expect));
@@ -106,8 +107,8 @@ for (const [slug, rule] of Object.entries(rules)) {
     if (rule.radius?.card !== expected.card) {
       hard.push(slug + "：card 声明 " + rule.radius?.card + "，但 radius=" + radiusRaw + " 对应 " + expected.card);
     }
-    if (rule.radius?.modal !== expected.modal && rule.radius?.modal !== "md") {
-      soft.push(slug + "：modal 声明 " + rule.radius?.modal + "，radius=" + radiusRaw + " 通常是 " + expected.modal);
+    if (rule.radius?.modal !== expected.modal) {
+      hard.push(slug + "：modal 声明 " + rule.radius?.modal + "，但 radius=" + radiusRaw + " 对应 " + expected.modal);
     }
   }
 

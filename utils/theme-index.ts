@@ -8,8 +8,9 @@ import { verifyTheme } from "@/utils/theme-verified";
  * 问题：给 agent 的第一条入口是 `/r/themes/registry.json`——294KB、约 9.2 万 token，
  * 只为挑一套主题就把上下文烧掉了。而 agent 真正要做的是「选一套 → 拉规则 → 改配色」。
  *
- * 所以这里只给挑主题需要的六个字段，不重复 cssVars（需要时才去 jsonUrl 拉单套）。
- * 每项约 100–140 字节，42 套合计 < 8KB（有测试盯着这个上限，涨上去会红）。
+ * 所以这里只给挑主题需要的五个字段，不重复 cssVars（需要时才去 {base}/r/themes/{slug} 拉单套），
+ * 也不重复可由 slug 推导的 URL。每项约 90–120 字节，42 套合计约 6.4KB
+ * （上限 8KB，有测试盯着，涨上去会红）。
  */
 export type ThemeIndexItem = {
   slug: string;
@@ -18,9 +19,7 @@ export type ThemeIndexItem = {
   intent: string;
   /** 主色（light 模式），一眼分辨冷暖 */
   primary: string;
-  /** 相对路径：客户端拿 base 拼即可，绝对值 42 套要多花 2.3KB */
-  rulesUrl: string;
-  /** 对比度 + 规则 + CJK 三项都通过（判定依据见 rulesUrl） */
+  /** 对比度 + 规则 + CJK 三项都通过（判定依据见 {base}/r/themes/{slug}/rules） */
   verified: boolean;
 };
 
@@ -55,16 +54,15 @@ export function buildThemeIndex(origin: string, presets: Record<string, { label?
         label,
         intent: trimIntent(rules.intent || deriveRules(label, preset.styles).intent, label),
         primary,
-        rulesUrl: "/r/themes/" + slug + "/rules",
         verified: verifyTheme(slug, label, preset.styles).ok,
       };
     });
 
   return {
     base,
-    // jsonUrl 不重复给：就是 {base}/r/themes/{slug}，42 套要多花 1.2KB
+    // jsonUrl 与 rulesUrl 都不重复给：分别是 {base}/r/themes/{slug} 与 .../rules
     $comment:
-      "Ztheme 轻量索引：单套 JSON = base + /r/themes/{slug}；规则与可判定断言见 rulesUrl；" +
+      "Ztheme 轻量索引：单套 JSON = base + /r/themes/{slug}；规则与可判定断言 = 单套 JSON 路径 + /rules；" +
       "完整索引（大）在 /r/themes/registry.json。",
     count: items.length,
     items,

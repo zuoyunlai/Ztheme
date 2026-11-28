@@ -6,6 +6,7 @@ import {
   deriveRules,
   evaluateAssertions,
   getPresetRules,
+  PRESET_RULES,
   radiusTiers,
   type RuleAssertion,
 } from "../utils/preset-rules";
@@ -62,4 +63,64 @@ test("radiusTiers 的档位与断言口径一致", () => {
   assert.equal(radiusTiers(0.45).control, "md");
   assert.equal(radiusTiers(0.8).control, "lg");
   assert.equal(radiusTiers(0.8).modal, "xl");
+});
+
+test("人工规则自带显式断言，且能在令牌漂移时独立失败", () => {
+  const curated = Object.keys(PRESET_RULES);
+  assert.ok(curated.length >= 3, "人工规则应至少 3 套");
+  for (const slug of curated) {
+    const rule = PRESET_RULES[slug];
+    assert.ok(rule.assertions && rule.assertions.length >= 4, slug + " 缺少显式断言");
+    const p = presets[slug];
+    const actual = evaluateAssertions(rule.assertions!, p.styles);
+    assert.ok(
+      actual.every((r) => r.ok),
+      slug + " 的显式断言未全部通过：" +
+        actual.filter((r) => !r.ok).map((r) => r.detail).join("；")
+    );
+
+    // 独立性的证据：把圆角改动到明显跨档，断言必须失败
+    const broken = JSON.parse(JSON.stringify(p.styles)) as {
+      light: Record<string, string>;
+      dark: Record<string, string>;
+    };
+    broken.light.radius = "1.25rem";
+    const after = evaluateAssertions(rule.assertions!, broken as never);
+    assert.ok(
+      after.some((r) => !r.ok),
+      slug + " 在圆角漂移后仍全绿，说明断言只是令牌的回声"
+    );
+  }
+});
+
+test("人工规则的圆角档位与 radius 数值一致（modal 也不许例外）", () => {
+  for (const slug of Object.keys(PRESET_RULES)) {
+    const rule = PRESET_RULES[slug];
+    const styles = presets[slug].styles as unknown as { light?: Record<string, string>; dark?: Record<string, string> };
+    const raw = styles.light?.radius ?? styles.dark?.radius ?? "";
+    const radiusRem = parseFloat(raw);
+    const tiers = radiusTiers(radiusRem);
+    assert.equal(rule.radius.control, tiers.control, slug + " control 档位与 radius 不一致");
+    assert.equal(rule.radius.card, tiers.card, slug + " card 档位与 radius 不一致");
+    assert.equal(rule.radius.modal, tiers.modal, slug + " modal 档位与 radius 不一致");
+  }
+});
+
+test("font-category 断言按字体栈自身的通用族判定", () => {
+  const assertions: RuleAssertion[] = [
+    { kind: "font-category", token: "font-sans", expect: "sans" },
+    { kind: "font-category", token: "font-serif", expect: "serif" },
+  ];
+  const okStyles = {
+    light: { "font-sans": "Inter, sans-serif", "font-serif": "Lora, serif" },
+    dark: {},
+  };
+  assert.ok(evaluateAssertions(assertions, okStyles as never).every((r) => r.ok));
+
+  const swapped = {
+    light: { "font-sans": "Lora, serif", "font-serif": "Inter, sans-serif" },
+    dark: {},
+  };
+  const results = evaluateAssertions(assertions, swapped as never);
+  assert.ok(results.every((r) => !r.ok), "字体类别互换后断言仍通过，说明没有按通用族判");
 });

@@ -75,6 +75,24 @@ const lightnessOf = (value: unknown): number | null => {
   return null;
 };
 
+const SERIF_GENERIC = new Set(["serif", "ui-serif"]);
+const SANS_GENERIC = new Set(["sans-serif", "ui-sans-serif", "system-ui"]);
+
+/**
+ * 字体栈声明的是无衬线还是衬线，按**通用族**判（与 CJK 判定同一口径）。
+ * 不看令牌名：全衬线主题把 serif 栈放进 font-sans 是合法设计。
+ */
+function fontCategoryOf(stack: unknown): "sans" | "serif" | null {
+  if (typeof stack !== "string" || !stack.trim()) return null;
+  const families = stack
+    .split(",")
+    .map((family) => family.trim().replace(/^['"]|['"]$/g, "").toLowerCase())
+    .filter(Boolean);
+  if (families.some((family) => SERIF_GENERIC.has(family))) return "serif";
+  if (families.some((family) => SANS_GENERIC.has(family))) return "sans";
+  return null;
+}
+
 /** 圆角数值 → 三个档位。check:rules 与 deriveRules 共用同一套阈值。 */
 export function radiusTiers(radiusRem: number) {
   return {
@@ -162,7 +180,8 @@ export type RuleAssertion =
   | { kind: "radius-tier"; token: "control" | "card" | "modal"; expect: "sm" | "md" | "lg" | "xl" }
   | { kind: "tracking"; expect: "tight" | "normal" | "wide" }
   | { kind: "dark-surface"; expect: "dark" | "neutral" }
-  | { kind: "light-surface"; expect: "white-ish" | "tinted" };
+  | { kind: "light-surface"; expect: "white-ish" | "tinted" }
+  | { kind: "font-category"; token: "font-sans" | "font-serif"; expect: "sans" | "serif" };
 
 export type RuleAssertionResult = {
   kind: RuleAssertion["kind"];
@@ -247,6 +266,19 @@ export function evaluateAssertions(
         about: "字距应为 " + a.expect,
         ok: actualTracking === a.expect,
         detail: "实测 " + actualTracking,
+      };
+    }
+    if (a.kind === "font-category") {
+      const stack = light[a.token] ?? dark[a.token];
+      const actual = fontCategoryOf(stack);
+      return {
+        kind: a.kind,
+        about: a.token + " 应为" + (a.expect === "serif" ? "衬线" : "无衬线") + "字族",
+        ok: actual === a.expect,
+        detail:
+          actual === null
+            ? "缺 " + a.token + " 或没有可辨认的通用族"
+            : "实测 " + actual + "（" + String(stack) + "）",
       };
     }
     if (a.kind === "dark-surface") {
