@@ -128,7 +128,12 @@ export async function POST(req: NextRequest) {
                 // 把判定结果一起带回前端/agent：让「生成即过闸门」有可读的证据，
                 // 而不是等用户落地后才发现白字压浅底
                 const styles = part.output as Parameters<typeof summarizeThemeContrast>[0];
-                return { themeStyles: part.output, contrast: summarizeThemeContrast(styles) };
+                return {
+                  themeStyles: part.output,
+                  contrast: summarizeThemeContrast(styles),
+                  // 让用户看见这次参考了哪几套（检索结果之前完全不可见）
+                  basedOn: shortlist.map((item) => ({ slug: item.slug, label: item.label })),
+                };
               }
             },
           })

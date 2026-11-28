@@ -24,6 +24,13 @@ export type AIPromptData = {
 export type MyMetadata = {
   promptData?: AIPromptData;
   themeStyles?: ThemeStyles;
+  /**
+   * 本次生成参考到的候选预设（检索前置的结果）。
+   *
+   * 为什么要透出：检索与规则此前对用户完全不可见——用户只看到结果，
+   * 无从判断「这次踩的是哪套主题的路子」，也就无法给检索质量任何反馈。
+   */
+  basedOn?: { slug: string; label: string }[];
 };
 
 export type MyUIDataParts = {
