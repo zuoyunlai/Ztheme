@@ -11,13 +11,14 @@
     "deprecatedPresets": 0,
     "aliases": 0,
     "advisoryTotal": 9,
-    "evalCases": 6
+    "evalCases": 6,
+    "matchCases": 9
   },
   "snapshots": {
     "utils/theme-presets.ts": "56df9dc8088391fc1f8807df69aeb71c03cd4d61ee51d8a57c68bf835c55c645",
     "data/preset-rules.json": "ef519b623fd371035990d72272f0b6e03af3e882ce92850a79ce31537e82a126",
     "data/preset-checks.json": "a47ae22b4f771647dcab28cfe2e3e59ca154052f2a779361273b10f00a0160e5",
-    "data/preset-index.json": "3b33117b713094483922877bdcf4f7d4970f4abb918204025a63f667dd31c05f",
+    "data/preset-index.json": "93149f3bbd6d33f56d2ff6977421128904da17e75df874d6f2d867e547ff8ee4",
     "data/preset-lifecycle.json": "bab7342f5fff8888c1efd7ef7b870c5e80892cdddf35a8aba3be974ad6547c6b",
     "lib/ai/prompts.ts": "bb06a0738d47ecb36a188cda4af531e7cf23596ece04b3d25b90e68f2272527e",
     "lib/ai/shortlist.ts": "a6846157dcbe4bd5af235d96118778751dca9133144fd8f1feeb5807492585e0",

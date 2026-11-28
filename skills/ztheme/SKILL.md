@@ -22,7 +22,8 @@ description: 用 Ztheme 主题库（42 套 shadcn/ui 兼容主题）给项目换
 | 目录索引（42 套 + 主色 + 圆角） | `$BASE/llms.txt` |
 | 全量令牌（17 个变量 × 亮暗 × 42 套） | `$BASE/llms-full.txt` |
 | 单套完整 JSON | `$BASE/r/themes/<slug>` |
-| 单套用法规则 | `$BASE/r/themes/<slug>/rules` |
+| 单套用法规则 | `$BASE/r/themes/<slug>/rules`（constraints 里 level=hard 必守，advisory 是建议） |
+| 单套规格卡（一页 Markdown，含约束与用法） | `$BASE/r/themes/<slug>/card` |
 
 ## 标准流程
 

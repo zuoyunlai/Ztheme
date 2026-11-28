@@ -67,6 +67,7 @@ const counts = {
   // 只统计人工规则里的（派生的是每套现算，不落盘）
   advisoryTotal: Object.values(PRESET_RULES).reduce((n, r) => n + (r.advisory?.length ?? 0), 0),
   evalCases: ((JSON.parse(readFileSync(join("data", "ai-eval-cases.json"), "utf8")) as { cases?: unknown[] }).cases ?? []).length,
+  matchCases: ((JSON.parse(readFileSync(join("data", "preset-match-cases.json"), "utf8")) as { cases?: unknown[] }).cases ?? []).length,
 };
 
 const promotionPolicy = {

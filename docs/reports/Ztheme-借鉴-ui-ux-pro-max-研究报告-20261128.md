@@ -354,6 +354,13 @@ Ztheme 已经有 `data/preset-checks.json`（单一真源）、`check:aesthetics
    `content-type: text/markdown` 表达格式，语义不变。
 2. F 的表是空的。没有真实历史就不要编条目——机制 + 门禁 + 单测已就位，第一次改名时填一行即可。
 
+### 追加（同日，检索质量收口）
+
+- 真实 42 套上的第一轮实测暴露了打分器的问题：intent 里 39/42 是派生文案（没有颜色词），于是「咖啡主题」只能靠色相数值区分，bubblegum 与 caffeine 分数并列，排序退化成 slug 字典序。
+- 修法（都没引入人工内容）：索引里补**派生标签**（色相名/饱和度档/明暗/圆角/字体类型）；意图词改成 CJK 2/3 字滑窗 + 按文档频率过滤（「优先」「圆角」这类全库都有的词不加分）+ 语义空搭配停用表；具名色相走环形色相距离；等宽字体在没点名时降权；提到背景/底色且没要深色时加浅底权重。
+- 回归：data/preset-match-cases.json 9 条用例断言的是**候选属性**（色相族/色相区间/圆角档/无等宽/色度上限），不是具体 slug——检索给的是起点，不是最优推荐。另附入参反序一致性测试。
+- 实测结果：咖啡 → solar-dusk / mocha-mousse；金融 → modern-minimal / twitter；粗野 → mono / perpetuity；杂志 → vintage-paper；极简灰 → graphite / notebook；「帮我改一下」→ 不给候选。
+- /llms.txt 与 skills/ztheme/SKILL.md 补上 /card 与 level=hard|advisory 的说明，agent 不用再猜规则强度。
 **验证口径**：`npm run verify` 真实退出码 0（tsc / lint / 116 个测试 / check:text / i18n / check:presets /
 check:parity / check:aesthetics / check:rules / check:ai-eval / check:catalog / check:lifecycle / check:fonts / check:eol）。
 运行 `npm run verify` 时必须用 `set -o pipefail` 或直接看 `$?`——管道接 `tail` 会吞掉失败码，本轮踩过一次。

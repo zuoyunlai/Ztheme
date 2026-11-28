@@ -12,6 +12,7 @@ const item = (slug: string, family: "warm" | "fresh" | "cool" | "neutral", radiu
   radius,
   surfaces: { lightL: 0.97, darkL: 0.15 },
   fonts: { sans: "Inter, sans-serif", serif: "Lora, serif", mono: "JetBrains Mono, monospace" },
+  tags: [],
   source: "curated",
 });
 

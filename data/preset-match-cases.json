@@ -1,0 +1,50 @@
+{
+  "$comment": "检索质量回归（切片 A 的验收）。断言的是**候选应具备的属性**，不是具体 slug——检索给的是起点（色相族/圆角档/明暗），不是最优推荐。改打分器后若有偏差，先判断是候选变了还是属性真的错了。",
+  "cases": [
+    {
+      "id": "coffee-warm",
+      "prompt": "为我的咖啡品牌做一套主题，温暖的棕色、奶油色背景",
+      "expect": { "minCandidates": 2, "top1Family": "warm", "top1HueRange": [20, 95], "top3NoMonoSans": true }
+    },
+    {
+      "id": "fintech-trust",
+      "prompt": "稳健的金融科技品牌，信任蓝，信息密度高",
+      "expect": { "minCandidates": 2, "top1Family": "cool", "top1HueRange": [240, 300] }
+    },
+    {
+      "id": "brutalist-devtool",
+      "prompt": "粗野主义开发者工具，等宽字，方角，强对比",
+      "expect": { "minCandidates": 2, "top1Radius": "sharp", "top3MonoOrSharpMin": 2 }
+    },
+    {
+      "id": "wellness-calm",
+      "prompt": "冥想与健康应用，柔和低饱和，安静",
+      "expect": { "minCandidates": 2, "top1FamilyIn": ["fresh", "neutral"], "top1ChromaMax": 0.2 }
+    },
+    {
+      "id": "dark-analytics",
+      "prompt": "数据分析看板，深色优先，图表多",
+      "expect": { "minCandidates": 2, "top1Family": "cool", "top1DarkLMax": 0.28 }
+    },
+    {
+      "id": "editorial-paper",
+      "prompt": "杂志编辑排版，衬线标题，纸感底色",
+      "expect": { "minCandidates": 2, "top1TagsInclude": "衬线标题" }
+    },
+    {
+      "id": "minimal-docs",
+      "prompt": "极简中性风的文档站，灰阶为主",
+      "expect": { "minCandidates": 2, "top1Family": "neutral" }
+    },
+    {
+      "id": "retro-paper",
+      "prompt": "复古怀旧的海报风格，暖色纸感",
+      "expect": { "minCandidates": 2, "top1Family": "warm", "top1ChromaMax": 0.16 }
+    },
+    {
+      "id": "no-signal",
+      "prompt": "帮我改一下配色",
+      "expect": { "expectNone": true }
+    }
+  ]
+}

@@ -28,6 +28,16 @@
         "serif": "Source Serif 4, serif",
         "mono": "JetBrains Mono, monospace"
       },
+      "tags": [
+        "清新",
+        "黄",
+        "中饱和",
+        "中性深底",
+        "浅色底",
+        "微圆",
+        "衬线标题",
+        "无衬线字"
+      ],
       "source": "derived"
     },
     {
@@ -54,6 +64,16 @@
         "serif": "\"Lora\", Georgia, serif",
         "mono": "\"Fira Code\", \"Courier New\", monospace"
       },
+      "tags": [
+        "冷",
+        "紫",
+        "低饱和",
+        "中性深底",
+        "浅色底",
+        "微圆",
+        "衬线标题",
+        "无衬线字"
+      ],
       "source": "derived"
     },
     {
@@ -80,6 +100,16 @@
         "serif": "Playfair Display, serif",
         "mono": "Fira Code, monospace"
       },
+      "tags": [
+        "冷",
+        "紫",
+        "高饱和",
+        "中性深底",
+        "浅色底",
+        "大圆",
+        "衬线标题",
+        "无衬线字"
+      ],
       "source": "curated"
     },
     {
@@ -106,6 +136,15 @@
         "serif": "Lora, serif",
         "mono": "Fira Code, monospace"
       },
+      "tags": [
+        "暖",
+        "玫红",
+        "高饱和",
+        "中性深底",
+        "微圆",
+        "衬线标题",
+        "无衬线字"
+      ],
       "source": "derived"
     },
     {
@@ -132,6 +171,14 @@
         "serif": "",
         "mono": ""
       },
+      "tags": [
+        "暖",
+        "棕橙",
+        "低饱和",
+        "深色底",
+        "浅色底",
+        "微圆"
+      ],
       "source": "derived"
     },
     {
@@ -158,6 +205,15 @@
         "serif": "",
         "mono": "Roboto Mono, monospace"
       },
+      "tags": [
+        "暖",
+        "玫红",
+        "低饱和",
+        "中性深底",
+        "浅色底",
+        "微圆",
+        "无衬线字"
+      ],
       "source": "derived"
     },
     {
@@ -184,6 +240,16 @@
         "serif": "Georgia, serif",
         "mono": "Fira Code, monospace"
       },
+      "tags": [
+        "冷",
+        "紫",
+        "高饱和",
+        "中性深底",
+        "浅色底",
+        "方角",
+        "衬线标题",
+        "无衬线字"
+      ],
       "source": "derived"
     },
     {
@@ -210,6 +276,14 @@
         "serif": "",
         "mono": ""
       },
+      "tags": [
+        "暖",
+        "棕橙",
+        "中饱和",
+        "中性深底",
+        "浅色底",
+        "微圆"
+      ],
       "source": "derived"
     },
     {
@@ -236,6 +310,15 @@
         "serif": "Lora, serif",
         "mono": "Roboto Mono, monospace"
       },
+      "tags": [
+        "冷",
+        "靛",
+        "高饱和",
+        "中性深底",
+        "大圆",
+        "衬线标题",
+        "无衬线字"
+      ],
       "source": "derived"
     },
     {
@@ -262,6 +345,16 @@
         "serif": "Merriweather, serif",
         "mono": "JetBrains Mono, monospace"
       },
+      "tags": [
+        "冷",
+        "靛",
+        "高饱和",
+        "中性深底",
+        "浅色底",
+        "微圆",
+        "衬线标题",
+        "无衬线字"
+      ],
       "source": "derived"
     },
     {
@@ -288,6 +381,16 @@
         "serif": "Georgia, serif",
         "mono": "JetBrains Mono, monospace"
       },
+      "tags": [
+        "冷",
+        "靛",
+        "中饱和",
+        "深色底",
+        "浅色底",
+        "微圆",
+        "衬线标题",
+        "无衬线字"
+      ],
       "source": "derived"
     },
     {
@@ -314,6 +417,15 @@
         "serif": "",
         "mono": "Fira Code, monospace"
       },
+      "tags": [
+        "暖",
+        "玫红",
+        "高饱和",
+        "深色底",
+        "浅色底",
+        "微圆",
+        "无衬线字"
+      ],
       "source": "derived"
     },
     {
@@ -340,6 +452,16 @@
         "serif": "serif",
         "mono": "JetBrains Mono, monospace"
       },
+      "tags": [
+        "暖",
+        "棕橙",
+        "中饱和",
+        "深色底",
+        "浅色底",
+        "大圆",
+        "等宽字",
+        "无衬线字"
+      ],
       "source": "derived"
     },
     {
@@ -366,6 +488,14 @@
         "serif": "ui-serif, Georgia, Cambria, \"Times New Roman\", Times, serif",
         "mono": "\"Source Code Pro\", monospace"
       },
+      "tags": [
+        "暖",
+        "棕橙",
+        "高饱和",
+        "中性深底",
+        "微圆",
+        "无衬线字"
+      ],
       "source": "derived"
     },
     {
@@ -392,6 +522,16 @@
         "serif": "Libre Baskerville, serif",
         "mono": "IBM Plex Mono, monospace"
       },
+      "tags": [
+        "暖",
+        "棕橙",
+        "中饱和",
+        "中性深底",
+        "浅色底",
+        "微圆",
+        "衬线标题",
+        "无衬线字"
+      ],
       "source": "derived"
     },
     {
@@ -418,6 +558,16 @@
         "serif": "Georgia, serif",
         "mono": "Fira Code, monospace"
       },
+      "tags": [
+        "中性",
+        "灰",
+        "低饱和",
+        "中性深底",
+        "浅色底",
+        "方角",
+        "衬线标题",
+        "无衬线字"
+      ],
       "source": "derived"
     },
     {
@@ -444,6 +594,15 @@
         "serif": "Source Serif 4, serif",
         "mono": "JetBrains Mono, monospace"
       },
+      "tags": [
+        "清新",
+        "黄绿",
+        "中饱和",
+        "中性深底",
+        "微圆",
+        "衬线标题",
+        "无衬线字"
+      ],
       "source": "derived"
     },
     {
@@ -470,6 +629,16 @@
         "serif": "Playfair Display, serif",
         "mono": "Source Code Pro, monospace"
       },
+      "tags": [
+        "冷",
+        "靛",
+        "高饱和",
+        "中性深底",
+        "浅色底",
+        "微圆",
+        "衬线标题",
+        "无衬线字"
+      ],
       "source": "derived"
     },
     {
@@ -496,6 +665,16 @@
         "serif": "Georgia, serif",
         "mono": "Menlo, monospace"
       },
+      "tags": [
+        "暖",
+        "棕橙",
+        "低饱和",
+        "中性深底",
+        "浅色底",
+        "微圆",
+        "衬线标题",
+        "无衬线字"
+      ],
       "source": "derived"
     },
     {
@@ -522,6 +701,16 @@
         "serif": "Source Serif 4, serif",
         "mono": "JetBrains Mono, monospace"
       },
+      "tags": [
+        "冷",
+        "靛",
+        "高饱和",
+        "中性深底",
+        "浅色底",
+        "微圆",
+        "衬线标题",
+        "无衬线字"
+      ],
       "source": "curated"
     },
     {
@@ -548,6 +737,17 @@
         "serif": "Geist Mono, monospace",
         "mono": "Geist Mono, monospace"
       },
+      "tags": [
+        "中性",
+        "灰",
+        "低饱和",
+        "深色底",
+        "浅色底",
+        "方角",
+        "等宽字",
+        "衬线标题",
+        "无衬线字"
+      ],
       "source": "derived"
     },
     {
@@ -574,6 +774,16 @@
         "serif": "Merriweather, serif",
         "mono": "Source Code Pro, monospace"
       },
+      "tags": [
+        "清新",
+        "绿",
+        "中饱和",
+        "中性深底",
+        "浅色底",
+        "微圆",
+        "衬线标题",
+        "无衬线字"
+      ],
       "source": "derived"
     },
     {
@@ -600,6 +810,15 @@
         "serif": "",
         "mono": "Space Mono, monospace"
       },
+      "tags": [
+        "暖",
+        "棕橙",
+        "高饱和",
+        "深色底",
+        "浅色底",
+        "微圆",
+        "无衬线字"
+      ],
       "source": "derived"
     },
     {
@@ -626,6 +845,16 @@
         "serif": "Source Serif 4, serif",
         "mono": "JetBrains Mono, monospace"
       },
+      "tags": [
+        "清新",
+        "绿",
+        "中饱和",
+        "中性深底",
+        "浅色底",
+        "微圆",
+        "衬线标题",
+        "无衬线字"
+      ],
       "source": "derived"
     },
     {
@@ -652,6 +881,16 @@
         "serif": "\"Times New Roman\", Times, serif",
         "mono": "\"Courier New\", Courier, monospace"
       },
+      "tags": [
+        "中性",
+        "灰",
+        "低饱和",
+        "中性深底",
+        "浅色底",
+        "大圆",
+        "衬线标题",
+        "无衬线字"
+      ],
       "source": "derived"
     },
     {
@@ -678,6 +917,16 @@
         "serif": "Lora, serif",
         "mono": "IBM Plex Mono, monospace"
       },
+      "tags": [
+        "清新",
+        "绿",
+        "高饱和",
+        "中性深底",
+        "浅色底",
+        "微圆",
+        "衬线标题",
+        "无衬线字"
+      ],
       "source": "derived"
     },
     {
@@ -704,6 +953,16 @@
         "serif": "Source Serif 4, serif",
         "mono": "IBM Plex Mono, monospace"
       },
+      "tags": [
+        "冷",
+        "紫",
+        "中饱和",
+        "中性深底",
+        "浅色底",
+        "大圆",
+        "衬线标题",
+        "无衬线字"
+      ],
       "source": "derived"
     },
     {
@@ -730,6 +989,16 @@
         "serif": "Courier New, monospace",
         "mono": "Courier New, monospace"
       },
+      "tags": [
+        "冷",
+        "青",
+        "中饱和",
+        "中性深底",
+        "方角",
+        "等宽字",
+        "衬线标题",
+        "无衬线字"
+      ],
       "source": "derived"
     },
     {
@@ -756,6 +1025,16 @@
         "serif": "Playfair Display, serif",
         "mono": "Space Mono, monospace"
       },
+      "tags": [
+        "暖",
+        "玫红",
+        "高饱和",
+        "深色底",
+        "浅色底",
+        "微圆",
+        "衬线标题",
+        "无衬线字"
+      ],
       "source": "derived"
     },
     {
@@ -782,6 +1061,15 @@
         "serif": "",
         "mono": "Space Mono, monospace"
       },
+      "tags": [
+        "暖",
+        "玫红",
+        "高饱和",
+        "中性深底",
+        "浅色底",
+        "方角",
+        "无衬线字"
+      ],
       "source": "derived"
     },
     {
@@ -808,6 +1096,16 @@
         "serif": "Signifier, Georgia, serif",
         "mono": "JetBrains Mono, Courier New, monospace"
       },
+      "tags": [
+        "清新",
+        "绿",
+        "低饱和",
+        "深色底",
+        "浅色底",
+        "方角",
+        "衬线标题",
+        "无衬线字"
+      ],
       "source": "derived"
     },
     {
@@ -834,6 +1132,16 @@
         "serif": "DM Sans, sans-serif",
         "mono": "Space Mono, monospace"
       },
+      "tags": [
+        "冷",
+        "靛",
+        "高饱和",
+        "深色底",
+        "浅色底",
+        "大圆",
+        "衬线标题",
+        "无衬线字"
+      ],
       "source": "derived"
     },
     {
@@ -860,6 +1168,16 @@
         "serif": "Merriweather, serif",
         "mono": "Fira Code, monospace"
       },
+      "tags": [
+        "暖",
+        "棕橙",
+        "中饱和",
+        "中性深底",
+        "浅色底",
+        "方角",
+        "衬线标题",
+        "无衬线字"
+      ],
       "source": "derived"
     },
     {
@@ -886,6 +1204,15 @@
         "serif": "",
         "mono": ""
       },
+      "tags": [
+        "冷",
+        "靛",
+        "中饱和",
+        "中性深底",
+        "浅色底",
+        "微圆",
+        "无衬线字"
+      ],
       "source": "derived"
     },
     {
@@ -912,6 +1239,16 @@
         "serif": "Merriweather, serif",
         "mono": "Ubuntu Mono, monospace"
       },
+      "tags": [
+        "暖",
+        "棕橙",
+        "中饱和",
+        "中性深底",
+        "浅色底",
+        "大圆",
+        "衬线标题",
+        "无衬线字"
+      ],
       "source": "derived"
     },
     {
@@ -938,6 +1275,15 @@
         "serif": "ui-serif, Georgia, Cambria, \"Times New Roman\", Times, serif",
         "mono": "monospace"
       },
+      "tags": [
+        "清新",
+        "绿",
+        "中饱和",
+        "深色底",
+        "浅色底",
+        "微圆",
+        "无衬线字"
+      ],
       "source": "derived"
     },
     {
@@ -964,6 +1310,14 @@
         "serif": "",
         "mono": ""
       },
+      "tags": [
+        "暖",
+        "玫红",
+        "中饱和",
+        "中性深底",
+        "浅色底",
+        "微圆"
+      ],
       "source": "derived"
     },
     {
@@ -990,6 +1344,15 @@
         "serif": "Source Serif 4, serif",
         "mono": "JetBrains Mono, monospace"
       },
+      "tags": [
+        "暖",
+        "棕橙",
+        "中饱和",
+        "中性深底",
+        "大圆",
+        "衬线标题",
+        "无衬线字"
+      ],
       "source": "derived"
     },
     {
@@ -1016,6 +1379,16 @@
         "serif": "Georgia, serif",
         "mono": "Menlo, monospace"
       },
+      "tags": [
+        "冷",
+        "蓝",
+        "中饱和",
+        "深色底",
+        "浅色底",
+        "大圆",
+        "衬线标题",
+        "无衬线字"
+      ],
       "source": "derived"
     },
     {
@@ -1042,6 +1415,15 @@
         "serif": "Georgia, serif",
         "mono": "Geist Mono, monospace"
       },
+      "tags": [
+        "中性",
+        "灰",
+        "深色底",
+        "浅色底",
+        "微圆",
+        "衬线标题",
+        "无衬线字"
+      ],
       "source": "derived"
     },
     {
@@ -1068,6 +1450,16 @@
         "serif": "Lora, serif",
         "mono": "IBM Plex Mono, monospace"
       },
+      "tags": [
+        "暖",
+        "棕橙",
+        "低饱和",
+        "中性深底",
+        "浅色底",
+        "方角",
+        "衬线标题",
+        "无衬线字"
+      ],
       "source": "curated"
     },
     {
@@ -1094,6 +1486,16 @@
         "serif": "Lora, serif",
         "mono": "IBM Plex Mono, monospace"
       },
+      "tags": [
+        "冷",
+        "靛",
+        "高饱和",
+        "中性深底",
+        "浅色底",
+        "大圆",
+        "衬线标题",
+        "无衬线字"
+      ],
       "source": "derived"
     }
   ]
