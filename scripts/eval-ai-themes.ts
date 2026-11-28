@@ -95,18 +95,24 @@ try {
 console.log("[check:ai-eval] 用例 " + cases.length + " 条，失败 " + failed + " 条，指纹 " + print.slice(0, 12));
 
 if (approve) {
-  // 指纹按 git 索引计算（和 CI 检出的是同一份）。工作区还有未提交改动时，
-  // 批准到的是「已提交的那份」，容易让人以为改过的提示词已经生效——先说清楚。
+  // 指纹按 git 里的内容算（和 CI 检出的是同一份）。只要被覆盖的文件还有未提交改动，
+  // 批准写下的就是「上一份」的指纹，而 CI 会按新内容算——两边永远对不上。
+  // 这里直接拒绝：先提交，再批准。
   try {
     const dirty = execFileSync("git", ["status", "--porcelain", "--", ...sourceFiles], {
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"],
     }).trim();
     if (dirty) {
-      console.error("[check:ai-eval] 注意：这些文件有未提交改动，指纹只覆盖已提交内容：\n" + dirty);
+      console.error(
+        "[check:ai-eval] 拒绝批准：以下文件有未提交改动。\n" +
+          "指纹按已提交内容计算，请先提交这些改动，再跑 --approve。\n" +
+          dirty
+      );
+      process.exit(1);
     }
   } catch {
-    // 不是 git 仓库（或没有 git）就跳过这层提醒
+    // 不是 git 仓库（或没有 git）就跳过这层检查
   }
   writeFileSync(
     BASELINE,
