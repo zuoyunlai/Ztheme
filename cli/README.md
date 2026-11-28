@@ -4,7 +4,7 @@
 > CLI 是本仓原创代码，与 upstream tweakcn 无关。
 
 不依赖 shadcn 的主题 CLI。只走 HTTP，不需要 shadcn CLI、不需要 MCP、不需要登录。
-当前版本 **0.0.6**（`npm i -g ztheme-cli` 或 `npx ztheme-cli@0.0.6` 都行，下文统一写 `ztheme`）。
+当前版本 **0.0.7**（`npm i -g ztheme-cli` 或 `npx ztheme-cli@0.0.7` 都行，下文统一写 `ztheme`）。
 
 ## 前提：告诉它站点在哪
 
@@ -106,7 +106,7 @@ ztheme check --lock --file ztheme/modern-minimal.css --strict
 ## 7. CI 里最小接入
 
 ```yaml
-- run: npx ztheme-cli@0.0.6 check --file app/globals.css --rules 你的主题 --strict
+- run: npx ztheme-cli@0.0.7 check --file app/globals.css --rules 你的主题 --strict
   env:
     ZTHEME_BASE: https://你的生产站点
 ```
@@ -153,7 +153,36 @@ ztheme audit . --theme modern-minimal
 <div className="bg-[#3b82f6]" />
 ```
 
+### 项目规则：`.ztheme/rules.json`
+
+audit 默认只把 `rounded-[20px]`、`p-[13px]` 当成「任意值」。要让它按你的设计系统判断，
+在 `.ztheme/rules.json` 声明阈值：
+
+```json
+{
+  "schemaVersion": 1,
+  "radius": { "maxRem": 0.5 },
+  "spacing": { "baseUnit": 4 }
+}
+```
+
+| 规则 | 触发 | 例子 |
+|---|---|---|
+| `no-excessive-radius` | 声明 `radius.maxRem` 后，圆角超过上限 | `rounded-[20px]`（1.25rem > 0.5rem）→ 建议 `rounded-lg` |
+| `no-off-grid-spacing` | 声明 `spacing.baseUnit` 后，间距不是基准的整数倍 | `p-[13px]` → 建议 `p-3` |
+
+判定落在 `rounded-*` 与 `p/m/gap/space-*` 上。**合规的值不再报**（规则的价值就是降噪）；
+判不了的值（`calc()`、`var()`、百分比、`em`、负值）退回通用规则，不静默放行。
+`w-*` / `h-*` / `size-*` / `text-*` 不受间距政策约束——布局尺寸常常是有意的。
+
+严重级别仍然只写在 `.ztheme/audit.json` 的 `severity` 里。`rules.json` 写坏（类型错、不是
+JSON）会让 audit 以退出码 2 结束，而不是当作「没有规则」继续扫。
+
+> 阈值不自动从主题派生：「主题圆角 0.5rem」推不出「这个项目只准用这么大」，后者是团队的决定。
+
 在 PR 里自动评论（复用 workflow，不单独装 App）：
+
+
 
 ```yaml
 name: PR
@@ -200,6 +229,15 @@ error / 超过 `--max-warnings`；`2` audit 的参数、配置或扫描错误。
 - **数据面与站点同一套**：`/r/themes/<slug>` 的 `cssVars` 就是站点门禁校验过的产物
 
 ## 变更记录
+
+### 0.0.7
+
+- 新增项目规则 `.ztheme/rules.json`：`radius.maxRem` 与 `spacing.baseUnit` 两条可声明阈值，
+  对应 audit 规则 `no-excessive-radius` / `no-off-grid-spacing`。
+- findings 增加 `policy` / `expected` / `actual`；人类输出直接显示期望值（如「期望 4 的倍数」
+  并建议 `p-3`）。
+- 规则判定合规的任意值不再报（降噪）；判不了的值仍交给通用规则，不静默放行。
+- `rules.json` 类型错误或不是 JSON 时退出码为 2，不会当作「没有规则」继续扫。
 
 ### 0.0.6
 

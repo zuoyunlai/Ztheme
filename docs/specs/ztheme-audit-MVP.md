@@ -407,3 +407,63 @@ jobs:
 4. **audit 放进 `ztheme-cli` 0.0.6。** 不单独发包，保持一个 `npx`。
 5. **workflow 只做评论与 artifact，不做自动修复。** 自动修复留给批次 B 的 `--fix`。
 6. **品牌图标与生成的图片路由默认跳过。** 它们通常不参与主题换肤；需要时可用 `include` 重新纳入。
+
+---
+
+## 13. 批次 B：项目规则（0.0.7）
+
+MVP 只判「这是不是任意值」；批次 B 让项目能声明「任意到什么程度算越界」。
+
+### 13.1 配置
+
+`.ztheme/rules.json`：
+
+```json
+{
+  "schemaVersion": 1,
+  "radius": { "maxRem": 0.5 },
+  "spacing": { "baseUnit": 4 }
+}
+```
+
+- 规则文件只放**阈值**；严重级别仍只写在 `.ztheme/audit.json` 的 `severity`（一处配置）。
+- 未知字段只警告；类型错误、不是 JSON → 退出码 2。**不能当成「没有规则」继续扫**。
+- 阈值不自动从主题派生：「主题圆角 0.5rem」推不出「这个项目只准用这么大」。
+
+### 13.2 规则
+
+| id | 生效条件 | 判定 | 建议 |
+|---|---|---|---|
+| `no-excessive-radius` | 声明 `radius.maxRem` | `rounded-*` 的数值 > 上限（px 按 16 换算） | 允许范围内最大的档位，如 `rounded-lg` |
+| `no-off-grid-spacing` | 声明 `spacing.baseUnit` | `p/m/gap/space-*` 的数值不是基准的整数倍 | 最近的刻度，如 `p-3` |
+
+- 多值（`rounded-[7px_8px]`）取最大；任一值判不了则整体判不了。
+- 判不了的值（`calc()`、`var()`、百分比、`em/ch`、负值）退回通用 `no-arbitrary-size`，不静默放行。
+- 政策判定**合规**的值不再报通用规则——这是规则的主要价值（降噪）。
+- `w-*` / `h-*` / `size-*` / `text-*` 不受间距政策约束。
+- 同一个值不会同时出政策 finding 与通用 finding。
+
+### 13.3 输出
+
+findings 增加三个可空字段（输出 `schemaVersion` 仍为 1，纯加字段）：
+
+- `policy`：`"radius"` | `"spacing"` | `null`
+- `expected`：如 `"≤0.5rem"`、`"4 的倍数"`
+- `actual`：归一化后的实际值，如 `"1.25rem"`、`"13px"`
+
+人类模式追加「（期望 …）」，`suggestion` 复用为最近的合法类。
+
+### 13.4 明确不做
+
+- `--fix`（下一刀，先确认判据准）
+- `type` / `elevation` / `forbidden` 段（正则在语义上判不准，硬做只会制造误报）
+- 服务端 `/r/themes/[id]/rules` 的 `source` / `coverage`（没有跨端一致性测试前，加字段没有消费者）
+
+### 13.5 验收
+
+1. `.ztheme/rules.json` 声明 `radius.maxRem: 0.5` 后，`rounded-[20px]` 被报为 `no-excessive-radius`，
+   `rounded-[8px]`、`rounded-[0.5rem]` 不报。
+2. 声明 `spacing.baseUnit: 4` 后，`p-[13px]` 报 `no-off-grid-spacing` 并建议 `p-3`；`p-[12px]` 不报。
+3. 没有规则文件时，行为与 0.0.6 完全一致。
+4. 规则文件类型错误 → 退出码 2；未知字段只警告。
+5. `npm run verify` 全绿。

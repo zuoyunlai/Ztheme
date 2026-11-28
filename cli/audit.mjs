@@ -8,6 +8,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, sep } from "node:path";
 
 import { deltaE, parseColor } from "./color.mjs";
+import { RULE_RADIUS, classifySize } from "./rules.mjs";
 
 export const TOOL = "ztheme-cli";
 export const SCHEMA_VERSION = 1;
@@ -26,6 +27,10 @@ export const DEFAULT_SEVERITY = {
   "no-arbitrary-size": "warn",
   "no-inline-color": "warn",
   "no-hardcoded-color": "off",
+  // 这两条只在 .ztheme/rules.json 声明了对应阈值时才会出手；默认级别只影响
+  // 声明之后的阻断与否，不会凭空产生命中。
+  "no-excessive-radius": "warn",
+  "no-off-grid-spacing": "warn",
 };
 
 const DEFAULT_INCLUDE = ["app", "components", "src", "pages"];
@@ -253,6 +258,7 @@ function isCommentLine(text, starts, index) {
  * @param {string[]} [options.exclude]
  * @param {{ slug?: string | null, source?: string, tokens?: { light?: Record<string,string>, dark?: Record<string,string> } }} [options.theme]
  * @param {Record<string, string>} [options.severity]
+ * @param {{ radius?: { maxRem: number } | null, spacing?: { baseUnit: number } | null } | null} [options.rules]
  * @param {Array<{ rule?: string, file?: string, value?: string }>} [options.ignore]
  * @param {Date} [options.now]
  */
@@ -264,6 +270,7 @@ export async function auditProject(options) {
   const effectiveInclude = include.length ? include : ["."];
   const exclude = [...DEFAULT_EXCLUDE, ...(options.exclude ?? [])];
   const severity = { ...DEFAULT_SEVERITY, ...(options.severity ?? {}) };
+  const policy = options.rules ?? null;
   const ignoreConfig = options.ignore ?? [];
   const palette = buildPalette(options.theme);
   const theme = {
@@ -279,7 +286,7 @@ export async function auditProject(options) {
   let scannedFiles = 0;
   let summaryIgnored = 0;
 
-  const addFinding = (file, starts, index, rule, value, evidence, suggestion) => {
+  const addFinding = (file, starts, index, rule, value, evidence, suggestion, extra = null) => {
     const level = severity[rule] ?? "off";
     if (level === "off") return;
     const { line, column } = positionAt(starts, index);
@@ -295,6 +302,9 @@ export async function auditProject(options) {
       value,
       evidence,
       suggestion: suggestion ?? null,
+      policy: extra?.policy ?? null,
+      expected: extra?.expected ?? null,
+      actual: extra?.actual ?? null,
     });
   };
 
@@ -311,7 +321,7 @@ export async function auditProject(options) {
     const lines = text.split(/\r?\n/);
     const ignored = ignoredLinesOf(lines);
 
-    const emit = (match, rule, value, suggestion) => {
+    const emit = (match, rule, value, suggestion, extra) => {
       const { line } = positionAt(starts, match.index);
       if (isIgnored(ignored, line, rule)) return "ignored";
       const ignoreMatch = ignoreConfig.find(
@@ -321,7 +331,7 @@ export async function auditProject(options) {
           (!entry.file || globToRegExp(entry.file).test(rel))
       );
       if (ignoreMatch) return "ignored";
-      addFinding(rel, starts, match.index, rule, value, match[0], suggestion);
+      addFinding(rel, starts, match.index, rule, value, match[0], suggestion, extra);
       return "added";
     };
 
@@ -339,8 +349,23 @@ export async function auditProject(options) {
     R_ARBITRARY_SIZE.lastIndex = 0;
     for (const match of text.matchAll(R_ARBITRARY_SIZE)) {
       const value = match[1];
-      if (isPureColorValue(value) || isNonScaleValue(value)) continue;
       if (isCommentLine(text, starts, match.index)) continue;
+      // 政策优先：声明了阈值就由它决定报不报，合规时静默（这正是规则的价值）。
+      // 判不了（calc/var/%/em、负值）时 applies=false，退回通用规则，不静默放行。
+      const prefix = match[0].slice(0, match[0].indexOf("-["));
+      const verdict = classifySize(prefix, value, policy);
+      if (verdict.applies) {
+        if (!verdict.ok) {
+          const outcome = emit(match, verdict.rule, value, verdict.suggestion, {
+            policy: verdict.rule === RULE_RADIUS ? "radius" : "spacing",
+            expected: verdict.expected,
+            actual: verdict.actual,
+          });
+          if (outcome === "ignored") ignoredCount += 1;
+        }
+        continue;
+      }
+      if (isPureColorValue(value) || isNonScaleValue(value)) continue;
       const outcome = emit(match, "no-arbitrary-size", value, null);
       if (outcome === "ignored") ignoredCount += 1;
     }
@@ -450,6 +475,7 @@ export async function auditProject(options) {
       include: effectiveInclude,
       exclude: options.exclude ?? [],
       severity,
+      rules: policy,
     },
     summary: {
       files: scannedFiles,
@@ -514,6 +540,7 @@ export function formatHuman(result, options = {}) {
         finding.rule +
         "  " +
         finding.evidence +
+        (finding.expected ? "  （期望 " + finding.expected + "）" : "") +
         (finding.suggestion ? "  →  " + finding.suggestion : "")
     );
   }

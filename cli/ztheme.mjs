@@ -19,6 +19,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSy
 import { join, resolve } from "node:path";
 
 import { auditProject, formatHuman, formatJson } from "./audit.mjs";
+import { validateRules } from "./rules.mjs";
 
 const BASE = (process.env.ZTHEME_BASE ?? "http://localhost:3001").replace(/\/$/, "");
 
@@ -246,6 +247,26 @@ const loadAuditConfig = (root) => {
   }
 
   return { config: parsed, warnings };
+};
+
+/**
+ * 项目规则：只读阈值（圆角上限、间距基准），级别仍由 audit.json 的 severity 决定。
+ * 坏掉的规则文件必须让退出码变成 2——当成「没有规则」继续扫会静默放行。
+ */
+const loadAuditRules = (root) => {
+  const file = join(root, LOCK_DIR, "rules.json");
+  if (!existsSync(file)) return null;
+
+  let parsed;
+  try {
+    parsed = JSON.parse(readFileSync(file, "utf8"));
+  } catch (error) {
+    failWith("无法解析 " + file + "：" + (error?.message ?? error), 2);
+  }
+  const { policy, warnings, errors } = validateRules(parsed);
+  for (const warning of warnings) console.error("[ztheme] 警告：" + warning);
+  if (errors.length) failWith("rules.json 无效（" + file + "）：" + errors.join("；"), 2);
+  return policy;
 };
 
 const readLockFile = (root) => {
@@ -654,6 +675,7 @@ const main = async () => {
 
     const { config, warnings } = loadAuditConfig(root);
     for (const warning of warnings) console.error("[ztheme] 警告：" + warning);
+    const rules = loadAuditRules(root);
 
     const flagTheme = valueOf("theme");
     const envTheme = process.env.ZTHEME_THEME;
@@ -683,6 +705,7 @@ const main = async () => {
       exclude: config.exclude,
       severity: config.severity,
       ignore: config.ignore,
+      rules,
       theme,
     });
 
