@@ -24,8 +24,11 @@ export type PresetRuleEntry = {
   elevation: { level: 0 | 1 | 2; when: string }[];
   /** 间距节奏：基础单位 + 常用段间距 */
   rhythm: { baseUnit: number; sectionGap: number[] };
-  /** 硬性禁令：写给 agent 的「不要这样做」（散文，判不了的留在这里） */
-  forbidden: string[];
+  /**
+   * 写给 agent 的建议（散文）。**不是硬约束**：判不了的话留在这里，但调用方必须如实标注
+   * level: "advisory"；能判的进 assertions，别混。
+   */
+  advisory: string[];
   /** 可判定的断言；由 assertionsFor() 派生，人工规则可按需覆盖 */
   assertions?: RuleAssertion[];
 };
@@ -125,7 +128,7 @@ export function deriveRules(label: string, styles: StylesLike): PresetRuleEntry 
       { level: 2, when: "模态框、命令面板" },
     ],
     rhythm: { baseUnit: hasSerif ? 8 : 4, sectionGap: hasSerif ? [32, 48] : [24, 32] },
-    forbidden: [
+    advisory: [
       "不要引入第三个强调色：这套只有 primary 一个强调位",
       "不要在同一视图里混用两种圆角档位",
       "不要给正文加阴影或描边",
@@ -148,13 +151,12 @@ export function getPresetRules(slug: string, label: string, styles: StylesLike):
 /**
  * 可判定的规则断言（批次 D）。
  *
- * 现状：`forbidden` 是自然语言——「不要引入第三个强调色」这种话，agent 读完既不知道
- * 当前主题算不算违规，也没法自检。规则层是 Ztheme 相对通用 token 工具的差异点，
- * 却停在散文层面，等于没有约束力。
+ * 规则层分化成两层，别再混：
+ * - assertions：**能靠令牌直接判定**的硬约束，消费方是 check:rules 与 /rules 的 assertionResults
+ * - advisory：判不了的散文（如「衬线标题旁不要用同字重」），只能以 level: "advisory" 交给 agent
  *
- * 这里只收**能靠令牌直接判定**的断言；判不了的（比如「衬线标题旁不要用同字重」）
- * 继续留在 forbidden 里当人写建议，不硬塞进断言——把判不了的写成断言，
- * 只会制造一批永远 unknown 的假门。
+ * 把判不了的硬塞进断言，只会制造一批永远 unknown 的假门；
+ * 把散文当硬约束返回，则是让 agent 无法分辨「必须」与「作者感想」。
  */
 export type RuleAssertion =
   | { kind: "radius-tier"; token: "control" | "card" | "modal"; expect: "sm" | "md" | "lg" | "xl" }

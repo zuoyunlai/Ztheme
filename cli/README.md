@@ -73,7 +73,7 @@ ztheme check --file app/globals.css --rules modern-minimal --strict
 除了对比度，还会判这套主题的**可判定断言**：圆角档位（control / card / modal）、字距、
 深浅底明暗。实测输出「规则断言 6 条全部满足」；把 `--radius` 改成 `1.5rem` 会逐条报错并 exit 1。
 判不了的规则（比如「衬线标题旁不要用同字重」）不以断言形式出现，它们留在规则的
-`forbidden` 里当人写建议——判不了的东西写成断言，只会造一批永远 unknown 的假门。
+`advisory` 里当人写建议（接口会标注 level: advisory）——判不了的东西写成断言，只会造一批永远 unknown 的假门。
 
 ## 5. 建立「本项目设计系统」：`init`
 

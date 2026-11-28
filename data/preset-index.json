@@ -1,0 +1,1100 @@
+{
+  "$comment": "由 scripts/gen-preset-index.ts 从 utils/theme-presets.ts 与 data/preset-rules.json 派生，勿手改。用途：AI 生成前的候选检索（utils/preset-match.ts）。",
+  "schemaVersion": 1,
+  "verifiedAt": "2026-11-28",
+  "count": 42,
+  "items": [
+    {
+      "slug": "amber-minimal",
+      "label": "Amber Minimal",
+      "intent": "Amber Minimal：衬线标题，圆角 0.375rem，深色模式为深底",
+      "hue": {
+        "family": "fresh",
+        "peak": 70.1,
+        "chroma": 0.1647
+      },
+      "accent": {
+        "family": "neutral",
+        "peak": 95.3,
+        "chroma": 0.0214
+      },
+      "radius": "soft",
+      "surfaces": {
+        "lightL": 1,
+        "darkL": 0.205
+      },
+      "fonts": {
+        "sans": "Inter, sans-serif",
+        "serif": "Source Serif 4, serif",
+        "mono": "JetBrains Mono, monospace"
+      },
+      "source": "derived"
+    },
+    {
+      "slug": "amethyst-haze",
+      "label": "Amethyst Haze",
+      "intent": "Amethyst Haze：衬线标题，圆角 0.5rem，深色模式为深底",
+      "hue": {
+        "family": "cool",
+        "peak": 299.7,
+        "chroma": 0.0767
+      },
+      "accent": {
+        "family": "warm",
+        "peak": 359.9,
+        "chroma": 0.0802
+      },
+      "radius": "soft",
+      "surfaces": {
+        "lightL": 0.978,
+        "darkL": 0.217
+      },
+      "fonts": {
+        "sans": "Geist, sans-serif",
+        "serif": "\"Lora\", Georgia, serif",
+        "mono": "\"Fira Code\", \"Courier New\", monospace"
+      },
+      "source": "derived"
+    },
+    {
+      "slug": "bold-tech",
+      "label": "Bold Tech",
+      "intent": "高对比深色底 + 亮色强调，字重偏重，用于工具与开发者产品",
+      "hue": {
+        "family": "cool",
+        "peak": 292.7,
+        "chroma": 0.2189
+      },
+      "accent": {
+        "family": "cool",
+        "peak": 255.6,
+        "chroma": 0.0316
+      },
+      "radius": "round",
+      "surfaces": {
+        "lightL": 1,
+        "darkL": 0.208
+      },
+      "fonts": {
+        "sans": "Roboto, sans-serif",
+        "serif": "Playfair Display, serif",
+        "mono": "Fira Code, monospace"
+      },
+      "source": "curated"
+    },
+    {
+      "slug": "bubblegum",
+      "label": "Bubblegum",
+      "intent": "Bubblegum：衬线标题，圆角 0.4rem，深色模式为深底",
+      "hue": {
+        "family": "warm",
+        "peak": 348.1,
+        "chroma": 0.1801
+      },
+      "accent": {
+        "family": "fresh",
+        "peak": 87.7,
+        "chroma": 0.0801
+      },
+      "radius": "soft",
+      "surfaces": {
+        "lightL": 0.94,
+        "darkL": 0.25
+      },
+      "fonts": {
+        "sans": "Poppins, sans-serif",
+        "serif": "Lora, serif",
+        "mono": "Fira Code, monospace"
+      },
+      "source": "derived"
+    },
+    {
+      "slug": "caffeine",
+      "label": "Caffeine",
+      "intent": "Caffeine：无衬线标题，圆角 0.5rem，深色模式为深底",
+      "hue": {
+        "family": "warm",
+        "peak": 42,
+        "chroma": 0.0392
+      },
+      "accent": {
+        "family": "neutral",
+        "peak": 89.9,
+        "chroma": 0
+      },
+      "radius": "soft",
+      "surfaces": {
+        "lightL": 0.982,
+        "darkL": 0.178
+      },
+      "fonts": {
+        "sans": "",
+        "serif": "",
+        "mono": ""
+      },
+      "source": "derived"
+    },
+    {
+      "slug": "candyland",
+      "label": "Candyland",
+      "intent": "Candyland：无衬线标题，圆角 0.5rem，深色模式为深底",
+      "hue": {
+        "family": "warm",
+        "peak": 7.1,
+        "chroma": 0.0735
+      },
+      "accent": {
+        "family": "fresh",
+        "peak": 109.8,
+        "chroma": 0.211
+      },
+      "radius": "soft",
+      "surfaces": {
+        "lightL": 0.981,
+        "darkL": 0.23
+      },
+      "fonts": {
+        "sans": "Poppins, sans-serif",
+        "serif": "",
+        "mono": "Roboto Mono, monospace"
+      },
+      "source": "derived"
+    },
+    {
+      "slug": "catppuccin",
+      "label": "Catppuccin",
+      "intent": "Catppuccin：衬线标题，圆角 0.35rem，深色模式为深底",
+      "hue": {
+        "family": "cool",
+        "peak": 297,
+        "chroma": 0.2503
+      },
+      "accent": {
+        "family": "cool",
+        "peak": 235.4,
+        "chroma": 0.1448
+      },
+      "radius": "sharp",
+      "surfaces": {
+        "lightL": 0.958,
+        "darkL": 0.216
+      },
+      "fonts": {
+        "sans": "Montserrat, sans-serif",
+        "serif": "Georgia, serif",
+        "mono": "Fira Code, monospace"
+      },
+      "source": "derived"
+    },
+    {
+      "slug": "claude",
+      "label": "Claude",
+      "intent": "Claude：无衬线标题，圆角 0.5rem，深色模式为深底",
+      "hue": {
+        "family": "warm",
+        "peak": 39,
+        "chroma": 0.1375
+      },
+      "accent": {
+        "family": "neutral",
+        "peak": 93,
+        "chroma": 0.0138
+      },
+      "radius": "soft",
+      "surfaces": {
+        "lightL": 0.982,
+        "darkL": 0.268
+      },
+      "fonts": {
+        "sans": "",
+        "serif": "",
+        "mono": ""
+      },
+      "source": "derived"
+    },
+    {
+      "slug": "claymorphism",
+      "label": "Claymorphism",
+      "intent": "Claymorphism：衬线标题，圆角 1.25rem，深色模式为深底",
+      "hue": {
+        "family": "cool",
+        "peak": 277.1,
+        "chroma": 0.2041
+      },
+      "accent": {
+        "family": "neutral",
+        "peak": 321.9,
+        "chroma": 0.026
+      },
+      "radius": "round",
+      "surfaces": {
+        "lightL": 0.923,
+        "darkL": 0.224
+      },
+      "fonts": {
+        "sans": "Plus Jakarta Sans, sans-serif",
+        "serif": "Lora, serif",
+        "mono": "Roboto Mono, monospace"
+      },
+      "source": "derived"
+    },
+    {
+      "slug": "clean-slate",
+      "label": "Clean Slate",
+      "intent": "Clean Slate：衬线标题，圆角 0.5rem，深色模式为深底",
+      "hue": {
+        "family": "cool",
+        "peak": 277.1,
+        "chroma": 0.2041
+      },
+      "accent": {
+        "family": "cool",
+        "peak": 272.8,
+        "chroma": 0.0334
+      },
+      "radius": "soft",
+      "surfaces": {
+        "lightL": 0.984,
+        "darkL": 0.208
+      },
+      "fonts": {
+        "sans": "Inter, sans-serif",
+        "serif": "Merriweather, serif",
+        "mono": "JetBrains Mono, monospace"
+      },
+      "source": "derived"
+    },
+    {
+      "slug": "cosmic-night",
+      "label": "Cosmic Night",
+      "intent": "Cosmic Night：衬线标题，圆角 0.5rem，深色模式为深底",
+      "hue": {
+        "family": "cool",
+        "peak": 288,
+        "chroma": 0.179
+      },
+      "accent": {
+        "family": "cool",
+        "peak": 262.1,
+        "chroma": 0.0373
+      },
+      "radius": "soft",
+      "surfaces": {
+        "lightL": 0.973,
+        "darkL": 0.174
+      },
+      "fonts": {
+        "sans": "Inter, sans-serif",
+        "serif": "Georgia, serif",
+        "mono": "JetBrains Mono, monospace"
+      },
+      "source": "derived"
+    },
+    {
+      "slug": "cyberpunk",
+      "label": "Cyberpunk",
+      "intent": "Cyberpunk：无衬线标题，圆角 0.5rem，深色模式为深底",
+      "hue": {
+        "family": "warm",
+        "peak": 341.4,
+        "chroma": 0.2904
+      },
+      "accent": {
+        "family": "cool",
+        "peak": 171.3,
+        "chroma": 0.1739
+      },
+      "radius": "soft",
+      "surfaces": {
+        "lightL": 0.982,
+        "darkL": 0.165
+      },
+      "fonts": {
+        "sans": "Outfit, sans-serif",
+        "serif": "",
+        "mono": "Fira Code, monospace"
+      },
+      "source": "derived"
+    },
+    {
+      "slug": "darkmatter",
+      "label": "Darkmatter",
+      "intent": "Darkmatter：衬线标题，圆角 0.75rem，深色模式为深底，等宽字族",
+      "hue": {
+        "family": "warm",
+        "peak": 48.5,
+        "chroma": 0.1368
+      },
+      "accent": {
+        "family": "neutral",
+        "peak": 89.9,
+        "chroma": 0
+      },
+      "radius": "round",
+      "surfaces": {
+        "lightL": 1,
+        "darkL": 0.18
+      },
+      "fonts": {
+        "sans": "Geist Mono, ui-monospace, monospace",
+        "serif": "serif",
+        "mono": "JetBrains Mono, monospace"
+      },
+      "source": "derived"
+    },
+    {
+      "slug": "doom-64",
+      "label": "Doom 64",
+      "intent": "Doom 64：衬线标题，圆角 0.5rem，深色模式为深底",
+      "hue": {
+        "family": "warm",
+        "peak": 27.5,
+        "chroma": 0.1887
+      },
+      "accent": {
+        "family": "cool",
+        "peak": 245.7,
+        "chroma": 0.0993
+      },
+      "radius": "soft",
+      "surfaces": {
+        "lightL": 0.845,
+        "darkL": 0.218
+      },
+      "fonts": {
+        "sans": "\"Oxanium\", sans-serif",
+        "serif": "ui-serif, Georgia, Cambria, \"Times New Roman\", Times, serif",
+        "mono": "\"Source Code Pro\", monospace"
+      },
+      "source": "derived"
+    },
+    {
+      "slug": "elegant-luxury",
+      "label": "Elegant Luxury",
+      "intent": "Elegant Luxury：衬线标题，圆角 0.375rem，深色模式为深底",
+      "hue": {
+        "family": "warm",
+        "peak": 24.9,
+        "chroma": 0.147
+      },
+      "accent": {
+        "family": "fresh",
+        "peak": 95.6,
+        "chroma": 0.058
+      },
+      "radius": "soft",
+      "surfaces": {
+        "lightL": 0.978,
+        "darkL": 0.216
+      },
+      "fonts": {
+        "sans": "Poppins, sans-serif",
+        "serif": "Libre Baskerville, serif",
+        "mono": "IBM Plex Mono, monospace"
+      },
+      "source": "derived"
+    },
+    {
+      "slug": "graphite",
+      "label": "Graphite",
+      "intent": "Graphite：衬线标题，圆角 0.35rem，深色模式为深底",
+      "hue": {
+        "family": "neutral",
+        "peak": 89.9,
+        "chroma": 0
+      },
+      "accent": {
+        "family": "neutral",
+        "peak": 89.9,
+        "chroma": 0
+      },
+      "radius": "sharp",
+      "surfaces": {
+        "lightL": 0.955,
+        "darkL": 0.218
+      },
+      "fonts": {
+        "sans": "Montserrat, sans-serif",
+        "serif": "Georgia, serif",
+        "mono": "Fira Code, monospace"
+      },
+      "source": "derived"
+    },
+    {
+      "slug": "kodama-grove",
+      "label": "Kodama Grove",
+      "intent": "Kodama Grove：衬线标题，圆角 0.425rem，深色模式为深底",
+      "hue": {
+        "family": "fresh",
+        "peak": 118.9,
+        "chroma": 0.105
+      },
+      "accent": {
+        "family": "fresh",
+        "peak": 90.3,
+        "chroma": 0.0713
+      },
+      "radius": "soft",
+      "surfaces": {
+        "lightL": 0.88,
+        "darkL": 0.33
+      },
+      "fonts": {
+        "sans": "Merriweather, serif",
+        "serif": "Source Serif 4, serif",
+        "mono": "JetBrains Mono, monospace"
+      },
+      "source": "derived"
+    },
+    {
+      "slug": "midnight-bloom",
+      "label": "Midnight Bloom",
+      "intent": "Midnight Bloom：衬线标题，圆角 0.5rem，深色模式为深底",
+      "hue": {
+        "family": "cool",
+        "peak": 283.1,
+        "chroma": 0.2021
+      },
+      "accent": {
+        "family": "fresh",
+        "peak": 117.4,
+        "chroma": 0.0642
+      },
+      "radius": "soft",
+      "surfaces": {
+        "lightL": 0.982,
+        "darkL": 0.23
+      },
+      "fonts": {
+        "sans": "Montserrat, sans-serif",
+        "serif": "Playfair Display, serif",
+        "mono": "Source Code Pro, monospace"
+      },
+      "source": "derived"
+    },
+    {
+      "slug": "mocha-mousse",
+      "label": "Mocha Mousse",
+      "intent": "Mocha Mousse：衬线标题，圆角 0.5rem，深色模式为深底",
+      "hue": {
+        "family": "warm",
+        "peak": 44.4,
+        "chroma": 0.0623
+      },
+      "accent": {
+        "family": "warm",
+        "peak": 49.1,
+        "chroma": 0.0389
+      },
+      "radius": "soft",
+      "surfaces": {
+        "lightL": 0.953,
+        "darkL": 0.272
+      },
+      "fonts": {
+        "sans": "DM Sans, sans-serif",
+        "serif": "Georgia, serif",
+        "mono": "Menlo, monospace"
+      },
+      "source": "derived"
+    },
+    {
+      "slug": "modern-minimal",
+      "label": "Modern Minimal",
+      "intent": "干净的中性底色 + 单一蓝主色，信息密度优先，装饰最少",
+      "hue": {
+        "family": "cool",
+        "peak": 259.8,
+        "chroma": 0.188
+      },
+      "accent": {
+        "family": "neutral",
+        "peak": 236.8,
+        "chroma": 0.025
+      },
+      "radius": "soft",
+      "surfaces": {
+        "lightL": 1,
+        "darkL": 0.205
+      },
+      "fonts": {
+        "sans": "Inter, sans-serif",
+        "serif": "Source Serif 4, serif",
+        "mono": "JetBrains Mono, monospace"
+      },
+      "source": "curated"
+    },
+    {
+      "slug": "mono",
+      "label": "Mono",
+      "intent": "Mono：衬线标题，圆角 0rem，深色模式为深底，等宽字族",
+      "hue": {
+        "family": "neutral",
+        "peak": 89.9,
+        "chroma": 0
+      },
+      "accent": {
+        "family": "neutral",
+        "peak": 89.9,
+        "chroma": 0
+      },
+      "radius": "sharp",
+      "surfaces": {
+        "lightL": 1,
+        "darkL": 0.145
+      },
+      "fonts": {
+        "sans": "Geist Mono, monospace",
+        "serif": "Geist Mono, monospace",
+        "mono": "Geist Mono, monospace"
+      },
+      "source": "derived"
+    },
+    {
+      "slug": "nature",
+      "label": "Nature",
+      "intent": "Nature：衬线标题，圆角 0.5rem，深色模式为深底",
+      "hue": {
+        "family": "fresh",
+        "peak": 144.2,
+        "chroma": 0.1347
+      },
+      "accent": {
+        "family": "fresh",
+        "peak": 146,
+        "chroma": 0.0504
+      },
+      "radius": "soft",
+      "surfaces": {
+        "lightL": 0.971,
+        "darkL": 0.268
+      },
+      "fonts": {
+        "sans": "Montserrat, sans-serif",
+        "serif": "Merriweather, serif",
+        "mono": "Source Code Pro, monospace"
+      },
+      "source": "derived"
+    },
+    {
+      "slug": "neo-brutalism",
+      "label": "Neo Brutalism",
+      "intent": "Neo Brutalism：无衬线标题，圆角 0.5rem，深色模式为深底",
+      "hue": {
+        "family": "warm",
+        "peak": 27,
+        "chroma": 0.237
+      },
+      "accent": {
+        "family": "cool",
+        "peak": 260.8,
+        "chroma": 0.2408
+      },
+      "radius": "soft",
+      "surfaces": {
+        "lightL": 1,
+        "darkL": 0
+      },
+      "fonts": {
+        "sans": "DM Sans, sans-serif",
+        "serif": "",
+        "mono": "Space Mono, monospace"
+      },
+      "source": "derived"
+    },
+    {
+      "slug": "northern-lights",
+      "label": "Northern Lights",
+      "intent": "Northern Lights：衬线标题，圆角 0.5rem，深色模式为深底",
+      "hue": {
+        "family": "fresh",
+        "peak": 150.3,
+        "chroma": 0.1538
+      },
+      "accent": {
+        "family": "cool",
+        "peak": 212,
+        "chroma": 0.108
+      },
+      "radius": "soft",
+      "surfaces": {
+        "lightL": 0.982,
+        "darkL": 0.23
+      },
+      "fonts": {
+        "sans": "Plus Jakarta Sans, sans-serif",
+        "serif": "Source Serif 4, serif",
+        "mono": "JetBrains Mono, monospace"
+      },
+      "source": "derived"
+    },
+    {
+      "slug": "notebook",
+      "label": "Notebook",
+      "intent": "Notebook：衬线标题，圆角 0.625rem，深色模式为深底",
+      "hue": {
+        "family": "neutral",
+        "peak": 89.9,
+        "chroma": 0
+      },
+      "accent": {
+        "family": "fresh",
+        "peak": 94.9,
+        "chroma": 0.0456
+      },
+      "radius": "round",
+      "surfaces": {
+        "lightL": 0.982,
+        "darkL": 0.289
+      },
+      "fonts": {
+        "sans": "Architects Daughter, sans-serif",
+        "serif": "\"Times New Roman\", Times, serif",
+        "mono": "\"Courier New\", Courier, monospace"
+      },
+      "source": "derived"
+    },
+    {
+      "slug": "ocean-breeze",
+      "label": "Ocean Breeze",
+      "intent": "Ocean Breeze：衬线标题，圆角 0.5rem，深色模式为深底",
+      "hue": {
+        "family": "fresh",
+        "peak": 149.6,
+        "chroma": 0.192
+      },
+      "accent": {
+        "family": "fresh",
+        "peak": 163.1,
+        "chroma": 0.0507
+      },
+      "radius": "soft",
+      "surfaces": {
+        "lightL": 0.975,
+        "darkL": 0.208
+      },
+      "fonts": {
+        "sans": "DM Sans, sans-serif",
+        "serif": "Lora, serif",
+        "mono": "IBM Plex Mono, monospace"
+      },
+      "source": "derived"
+    },
+    {
+      "slug": "pastel-dreams",
+      "label": "Pastel Dreams",
+      "intent": "Pastel Dreams：衬线标题，圆角 1.5rem，深色模式为深底",
+      "hue": {
+        "family": "cool",
+        "peak": 293.5,
+        "chroma": 0.1592
+      },
+      "accent": {
+        "family": "neutral",
+        "peak": 321.9,
+        "chroma": 0.026
+      },
+      "radius": "round",
+      "surfaces": {
+        "lightL": 0.969,
+        "darkL": 0.216
+      },
+      "fonts": {
+        "sans": "Open Sans, sans-serif",
+        "serif": "Source Serif 4, serif",
+        "mono": "IBM Plex Mono, monospace"
+      },
+      "source": "derived"
+    },
+    {
+      "slug": "perpetuity",
+      "label": "Perpetuity",
+      "intent": "Perpetuity：衬线标题，圆角 0.125rem，深色模式为深底，等宽字族",
+      "hue": {
+        "family": "cool",
+        "peak": 203.3,
+        "chroma": 0.0947
+      },
+      "accent": {
+        "family": "neutral",
+        "peak": 201.9,
+        "chroma": 0.0297
+      },
+      "radius": "sharp",
+      "surfaces": {
+        "lightL": 0.949,
+        "darkL": 0.207
+      },
+      "fonts": {
+        "sans": "Courier New, monospace",
+        "serif": "Courier New, monospace",
+        "mono": "Courier New, monospace"
+      },
+      "source": "derived"
+    },
+    {
+      "slug": "quantum-rose",
+      "label": "Quantum Rose",
+      "intent": "Quantum Rose：衬线标题，圆角 0.5rem，深色模式为深底",
+      "hue": {
+        "family": "warm",
+        "peak": 0.1,
+        "chroma": 0.2414
+      },
+      "accent": {
+        "family": "warm",
+        "peak": 344.9,
+        "chroma": 0.0828
+      },
+      "radius": "soft",
+      "surfaces": {
+        "lightL": 0.969,
+        "darkL": 0.181
+      },
+      "fonts": {
+        "sans": "Poppins, sans-serif",
+        "serif": "Playfair Display, serif",
+        "mono": "Space Mono, monospace"
+      },
+      "source": "derived"
+    },
+    {
+      "slug": "retro-arcade",
+      "label": "Retro Arcade",
+      "intent": "Retro Arcade：无衬线标题，圆角 0.25rem，深色模式为深底",
+      "hue": {
+        "family": "warm",
+        "peak": 355.9,
+        "chroma": 0.2025
+      },
+      "accent": {
+        "family": "warm",
+        "peak": 39.5,
+        "chroma": 0.1732
+      },
+      "radius": "sharp",
+      "surfaces": {
+        "lightL": 0.974,
+        "darkL": 0.267
+      },
+      "fonts": {
+        "sans": "Outfit, sans-serif",
+        "serif": "",
+        "mono": "Space Mono, monospace"
+      },
+      "source": "derived"
+    },
+    {
+      "slug": "sage-garden",
+      "label": "Sage Garden",
+      "intent": "Sage Garden：衬线标题，圆角 0.35rem，深色模式为深底",
+      "hue": {
+        "family": "fresh",
+        "peak": 154.9,
+        "chroma": 0.0309
+      },
+      "accent": {
+        "family": "neutral",
+        "peak": 136.6,
+        "chroma": 0.0221
+      },
+      "radius": "sharp",
+      "surfaces": {
+        "lightL": 0.976,
+        "darkL": 0.145
+      },
+      "fonts": {
+        "sans": "Antic, ui-sans-serif, sans-serif, system-ui",
+        "serif": "Signifier, Georgia, serif",
+        "mono": "JetBrains Mono, Courier New, monospace"
+      },
+      "source": "derived"
+    },
+    {
+      "slug": "soft-pop",
+      "label": "Soft Pop",
+      "intent": "Soft Pop：衬线标题，圆角 1rem，深色模式为深底",
+      "hue": {
+        "family": "cool",
+        "peak": 277,
+        "chroma": 0.2301
+      },
+      "accent": {
+        "family": "fresh",
+        "peak": 70.1,
+        "chroma": 0.1647
+      },
+      "radius": "round",
+      "surfaces": {
+        "lightL": 0.979,
+        "darkL": 0
+      },
+      "fonts": {
+        "sans": "DM Sans, sans-serif",
+        "serif": "DM Sans, sans-serif",
+        "mono": "Space Mono, monospace"
+      },
+      "source": "derived"
+    },
+    {
+      "slug": "solar-dusk",
+      "label": "Solar Dusk",
+      "intent": "Solar Dusk：衬线标题，圆角 0.3rem，深色模式为深底",
+      "hue": {
+        "family": "warm",
+        "peak": 49,
+        "chroma": 0.1455
+      },
+      "accent": {
+        "family": "fresh",
+        "peak": 75,
+        "chroma": 0.05
+      },
+      "radius": "sharp",
+      "surfaces": {
+        "lightL": 0.989,
+        "darkL": 0.216
+      },
+      "fonts": {
+        "sans": "Oxanium, sans-serif",
+        "serif": "Merriweather, serif",
+        "mono": "Fira Code, monospace"
+      },
+      "source": "derived"
+    },
+    {
+      "slug": "starry-night",
+      "label": "Starry Night",
+      "intent": "Starry Night：无衬线标题，圆角 0.5rem，深色模式为深底",
+      "hue": {
+        "family": "cool",
+        "peak": 263.4,
+        "chroma": 0.1178
+      },
+      "accent": {
+        "family": "cool",
+        "peak": 234,
+        "chroma": 0.0714
+      },
+      "radius": "soft",
+      "surfaces": {
+        "lightL": 0.975,
+        "darkL": 0.22
+      },
+      "fonts": {
+        "sans": "Libre Baskerville, serif",
+        "serif": "",
+        "mono": ""
+      },
+      "source": "derived"
+    },
+    {
+      "slug": "sunset-horizon",
+      "label": "Sunset Horizon",
+      "intent": "Sunset Horizon：衬线标题，圆角 0.625rem，深色模式为深底",
+      "hue": {
+        "family": "warm",
+        "peak": 34.7,
+        "chroma": 0.1641
+      },
+      "accent": {
+        "family": "warm",
+        "peak": 58,
+        "chroma": 0.1131
+      },
+      "radius": "round",
+      "surfaces": {
+        "lightL": 0.986,
+        "darkL": 0.257
+      },
+      "fonts": {
+        "sans": "Montserrat, sans-serif",
+        "serif": "Merriweather, serif",
+        "mono": "Ubuntu Mono, monospace"
+      },
+      "source": "derived"
+    },
+    {
+      "slug": "supabase",
+      "label": "Supabase",
+      "intent": "Supabase：衬线标题，圆角 0.5rem，深色模式为深底",
+      "hue": {
+        "family": "fresh",
+        "peak": 160.9,
+        "chroma": 0.1302
+      },
+      "accent": {
+        "family": "neutral",
+        "peak": 89.9,
+        "chroma": 0
+      },
+      "radius": "soft",
+      "surfaces": {
+        "lightL": 0.991,
+        "darkL": 0.182
+      },
+      "fonts": {
+        "sans": "Outfit, sans-serif",
+        "serif": "ui-serif, Georgia, Cambria, \"Times New Roman\", Times, serif",
+        "mono": "monospace"
+      },
+      "source": "derived"
+    },
+    {
+      "slug": "t3-chat",
+      "label": "T3 Chat",
+      "intent": "T3 Chat：无衬线标题，圆角 0.5rem，深色模式为深底",
+      "hue": {
+        "family": "warm",
+        "peak": 355.2,
+        "chroma": 0.1409
+      },
+      "accent": {
+        "family": "warm",
+        "peak": 334.9,
+        "chroma": 0.0675
+      },
+      "radius": "soft",
+      "surfaces": {
+        "lightL": 0.975,
+        "darkL": 0.241
+      },
+      "fonts": {
+        "sans": "",
+        "serif": "",
+        "mono": ""
+      },
+      "source": "derived"
+    },
+    {
+      "slug": "tangerine",
+      "label": "Tangerine",
+      "intent": "Tangerine：衬线标题，圆角 0.75rem，深色模式为深底",
+      "hue": {
+        "family": "warm",
+        "peak": 36.4,
+        "chroma": 0.172
+      },
+      "accent": {
+        "family": "neutral",
+        "peak": 243.8,
+        "chroma": 0.0222
+      },
+      "radius": "round",
+      "surfaces": {
+        "lightL": 0.938,
+        "darkL": 0.26
+      },
+      "fonts": {
+        "sans": "Inter, sans-serif",
+        "serif": "Source Serif 4, serif",
+        "mono": "JetBrains Mono, monospace"
+      },
+      "source": "derived"
+    },
+    {
+      "slug": "twitter",
+      "label": "Twitter",
+      "intent": "Twitter：衬线标题，圆角 1.3rem，深色模式为深底",
+      "hue": {
+        "family": "cool",
+        "peak": 245,
+        "chroma": 0.1606
+      },
+      "accent": {
+        "family": "neutral",
+        "peak": 250.8,
+        "chroma": 0.0166
+      },
+      "radius": "round",
+      "surfaces": {
+        "lightL": 1,
+        "darkL": 0
+      },
+      "fonts": {
+        "sans": "Open Sans, sans-serif",
+        "serif": "Georgia, serif",
+        "mono": "Menlo, monospace"
+      },
+      "source": "derived"
+    },
+    {
+      "slug": "vercel",
+      "label": "Vercel",
+      "intent": "Vercel：衬线标题，圆角 0.5rem，深色模式为深底",
+      "hue": {
+        "family": "neutral",
+        "peak": 0,
+        "chroma": 0
+      },
+      "accent": {
+        "family": "neutral",
+        "peak": 0,
+        "chroma": 0
+      },
+      "radius": "soft",
+      "surfaces": {
+        "lightL": 0.99,
+        "darkL": 0
+      },
+      "fonts": {
+        "sans": "Geist, sans-serif",
+        "serif": "Georgia, serif",
+        "mono": "Geist Mono, monospace"
+      },
+      "source": "derived"
+    },
+    {
+      "slug": "vintage-paper",
+      "label": "Vintage Paper",
+      "intent": "暖米色纸张底 + 衬线标题，节奏松弛，适合内容与阅读类页面",
+      "hue": {
+        "family": "warm",
+        "peak": 65.5,
+        "chroma": 0.0778
+      },
+      "accent": {
+        "family": "fresh",
+        "peak": 88.8,
+        "chroma": 0.0426
+      },
+      "radius": "sharp",
+      "surfaces": {
+        "lightL": 0.958,
+        "darkL": 0.275
+      },
+      "fonts": {
+        "sans": "Libre Baskerville, serif",
+        "serif": "Lora, serif",
+        "mono": "IBM Plex Mono, monospace"
+      },
+      "source": "curated"
+    },
+    {
+      "slug": "violet-bloom",
+      "label": "Violet Bloom",
+      "intent": "Violet Bloom：衬线标题，圆角 1.4rem，深色模式为深底",
+      "hue": {
+        "family": "cool",
+        "peak": 286.7,
+        "chroma": 0.2713
+      },
+      "accent": {
+        "family": "neutral",
+        "peak": 266.4,
+        "chroma": 0.0288
+      },
+      "radius": "round",
+      "surfaces": {
+        "lightL": 0.994,
+        "darkL": 0.222
+      },
+      "fonts": {
+        "sans": "Plus Jakarta Sans, sans-serif",
+        "serif": "Lora, serif",
+        "mono": "IBM Plex Mono, monospace"
+      },
+      "source": "derived"
+    }
+  ]
+}

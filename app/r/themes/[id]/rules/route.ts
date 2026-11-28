@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 
 import { getViewableTheme } from "@/actions/themes";
 import { PRESET_CHECKS, assertionsFor, deriveRules, evaluateAssertions, getPresetRules } from "@/utils/preset-rules";
+import { ruleConstraints } from "@/utils/preset-constraints";
+import { lifecycleOf, resolveSlug } from "@/utils/preset-lifecycle";
 import { summarizeThemeContrastApca } from "@/utils/contrast-apca-config";
 import { defaultPresets } from "@/utils/theme-presets";
 
@@ -18,8 +20,9 @@ import { defaultPresets } from "@/utils/theme-presets";
  */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const slug = id.replace(/\.json$/, "");
+  const slug = resolveSlug(id.replace(/\.json$/, ""));
   const checks = PRESET_CHECKS;
+  const lifecycle = lifecycleOf(slug);
   const preset = defaultPresets[slug];
 
   if (preset) {
@@ -34,6 +37,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         rules,
         assertions,
         assertionResults: evaluateAssertions(assertions, preset.styles),
+        // hard = 可复算的断言，advisory = 判不了的散文；两者都能被 agent 分辨
+        constraints: ruleConstraints(rules, preset.styles),
+        lifecycle,
         source,
         coverage: source === "curated" ? "curated" : "derived",
         checks,
@@ -56,6 +62,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         rules,
         assertions,
         assertionResults: evaluateAssertions(assertions, theme.styles),
+        constraints: ruleConstraints(rules, theme.styles),
+        lifecycle,
         source: "derived",
         coverage: "derived",
         checks,

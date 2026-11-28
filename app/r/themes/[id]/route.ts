@@ -5,6 +5,7 @@ import { ThemeNotFoundError } from "@/types/errors";
 import { generateThemeRegistryItemFromStyles } from "@/utils/registry/themes";
 import { registryItemSchema } from "@/utils/registry/schema";
 import { getBuiltInThemeStyles } from "@/utils/theme-preset-helper";
+import { resolveSlug } from "@/utils/preset-lifecycle";
 import { ThemeStyles } from "@/types/theme";
 
 // 不设 force-static：内置主题虽是静态数据，但用户主题要运行期查库并按发布状态过滤
@@ -17,7 +18,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     let themeName: string;
     let themeStyles: ThemeStyles;
 
-    const builtInTheme = getBuiltInThemeStyles(id.replace(/\.json$/, ""));
+    // 旧 slug（别名）解析到主键：改了 slug 也不必让已发布的链接 404
+    const builtInTheme = getBuiltInThemeStyles(resolveSlug(id.replace(/\.json$/, "")));
     if (builtInTheme) {
       themeName = builtInTheme.name;
       themeStyles = builtInTheme.styles;

@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "verifiedAt": "2026-11-28",
+  "counts": {
+    "presets": 42,
+    "curatedRules": 3,
+    "derivedRules": 39,
+    "assertions": 252,
+    "contrastPairs": 5,
+    "apcaRoles": 4,
+    "deprecatedPresets": 0,
+    "aliases": 0,
+    "advisoryTotal": 9,
+    "evalCases": 6
+  },
+  "snapshots": {
+    "utils/theme-presets.ts": "56df9dc8088391fc1f8807df69aeb71c03cd4d61ee51d8a57c68bf835c55c645",
+    "data/preset-rules.json": "ef519b623fd371035990d72272f0b6e03af3e882ce92850a79ce31537e82a126",
+    "data/preset-checks.json": "a47ae22b4f771647dcab28cfe2e3e59ca154052f2a779361273b10f00a0160e5",
+    "data/preset-index.json": "3b33117b713094483922877bdcf4f7d4970f4abb918204025a63f667dd31c05f",
+    "data/preset-lifecycle.json": "bab7342f5fff8888c1efd7ef7b870c5e80892cdddf35a8aba3be974ad6547c6b",
+    "lib/ai/prompts.ts": "bb06a0738d47ecb36a188cda4af531e7cf23596ece04b3d25b90e68f2272527e",
+    "lib/ai/shortlist.ts": "a6846157dcbe4bd5af235d96118778751dca9133144fd8f1feeb5807492585e0",
+    "data/ai-eval-cases.json": "474cb439c06422d96db880431393e06544de21589773fdc2927c5ce4345eb155"
+  },
+  "promotionPolicy": {
+    "$comment": "改这些内容必须同时改消费方，否则不许合入",
+    "newAssertionAxisRequiresConsumer": true,
+    "apcaThresholdChangeRequiresParity": true,
+    "deprecatedPresetNeedsReplacedByOrReason": true,
+    "promptChangeRequiresEvalReapproval": true
+  }
+}

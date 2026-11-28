@@ -48,7 +48,7 @@ description: 用 Ztheme 主题库（42 套 shadcn/ui 兼容主题）给项目换
 |---|---|
 | 换了变量但页面没变 | 变量没进 `@theme inline`（Tailwind v4），或类名不是 `bg-background` 这类语义类 |
 | 深色模式一半是旧色 | 只写了 `:root` 没写 `.dark` |
-| 文字看不清 | 用了 `rules.forbidden` 里列的组合（如深色底配纯黑字） |
+| 文字看不清 | 命中了 `constraints` 里 level=advisory 的建议（如深色底配纯黑字），或 hard 断言没过 |
 | 圆角不跟着变 | 组件用的是固定 `rounded-[8px]` 而不是 `rounded-lg` |
 
 ## 输出

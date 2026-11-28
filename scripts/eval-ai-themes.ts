@@ -1,0 +1,81 @@
+#!/usr/bin/env node
+/**
+ * 离线评测：脚本 A（切片 D）。
+ *
+ * 用法：
+ *   node --import tsx scripts/eval-ai-themes.ts            # 判定（指纹不符即失败）
+ *   node --import tsx scripts/eval-ai-themes.ts --approve  # 批准当前结果（写 baseline）
+ *   node --import tsx scripts/eval-ai-themes.ts --verbose   # 打印每条检查
+ *
+ * 为什么要有 baseline 与指纹：没有指纹时，改了提示词再跑一遍全绿，等于什么都没证明。
+ * 指纹不符 → 必须先重置基线，而重置这个动作是显式的（--approve），会写进提交历史。
+ */
+import { readFileSync, writeFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+
+import { fingerprint, gradeTheme, loadCases, type Styles } from "./lib/ai-eval";
+
+const CASES = join("data", "ai-eval-cases.json");
+const FIXTURES = join("tests", "fixtures", "ai-themes");
+const BASELINE = join("data", "ai-eval-baseline.json");
+
+const args = process.argv.slice(2);
+const approve = args.includes("--approve");
+const verbose = args.includes("--verbose");
+
+const cases = loadCases(CASES);
+const fixtures = readdirSync(FIXTURES).filter((f) => f.endsWith(".json")).sort();
+const sourceFiles = ["lib/ai/prompts.ts", "lib/ai/shortlist.ts", "scripts/lib/ai-eval.ts", CASES, ...fixtures.map((f) => join(FIXTURES, f))];
+const print = fingerprint(sourceFiles);
+
+let failed = 0;
+const summary: { id: string; ok: boolean; failed: string[] }[] = [];
+for (const c of cases) {
+  const file = join(FIXTURES, c.id + ".json");
+  let styles: Styles;
+  try {
+    styles = JSON.parse(readFileSync(file, "utf8")) as Styles;
+  } catch (e) {
+    console.error("[check:ai-eval] 读不到样本 " + file + "：" + String((e as Error).message).slice(0, 120));
+    failed += 1;
+    continue;
+  }
+  const checks = gradeTheme(styles, c.expect);
+  const bad = checks.filter((x) => !x.ok);
+  if (bad.length) failed += 1;
+  summary.push({ id: c.id, ok: bad.length === 0, failed: bad.map((x) => x.name) });
+  if (bad.length || verbose) {
+    console.log((bad.length ? "× " : "√ ") + c.id);
+    for (const x of bad.length ? bad : checks) console.log("    " + (x.ok ? "·" : "×") + " " + x.name + "：" + x.detail);
+  }
+}
+
+let baseline: { approvedAt?: string; fingerprint?: string; cases?: unknown[] } | null = null;
+try {
+  baseline = JSON.parse(readFileSync(BASELINE, "utf8"));
+} catch {
+  baseline = null;
+}
+
+console.log("[check:ai-eval] 用例 " + cases.length + " 条，失败 " + failed + " 条，指纹 " + print.slice(0, 12));
+
+if (approve) {
+  writeFileSync(
+    BASELINE,
+    JSON.stringify({ approvedAt: new Date().toISOString().slice(0, 10), fingerprint: print, cases: summary }, null, 2) + "\n"
+  );
+  console.log("[check:ai-eval] 已写基线 " + BASELINE);
+} else if (!baseline) {
+  console.error("[check:ai-eval] 没有基线。先跑 --approve 批准一次当前结果。");
+  process.exit(1);
+} else if (baseline.fingerprint !== print) {
+  console.error(
+    "[check:ai-eval] 指纹不符：提示词/评测器/用例/样本有改动，旧批准已失效。\n" +
+      "  基线 " + String(baseline.fingerprint).slice(0, 12) + " ≠ 当前 " + print.slice(0, 12) + "\n" +
+      "  确认结果合理后跑 --approve 重新批准。"
+  );
+  process.exit(1);
+}
+
+if (failed) process.exit(1);
+console.log("[check:ai-eval] 通过");

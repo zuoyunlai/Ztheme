@@ -58,6 +58,9 @@ npm run verify                    # 全链路：tsc + lint + 文案 + i18n + 预
 
 ## 5. 命名
 
+> 规则分层（assertions / advisory）与预设生命周期（aliases / deprecated）见
+> [RULES-AND-LIFECYCLE.md](./RULES-AND-LIFECYCLE.md)。一句话：判不了的不要写成断言，改名要留别名。
+
 - slug：kebab-case，`modern-minimal`
 - label：中文名，非空、不与其它预设重复
 - 不要用品牌名做 label（除非你有授权）

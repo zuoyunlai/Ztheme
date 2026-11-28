@@ -27,7 +27,7 @@
 
 - [ ] 走派生就够用 → 不写 `PRESET_RULES`，确认端点返回 `source: "derived"`
 - [ ] 写了人工规则 → 端点返回 `source: "curated"`，且 `intent` 是一句真话
-- [ ] `forbidden` 至少 3 条，且是这个风格真会犯的错
+- [ ] `advisory` 至少 3 条（只写判不了的建议；能判的写进 `assertions`，接口会如实标注 level）
 
 ## 命令
 

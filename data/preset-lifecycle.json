@@ -1,0 +1,5 @@
+{
+  "$comment": "预设生命周期（切片 F）。没有条目的 slug 视为 active 主键。当前为空：本仓尚未发生过 slug 改名或合并。加条目前先看 docs/presets/AUTHORING.md 的生命周期一节。",
+  "schemaVersion": 1,
+  "presets": {}
+}

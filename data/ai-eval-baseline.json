@@ -1,0 +1,36 @@
+{
+  "approvedAt": "2026-11-28",
+  "fingerprint": "e9560add5160c8bc3c3c3bf1e2b51dbf5c0bd0456318b6f8be145f8d2d14356d",
+  "cases": [
+    {
+      "id": "coffee-warm",
+      "ok": true,
+      "failed": []
+    },
+    {
+      "id": "fintech-trust",
+      "ok": true,
+      "failed": []
+    },
+    {
+      "id": "brutalist-devtool",
+      "ok": true,
+      "failed": []
+    },
+    {
+      "id": "wellness-calm",
+      "ok": true,
+      "failed": []
+    },
+    {
+      "id": "dark-analytics",
+      "ok": true,
+      "failed": []
+    },
+    {
+      "id": "editorial-paper",
+      "ok": true,
+      "failed": []
+    }
+  ]
+}

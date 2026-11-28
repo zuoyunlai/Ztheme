@@ -1,0 +1,112 @@
+#!/usr/bin/env node
+/**
+ * 目录自述（切片 C）：把「现在到底有多少东西」变成机器可读的一张表。
+ *
+ * 动机：本仓两次口径事故（25 vs 42 套预设、告警 12 条只列 11 条）都不是算错，
+ * 而是没有一个能机器读的「当前数量」。从这里起，文档与 README 里的数字应当引用本文件。
+ *
+ * 用法：
+ *   node --import tsx scripts/gen-catalog-summary.ts            # 写 data/catalog-summary.json
+ *   node --import tsx scripts/gen-catalog-summary.ts --check     # 只比对，不一致即 exit 1
+ *
+ * verifiedAt 只在内容真的变化时更新：否则每天跑一次生成都会改一个没有语义的日期。
+ */
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { PRESET_CHECKS, PRESET_RULES, assertionsFor, getPresetRules } from "../utils/preset-rules";
+import { defaultPresets } from "../utils/theme-presets";
+import { LIFECYCLE } from "../utils/preset-lifecycle";
+
+const OUT = join("data", "catalog-summary.json");
+const SNAPSHOTS = [
+  "utils/theme-presets.ts",
+  "data/preset-rules.json",
+  "data/preset-checks.json",
+  "data/preset-index.json",
+  "data/preset-lifecycle.json",
+  "lib/ai/prompts.ts",
+  "lib/ai/shortlist.ts",
+  "data/ai-eval-cases.json",
+];
+const checkOnly = process.argv.includes("--check");
+
+const presets = defaultPresets as unknown as Record<string, { label?: string; styles: { light?: Record<string, string>; dark?: Record<string, string> } }>;
+const slugs = Object.keys(presets).sort();
+
+let assertions = 0;
+let curated = 0;
+for (const slug of slugs) {
+  const p = presets[slug];
+  const { rules, source } = getPresetRules(slug, p.label ?? slug, p.styles);
+  if (source === "curated") curated += 1;
+  assertions += (rules.assertions ?? assertionsFor(rules, p.styles)).length;
+}
+
+const lifecycleEntries = Object.keys(LIFECYCLE).filter((s) => LIFECYCLE[s]?.status === "deprecated");
+const aliases = Object.values(LIFECYCLE).reduce((n, v) => n + (v.aliases?.length ?? 0), 0);
+
+const snapshots = Object.fromEntries(
+  SNAPSHOTS.map((rel) => {
+    const path = join(process.cwd(), rel);
+    const hash = existsSync(path) ? createHash("sha256").update(readFileSync(path)).digest("hex") : "missing";
+    return [rel, hash];
+  })
+);
+
+const counts = {
+  presets: slugs.length,
+  curatedRules: curated,
+  derivedRules: slugs.length - curated,
+  assertions,
+  contrastPairs: Array.isArray(PRESET_CHECKS.pairs) ? PRESET_CHECKS.pairs.length : 0,
+  apcaRoles: PRESET_CHECKS.apca?.roles?.length ?? 0,
+  deprecatedPresets: lifecycleEntries.length,
+  aliases,
+  // 只统计人工规则里的（派生的是每套现算，不落盘）
+  advisoryTotal: Object.values(PRESET_RULES).reduce((n, r) => n + (r.advisory?.length ?? 0), 0),
+  evalCases: ((JSON.parse(readFileSync(join("data", "ai-eval-cases.json"), "utf8")) as { cases?: unknown[] }).cases ?? []).length,
+};
+
+const promotionPolicy = {
+  $comment: "改这些内容必须同时改消费方，否则不许合入",
+  newAssertionAxisRequiresConsumer: true,
+  apcaThresholdChangeRequiresParity: true,
+  deprecatedPresetNeedsReplacedByOrReason: true,
+  promptChangeRequiresEvalReapproval: true,
+};
+
+let verifiedAt = new Date().toISOString().slice(0, 10);
+let previous = null;
+if (existsSync(OUT)) {
+  try {
+    previous = JSON.parse(readFileSync(OUT, "utf8"));
+  } catch {
+    previous = null;
+  }
+}
+if (
+  previous &&
+  JSON.stringify(previous.counts) === JSON.stringify(counts) &&
+  JSON.stringify(previous.snapshots) === JSON.stringify(snapshots) &&
+  previous.verifiedAt
+) {
+  verifiedAt = previous.verifiedAt;
+}
+
+const doc = { schemaVersion: 1, verifiedAt, counts, snapshots, promotionPolicy };
+const text = JSON.stringify(doc, null, 2) + "\n";
+
+if (checkOnly) {
+  const current = existsSync(OUT) ? readFileSync(OUT, "utf8") : "";
+  if (current !== text) {
+    console.error("[check:catalog] data/catalog-summary.json 与源数据不一致：跑 npm run gen:catalog 后提交");
+    process.exit(1);
+  }
+  console.log("[check:catalog] 一致（" + counts.presets + " 套预设，" + counts.assertions + " 条断言）");
+} else {
+  writeFileSync(OUT, text);
+  console.log("[check:catalog] 已写 " + OUT + "（verifiedAt " + verifiedAt + "）");
+  console.log(JSON.stringify(counts));
+}

@@ -1,6 +1,7 @@
 import { recordAIUsage, tryConsumeFreeQuota, updateAIUsageTokens } from "@/actions/ai-usage";
 import { THEME_GENERATION_TOOLS } from "@/lib/ai/generate-theme/tools";
 import { GENERATE_THEME_SYSTEM } from "@/lib/ai/prompts";
+import { buildShortlist, buildShortlistInstructions } from "@/lib/ai/shortlist";
 import { baseProviderOptions, myProvider } from "@/lib/ai/providers";
 import { handleError } from "@/lib/error-response";
 import { AI_REQUEST_FREE_TIER_LIMIT } from "@/lib/constants";
@@ -51,6 +52,9 @@ export async function POST(req: NextRequest) {
     }
 
     const { messages }: { messages: ChatMessage[] } = await req.json();
+    // 检索前置（切片 A）：先从自有预设里收敛候选，把「选型」变成可复现的检索。
+    // 读不出信号时返回空数组，此时行为与改动前完全一致。
+    const shortlist = buildShortlist(messages);
     const modelMessages = await convertMessagesToModelMessages(messages);
 
     // 进入流式生成前就占用一次额度：客户端中断也会计入，token 在 onEnd 回填。
@@ -79,7 +83,9 @@ export async function POST(req: NextRequest) {
           abortSignal: req.signal,
           model: model,
           providerOptions: baseProviderOptions,
-          instructions: GENERATE_THEME_SYSTEM,
+          instructions: shortlist.length
+            ? GENERATE_THEME_SYSTEM + "\n\n" + buildShortlistInstructions(shortlist)
+            : GENERATE_THEME_SYSTEM,
           messages: modelMessages,
           tools: THEME_GENERATION_TOOLS,
           stopWhen: isStepCount(5),
