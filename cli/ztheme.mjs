@@ -456,6 +456,8 @@ const main = async () => {
                                     与锁文件比对：本地 CSS 变差、或站点主题已更新时报警（--strict 判失败）
   ztheme upgrade --check [--lock x.json] [--strict]
                                     与锁文件比对站点当前主题：列出令牌增删改与对比度影响（--strict 判失败）
+  ztheme upgrade --pr [--write] [--force]
+                                    按站点当前版本生成本地升级分支（默认 dry-run；不 push、不合入）
   ztheme audit [path] [--json] [--theme <slug>] [--max-warnings <n>] [--quiet]
   ztheme audit [path] --fix [--write]    打印可审阅的 patch；--write 才落盘
                                     扫描 TSX/JSX/TS/JS 里的硬编码颜色与任意值；

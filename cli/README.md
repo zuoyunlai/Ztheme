@@ -4,7 +4,7 @@
 > CLI 是本仓原创代码，与 upstream tweakcn 无关。
 
 不依赖 shadcn 的主题 CLI。只走 HTTP，不需要 shadcn CLI、不需要 MCP、不需要登录。
-当前版本 **0.0.8**（`npm i -g ztheme-cli` 或 `npx ztheme-cli@0.0.8` 都行，下文统一写 `ztheme`）。
+当前版本 **0.0.9**（`npm i -g ztheme-cli` 或 `npx ztheme-cli@0.0.9` 都行，下文统一写 `ztheme`）。
 
 ## 前提：告诉它站点在哪
 
@@ -129,7 +129,7 @@ ztheme upgrade --pr --write    # 建分支 ztheme/upgrade-<slug>、重写 ztheme
 ## 7. CI 里最小接入
 
 ```yaml
-- run: npx ztheme-cli@0.0.8 check --file app/globals.css --rules 你的主题 --strict
+- run: npx ztheme-cli@0.0.9 check --file app/globals.css --rules 你的主题 --strict
   env:
     ZTHEME_BASE: https://你的生产站点
 ```
@@ -280,7 +280,7 @@ error / 超过 `--max-warnings`；`2` audit 的参数、配置或扫描错误，
 
 ## 变更记录
 
-### 0.0.9（未发布）
+### 0.0.9
 
 - 新增 `upgrade --check`：与锁文件比对站点当前主题，逐项列出 light / dark 令牌增删改，
   并按锁定时的断言重判对比度影响（新增问题 / 修复 / 新增无法判定分开报）；`--strict` 判失败。
