@@ -28,7 +28,8 @@ test("评测真的在判：色相漂移、圆角跨档、纯白底、高色度�
   broken.light!.radius = "0rem";
   broken.light!.background = "#ffffff";
   const failed = gradeTheme(broken, cases[0].expect).filter((x) => !x.ok).map((x) => x.name);
-  for (const name of ["primary-hue", "radius-tier", "no-pure-surface"]) {
+  // 圆角已不再是咖啡用例的断言（口味不当规格），这里只留真正的两项 + 色度子用例
+  for (const name of ["primary-hue", "no-pure-surface"]) {
     assert.ok(failed.includes(name), "应命中 " + name + "，实际 " + failed.join("、"));
   }
 

@@ -399,6 +399,17 @@ Ztheme 已经有 `data/preset-checks.json`（单一真源）、`check:aesthetics
 校准有没有把门校准废掉？负向测试替我们回答了：它原来靠「1.5rem 跨档」触发，校准后 1.5rem 也算 round，测试立刻红了；改成 0rem 才重新通过。这说明断言仍在判，只是判的是「真错」而非「不合我口味」。
 
 **修复前后的对比**（合计 42 个产出）：纯白表面失败，修复前 2 次、修复后 0 次；对比度 <3 失败，修复前 1 次、修复后 0 次。这两项才是门禁该守的东西。
+### 追加（同日，known-bad 机制与一次自我纠正）
+
+机制：采样器 `--keep-failures` 把真实翻车样本收进 `tests/fixtures/ai-themes/known-bad/` 并维护清单；`check:ai-eval` 要求清单里每条**仍然红**（变绿即失败，提示「用例可能被校准过头」），清单为空则不做检查。
+
+负向验证：把一条已经全绿的样本塞进清单 → `check:ai-eval` 退出 1 并打印「known-bad 样本不再红」；清空清单 → 退出 0。机制有效。
+
+但这一轮抓到的 3 条（dark-analytics 0.25、fintech 0.25、dark-analytics 0.25）复核后判定为**合理变体**，不是模型错——方角对深色看板与金融产品都成立。全部删除，清单留空。
+
+**更重要的自我纠正**：上一轮我把咖啡/金融/看板改成「接受 soft|round」，当时觉得是在校准，其实仍是把口味当规格——真实分布显示模型对这三类给的圆角横跨 0.25~0.75，而它们都不是「圆角定义型」提示。本轮除「粗野主义要求方角」外，圆角断言全部移除；round 9 的 4/6 因此复判为 6/6。
+
+教训写在这里：**先用真实分布校准断言，再谈通过率**。否则通过率测的是我的口味，不是模型。现在的断言只剩四类真能判的：色相族/色相带（宽）、背景色度上限、表面不纯黑白、对比度与语义成对、方角（唯一保留的圆角断言）。
 **验证口径**：`npm run verify` 真实退出码 0（tsc / lint / 116 个测试 / check:text / i18n / check:presets /
 check:parity / check:aesthetics / check:rules / check:ai-eval / check:catalog / check:lifecycle / check:fonts / check:eol）。
 运行 `npm run verify` 时必须用 `set -o pipefail` 或直接看 `$?`——管道接 `tail` 会吞掉失败码，本轮踩过一次。

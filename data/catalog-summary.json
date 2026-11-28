@@ -22,7 +22,7 @@
     "data/preset-lifecycle.json": "bab7342f5fff8888c1efd7ef7b870c5e80892cdddf35a8aba3be974ad6547c6b",
     "lib/ai/prompts.ts": "bb06a0738d47ecb36a188cda4af531e7cf23596ece04b3d25b90e68f2272527e",
     "lib/ai/shortlist.ts": "806a6051882e49444ce1105712ac25a68c6e3eefa0f7007075d37cd49ee1b1be",
-    "data/ai-eval-cases.json": "683ee8db934bd4e6d5f853512f1c16ae0afd1a4cdbe89f6bea3a86d773f4ae27"
+    "data/ai-eval-cases.json": "7bc948b799e129dd9b51208c96acf4d3e3ea590e407a6c7f09954318b82c87fc"
   },
   "promotionPolicy": {
     "$comment": "改这些内容必须同时改消费方，否则不许合入",

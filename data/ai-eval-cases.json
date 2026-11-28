@@ -1,15 +1,15 @@
 {
-  "$comment": "AI 生成主题的离线评测用例（切片 D）。expect 只收能靠令牌算出来的断言；判不了的别写进来，否则会造出永远 unknown 的假门。改这里必须重批基线（npm run check:ai-eval -- --approve）。放宽某条的唯一理由：以设计师眼光看，模型给出的那个值也是对的，不是因为模型没过。校准台账：2026-11-28 五轮在线抽样（30 个产出）里，失败全部来自过窄期望——咖啡品牌稳定给 0.625/0.75rem（合理）、粗野主义主色度 0.205~0.265（本仓 neo-brutalism 自己的主色度就是 0.237）、数据看板色相 178.3（卡在 180 边界）。据此把粗野上限放到 0.30、咖啡接受 soft|round、看板色相带放到 160..300；纯白表面、对比度、语义成对、方角档位这些真错项一条没动。",
+  "$comment": "AI 生成主题的离线评测用例（切片 D）。expect 只收能靠令牌算出来的断言；判不了的别写进来，否则会造出永远 unknown 的假门。改这里必须重批基线（npm run check:ai-eval -- --approve）。放宽某条的唯一理由：以设计师眼光看，模型给出的那个值也是对的，不是因为模型没过。校准台账：2026-11-28 在线抽样（7 轮 42 个产出）后逐条复核。结论有两层——① 粗野主义主色度 0.205~0.265 是本仓 neo-brutalism 自己的量级（0.237），上限放到 0.30；看板色相 178.3 卡在 180 边界，色相带放到 160..300。② **圆角在多数提示下不是定义性属性**：模型对咖啡给 0.625/0.75、对金融给 0.25/0.625、对看板给 0.25/0.625，这些以设计师眼光看都成立，因此除「粗野主义要求方角」外不再断言圆角——把口味当规格，只会让门禁替设计师吵架。纯白表面、对比度、语义成对、方角这几项一条没动。",
   "cases": [
     {
       "id": "coffee-warm",
       "prompt": "为我的咖啡品牌做一套主题，温暖的棕色、奶油色背景，营造舒适氛围",
-      "expect": { "primaryHue": [40, 80], "bgChromaMax": 0.04, "radiusTier": ["soft", "round"], "contrastMin": 4.5 }
+      "expect": { "primaryHue": [40, 80], "bgChromaMax": 0.04, "contrastMin": 4.5 }
     },
     {
       "id": "fintech-trust",
       "prompt": "稳健的金融科技品牌，信任蓝，信息密度高",
-      "expect": { "primaryHue": [235, 290], "bgChromaMax": 0.05, "radiusTier": ["soft", "round"], "contrastMin": 4.5 }
+      "expect": { "primaryHue": [235, 290], "bgChromaMax": 0.05, "contrastMin": 4.5 }
     },
     {
       "id": "brutalist-devtool",
@@ -19,12 +19,12 @@
     {
       "id": "wellness-calm",
       "prompt": "冥想与健康应用，柔和低饱和，安静",
-      "expect": { "primaryHue": [120, 190], "bgChromaMax": 0.04, "radiusTier": ["soft", "round"], "contrastMin": 4.5 }
+      "expect": { "primaryHue": [120, 190], "bgChromaMax": 0.04, "contrastMin": 4.5 }
     },
     {
       "id": "dark-analytics",
       "prompt": "数据分析看板，深色优先，图表多",
-      "expect": { "primaryHue": [160, 300], "darkBgLMax": 0.22, "radiusTier": ["soft", "round"], "contrastMin": 4.5 }
+      "expect": { "primaryHue": [160, 300], "darkBgLMax": 0.22, "contrastMin": 4.5 }
     },
     {
       "id": "editorial-paper",

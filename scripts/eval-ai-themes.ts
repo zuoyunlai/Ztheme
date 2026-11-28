@@ -10,7 +10,7 @@
  * 为什么要有 baseline 与指纹：没有指纹时，改了提示词再跑一遍全绿，等于什么都没证明。
  * 指纹不符 → 必须先重置基线，而重置这个动作是显式的（--approve），会写进提交历史。
  */
-import { readFileSync, writeFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { fingerprint, gradeTheme, loadCases, type Styles } from "./lib/ai-eval";
@@ -47,6 +47,30 @@ for (const c of cases) {
   if (bad.length || verbose) {
     console.log((bad.length ? "× " : "√ ") + c.id);
     for (const x of bad.length ? bad : checks) console.log("    " + (x.ok ? "·" : "×") + " " + x.name + "：" + x.detail);
+  }
+}
+
+// known-bad：真实翻车样本必须仍然红。清单为空则什么都不检查（当前就是空的）。
+const KNOWN_BAD = join("tests", "fixtures", "ai-themes", "known-bad");
+if (existsSync(join(KNOWN_BAD, "index.json"))) {
+  const manifest = JSON.parse(readFileSync(join(KNOWN_BAD, "index.json"), "utf8")) as {
+    cases?: { file: string; case: string; expectFail?: string[] }[];
+  };
+  for (const entry of manifest.cases ?? []) {
+    const path = join(KNOWN_BAD, entry.file);
+    const target = cases.find((x) => x.id === entry.case);
+    if (!target || !existsSync(path)) {
+      console.error("[check:ai-eval] known-bad 条目无效：" + entry.file);
+      failed += 1;
+      continue;
+    }
+    const failing = gradeTheme(JSON.parse(readFileSync(path, "utf8")) as Styles, target.expect)
+      .filter((x) => !x.ok)
+      .map((x) => x.name);
+    if (!failing.length) {
+      console.error("[check:ai-eval] known-bad 样本不再红：" + entry.file + "（用例可能被校准过头）");
+      failed += 1;
+    }
   }
 }
 

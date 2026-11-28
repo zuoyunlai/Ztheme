@@ -24,6 +24,7 @@ const OUT_DIR = join(".tmp", "ai-live");
 const args = process.argv.slice(2);
 const yes = args.includes("--yes");
 const regrade = args.includes("--regrade");
+const keepFailures = args.includes("--keep-failures");
 const strict = args.includes("--strict");
 const limitIdx = args.indexOf("--limit");
 const limit = limitIdx >= 0 ? Number(args[limitIdx + 1]) : Number.POSITIVE_INFINITY;
@@ -41,6 +42,35 @@ function loadDotEnv(): void {
       if (process.env[m[1]] === undefined) process.env[m[1]] = value;
     }
   }
+}
+
+const KNOWN_BAD = join("tests", "fixtures", "ai-themes", "known-bad");
+
+/**
+ * 把真实失败样本收进 known-bad，并同步清单。
+ *
+ * 为什么值得做：手工构造的负向样本只能证明「评测会红」，真实样本能证明
+ * 「模型真的会这样错」。清单由脚本维护，但只追加、不改已有条目。
+ */
+function keepFailure(id: string, styles: Styles, failedChecks: string[]): void {
+  mkdirSync(KNOWN_BAD, { recursive: true });
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 16);
+  const file = id + "-" + stamp + ".json";
+  writeFileSync(join(KNOWN_BAD, file), JSON.stringify(styles, null, 2) + "\n");
+
+  const indexPath = join(KNOWN_BAD, "index.json");
+  let doc: { $comment?: string; cases?: unknown[] } = { cases: [] };
+  if (existsSync(indexPath)) {
+    try {
+      doc = JSON.parse(readFileSync(indexPath, "utf8"));
+    } catch {
+      doc = { cases: [] };
+    }
+  }
+  const entries = Array.isArray(doc.cases) ? doc.cases : [];
+  entries.push({ file, case: id, expectFail: failedChecks, capturedAt: new Date().toISOString().slice(0, 10) });
+  writeFileSync(indexPath, JSON.stringify({ $comment: doc.$comment, cases: entries }, null, 2) + "\n");
+  console.log("    已收进 known-bad：" + join(KNOWN_BAD, file));
 }
 
 async function main(): Promise<void> {
@@ -110,7 +140,10 @@ async function main(): Promise<void> {
           checks.length + " 项检查  候选：" + (picked.map((p) => p.slug).join("/") || "无")
       );
       for (const x of bad) console.log("    × " + x.name + "：" + x.detail);
-      if (bad.length) console.log("    样本：" + join(OUT_DIR, c.id + ".json"));
+      if (bad.length) {
+        console.log("    样本：" + join(OUT_DIR, c.id + ".json"));
+        if (keepFailures) keepFailure(c.id, styles, bad.map((x) => x.name));
+      }
     } catch (e) {
       failed += 1;
       console.error("× " + c.id + " 调用失败：" + String((e as Error).message).slice(0, 300));
