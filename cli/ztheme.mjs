@@ -19,6 +19,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSy
 import { join, resolve } from "node:path";
 
 import { auditProject, formatHuman, formatJson } from "./audit.mjs";
+import { applyFixes, diffLines } from "./fix.mjs";
 import { validateRules } from "./rules.mjs";
 
 const BASE = (process.env.ZTHEME_BASE ?? "http://localhost:3001").replace(/\/$/, "");
@@ -308,6 +309,102 @@ const loadAuditTheme = async (root, slug) => {
   return { slug, source: "none", tokens: undefined };
 };
 
+/**
+ * 把 findings 上的 fix 区间按文件归组，算出改前/改后与 patch。
+ * 只读不写——落盘是调用方在 --write 时做的事。
+ */
+const buildFixPlan = (root, result) => {
+  const byFile = new Map();
+  for (const finding of result.findings) {
+    if (!finding.fix) continue;
+    if (!byFile.has(finding.file)) byFile.set(finding.file, []);
+    byFile.get(finding.file).push(finding);
+  }
+
+  const files = [];
+  const fixes = [];
+  const patches = [];
+  for (const [file, findings] of byFile) {
+    const before = readFileSync(join(root, file), "utf8");
+    const after = applyFixes(
+      before,
+      findings.map((finding) => finding.fix)
+    );
+    const diff = diffLines(file, before, after);
+    files.push({ file, before, after, diff });
+    if (diff) patches.push(diff);
+    for (const finding of findings) {
+      fixes.push({
+        file: finding.file,
+        line: finding.line,
+        column: finding.column,
+        rule: finding.rule,
+        from: finding.evidence,
+        to: finding.fix.text,
+        confidence: finding.fix.confidence,
+      });
+    }
+  }
+
+  fixes.sort(
+    (left, right) =>
+      left.file.localeCompare(right.file) || left.line - right.line || left.column - right.column
+  );
+  return {
+    files,
+    fixes,
+    diff: patches.join("\n"),
+    near: fixes.filter((fix) => fix.confidence === "near"),
+  };
+};
+
+const formatFixHuman = (result, plan, options) => {
+  const manual = result.findings.length - plan.fixes.length;
+  const lines = [];
+
+  if (!plan.fixes.length) {
+    lines.push("没有可自动修的问题（" + manual + " 条需要人工处理）");
+    return lines.join("\n");
+  }
+
+  const near = plan.near.length;
+  if (options.write) {
+    lines.push(
+      "已写入 " +
+        plan.files.filter((entry) => entry.diff).length +
+        " 个文件 · " +
+        plan.fixes.length +
+        " 处" +
+        (near ? "（其中近似 " + near + " 处）" : "")
+    );
+    lines.push("剩余 " + result.summary.warnings + " 条告警 · " + result.summary.errors + " 条错误");
+  } else {
+    lines.push(
+      "可自动修 " +
+        plan.fixes.length +
+        " 处" +
+        (near ? "（其中近似 " + near + " 处）" : "") +
+        "，需人工 " +
+        manual +
+        " 处"
+    );
+  }
+
+  if (near) {
+    lines.push("");
+    lines.push("近似修复（不是同色，换的是最近的 token / 刻度）请先确认：");
+    for (const fix of plan.near.slice(0, 10)) {
+      lines.push("  " + fix.file + ":" + fix.line + "  " + fix.from + "  →  " + fix.to);
+    }
+  }
+
+  if (plan.diff) {
+    lines.push("");
+    lines.push(plan.diff);
+  }
+  return lines.join("\n");
+};
+
 
 const TOKENS = [
   "background", "foreground", "card", "card-foreground", "popover", "popover-foreground",
@@ -356,6 +453,7 @@ const main = async () => {
   ztheme check --lock [--file x.css]
                                     与锁文件比对：本地 CSS 变差、或站点主题已更新时报警（--strict 判失败）
   ztheme audit [path] [--json] [--theme <slug>] [--max-warnings <n>] [--quiet]
+  ztheme audit [path] --fix [--write]    打印可审阅的 patch；--write 才落盘
                                     扫描 TSX/JSX/TS/JS 里的硬编码颜色与任意值；
                                     --json 只输出 JSON；默认只告警，不阻断
 环境变量：
@@ -698,8 +796,12 @@ const main = async () => {
       maxWarnings = parsed;
     }
 
+    const fixMode = flags.has("fix");
+    const writeMode = flags.has("write");
+    if (writeMode && !fixMode) failWith("--write 需要和 --fix 一起用", 2);
+
     const theme = slug ? await loadAuditTheme(root, slug) : null;
-    const result = await auditProject({
+    const scanOptions = {
       root,
       include: config.include,
       exclude: config.exclude,
@@ -707,10 +809,31 @@ const main = async () => {
       ignore: config.ignore,
       rules,
       theme,
-    });
+    };
+    let result = await auditProject(scanOptions);
 
-    if (flags.has("json")) console.log(formatJson(result));
-    else console.log(formatHuman(result, { quiet: flags.has("quiet") }));
+    if (fixMode) {
+      const plan = buildFixPlan(root, result);
+      if (writeMode) {
+        for (const entry of plan.files) {
+          if (!entry.diff) continue;
+          writeFileSync(join(root, entry.file), entry.after, "utf8");
+        }
+        // 写后重扫：报告的是「现在还剩什么」，不是「刚才修了什么」。
+        result = await auditProject(scanOptions);
+      }
+      if (flags.has("json")) {
+        console.log(
+          formatJson({ ...result, fixes: plan.fixes, diff: plan.diff, written: writeMode })
+        );
+      } else {
+        console.log(formatFixHuman(result, plan, { write: writeMode }));
+      }
+    } else if (flags.has("json")) {
+      console.log(formatJson(result));
+    } else {
+      console.log(formatHuman(result, { quiet: flags.has("quiet") }));
+    }
 
     if (result.errors.length > 0) {
       process.exitCode = 2;

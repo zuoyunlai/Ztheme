@@ -467,3 +467,46 @@ findings 增加三个可空字段（输出 `schemaVersion` 仍为 1，纯加字�
 3. 没有规则文件时，行为与 0.0.6 完全一致。
 4. 规则文件类型错误 → 退出码 2；未知字段只警告。
 5. `npm run verify` 全绿。
+
+---
+
+## 14. 批次 B 第二刀：`--fix`（0.0.8）
+
+```bash
+ztheme audit [path] --fix            # dry-run：打印 patch，不写文件
+ztheme audit [path] --fix --write    # 落盘，写后重扫
+ztheme audit [path] --fix --json     # fixes / diff / written
+```
+
+### 14.1 可修矩阵
+
+| 规则 | 替换 | confidence |
+|---|---|---|
+| `no-excessive-radius` | 整个 `rounded-[…]` → 允许范围内最大档 | `policy` |
+| `no-off-grid-spacing` | 整个 `p/m/gap/space-[…]` → 最近刻度 | `policy` |
+| `no-arbitrary-color` | `bg-[#…]` → `bg-primary`（保留前缀） | ΔE < 2 为 `exact`，否则 `near` |
+| `no-inline-color` | 只替换引号内的颜色 → `var(--token)` | 同上 |
+| `no-hardcoded-color` | **不修**（TS 常量里塞 `var()` 是错的） | — |
+
+`suggestion` 为 `null` 的命中不可修；`style` 中存在 `boxShadow` 等组合值时不可修。
+
+### 14.2 应用与输出
+
+- fix 在扫描时就算成 `{ start, end, text, confidence }`（文件内绝对偏移）。
+- 同一文件内按位置排序，先筛重叠（靠前的优先），再从后往前替换，避免偏移漂移。
+- diff 逐行生成：替换不增删换行，两个版本行号一一对应；`context` 默认 3，相邻 hunk 合并。
+- `--write` 后重扫，报告的是「现在还剩什么」，不是「刚才改了什么」。
+
+### 14.3 边界
+
+- `--write` 不配 `--fix` → 退出码 2。
+- 只改命中片段，文件其余字节（含 CRLF）不动。
+- 行内颜色的 span 修正了 `{{` 之后 8 个字符的定位偏移（0.0.7 及之前列号偏早）。
+
+### 14.4 验收
+
+1. dry-run 打印 diff 且文件不变；`--write` 后文件变化且重扫为 0。
+2. `--write` 单独使用退出 2。
+3. 近似色在 dry-run 里被单独列出。
+4. 同一行多个命中全部修对；重叠区间不产生坏代码。
+5. `npm run verify` 全绿。

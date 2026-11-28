@@ -4,7 +4,7 @@
 > CLI 是本仓原创代码，与 upstream tweakcn 无关。
 
 不依赖 shadcn 的主题 CLI。只走 HTTP，不需要 shadcn CLI、不需要 MCP、不需要登录。
-当前版本 **0.0.7**（`npm i -g ztheme-cli` 或 `npx ztheme-cli@0.0.7` 都行，下文统一写 `ztheme`）。
+当前版本 **0.0.8**（`npm i -g ztheme-cli` 或 `npx ztheme-cli@0.0.8` 都行，下文统一写 `ztheme`）。
 
 ## 前提：告诉它站点在哪
 
@@ -106,7 +106,7 @@ ztheme check --lock --file ztheme/modern-minimal.css --strict
 ## 7. CI 里最小接入
 
 ```yaml
-- run: npx ztheme-cli@0.0.7 check --file app/globals.css --rules 你的主题 --strict
+- run: npx ztheme-cli@0.0.8 check --file app/globals.css --rules 你的主题 --strict
   env:
     ZTHEME_BASE: https://你的生产站点
 ```
@@ -180,6 +180,30 @@ JSON）会让 audit 以退出码 2 结束，而不是当作「没有规则」继
 
 > 阈值不自动从主题派生：「主题圆角 0.5rem」推不出「这个项目只准用这么大」，后者是团队的决定。
 
+### 自动修：`--fix`
+
+```bash
+ztheme audit . --fix             # 只打印 patch，不改任何文件
+ztheme audit . --fix --write     # 真正落盘，写完自动重扫并报告剩余
+ztheme audit . --fix --json      # fixes 数组 + diff，仍然不写盘
+```
+
+能自动修的三类：圆角/间距政策命中（换成规则允许的档位）、颜色命中（换成对应的 token 类，
+如 `bg-[#3b82f6]` → `bg-primary`）、行内纯颜色（换成 `var(--token)`）。`style` 里的
+`boxShadow` 这类组合值不修——换掉整段会丢语义。`no-hardcoded-color` 永不自动修：
+在 TS 常量里塞 `var()` 是错的。
+
+每条修复带 `confidence`：
+
+| 值 | 含义 | 处理建议 |
+|---|---|---|
+| `policy` | 违反了 `.ztheme/rules.json` 声明的上限 | 直接接受 |
+| `exact` | 与某个 token 肉眼同色（ΔE < 2） | 直接接受 |
+| `near` | 近似色或就近取整 | **先看**：dry-run 会把它们单独列出来 |
+
+diff 是逐行的（`--- a/` / `+++ b/`），所有替换都不增删换行，所以行号与原文一一对应。
+`--write` 只改命中的那几个字符，文件其余字节（包括 CRLF）不动。
+
 在 PR 里自动评论（复用 workflow，不单独装 App）：
 
 
@@ -215,6 +239,7 @@ workflow 按 `<!-- ztheme-audit -->` 更新同一条评论，不刷屏；完整 
 | `init <slug> [--dir .]` | 生成 CSS + `AGENTS.md` 片段 + 主题锁 |
 | `check --lock [--file <css>]` | 与锁文件比对，报漂移 |
 | `audit [path] [--json] [--theme <slug>] [--max-warnings n]` | 扫组件源码里的硬编码颜色与任意值 |
+| `audit [path] --fix [--write]` | 打印可审阅的 patch；`--write` 才落盘 |
 | `--help` | 打印用法 |
 
 退出码：`0` 通过；`1` `--strict` 下出现「建议修」或「无法判定」，或有漂移，或 audit 有
@@ -229,6 +254,15 @@ error / 超过 `--max-warnings`；`2` audit 的参数、配置或扫描错误。
 - **数据面与站点同一套**：`/r/themes/<slug>` 的 `cssVars` 就是站点门禁校验过的产物
 
 ## 变更记录
+
+### 0.0.8
+
+- 新增 `audit --fix`：把建议落成可审阅的逐行 patch，**默认不写盘**，`--write` 才落盘。
+- 每条修复带 `confidence`（`policy` / `exact` / `near`）；近似色与就近取整单列提示。
+- 行内颜色只修纯颜色值（`color: "#666"` → `var(--muted-foreground)`），组合值不碰；
+  `no-hardcoded-color` 永不自动修。
+- 修复顺带修正了行内颜色定位偏移：此前 `style` 的 `{{` 之后 8 个字符没算进列号。
+- `--fix --json` 输出 `fixes` / `diff` / `written`，`schemaVersion` 仍为 1。
 
 ### 0.0.7
 

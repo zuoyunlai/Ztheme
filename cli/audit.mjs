@@ -206,7 +206,7 @@ function buildPalette(theme) {
   return palette;
 }
 
-function suggestColor(value, palette) {
+function suggestColorMatch(value, palette) {
   if (!palette.size) return null;
   const parsed = parseColor(value) ?? parseColor(extractColor(value) ?? "");
   if (!parsed) return null;
@@ -216,7 +216,11 @@ function suggestColor(value, palette) {
     if (!best || distance < best.distance) best = { token, distance };
   }
   if (!best || best.distance >= 10) return null;
-  return "--" + best.token;
+  return { suggestion: "--" + best.token, distance: best.distance };
+}
+
+function suggestColor(value, palette) {
+  return suggestColorMatch(value, palette)?.suggestion ?? null;
 }
 
 function ignoredLinesOf(lines) {
@@ -305,6 +309,9 @@ export async function auditProject(options) {
       policy: extra?.policy ?? null,
       expected: extra?.expected ?? null,
       actual: extra?.actual ?? null,
+      // fix 是「可直接落盘的替换」：绝对偏移 + 新文本；confidence 让 --fix 能区分
+      // 「可证明等价」（exact / policy）与「近似」（near），后者必须人先看一眼。
+      fix: extra?.fix ?? null,
     });
   };
 
@@ -342,7 +349,18 @@ export async function auditProject(options) {
       const value = match[1];
       if (!isColorValue(value) || value.includes("var(")) continue;
       if (isCommentLine(text, starts, match.index)) continue;
-      const outcome = emit(match, "no-arbitrary-color", value, suggestColor(value, palette));
+      const detail = suggestColorMatch(value, palette);
+      let fix = null;
+      const bracket = match[0].indexOf("-[");
+      if (detail && bracket > 0) {
+        fix = {
+          start: match.index,
+          end: match.index + match[0].length,
+          text: match[0].slice(0, bracket) + "-" + detail.suggestion.slice(2),
+          confidence: detail.distance < 2 ? "exact" : "near",
+        };
+      }
+      const outcome = emit(match, "no-arbitrary-color", value, detail?.suggestion ?? null, { fix });
       if (outcome === "ignored") ignoredCount += 1;
     }
 
@@ -360,6 +378,14 @@ export async function auditProject(options) {
             policy: verdict.rule === RULE_RADIUS ? "radius" : "spacing",
             expected: verdict.expected,
             actual: verdict.actual,
+            fix: verdict.suggestion
+              ? {
+                  start: match.index,
+                  end: match.index + match[0].length,
+                  text: verdict.suggestion,
+                  confidence: "policy",
+                }
+              : null,
           });
           if (outcome === "ignored") ignoredCount += 1;
         }
@@ -374,14 +400,34 @@ export async function auditProject(options) {
     for (const block of text.matchAll(R_STYLE_BLOCK)) {
       const blockStart = block.index ?? 0;
       const body = block[1] ?? "";
+      // property.index 是相对 body 的；body 从 `{{` 之后开始。少加这段偏移会让
+      // 行内颜色的定位（以及 fix 区间）整体前移 8 个字符。
+      const bodyOffset = (block[0] ?? "").indexOf("{{") + 2;
       R_STYLE_COLOR.lastIndex = 0;
       for (const property of body.matchAll(R_STYLE_COLOR)) {
         const rawValue = property[3] ?? "";
         if (!isColorValue(rawValue) || rawValue.includes("var(")) continue;
         const value = extractColor(rawValue) ?? rawValue;
-        const index = blockStart + (property.index ?? 0);
+        const index = blockStart + bodyOffset + (property.index ?? 0);
         const fakeMatch = { index, 0: property[0] };
-        const outcome = emit(fakeMatch, "no-inline-color", value, suggestColor(value, palette));
+        const detail = suggestColorMatch(value, palette);
+        // 只修「整个值就是一个颜色」的属性。boxShadow 这类组合值换掉整段会丢语义，
+        // 宁可让人手工改。
+        let fix = null;
+        if (detail && isPureColorValue(rawValue)) {
+          const colon = property[0].indexOf(":");
+          const quoteAt = property[0].indexOf(property[2], colon + 1);
+          if (quoteAt >= 0) {
+            const start = index + quoteAt + 1;
+            fix = {
+              start,
+              end: start + rawValue.length,
+              text: "var(" + detail.suggestion + ")",
+              confidence: detail.distance < 2 ? "exact" : "near",
+            };
+          }
+        }
+        const outcome = emit(fakeMatch, "no-inline-color", value, detail?.suggestion ?? null, { fix });
         if (outcome === "ignored") ignoredCount += 1;
       }
     }

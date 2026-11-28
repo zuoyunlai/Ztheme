@@ -1,6 +1,6 @@
 {
   "name": "ztheme-cli",
-  "version": "0.0.7",
+  "version": "0.0.8",
   "description": "Ztheme 主题 CLI：从站点拉取主题 CSS 变量，并在仓库里扫设计漂移",
   "type": "module",
   "bin": {
@@ -11,6 +11,7 @@
     "audit.mjs",
     "color.mjs",
     "rules.mjs",
+    "fix.mjs",
     "README.md",
     "LICENSE"
   ],
