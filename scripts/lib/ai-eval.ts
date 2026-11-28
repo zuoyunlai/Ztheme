@@ -8,6 +8,7 @@
  * - 不联网、不调模型。评测对象是**已保存的模型输出样本**（tests/fixtures/ai-themes）。
  * - 不判「好不好看」。判的是「有没有踩到我们在提示词里明确禁止的坑」。
  */
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -168,19 +169,33 @@ export function loadCases(path: string): EvalCase[] {
   return parsed.cases;
 }
 
+/**
+ * 取「会被提交的那份内容」：优先读 git 索引，读不到（临时目录、未跟踪文件）再退回工作区。
+ *
+ * 只哈希工作区文件时，Windows 的 CRLF/BOM、编辑器回写都可能让同一份提交在本地和 CI
+ * 算出两个指纹（2026-11-28 实测：两边各算出一个值，门禁因此长期只在一边可用）。
+ * 索引里的内容与 CI 检出的内容是同一份，指纹才真正表示「这次提交改了什么」。
+ */
+function committedText(rel: string): string {
+  try {
+    return execFileSync("git", ["show", ":" + rel], {
+      cwd: process.cwd(),
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+      maxBuffer: 8 * 1024 * 1024,
+    });
+  } catch {
+    return readFileSync(join(process.cwd(), rel), "utf8");
+  }
+}
+
 /** 指纹覆盖「提示词 + 评测器 + 用例 + 样本」：任一改动都会让旧批准失效。 */
 export function fingerprint(files: string[]): string {
   const digest = createHash("sha256");
   for (const rel of [...files].sort()) {
     digest.update(rel + "\0");
-    // 先归一到 LF 再哈希：Windows 检出是 CRLF、CI 是 LF，不归一化的话同一棵树会算出
-    // 两个指纹，这道门禁就变成「看你在哪个系统上跑」——本地绿、CI 恒红。
-    // 顺带剥掉 BOM、把孤立的 CR 也归一，避免编辑器差异制造第三种结果。
-    digest.update(
-      readFileSync(join(process.cwd(), rel), "utf8")
-        .replace(/^\uFEFF/, "")
-        .replace(/\r\n?/g, "\n")
-    );
+    // 再归一 BOM 与换行：索引里的历史文件可能本来就是 CRLF，两种写法收敛成同一种。
+    digest.update(committedText(rel).replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n"));
     digest.update("\0");
   }
   return digest.digest("hex");

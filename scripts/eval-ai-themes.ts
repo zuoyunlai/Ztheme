@@ -10,6 +10,7 @@
  * 为什么要有 baseline 与指纹：没有指纹时，改了提示词再跑一遍全绿，等于什么都没证明。
  * 指纹不符 → 必须先重置基线，而重置这个动作是显式的（--approve），会写进提交历史。
  */
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -94,6 +95,19 @@ try {
 console.log("[check:ai-eval] 用例 " + cases.length + " 条，失败 " + failed + " 条，指纹 " + print.slice(0, 12));
 
 if (approve) {
+  // 指纹按 git 索引计算（和 CI 检出的是同一份）。工作区还有未提交改动时，
+  // 批准到的是「已提交的那份」，容易让人以为改过的提示词已经生效——先说清楚。
+  try {
+    const dirty = execFileSync("git", ["status", "--porcelain", "--", ...sourceFiles], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+    if (dirty) {
+      console.error("[check:ai-eval] 注意：这些文件有未提交改动，指纹只覆盖已提交内容：\n" + dirty);
+    }
+  } catch {
+    // 不是 git 仓库（或没有 git）就跳过这层提醒
+  }
   writeFileSync(
     BASELINE,
     JSON.stringify({ approvedAt: new Date().toISOString().slice(0, 10), fingerprint: print, cases: summary }, null, 2) + "\n"
