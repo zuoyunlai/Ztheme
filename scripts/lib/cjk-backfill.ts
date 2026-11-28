@@ -17,8 +17,11 @@ import { withCjkStack } from "@/utils/preset-fonts";
 type Mode = Record<string, unknown>;
 type Styles = { light?: Mode; dark?: Mode; [key: string]: unknown };
 
+// Hiragino Sans GB 是中文回退（简体），不是日文字体——不能因为栈里有它就把整套主题
+// 判成「日文/韩文」跳过。我们自己补的回退链里就带这一项，误判会让回填对
+// 「深色模式已带中文链、浅色仍是纯拉丁栈」的主题一声不响地跳过。
 const JP_KR =
-  /(hiragino|yu gothic|yu mincho|meiryo|ms gothic|ms mincho|noto (sans|serif) jp|source han (sans|serif) jp|zen kaku|shippori|biz udp|osaka|takao|nanum|malgun|apple sd gothic)/i;
+  /(hiragino(?!\s+sans\s+gb)|yu gothic|yu mincho|meiryo|ms gothic|ms mincho|noto (sans|serif) jp|source han (sans|serif) jp|zen kaku|shippori|biz udp|osaka|takao|nanum|malgun|apple sd gothic)/i;
 
 const TOKENS = [
   ["font-sans", "sans"],

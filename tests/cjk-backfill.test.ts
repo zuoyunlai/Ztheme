@@ -47,6 +47,24 @@ test("缺字体令牌的主题不自动改，记为人工处理", () => {
   assert.ok(plan.skipped.some((reason) => reason.includes("缺 font-sans")));
 });
 
+test("深色模式已带中文链、浅色仍是纯拉丁栈时照改（Hiragino Sans GB 是中文回退，不是日文字体）", () => {
+  const input = {
+    light: {
+      "font-sans": "Open Sans, sans-serif",
+      "font-serif": "Georgia, serif",
+    },
+    dark: {
+      "font-sans": 'ui-sans-serif, "PingFang SC", "Hiragino Sans GB", sans-serif',
+      "font-serif": '"Songti SC", serif',
+    },
+  };
+  const plan = planCjkBackfill(input);
+  assert.equal(plan.changed, true);
+  assert.ok(plan.styles.light["font-sans"].includes("PingFang SC"));
+  assert.ok(plan.styles.light["font-serif"].includes("Songti SC"));
+  assert.deepEqual(plan.skipped, []);
+});
+
 test("只改字体令牌，其他令牌原样保留", () => {
   const input = {
     light: { primary: "#123456", "font-sans": "Inter, sans-serif", radius: "0.5rem" },
