@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { fingerprint, gradeTheme, loadCases, toOklch, type Styles } from "../scripts/lib/ai-eval";
@@ -54,4 +55,21 @@ test("指纹随提示词/用例/样本变化", () => {
   const other = fingerprint(["lib/ai/prompts.ts", "data/ai-eval-cases.json", "tests/fixtures/ai-themes/coffee-warm.json"]);
   assert.notEqual(base, other);
   assert.equal(base, fingerprint(["data/ai-eval-cases.json", "lib/ai/prompts.ts"]), "文件顺序不该影响指纹");
+});
+
+// Windows 检出是 CRLF、CI 是 LF。指纹不归一换行的话，同一棵树在两边算出两个值，
+// 这道门禁就变成「看你在哪个系统上跑」——本地绿、CI 恒红。
+test("指纹与换行符无关：CRLF 与 LF 必须算出同一个值", () => {
+  const dir = mkdtempSync(join(tmpdir(), "ztheme-fp-"));
+  const cwd = process.cwd();
+  try {
+    writeFileSync(join(dir, "sample.ts"), "export const a = 1;\nexport const b = 2;\n", "utf8");
+    process.chdir(dir);
+    const lf = fingerprint(["sample.ts"]);
+    writeFileSync(join(dir, "sample.ts"), "export const a = 1;\r\nexport const b = 2;\r\n", "utf8");
+    assert.equal(fingerprint(["sample.ts"]), lf);
+  } finally {
+    process.chdir(cwd);
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

@@ -173,7 +173,9 @@ export function fingerprint(files: string[]): string {
   const digest = createHash("sha256");
   for (const rel of [...files].sort()) {
     digest.update(rel + "\0");
-    digest.update(readFileSync(join(process.cwd(), rel)));
+    // 先归一到 LF 再哈希：Windows 检出是 CRLF、CI 是 LF，不归一化的话同一棵树会算出
+    // 两个指纹，这道门禁就变成「看你在哪个系统上跑」——本地绿、CI 恒红。
+    digest.update(readFileSync(join(process.cwd(), rel), "utf8").replace(/\r\n/g, "\n"));
     digest.update("\0");
   }
   return digest.digest("hex");
