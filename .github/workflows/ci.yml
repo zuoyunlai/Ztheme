@@ -49,14 +49,25 @@ jobs:
         if: always()
         run: npm run generate-theme-registry
 
-      - name: 预设与规则
+      - name: 预设检查
         if: always()
-        run: |
-          npm run check:presets
-          npm run check:parity
-          npm run check:aesthetics
-          npm run check:rules
-          npm run check:ai-eval
+        run: npm run check:presets
+
+      - name: APCA 一致性
+        if: always()
+        run: npm run check:parity
+
+      - name: 美学阈值
+        if: always()
+        run: npm run check:aesthetics
+
+      - name: 规则校验
+        if: always()
+        run: npm run check:rules
+
+      - name: AI 评测
+        if: always()
+        run: npm run check:ai-eval
 
       - name: 生成物与快照一致
         if: always()
