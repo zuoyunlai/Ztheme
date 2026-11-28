@@ -61,6 +61,15 @@ function fontStackOf(styles: StylesLike, token: string): string | null {
   return typeof value === "string" && value.trim() ? value : null;
 }
 
+/** 单个字体栈是否已带同类中文回退（回填脚本用它决定「不用改」）。 */
+export function stackCjkOk(stack: string): boolean {
+  const families = familiesOf(stack);
+  const generic = genericOf(families);
+  if (generic === "other") return false;
+  const pool = generic === "sans" ? SANS_FAMILIES : SERIF_FAMILIES;
+  return families.some((family) => pool.has(family));
+}
+
 function checkToken(styles: StylesLike, token: string, name: string) {
   const stack = fontStackOf(styles, token);
   if (!stack) {

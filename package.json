@@ -35,6 +35,7 @@
     "check:catalog": "node --import tsx scripts/gen-catalog-summary.ts --check && node --import tsx scripts/gen-preset-index.ts --check",
     "check:lifecycle": "node scripts/check-lifecycle.mjs",
     "check:fonts": "node --import tsx scripts/check-fonts.ts",
+    "backfill:cjk": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx scripts/backfill-cjk-fonts.ts",
     "check:text": "node scripts/check-text-conventions.mjs --strict",
     "i18n:scan": "node scripts/i18n-scan.mjs",
     "i18n:scan:strict": "node scripts/i18n-scan.mjs --strict",
