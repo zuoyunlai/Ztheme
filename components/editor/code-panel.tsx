@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Copy, Check, Heart } from "lucide-react";
+import { Copy, Check, Heart, FileDown } from "lucide-react";
 import { ThemeEditorState } from "@/types/editor";
 import { ScrollArea, ScrollBar } from "../ui/scroll-area";
 import { CodeBlock } from "@/components/ai-elements/code-block";
@@ -33,6 +33,7 @@ import { ColorFormat } from "@/types";
 import { themeToDtcg } from "@/utils/dtcg-export";
 import { composeBrandStyles } from "@/utils/brand-compose";
 import { themeToAndroidColors, themeToIosColors } from "@/utils/platform-export";
+import { buildThemeCardMarkdown, downloadTextFile, themeCardFilename } from "@/utils/theme-card-download";
 
 interface CodePanelProps {
   themeEditorState: ThemeEditorState;
@@ -59,6 +60,7 @@ const CodePanel: React.FC<CodePanelProps> = ({ themeEditorState, themeId }) => {
   const isSavedPreset = useThemePresetStore(
     (state) => preset && state.getPreset(preset)?.source === "SAVED"
   );
+  const presetLabel = useThemePresetStore((state) => (preset ? state.getPreset(preset)?.label : undefined));
   const getAvailableColorFormats = usePreferencesStore((state) => state.getAvailableColorFormats);
 
   // 品牌编辑时导出跟随「正在编辑的那一套」（所见即所得）
@@ -186,6 +188,30 @@ const CodePanel: React.FC<CodePanelProps> = ({ themeEditorState, themeId }) => {
       <div className="mb-4 flex-none">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-lg font-semibold">主题代码</h2>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-8 gap-1"
+            aria-label="下载主题规格卡（Markdown）"
+            onClick={() => {
+              const slug = preset ?? "custom";
+              const markdown = buildThemeCardMarkdown({
+                slug,
+                label: presetLabel ?? slug,
+                styles: composedState.styles,
+              });
+              // 规格卡 = 定位 + 令牌 + 两级约束 + 用法；给 agent 的落点是这一份，不是一堆 CSS 变量
+              downloadTextFile(themeCardFilename(slug), markdown);
+              try {
+                posthog?.capture("THEME_CARD_DOWNLOADED", { preset: slug });
+              } catch {
+                // PostHog 未初始化时静默
+              }
+            }}
+          >
+            <FileDown className="size-4" />
+            <span className="sr-only sm:not-sr-only">规格卡</span>
+          </Button>
         </div>
         <div className="mt-4 overflow-hidden rounded-md border">
           <PackageManagerHeader
