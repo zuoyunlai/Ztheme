@@ -1,6 +1,8 @@
 import presetIndex from "@/data/preset-index.json";
 
 import { rankPresets, shouldBypassShortlist, type PresetIndex, type RankedPreset } from "@/utils/preset-match";
+import { getPresetRules } from "@/utils/preset-rules";
+import { defaultPresets } from "@/utils/theme-presets";
 
 /**
  * AI 生成前的「检索前置」（切片 A）。
@@ -45,7 +47,19 @@ export function extractLastUserText(messages: unknown): string {
  */
 export function buildGenerationBrief(messages: unknown, limit = 3): string | undefined {
   const items = buildShortlist(messages, limit);
-  return [items.length ? buildShortlistInstructions(items) : "", VALUE_CONSTRAINTS].filter(Boolean).join("\n\n");
+  const head = [
+    items.length ? buildShortlistInstructions(items) : "",
+    items.length ? presetRulesDigest(items) : "",
+    VALUE_CONSTRAINTS,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+
+  // 超预算就退回「候选清单 + 固定约束」：宁可少细节，也不让 brief 把上下文吃光
+  if (head.length > BRIEF_MAX_CHARS) {
+    return [items.length ? buildShortlistInstructions(items) : "", VALUE_CONSTRAINTS].filter(Boolean).join("\n\n");
+  }
+  return head;
 }
 
 /** 取候选；返回空数组表示「不注入」——无信号比塞错候选安全。 */
@@ -72,6 +86,39 @@ export const VALUE_CONSTRAINTS = [
   "- 只有一个强调位（primary）；accent 只用于悬停与次级面",
   "- 圆角与字距要明确表态，不要无脑用 0.5rem",
 ].join("\n");
+
+/** brief 的字符上限：超过就退化为「候选清单 + 固定约束」，不拿上下文换细节。 */
+export const BRIEF_MAX_CHARS = 2600;
+
+type PresetLike = { label?: string; styles: never };
+const PRESETS = defaultPresets as unknown as Record<string, PresetLike>;
+
+/**
+ * 候选预设的「用法约束」摘要（hard 语义 + advisory 原文）。
+ *
+ * 动机：候选只给骨架（色相族/圆角档/明暗）还不够，模型仍会把「暖纸感」做成一抹蓝。
+ * 规则层本来就有「这套设计不该做什么」，把它随候选一起交给内层调用，
+ * 比在外面写一百句 design guidelines 更贴近这套主题的脾气。
+ *
+ * 只取前 2 套、每套最多 3 条 advisory：brief 是提示词不是文档，超了就截。
+ */
+export function presetRulesDigest(picked: RankedPreset[]): string {
+  const blocks: string[] = [];
+  for (const [index, item] of picked.slice(0, 2).entries()) {
+    const preset = PRESETS[item.slug];
+    if (!preset) continue;
+    const { rules } = getPresetRules(item.slug, preset.label ?? item.slug, preset.styles);
+    const lines = [
+      "### 候选 " + String.fromCharCode(65 + index) + "：" + item.slug + "（" + (preset.label ?? item.label) + "）",
+      "- 圆角语义：控件 " + rules.radius.control + " / 卡片 " + rules.radius.card + " / 模态 " + rules.radius.modal,
+      "- 字重：标题 " + rules.type.headingWeight + " / 正文 " + rules.type.bodyWeight + " / 字距 " + rules.type.tracking,
+    ];
+    const advisory = (rules.advisory ?? []).slice(0, 3);
+    if (advisory.length) lines.push("- 这套设计的雷区：" + advisory.join("；"));
+    blocks.push(lines.join("\n"));
+  }
+  return blocks.join("\n\n");
+}
 
 /** 格式化成追加在系统提示后的参考块。 */
 export function buildShortlistInstructions(items: RankedPreset[]): string {
