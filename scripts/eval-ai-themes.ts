@@ -10,7 +10,7 @@
  * 为什么要有 baseline 与指纹：没有指纹时，改了提示词再跑一遍全绿，等于什么都没证明。
  * 指纹不符 → 必须先重置基线，而重置这个动作是显式的（--approve），会写进提交历史。
  */
-import { existsSync, readFileSync, writeFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { fingerprint, gradeTheme, loadCases, type Styles } from "./lib/ai-eval";
@@ -24,7 +24,9 @@ const approve = args.includes("--approve");
 const verbose = args.includes("--verbose");
 
 const cases = loadCases(CASES);
-const fixtures = readdirSync(FIXTURES).filter((f) => f.endsWith(".json")).sort();
+// 只认 cases 点名的样本：目录里多出一个未被引用的 .json 不该改变指纹，
+// 否则同一份提交在不同机器上（目录里有本地草稿）会算出两个值。
+const fixtures = [...new Set(cases.map((c) => c.id + ".json"))].sort();
 const sourceFiles = [
   "lib/ai/prompts.ts",
   "lib/ai/shortlist.ts",

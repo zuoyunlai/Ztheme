@@ -175,7 +175,12 @@ export function fingerprint(files: string[]): string {
     digest.update(rel + "\0");
     // 先归一到 LF 再哈希：Windows 检出是 CRLF、CI 是 LF，不归一化的话同一棵树会算出
     // 两个指纹，这道门禁就变成「看你在哪个系统上跑」——本地绿、CI 恒红。
-    digest.update(readFileSync(join(process.cwd(), rel), "utf8").replace(/\r\n/g, "\n"));
+    // 顺带剥掉 BOM、把孤立的 CR 也归一，避免编辑器差异制造第三种结果。
+    digest.update(
+      readFileSync(join(process.cwd(), rel), "utf8")
+        .replace(/^\uFEFF/, "")
+        .replace(/\r\n?/g, "\n")
+    );
     digest.update("\0");
   }
   return digest.digest("hex");
