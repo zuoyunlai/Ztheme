@@ -61,31 +61,37 @@ function fontStackOf(styles: StylesLike, token: string): string | null {
   return typeof value === "string" && value.trim() ? value : null;
 }
 
-function checkToken(styles: StylesLike, token: string, want: "sans" | "serif") {
+function checkToken(styles: StylesLike, token: string, name: string) {
   const stack = fontStackOf(styles, token);
-  const name = "cjk-" + want;
   if (!stack) {
     return { name, ok: false, detail: "缺 " + token + "（没有声明就谈不上中文回退）" };
   }
   const families = familiesOf(stack);
+  // 按字体栈**自己的**通用族判，而不是按令牌名判：
+  // 全衬线主题把 serif 栈放进 font-sans 是合法设计，只要它的中文回退也是衬线即可。
   const generic = genericOf(families);
-  if (generic !== want) {
+  if (generic === "other") {
     return {
       name,
       ok: false,
-      detail: token + " 的通用族是 " + generic + "，与要求的 " + want + " 不一致",
+      detail: token + " 没有 serif / sans-serif 通用族，判不了中文回退该用哪一类",
     };
   }
-  const pool = want === "sans" ? SANS_FAMILIES : SERIF_FAMILIES;
+  const pool = generic === "sans" ? SANS_FAMILIES : SERIF_FAMILIES;
   const hit = families.find((family) => pool.has(family));
   if (!hit) {
     return {
       name,
       ok: false,
-      detail: token + " 只有拉丁回退，中文会落到系统默认字体：" + stack,
+      detail:
+        token + " 是 " + generic + " 栈，但没有同类中文回退，中文会落到系统默认字体：" + stack,
     };
   }
-  return { name, ok: true, detail: token + " 含中文回退 " + hit };
+  return {
+    name,
+    ok: true,
+    detail: token + " 含" + (generic === "sans" ? "无衬线" : "衬线") + "中文回退 " + hit,
+  };
 }
 
 export type CjkReport = {
@@ -95,8 +101,8 @@ export type CjkReport = {
 
 export function analyzeCjk(styles: StylesLike): CjkReport {
   const checks = [
-    checkToken(styles, "font-sans", "sans"),
-    checkToken(styles, "font-serif", "serif"),
+    checkToken(styles, "font-sans", "cjk-sans"),
+    checkToken(styles, "font-serif", "cjk-serif"),
   ];
   return { ok: checks.every((check) => check.ok), checks };
 }

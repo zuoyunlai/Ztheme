@@ -33,6 +33,12 @@ test("serif 栈配 sans 中文回退不算通过（风格不匹配）", () => {
   assert.ok(serif && !serif.ok, JSON.stringify(report.checks));
 });
 
+test("全衬线主题：font-sans 槽位放衬线栈，只要回退是衬线中文就算就绪", () => {
+  const serifStack = "'Cormorant Garamond', 'Noto Serif SC', Georgia, serif";
+  const report = analyzeCjk(styles(serifStack, serifStack));
+  assert.equal(report.ok, true, JSON.stringify(report.checks));
+});
+
 test("缺 font-sans 不通过，不静默放过", () => {
   const report = analyzeCjk(styles(null, 'Lora, "Songti SC", serif'));
   assert.equal(report.ok, false);

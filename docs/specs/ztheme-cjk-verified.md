@@ -32,12 +32,13 @@
 
 | name | 通过条件 |
 |---|---|
-| `cjk-sans` | `font-sans` 的通用族是 sans，且含至少一个已知无衬线中文家族 |
-| `cjk-serif` | `font-serif` 的通用族是 serif，且含至少一个已知衬线中文家族 |
+| `cjk-sans` | `font-sans` 的栈按**自身通用族**判：是 sans 栈就含无衬线中文家族，是 serif 栈就含衬线中文家族 |
+| `cjk-serif` | 同上，作用于 `font-serif` |
 
+- 令牌名不参与判定：全衬线主题把 serif 栈放进 `font-sans` 是合法设计，只要栈里的中文回退也是衬线。
 - 家族清单来自 `lib/cjk-fonts.ts`（CJK_FONTS + SYSTEM_CJK_FONTS + 回退链解析），不另抄一份。
 - 缺令牌 = 不通过：没有声明就谈不上中文回退。
-- 类别不匹配 = 不通过：serif 栈里只写雅黑会把宋体标题换成黑体。
+- 同类不匹配 = 不通过：serif 栈里只写雅黑会把宋体标题换成黑体。
 
 ## 4. verified
 
