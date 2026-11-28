@@ -410,6 +410,22 @@ Ztheme 已经有 `data/preset-checks.json`（单一真源）、`check:aesthetics
 **更重要的自我纠正**：上一轮我把咖啡/金融/看板改成「接受 soft|round」，当时觉得是在校准，其实仍是把口味当规格——真实分布显示模型对这三类给的圆角横跨 0.25~0.75，而它们都不是「圆角定义型」提示。本轮除「粗野主义要求方角」外，圆角断言全部移除；round 9 的 4/6 因此复判为 6/6。
 
 教训写在这里：**先用真实分布校准断言，再谈通过率**。否则通过率测的是我的口味，不是模型。现在的断言只剩四类真能判的：色相族/色相带（宽）、背景色度上限、表面不纯黑白、对比度与语义成对、方角（唯一保留的圆角断言）。
+### 追加（同日，`--rounds` 一条命令出分布 + 一次真失败）
+
+采样器加了 `--rounds N`：一条命令跑 N 轮，末尾输出「逐用例通过率 + 失败项分布 + 失败检查计数」，明细写进 `.tmp/ai-live/stats.json`。以后改提示词或换模型，前后对比只需一条命令。
+
+**在收窄后的断言下重跑 5 轮（30 个产出）：29/30（97%）**
+
+| 用例 | 通过 | 失败项 |
+|---|---|---|
+| coffee-warm / fintech-trust / brutalist-devtool / wellness-calm / dark-analytics | 5/5 | — |
+| editorial-paper | 4/5 | primary-hue：h=256.7（要求 10..80） |
+
+editorial 那一次是真失败：杂志/纸感主题给了蓝色主色，与「暖纸感」直接冲突。这类漂移正是门禁该抓的，不是口味问题。
+
+**同时暴露一个采样器缺陷**：此前只保留最后一轮样本，第 3 轮的失败样本被第 5 轮覆盖，这条真失败无法收进 known-bad。已改成每轮单独留存（`<case>-r<N>.json`），下一批真失败就能入库。
+
+口径说明：29/30 是**同一批断言下 30 个产出**的通过率；比上一版的 21/30 高，主要来自删掉未经验证的圆角断言，不是模型变好了——这一点必须写清楚，否则会被读成「提示词优化见效」。
 **验证口径**：`npm run verify` 真实退出码 0（tsc / lint / 116 个测试 / check:text / i18n / check:presets /
 check:parity / check:aesthetics / check:rules / check:ai-eval / check:catalog / check:lifecycle / check:fonts / check:eol）。
 运行 `npm run verify` 时必须用 `set -o pipefail` 或直接看 `$?`——管道接 `tail` 会吞掉失败码，本轮踩过一次。
