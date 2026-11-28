@@ -1,5 +1,6 @@
 import { FontCategory, FontInfo } from "@/types/fonts";
 import { cjkFallbackFor, isCjkFamily } from "@/lib/cjk-fonts";
+import { withCjkStack } from "@/utils/preset-fonts";
 
 // Categories mapped to their display names and common fallbacks
 export const FONT_CATEGORIES = {
@@ -230,7 +231,14 @@ export function buildFontFamily(fontFamily: string, category: FontCategory): str
   const fallback = isCjkFamily(fontFamily)
     ? cjkFallbackFor(category)
     : SYSTEM_FONTS_FALLBACKS[category];
-  return `${fontFamily}, ${fallback}`;
+  const stack = `${fontFamily}, ${fallback}`;
+  // 以前这里对拉丁字体只给 ui-sans-serif / serif 这类通用回退，用户一选 Inter，
+  // 默认栈里的苹方/雅黑就被冲掉了——保存下来的主题永远过不了 CJK 判定。
+  // 现在统一走同一份补链逻辑：选什么字体都保留中文回退；等宽不补（CJK 等宽生态小）。
+  if (category === "sans-serif" || category === "serif") {
+    return withCjkStack(stack, category === "serif" ? "serif" : "sans");
+  }
+  return stack;
 }
 
 // Extract font family name from CSS font-family value

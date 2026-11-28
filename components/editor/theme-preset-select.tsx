@@ -14,6 +14,7 @@ import { useThemePresetStore } from "@/store/theme-preset-store";
 import { ThemePreset } from "@/types/theme";
 import { getPresetThemeStyles } from "@/utils/theme-preset-helper";
 import { isVerifiedPreset } from "@/utils/preset-verified";
+import { verifyTheme } from "@/utils/theme-verified";
 import {
   ArrowLeft,
   ArrowRight,
@@ -209,6 +210,17 @@ const ThemePresetSelect: React.FC<ThemePresetSelectProps> = ({
   const loadSavedPresets = useThemePresetStore((store) => store.loadSavedPresets);
   const unloadSavedPresets = useThemePresetStore((store) => store.unloadSavedPresets);
 
+  // 内置预设走预计算表；用户保存的主题数量少，按自己的 styles 现算一次。
+  const verifiedMap = useMemo(() => {
+    const map: Record<string, boolean> = {};
+    for (const [name, preset] of Object.entries(presets)) {
+      map[name] = isVerifiedPreset(name)
+        ? true
+        : verifyTheme(name, preset.label ?? name, preset.styles as never).ok;
+    }
+    return map;
+  }, [presets]);
+
   const {
     value: search,
     inputValue: searchInputValue,
@@ -315,7 +327,10 @@ const ThemePresetSelect: React.FC<ThemePresetSelectProps> = ({
                   {presetNameZh(currentPresetName || "default")}
                 </span>
               )}
-              {currentPresetName && isVerifiedPreset(currentPresetName) && <VerifiedBadge />}
+              {currentPresetName &&
+                verifiedMap[currentPresetName] &&
+                mounted &&
+                !hasUnsavedChanges() && <VerifiedBadge />}
             </div>
             <ChevronDown className="size-4 shrink-0" />
           </Button>
@@ -392,6 +407,7 @@ const ThemePresetSelect: React.FC<ThemePresetSelectProps> = ({
                                 新建
                               </Badge>
                             )}
+                            {verifiedMap[presetName] && <VerifiedBadge />}
                           </div>
                           {presetName === currentPresetName && (
                             <Check className="h-4 w-4 shrink-0 opacity-70" />
@@ -444,7 +460,7 @@ const ThemePresetSelect: React.FC<ThemePresetSelectProps> = ({
                             新建
                           </Badge>
                         )}
-                        {isVerifiedPreset(presetName) && <VerifiedBadge />}
+                        {verifiedMap[presetName] && <VerifiedBadge />}
                       </div>
                       {presetName === currentPresetName && (
                         <Check className="h-4 w-4 shrink-0 opacity-70" />
