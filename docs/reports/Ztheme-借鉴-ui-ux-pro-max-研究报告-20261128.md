@@ -458,6 +458,19 @@ brief 现在由三段组成：候选清单（骨架）、**前 2 套的规则摘
 文案抽成 `utils/ai/contrast-caption.ts` 纯函数，4 条单测覆盖：全达标、有失败（含明细数值）、边界与无法判定不混成失败、无报告返回 null（旧消息或模型没走工具）。
 
 视觉仍未实测——同样需要登录态与一次真实生成。
+### 追加（同日，「参考起点」的轻量反馈）
+
+上一节让检索可见，这一节让它可反馈：卡片那一行末尾多一个「这几套不相关？」按钮。点击后
+
+- 落 `localStorage["ztheme:ai-shortlist-feedback"]`：上限 50 条，同 slugs + 同判定只更新时间（防刷量淹信号）；
+- 发一次 `AI_SHORTLIST_FEEDBACK` 事件（verdict / slugs / count）；
+- 按钮变「已记录，谢谢」并禁用。
+
+**刻意不做的三件事**：不建表、不写库、不存 prompt 原文（只存 slugs 与判定）。理由：这是低频弱信号，落库要先解决去重、滥用与隐私，成本远大于收益；而只存 slugs 也能回答「哪几套经常被判定不相关」。
+
+4 条单测：条目形状（确认没有 prompt 字段）、去重只更时间、超上限裁最旧、坏数据当空不崩界面。
+
+**这一节没证明什么**：事件是否真的到达 PostHog 未验证（开发环境 `initPostHog` 直接 return，生产才有 key）；也**没有后端消费方**——本地清单与事件流只是材料，不是 KPI。要让它变成判断依据，得有人（或下次会话）回看这 50 条，而不是把它接到仪表盘上充数。
 **验证口径**：`npm run verify` 真实退出码 0（tsc / lint / 116 个测试 / check:text / i18n / check:presets /
 check:parity / check:aesthetics / check:rules / check:ai-eval / check:catalog / check:lifecycle / check:fonts / check:eol）。
 运行 `npm run verify` 时必须用 `set -o pipefail` 或直接看 `$?`——管道接 `tail` 会吞掉失败码，本轮踩过一次。

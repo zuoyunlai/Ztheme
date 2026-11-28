@@ -12,6 +12,7 @@ import { useMemo } from "react";
 import ColorPreview from "../theme-preview/color-preview";
 import { ChatImagePreview } from "./chat-image-preview";
 import { ChatThemePreview } from "./chat-theme-preview";
+import { ShortlistFeedback } from "./shortlist-feedback";
 import { LoadingLogo } from "./loading-logo";
 import { MessageActions } from "./message-actions";
 import { MessageEditForm } from "./message-edit-form";
@@ -147,9 +148,12 @@ function AssistantMessage({ message, isLastMessageStreaming }: AssistantMessageP
                     </ScrollArea>
                   </ChatThemePreview>
                   {basedOnText ? (
-                    <p className="text-muted-foreground px-0.5 text-xs">
-                      {basedOnText}
-                      <span className="opacity-60">（只取骨架，颜色按你的描述重算）</span>
+                    <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 px-0.5 text-xs">
+                      <span>
+                        {basedOnText}
+                        <span className="opacity-60">（只取骨架，颜色按你的描述重算）</span>
+                      </span>
+                      <ShortlistFeedback slugs={(message.metadata?.basedOn ?? []).map((item) => item.slug)} />
                     </p>
                   ) : null}
                   {contrastCaption ? (
