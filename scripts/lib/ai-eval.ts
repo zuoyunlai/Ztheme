@@ -181,7 +181,7 @@ export function loadCases(path: string): EvalCase[] {
 function blobHashes(files: string[]): Map<string, string> {
   const map = new Map<string, string>();
   try {
-    const out = execFileSync("git", ["ls-files", "-s", "--", ...files], {
+    const out = execFileSync("git", ["ls-tree", "HEAD", "--", ...files], {
       cwd: process.cwd(),
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"],
@@ -190,7 +190,7 @@ function blobHashes(files: string[]): Map<string, string> {
     for (const line of out.split("\n")) {
       const tab = line.indexOf("\t");
       if (tab < 0) continue;
-      const blob = line.slice(0, tab).split(" ")[1];
+      const blob = line.slice(0, tab).split(/\s+/)[2];
       if (blob) map.set(line.slice(tab + 1), blob);
     }
   } catch {
