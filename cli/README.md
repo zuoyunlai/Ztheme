@@ -4,7 +4,7 @@
 > CLI 是本仓原创代码，与 upstream tweakcn 无关。
 
 不依赖 shadcn 的主题 CLI。只走 HTTP，不需要 shadcn CLI、不需要 MCP、不需要登录。
-当前版本 **0.0.5**（`npm i -g ztheme-cli` 或 `npx ztheme-cli@0.0.5` 都行，下文统一写 `ztheme`）。
+当前版本 **0.0.6**（`npm i -g ztheme-cli` 或 `npx ztheme-cli@0.0.6` 都行，下文统一写 `ztheme`）。
 
 ## 前提：告诉它站点在哪
 
@@ -106,10 +106,71 @@ ztheme check --lock --file ztheme/modern-minimal.css --strict
 ## 7. CI 里最小接入
 
 ```yaml
-- run: npx ztheme-cli@0.0.5 check --file app/globals.css --rules 你的主题 --strict
+- run: npx ztheme-cli@0.0.6 check --file app/globals.css --rules 你的主题 --strict
   env:
     ZTHEME_BASE: https://你的生产站点
 ```
+
+## 8. 仓库级自查：`audit`
+
+`check` 看的是 CSS 令牌文件；`audit` 看的是组件源码——AI 最容易写坏的地方。
+
+```bash
+ztheme audit .                     # 人类摘要，前 10 条
+ztheme audit . --json              # stdout 只输出 JSON，适合 agent / CI
+ztheme audit . --max-warnings 0    # 有告警就 exit 1
+ztheme audit . --theme modern-minimal
+```
+
+扫四类：`bg-[#…]` / `text-[#…]` 这类任意色值、`p-[13px]` / `rounded-[7px]` 这类任意尺寸、
+`style={{ color: "#666" }}` 这类行内颜色，以及可选的裸色值（默认关闭）。
+命中颜色时会给最近的 token 建议（OKLab 距离，< 10 才给），只报告不改代码。
+
+主题来源：`--theme` > `.ztheme/audit.json` 的 `theme` > lock。本地有
+`ztheme/<slug>.css` 时离线读；没有才回站点拉。拉不到只关闭建议，不阻断扫描。
+本地想看到 token 建议：先 `npm run dev`（默认 `ZTHEME_BASE` 就是 `http://localhost:3001`），
+再用 `--theme <slug>`；或先 `ztheme init <slug>` 生成 lock 与本地 CSS。
+
+> Windows PowerShell 5.1 的 `>` 会把输出写成 UTF-16，后续 JSON 解析会失败。写文件请用
+> `ztheme audit . --json | Out-File -Encoding utf8 audit.json`；bash、macOS 与 PowerShell 7 的 `>` 没这个问题。
+
+配置（`.ztheme/audit.json`）：
+
+```json
+{
+  "theme": "modern-minimal",
+  "exclude": ["components/ui", "**/*.test.tsx"],
+  "severity": { "no-arbitrary-size": "warn", "no-inline-color": "error" },
+  "ignore": [{ "rule": "no-arbitrary-color", "file": "app/experiments/**" }],
+  "maxWarnings": 50
+}
+```
+
+行内抑制：
+
+```tsx
+// ztheme-ignore-next-line no-arbitrary-color
+<div className="bg-[#3b82f6]" />
+```
+
+在 PR 里自动评论（复用 workflow，不单独装 App）：
+
+```yaml
+name: PR
+on: pull_request
+jobs:
+  design:
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: zuoyunlai/Ztheme/.github/workflows/ztheme-audit.yml@main
+    with:
+      theme: modern-minimal
+```
+
+workflow 按 `<!-- ztheme-audit -->` 更新同一条评论，不刷屏；完整 JSON 在 artifact。
+静态扫描的边界：不解析动态拼接的 className，不做 AST；`components/ui/`、品牌图标目录、
+生成的图片路由默认跳过；字号任意值与 `ch`/`em` 相对单位 v1 不报。
 
 ## 命令速查
 
@@ -124,9 +185,11 @@ ztheme check --lock --file ztheme/modern-minimal.css --strict
 | `check --file <path> --rules <slug>` | 同时校验该主题的规则断言 |
 | `init <slug> [--dir .]` | 生成 CSS + `AGENTS.md` 片段 + 主题锁 |
 | `check --lock [--file <css>]` | 与锁文件比对，报漂移 |
+| `audit [path] [--json] [--theme <slug>] [--max-warnings n]` | 扫组件源码里的硬编码颜色与任意值 |
 | `--help` | 打印用法 |
 
-退出码：`0` 通过；`1` `--strict` 下出现「建议修」或「无法判定」，或有漂移。
+退出码：`0` 通过；`1` `--strict` 下出现「建议修」或「无法判定」，或有漂移，或 audit 有
+error / 超过 `--max-warnings`；`2` audit 的参数、配置或扫描错误。
 
 ## 为什么这么小
 
@@ -137,6 +200,13 @@ ztheme check --lock --file ztheme/modern-minimal.css --strict
 - **数据面与站点同一套**：`/r/themes/<slug>` 的 `cssVars` 就是站点门禁校验过的产物
 
 ## 变更记录
+
+### 0.0.6
+
+- 新增 `audit`：扫描 TSX/JSX/TS/JS 里的任意色值、任意尺寸、行内颜色；命中颜色时给最近的
+  token 建议；`--json` 供 agent / CI 消费；默认只告警。零依赖、纯静态扫描。
+- `init` 的 `AGENTS.md` 增加 `npx ztheme-cli audit --json` 自查命令。
+- 新增可复用 workflow `.github/workflows/ztheme-audit.yml`：PR 评论 + artifact + 真实退出码。
 
 ### 0.0.5
 
@@ -166,11 +236,17 @@ ztheme check --lock --file ztheme/modern-minimal.css --strict
 ## 发版（维护者）
 
 本机 `~/.npmrc` 默认指向 `registry.npmmirror.com`（国内镜像）。
-**所有写操作必须显式指向官方 registry**，否则请求打到镜像并返回
-`401 Unauthorized`——那不是没登录，是镜像不提供写接口：
+镜像不提供写接口，打过去会返回 `401 Unauthorized` / `ENEEDAUTH`——那不是没登录。
+`cli/package.json` 已用 `publishConfig.registry` 钉住官方 registry，所以直接发即可：
 
 ```bash
 cd cli
+npm publish
+```
+
+如果换到别的包或本字段被删掉，才需要显式指定：
+
+```bash
 npm publish --registry=https://registry.npmjs.org
 ```
 
