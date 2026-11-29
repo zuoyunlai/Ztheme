@@ -18,7 +18,11 @@ import {
   type ActionResult,
 } from "@/types/errors";
 import { logError } from "@/lib/shared";
-import { checkThemeQuota, createThemeForUser, updateThemeForUser } from "@/lib/theme-service";
+import {
+  createThemeForUser,
+  lockUserAndCheckThemeQuota,
+  updateThemeForUser,
+} from "@/lib/theme-service";
 import { recordThemeVersion } from "@/lib/theme-version-service";
 import { describeVerification, type VerificationSummary } from "@/utils/verification-summary";
 import { verifyTheme } from "@/utils/theme-verified";
@@ -233,28 +237,44 @@ export async function forkTheme(themeId: string) {
       throw error;
     }
 
-    const quotaError = await checkThemeQuota(userId);
-    if (quotaError) return quotaError;
-
     const now = new Date();
     // 保留「副本」后缀不被截断：名称上限 50，后缀占 3 个字符
     const name = `${source.name.slice(0, 47)} 副本`;
 
-    const [inserted] = await db
-      .insert(themeTable)
-      .values({
-        id: cuid(),
-        userId,
-        name,
-        styles: source.styles,
-        createdAt: now,
-        updatedAt: now,
-      })
-      .returning();
+    const result = await db.transaction(
+      async (
+        tx
+      ): Promise<
+        | { quotaError: ActionResult<never> }
+        | { inserted: typeof themeTable.$inferSelect }
+      > => {
+        const quotaError = await lockUserAndCheckThemeQuota(tx, userId);
+        if (quotaError) return { quotaError };
 
-    await recordThemeVersion(inserted.id, inserted.name, inserted.styles);
+        const [inserted] = await tx
+          .insert(themeTable)
+          .values({
+            id: cuid(),
+            userId,
+            name,
+            styles: source.styles,
+            createdAt: now,
+            updatedAt: now,
+          })
+          .returning();
+        return { inserted };
+      }
+    );
 
-    return actionSuccess(inserted);
+    if ("quotaError" in result) return result.quotaError;
+
+    await recordThemeVersion(
+      result.inserted.id,
+      result.inserted.name,
+      result.inserted.styles
+    );
+
+    return actionSuccess(result.inserted);
   } catch (error) {
     logError(error as Error, { action: "forkTheme", themeId });
     throw error;

@@ -1,8 +1,9 @@
 import cuid from "cuid";
-import { and, eq } from "drizzle-orm";
+import { and, count, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/db";
+import type { DbExecutor } from "@/db";
 import { theme as themeTable } from "@/db/schema";
 import { MAX_FREE_THEMES } from "@/lib/constants";
 import { getMyActiveSubscription } from "@/lib/subscription";
@@ -28,17 +29,26 @@ import { mergeThemeStylesWithDefaults } from "@/utils/theme-styles";
 
 /**
  * 主题数量上限：免费用户 MAX_FREE_THEMES 个，订阅用户不限。
- * createTheme 与 forkTheme 共用，避免两条创建路径口径漂移。
+ * createTheme 与 forkTheme 共用。
+ *
+ * 必须在事务里调用：先对用户行加 FOR UPDATE 锁，同一用户的并发创建在这里
+ * 排队，再计数；否则两个请求会同时看到「还差一个」而双双插入，突破上限。
  */
-export async function checkThemeQuota(userId: string) {
-  const userThemes = await db
-    .select({ id: themeTable.id })
+export async function lockUserAndCheckThemeQuota(
+  executor: DbExecutor,
+  userId: string
+): Promise<ActionResult<never> | null> {
+  await executor.execute(sql`select id from "user" where id = ${userId} for update`);
+
+  const [row] = await executor
+    .select({ value: count() })
     .from(themeTable)
     .where(eq(themeTable.userId, userId));
+  const themeCount = Number(row?.value ?? 0);
 
-  if (userThemes.length < MAX_FREE_THEMES) return null;
+  if (themeCount < MAX_FREE_THEMES) return null;
 
-  const activeSubscription = await getMyActiveSubscription(userId);
+  const activeSubscription = await getMyActiveSubscription(userId, executor);
   if (activeSubscription) return null;
 
   return actionError(
@@ -79,29 +89,45 @@ export async function createThemeForUser(
   // 值域校验：字体/长度/透明度/颜色逃逸字符都不能进库
   assertThemeValuesSafe(validation.data.styles);
 
-  const quotaError = await checkThemeQuota(userId);
-  if (quotaError) return quotaError;
-
   const { name, styles } = validation.data;
   const newThemeId = cuid();
   const now = new Date();
 
-  const [insertedTheme] = await db
-    .insert(themeTable)
-    .values({
-      id: newThemeId,
-      userId,
-      name,
-      styles,
-      createdAt: now,
-      updatedAt: now,
-    })
-    .returning();
+  const result = await db.transaction(
+    async (
+      tx
+    ): Promise<
+      | { quotaError: ActionResult<never> }
+      | { insertedTheme: typeof themeTable.$inferSelect }
+    > => {
+      const quotaError = await lockUserAndCheckThemeQuota(tx, userId);
+      if (quotaError) return { quotaError };
+
+      const [insertedTheme] = await tx
+        .insert(themeTable)
+        .values({
+          id: newThemeId,
+          userId,
+          name,
+          styles,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .returning();
+      return { insertedTheme };
+    }
+  );
+
+  if ("quotaError" in result) return result.quotaError;
 
   // v1：创建即第一版，之后每次保存各记一版（保留最近 MAX_THEME_VERSIONS 版）
-  await recordThemeVersion(insertedTheme.id, insertedTheme.name, insertedTheme.styles);
+  await recordThemeVersion(
+    result.insertedTheme.id,
+    result.insertedTheme.name,
+    result.insertedTheme.styles
+  );
 
-  return actionSuccess(insertedTheme);
+  return actionSuccess(result.insertedTheme);
 }
 
 export async function updateThemeForUser(

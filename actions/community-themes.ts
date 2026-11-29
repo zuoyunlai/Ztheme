@@ -640,19 +640,21 @@ export async function updateCommunityThemeTags(
       );
     }
 
-    // Delete existing tags and insert new ones
-    await db
-      .delete(communityThemeTag)
-      .where(eq(communityThemeTag.communityThemeId, ct.id));
+    // 整组替换必须在一个事务里：删除成功后插入失败时，不能让主题丢掉全部标签
+    await db.transaction(async (tx) => {
+      await tx
+        .delete(communityThemeTag)
+        .where(eq(communityThemeTag.communityThemeId, ct.id));
 
-    if (validTags.length > 0) {
-      await db.insert(communityThemeTag).values(
-        validTags.map((tag) => ({
-          communityThemeId: ct.id,
-          tag,
-        }))
-      );
-    }
+      if (validTags.length > 0) {
+        await tx.insert(communityThemeTag).values(
+          validTags.map((tag) => ({
+            communityThemeId: ct.id,
+            tag,
+          }))
+        );
+      }
+    });
 
     revalidateTag("community-themes", { expire: 0 });
     revalidateTag("community-tag-counts", { expire: 0 });

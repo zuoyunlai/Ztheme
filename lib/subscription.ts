@@ -2,13 +2,15 @@ import { getAllTimeRequestCount } from "@/lib/ai-usage-core";
 import { SubscriptionCheck } from "@/types/subscription";
 import { AI_REQUEST_FREE_TIER_LIMIT } from "./constants";
 import { db } from "@/db";
+import type { DbExecutor } from "@/db";
 import { subscription } from "@/db/schema";
 import { and, desc, eq } from "drizzle-orm";
 
 export async function getMyActiveSubscription(
-  userId: string
+  userId: string,
+  executor: DbExecutor = db
 ): Promise<typeof subscription.$inferSelect | null> {
-  const sub = await db
+  const sub = await executor
     .select()
     .from(subscription)
     .where(and(eq(subscription.userId, userId), eq(subscription.status, "active")))
