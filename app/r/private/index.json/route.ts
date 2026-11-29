@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 
 import { db } from "@/db";
-import { theme as themeTable } from "@/db/schema";
+import { communityTheme, theme as themeTable } from "@/db/schema";
 import { resolvePrivateAccess } from "@/lib/private-access";
 
 /**
@@ -24,18 +24,25 @@ export async function GET(request: Request) {
       updatedAt: themeTable.updatedAt,
     })
     .from(themeTable)
-    .where(eq(themeTable.userId, access.userId))
+    .leftJoin(communityTheme, eq(themeTable.id, communityTheme.themeId))
+    .where(and(eq(themeTable.userId, access.userId), isNull(communityTheme.id)))
     .orderBy(desc(themeTable.updatedAt));
+
+  // 短时链接把 ?t= 带进每条结果；Bearer 调用不能生成空的 ?t=
+  const linkToken = url.searchParams.get("t");
 
   return NextResponse.json(
     {
       count: rows.length,
-      items: rows.map((row) => ({
-        id: row.id,
-        name: row.name,
-        updatedAt: row.updatedAt,
-        url: `${url.origin}/r/private/themes/${row.id}?t=${url.searchParams.get("t") ?? ""}`,
-      })),
+      items: rows.map((row) => {
+        const base = `${url.origin}/r/private/themes/${row.id}`;
+        return {
+          id: row.id,
+          name: row.name,
+          updatedAt: row.updatedAt,
+          url: linkToken ? `${base}?t=${encodeURIComponent(linkToken)}` : base,
+        };
+      }),
     },
     { headers: { "Cache-Control": "no-store" } }
   );

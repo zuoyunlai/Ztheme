@@ -3,15 +3,50 @@ import test from "node:test";
 
 import { POST } from "../app/r/check/route";
 
-function check(body: unknown) {
+function check(body: unknown, ip?: string) {
   return POST(
     new Request("http://localhost/r/check", {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: {
+        "content-type": "application/json",
+        ...(ip ? { "x-forwarded-for": ip } : {}),
+      },
       body: JSON.stringify(body),
     })
   );
 }
+
+test("/r/check 拒绝超大请求体与超量结构", async () => {
+  const huge = await check({ light: { primary: "x".repeat(300_000) }, dark: {} });
+  assert.equal(huge.status, 413);
+
+  const manyBrands = Object.fromEntries(
+    Array.from({ length: 21 }, (_, index) => [
+      `brand-${index}`,
+      { light: { primary: "#111111" }, dark: {} },
+    ])
+  );
+  assert.equal((await check({ light: {}, dark: {}, brands: manyBrands })).status, 400);
+
+  const manyAssertions = Array.from({ length: 201 }, () => ({
+    kind: "tracking",
+    expect: "normal",
+  }));
+  assert.equal(
+    (await check({ light: { primary: "#111111" }, assertions: manyAssertions })).status,
+    400
+  );
+});
+
+test("/r/check 按 IP 限流", async () => {
+  const ip = "203.0.113.77";
+  let lastStatus = 0;
+  for (let i = 0; i < 301; i += 1) {
+    const res = await check({ light: { primary: "#111111" }, dark: {} }, ip);
+    lastStatus = res.status;
+  }
+  assert.equal(lastStatus, 429);
+});
 
 test("/r/check 返回项目侧 CJK 判定：只判声明了的令牌", async () => {
   const res = await check({ light: { "font-sans": "Inter, sans-serif" }, dark: {} });
