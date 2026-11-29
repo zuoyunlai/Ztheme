@@ -160,8 +160,14 @@ export async function resolveUserFromBearerToken(
       accessTokenExpiresAt: oauthToken.accessTokenExpiresAt,
     })
     .from(oauthToken)
+    .innerJoin(oauthApp, eq(oauthToken.appId, oauthApp.id))
     .where(
-      and(eq(oauthToken.accessTokenHash, tokenHash), isNull(oauthToken.revokedAt))
+      and(
+        eq(oauthToken.accessTokenHash, tokenHash),
+        isNull(oauthToken.revokedAt),
+        // 应用停用后，已签发的访问令牌也应立即失效，而不是拖到过期
+        eq(oauthApp.isActive, true)
+      )
     )
     .limit(1);
 
@@ -213,6 +219,7 @@ export async function authenticateClient(
     .select({
       id: oauthApp.id,
       clientSecretHash: oauthApp.clientSecretHash,
+      scopes: oauthApp.scopes,
     })
     .from(oauthApp)
     .where(and(eq(oauthApp.clientId, clientId), eq(oauthApp.isActive, true)))

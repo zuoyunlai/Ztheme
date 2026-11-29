@@ -7,6 +7,7 @@ import {
   hashToken,
   oauthError,
   oauthRateLimit,
+  validateRequestedScopes,
   verifyCodeChallenge,
 } from "@/lib/oauth";
 import { eq, and, isNull } from "drizzle-orm";
@@ -89,6 +90,11 @@ async function handleAuthorizationCode(body: FormData) {
     return oauthError("invalid_grant", "redirect_uri mismatch");
   }
 
+  // 应用被缩减 scope 后，旧授权码不能继续兑换超出范围的权限
+  if (!validateRequestedScopes(app.scopes, authCode.scopes)) {
+    return oauthError("invalid_grant", "Authorization scope is no longer allowed");
+  }
+
   // Verify PKCE if code challenge was provided during authorization
   if (authCode.codeChallenge) {
     if (!codeVerifier) {
@@ -167,6 +173,11 @@ async function handleRefreshToken(body: FormData) {
 
   if (!tokenRecord) {
     return oauthError("invalid_grant", "Invalid refresh token");
+  }
+
+  // 续期时同样按应用当前 scope 收口
+  if (!validateRequestedScopes(app.scopes, tokenRecord.scopes)) {
+    return oauthError("invalid_grant", "Authorization scope is no longer allowed");
   }
 
   if (
