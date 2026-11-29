@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 
 import { auth } from "@/lib/auth";
+import { rateLimit } from "@/lib/rate-limit";
 import { createThemeAccessToken } from "@/lib/theme-access-token";
 import {
   createDbToken,
@@ -19,6 +20,25 @@ export async function GET(request: Request) {
 
   if (!session?.user) {
     return NextResponse.json({ error: "请先登录" }, { status: 401 });
+  }
+
+  // 每次 GET 都会签发令牌；按用户限流，避免把签发接口当成写入放大器
+  const limited = await rateLimit(`theme-access:${session.user.id}`, {
+    limit: 10,
+    windowSeconds: 60,
+  });
+  if (!limited.success) {
+    return NextResponse.json(
+      { error: "请求过于频繁，请稍后再试" },
+      {
+        status: 429,
+        headers: {
+          "Retry-After": String(
+            Math.max(1, Math.ceil((limited.reset - Date.now()) / 1000))
+          ),
+        },
+      }
+    );
   }
 
   const kind = new URL(request.url).searchParams.get("kind");

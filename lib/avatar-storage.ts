@@ -19,6 +19,24 @@ const FILE_NAME_RE =
 
 export type AvatarMime = "image/webp" | "image/jpeg";
 
+export const MAX_AVATAR_REQUEST_BYTES = 1024 * 1024;
+
+export type AvatarUploadLength = "ok" | "missing" | "too_large";
+
+/**
+ * 上传长度预检。
+ *
+ * 只看 Content-Length 不能防伪造，但拒绝「没有 Content-Length」可以挡住 chunked
+ * 绕过——否则 formData() 会把整个超大 body 先读进内存，256KB 检查根本来不及。
+ */
+export function checkAvatarUploadLength(
+  raw: string | null | undefined
+): AvatarUploadLength {
+  const value = Number(raw ?? "");
+  if (!Number.isFinite(value) || value <= 0) return "missing";
+  return value > MAX_AVATAR_REQUEST_BYTES ? "too_large" : "ok";
+}
+
 /** userId → 文件名里的短归属标记（不可逆，避免在公开 URL 暴露账号 id）。 */
 export function avatarOwnerTag(userId: string): string {
   return createHash("sha256").update(userId).digest("hex").slice(0, 16);

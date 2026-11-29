@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   avatarOwnerTag,
   avatarUrlFor,
+  checkAvatarUploadLength,
   deleteAvatarByUrl,
   detectAvatarMime,
   extensionForMime,
@@ -23,6 +24,14 @@ const WEBP_BYTES = new Uint8Array([
 // 合法 JPEG：SOI ... EOI
 const JPEG_BYTES = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0xff, 0xd9]);
 const PNG_BYTES = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+test("上传必须带 Content-Length，且不能超过请求上限", () => {
+  assert.equal(checkAvatarUploadLength(null), "missing");
+  assert.equal(checkAvatarUploadLength(""), "missing");
+  assert.equal(checkAvatarUploadLength("abc"), "missing");
+  assert.equal(checkAvatarUploadLength("1024"), "ok");
+  assert.equal(checkAvatarUploadLength(String(2 * 1024 * 1024)), "too_large");
+});
 
 test("按字节识别格式，不信扩展名", () => {
   assert.equal(detectAvatarMime(WEBP_BYTES), "image/webp");

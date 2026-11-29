@@ -1,13 +1,17 @@
 import { db } from "@/db";
 import { user as userTable } from "@/db/schema";
-import { deleteAvatarByUrl, detectAvatarMime, saveAvatar } from "@/lib/avatar-storage";
+import {
+  checkAvatarUploadLength,
+  deleteAvatarByUrl,
+  detectAvatarMime,
+  saveAvatar,
+} from "@/lib/avatar-storage";
 import { auth } from "@/lib/auth";
 import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
 
-const MAX_REQUEST_BYTES = 1024 * 1024;
 const MAX_AVATAR_BYTES = 256 * 1024;
 
 /**
@@ -47,8 +51,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "请先登录" }, { status: 401 });
   }
 
-  const contentLength = Number(request.headers.get("content-length") ?? 0);
-  if (contentLength > MAX_REQUEST_BYTES) {
+  const lengthCheck = checkAvatarUploadLength(request.headers.get("content-length"));
+  if (lengthCheck === "missing") {
+    return NextResponse.json(
+      { error: "缺少 Content-Length，请使用普通表单上传" },
+      { status: 411 }
+    );
+  }
+  if (lengthCheck === "too_large") {
     return NextResponse.json({ error: "请求体过大" }, { status: 413 });
   }
 

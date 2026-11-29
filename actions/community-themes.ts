@@ -74,7 +74,7 @@ const getCommunityThemesSchema = z.object({
   cursor: z.union([z.string(), z.number()]).optional(),
   limit: z.number().min(1).max(50).default(COMMUNITY_THEMES_PAGE_SIZE),
   filter: z.enum(["all", "mine", "liked"]).default("all"),
-  tags: z.array(z.string()).default([]),
+  tags: z.array(z.string().min(1).max(64)).max(20).default([]),
   timeRange: z.enum(["weekly", "monthly", "all"]).default("all"),
 });
 
