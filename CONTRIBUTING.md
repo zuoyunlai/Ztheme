@@ -52,7 +52,7 @@ Even if you don't plan to write code, there are many ways to contribute:
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 24+（仓库根目录的 `.nvmrc` 可直接 `nvm use`）
 - npm / yarn / pnpm
 
 ### Installation

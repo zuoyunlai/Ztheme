@@ -1,5 +1,5 @@
 import { Ratelimit } from "@upstash/ratelimit";
-import { kv } from "@vercel/kv";
+import { Redis } from "@upstash/redis";
 
 export type RateLimitConfig = {
   limit: number;
@@ -111,8 +111,13 @@ function upstashLimiterFor(config: RateLimitConfig): Ratelimit {
   const key = `${config.limit}:${config.windowSeconds}`;
   let limiter = upstashLimiters.get(key);
   if (!limiter) {
+    // 沿用 Vercel KV 时代的环境变量名：迁移时不需要改部署配置
+    const redis = new Redis({
+      url: process.env.KV_REST_API_URL,
+      token: process.env.KV_REST_API_TOKEN,
+    });
     limiter = new Ratelimit({
-      redis: kv,
+      redis,
       limiter: Ratelimit.fixedWindow(config.limit, `${config.windowSeconds}s`),
     });
     upstashLimiters.set(key, limiter);

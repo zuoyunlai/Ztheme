@@ -24,9 +24,8 @@ export async function validateSubscriptionAndUsage(userId: string): Promise<Subs
       getAllTimeRequestCount(userId),
     ]);
 
-    const isSubscribed =
-      !!activeSubscription &&
-      activeSubscription?.productId === process.env.NEXT_PUBLIC_TWEAKCN_PRO_PRODUCT_ID;
+    // 支付接入前没有订阅写入方；未来换成其它支付渠道时，只要写入 active 记录即可
+    const isSubscribed = !!activeSubscription;
 
     if (isSubscribed) {
       return {

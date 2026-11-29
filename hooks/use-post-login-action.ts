@@ -19,7 +19,6 @@ export type PostLoginActionType =
   | "AI_GENERATE_RETRY"
   | "SAVE_THEME_FOR_SHARE"
   | "SAVE_THEME_FOR_V0"
-  | "CHECKOUT"
   | "LIKE_THEME";
 
 // 登录后动作的 payload 由各动作自行约定（promptData、messageIndex、communityThemeId 等），

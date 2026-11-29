@@ -29,7 +29,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
 
       # continue-on-error：扫描失败也要把 JSON、评论和 artifact 产出来；
       # 真正的失败在最后一步用退出码决定。

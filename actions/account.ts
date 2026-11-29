@@ -6,7 +6,6 @@ import { and, eq } from "drizzle-orm";
 import { getCurrentUserId } from "@/lib/shared";
 import { logError } from "@/lib/shared";
 import { actionError, actionSuccess, ErrorCode, type ActionResult } from "@/types/errors";
-import { isPolarConfigured, isPolarNotFound, polar } from "@/lib/polar";
 import { deleteAvatarByUrl } from "@/lib/avatar-storage";
 
 /**
@@ -36,21 +35,6 @@ export async function getHasCredentialPassword(): Promise<boolean> {
 export async function deleteAccount(): Promise<ActionResult<boolean>> {
   try {
     const userId = await getCurrentUserId();
-
-    // 只有配置了 Polar 才尝试取消远端订阅。免费用户 / 自托管无 Polar 时跳过。
-    if (isPolarConfigured()) {
-      try {
-        await polar.customers.deleteExternal({ externalId: userId });
-      } catch (error) {
-        if (!isPolarNotFound(error)) {
-          logError(error as Error, { action: "deleteAccount.polar" });
-          return actionError(
-            ErrorCode.UNKNOWN_ERROR,
-            "无法取消订阅，账号未删除，请稍后重试"
-          );
-        }
-      }
-    }
 
     // Delete subscription records (no CASCADE on this table)
     await db.delete(subscription).where(eq(subscription.userId, userId));

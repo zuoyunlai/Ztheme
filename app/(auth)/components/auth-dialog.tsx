@@ -51,11 +51,6 @@ function getContextualCopy(actionType?: PostLoginActionType | null) {
         title: "登录后使用 AI",
         description: "登录即可使用 AI 主题生成",
       };
-    case "CHECKOUT":
-      return {
-        title: "登录以继续",
-        description: "登录以完成购买",
-      };
     default:
       return null;
   }

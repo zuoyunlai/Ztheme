@@ -55,13 +55,13 @@ export default function PrivacyPolicyPage() {
           <li>我们不保存你的明文密码，密码以不可逆方式哈希后存储。</li>
         </ul>
 
-        <h3 className="text-lg font-medium">2.3 使用与计费记录</h3>
+        <h3 className="text-lg font-medium">2.3 使用记录</h3>
         <ul className="text-muted-foreground list-inside list-disc space-y-2 pl-4">
           <li>
             <strong>AI 用量：</strong>所使用的模型、消耗的输入与输出 token 数、发生日期，用于配额统计与用量展示。
           </li>
           <li>
-            <strong>订阅与支付：</strong>由第三方支付服务（Polar）处理。我们只获得你的用户标识与订阅状态，不接触你的银行卡号或完整支付凭据。
+            <strong>订阅与支付：</strong>目前暂不提供在线支付，也不会收集任何支付信息。后续接入支付服务时会更新本节。
           </li>
           <li>
             <strong>匿名统计：</strong>仅当站点部署方配置了统计服务时才启用（PostHog），用于页面访问量等匿名指标。开发环境不启用。
@@ -94,9 +94,6 @@ export default function PrivacyPolicyPage() {
         <ul className="text-muted-foreground list-inside list-disc space-y-2 pl-4">
           <li>
             <strong>Google 与 GitHub：</strong>第三方登录时返回你的账号标识、昵称与头像。
-          </li>
-          <li>
-            <strong>Polar：</strong>处理订阅与支付订单。
           </li>
           <li>
             <strong>AI 模型服务商：</strong>可能是 DeepSeek、通义千问、Kimi、智谱、豆包，或站点部署方配置的其他兼容接口。你提交的提示词与图片会发送给他们，用于生成主题。

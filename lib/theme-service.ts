@@ -39,11 +39,7 @@ export async function checkThemeQuota(userId: string) {
   if (userThemes.length < MAX_FREE_THEMES) return null;
 
   const activeSubscription = await getMyActiveSubscription(userId);
-  const isSubscribed =
-    !!activeSubscription &&
-    activeSubscription?.productId === process.env.NEXT_PUBLIC_TWEAKCN_PRO_PRODUCT_ID;
-
-  if (isSubscribed) return null;
+  if (activeSubscription) return null;
 
   return actionError(
     ErrorCode.THEME_LIMIT_REACHED,

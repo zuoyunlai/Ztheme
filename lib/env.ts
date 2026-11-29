@@ -16,7 +16,7 @@ export type EnvInspection = {
  *
  * 目标是让「按 .env.example 部署后悄悄坏掉」变成启动日志里看得见的一行：
  * - 生产必需项缺失 / 仍用 pglite → error
- * - 可选能力（KV、AI、Polar、PostHog）缺失 → warn
+ * - 可选能力（KV、AI、PostHog）缺失 → warn
  *
  * 只报告，不 throw：自托管的常见情况是「先跑起来，再补可选能力」，
  * 必需项缺失时数据库/AI 请求本身也会给出明确错误。
@@ -70,17 +70,6 @@ export function inspectEnv(env: EnvLike): EnvInspection {
 
   if (!env.GOOGLE_API_KEY && !env.AI_API_KEY) {
     add("warn", "GOOGLE_API_KEY", "未配置 AI 密钥：主题生成与提示词润色不可用");
-  }
-
-  if (
-    (env.NEXT_PUBLIC_TWEAKCN_PRO_PRODUCT_ID || env.POLAR_WEBHOOK_SECRET) &&
-    !env.POLAR_ACCESS_TOKEN
-  ) {
-    add(
-      "warn",
-      "POLAR_ACCESS_TOKEN",
-      "已配置 Polar 产品/Webhook，但缺少访问令牌：结账与删号取消订阅会失败"
-    );
   }
 
   if (env.NEXT_PUBLIC_POSTHOG_KEY && !env.NEXT_PUBLIC_POSTHOG_HOST) {

@@ -13,7 +13,6 @@ import { cn } from "@/lib/utils";
 import { FREE_SUB_FEATURES, PRO_SUB_FEATURES } from "@/utils/subscription";
 import { Calendar, Check, Circle, Mail } from "lucide-react";
 import Link from "next/link";
-import { CheckoutButton } from "./components/checkout-button";
 import { Metadata } from "next";
 import { Testimonials } from "@/components/home/testimonials";
 
@@ -97,7 +96,7 @@ export default function PricingPage() {
                   <span className="text-4xl font-bold tracking-tight lg:text-5xl">¥8</span>
                   <span className="text-muted-foreground text-lg">/月</span>
                 </div>
-                <p className="text-muted-foreground text-sm">按月计费 • 随时可取消</p>
+                <p className="text-muted-foreground text-sm">在线支付接入中，暂不可购买</p>
               </CardHeader>
               <CardContent className="flex-1 pt-6">
                 <p className="text-muted-foreground mb-4 text-sm font-medium">
@@ -130,8 +129,13 @@ export default function PricingPage() {
                   ))}
                 </ul>
               </CardContent>
-              <CardFooter>
-                <CheckoutButton size="lg" className="h-12 w-full text-base font-medium" />
+              <CardFooter className="flex-col gap-2">
+                <Button size="lg" className="h-12 w-full text-base font-medium" disabled>
+                  专业版即将开放
+                </Button>
+                <p className="text-muted-foreground text-xs">
+                  当前可免费使用免费版的全部功能
+                </p>
               </CardFooter>
             </div>
           </Card>
@@ -192,8 +196,8 @@ export default function PricingPage() {
 
 const PRICING_FAQS = [
   {
-    question: "升级到专业版能得到什么？",
-    answer: `无限次 AI 生成主题、用图片生成主题、无限量保存主题、优先支持，以及后续持续上线的新功能。`,
+    question: "现在可以购买专业版吗？",
+    answer: `暂时不能。在线支付尚未接入，当前所有功能都可以在免费版里使用；专业版开放后会在本页说明。`,
   },
   {
     question: "我还能免费使用 Ztheme 吗？",
@@ -204,18 +208,13 @@ const PRICING_FAQS = [
     answer: `没有单独的专业版试用。但免费版本身就能用 AI 生成最多 ${AI_REQUEST_FREE_TIER_LIMIT} 套主题，手动调主题则不限次数。`,
   },
   {
-    question: "降级到免费版后，已保存的主题会怎样？",
+    question: "专业版开放后，已保存的主题会怎样？",
     answer:
-      "你创建的所有主题永远归你所有。从专业版降级后，你仍可完整访问自己创建的主题，只是 AI 生成额度和功能会回到免费版的限制。",
-  },
-  {
-    question: "可以随时取消或切换套餐吗？",
-    answer:
-      "可以。订阅完全由你自己控制：在账号设置里随时取消，取消后当前计费周期结束前仍保留专业版权限，到期自动回到免费版。",
+      "你创建的所有主题永远归你所有。无论是否订阅，都可以完整访问自己创建的主题。",
   },
   {
     question: "支付安全吗？",
     answer:
-      "支付经由 Polar 处理，采用行业标准的加密方式；你的支付信息不会存在我们的服务器上。",
+      "目前暂不收取任何费用，也没有接入支付。开放支付时会使用境内可用的服务商，并在隐私政策里说明数据处理方式。",
   },
 ];

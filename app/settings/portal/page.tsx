@@ -50,8 +50,7 @@ export default async function SubscriptionPage() {
     .groupBy(aiUsage.modelId);
 
   const requestCount = Number(requests);
-  const isPro =
-    !!active && active.productId === process.env.NEXT_PUBLIC_TWEAKCN_PRO_PRODUCT_ID;
+  const isPro = !!active;
   const remaining = isPro ? null : Math.max(0, AI_REQUEST_FREE_TIER_LIMIT - requestCount);
 
   return (
@@ -59,7 +58,7 @@ export default async function SubscriptionPage() {
       <div className="space-y-1">
         <h1 className="text-2xl font-semibold">管理订阅</h1>
         <p className="text-muted-foreground text-sm">
-          这里显示你当前的套餐状态与使用量。支付与发票由结算服务商托管，境内版本接入人民币支付后会在此处补齐。
+          这里显示你当前的套餐状态与使用量。在线支付暂未开放，当前只有免费版。
         </p>
       </div>
 
@@ -140,15 +139,6 @@ export default async function SubscriptionPage() {
             </div>
           )}
         </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>账单与发票</CardTitle>
-          <CardDescription>
-            线上订阅由 Polar 托管，其顾客门户在境内无法访问。接入人民币支付后，账单与发票会改为站内查看。
-          </CardDescription>
-        </CardHeader>
       </Card>
     </div>
   );

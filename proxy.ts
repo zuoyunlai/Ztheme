@@ -29,5 +29,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/editor/theme/:themeId", "/dashboard", "/settings/:path*", "/success"],
+  matcher: ["/editor/theme/:themeId", "/dashboard", "/settings/:path*"],
 };
