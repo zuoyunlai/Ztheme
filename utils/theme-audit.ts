@@ -1,0 +1,145 @@
+import type { ApcaFinding } from "./contrast-apca";
+import { summarizeThemeContrastApca } from "./contrast-apca-config";
+import {
+  evaluateThemeContrastDetailed,
+  type ContrastItem,
+  type ContrastPair,
+  type StylesLike,
+} from "./contrast-check";
+import { lifecycleOf, type PresetLifecycle } from "./preset-lifecycle";
+import { ruleConstraints, type RuleConstraint } from "./preset-constraints";
+import {
+  PRESET_CHECKS,
+  assertionsFor,
+  evaluateAssertions,
+  getPresetRules,
+  type RuleAssertionResult,
+} from "./preset-rules";
+import { verifyTheme, type VerificationReport } from "./theme-verified";
+
+/**
+ * 公开审计页的数据组装层。
+ *
+ * 只做三件事：取数、排序、给出徽章状态。判定一律来自已有实现：
+ * - 对比度 → evaluateThemeContrastDetailed（与 summarizeThemeContrast 同一次遍历）
+ * - 三项结论 → verifyTheme（页面与徽章的唯一口径）
+ * - APCA → summarizeThemeContrastApca（补充检查，不参与 verified）
+ * 这里不出现任何阈值字面量，全部从 PRESET_CHECKS 读。
+ */
+
+export type AuditBadgeState = "verified" | "unverified" | "failing";
+
+export type AuditReport = {
+  slug: string;
+  label: string;
+  origin: string;
+  source: "curated" | "derived";
+  /** 等于 verifyTheme(...).ok，不得另行推导 */
+  verified: boolean;
+  badgeState: AuditBadgeState;
+  contrast: {
+    ok: boolean;
+    fails: string[];
+    warns: string[];
+    unknown: string[];
+    items: ContrastItem[];
+  };
+  apca: { advisory: true; findings: ApcaFinding[] };
+  rules: {
+    ok: boolean;
+    basis: "curated" | "derived";
+    results: RuleAssertionResult[];
+    constraints: RuleConstraint[];
+  };
+  cjk: VerificationReport["cjk"];
+  inputs: {
+    boundary: number;
+    pairCount: number;
+    lifecycle: PresetLifecycle & { status: "active" | "deprecated" };
+    computedAt: string;
+  };
+};
+
+/**
+ * 三态徽章：
+ * - verified：三项都过
+ * - unverified：未通过且存在「判不了」的配对，不能算作失败，也不能算通过
+ * - failing：其余未通过
+ */
+export function badgeStateOf(verified: boolean, unknownCount: number): AuditBadgeState {
+  if (verified) return "verified";
+  return unknownCount > 0 ? "unverified" : "failing";
+}
+
+/** 稳定排序：light → dark → 品牌按 id 字典序（light 在 dark 前）→ 配对按契约顺序。 */
+function sortItems(items: ContrastItem[], pairs: ContrastPair[]): ContrastItem[] {
+  const pairIndex = new Map(pairs.map(([fg, bg], index) => [`${fg}/${bg}`, index]));
+
+  const rankOf = (scope: string): [number, string, number] => {
+    if (scope === "light") return [0, "", 0];
+    if (scope === "dark") return [1, "", 0];
+    const brand = /^brand:(.+) (light|dark)$/.exec(scope);
+    if (brand) return [2, brand[1], brand[2] === "light" ? 0 : 1];
+    return [3, scope, 0];
+  };
+
+  return [...items].sort((a, b) => {
+    const ra = rankOf(a.scope);
+    const rb = rankOf(b.scope);
+    if (ra[0] !== rb[0]) return ra[0] - rb[0];
+    if (ra[1] !== rb[1]) return ra[1] < rb[1] ? -1 : 1;
+    if (ra[2] !== rb[2]) return ra[2] - rb[2];
+    return (pairIndex.get(`${a.fg}/${a.bg}`) ?? 0) - (pairIndex.get(`${b.fg}/${b.bg}`) ?? 0);
+  });
+}
+
+export function assembleAudit(input: {
+  slug: string;
+  label?: string;
+  origin: string;
+  source: "curated" | "derived";
+  styles: StylesLike;
+}): AuditReport {
+  const { slug, origin, source, styles } = input;
+  const label = input.label ?? slug;
+
+  const verification = verifyTheme(slug, label, styles);
+  const { rules } = getPresetRules(slug, label, styles);
+  const assertions = rules.assertions ?? assertionsFor(rules, styles);
+  const results = evaluateAssertions(assertions, styles);
+  const constraints = ruleConstraints(rules, styles);
+
+  const pairs = PRESET_CHECKS.pairs as ContrastPair[];
+  const detailed = evaluateThemeContrastDetailed(styles, pairs, PRESET_CHECKS.boundary);
+  const apca = summarizeThemeContrastApca(styles ?? undefined);
+
+  return {
+    slug,
+    label,
+    origin,
+    source,
+    verified: verification.ok,
+    badgeState: badgeStateOf(verification.ok, verification.contrast.unknown.length),
+    contrast: {
+      ok: verification.contrast.ok,
+      fails: detailed.report.fails,
+      warns: detailed.report.warns,
+      unknown: detailed.report.unknown,
+      items: sortItems(detailed.items, pairs),
+    },
+    apca: { advisory: true, findings: apca },
+    rules: {
+      ok: verification.rules.ok,
+      basis: verification.rules.basis,
+      results,
+      constraints,
+    },
+    cjk: verification.cjk,
+    inputs: {
+      boundary: PRESET_CHECKS.boundary,
+      pairCount: pairs.length,
+      lifecycle: lifecycleOf(slug),
+      computedAt: new Date().toISOString(),
+    },
+  };
+}

@@ -1,10 +1,26 @@
 "use client";
 
+import { useServerInsertedHTML } from "next/navigation";
+
 import { defaultDarkThemeStyles, defaultLightThemeStyles } from "@/config/theme";
 import { FONT_CSS_ORIGIN } from "@/lib/fonts-cdn";
 
+/**
+ * 主题初始化脚本。
+ *
+ * 不能用「组件直接 return <script>」的写法：React 19 会把组件里的 script 判成
+ * 「客户端不会执行」并报 "Encountered a script tag while rendering React component"。
+ * 这里改用 useServerInsertedHTML —— 它只在服务端把脚本注入到 HTML 流（head 末尾），
+ * 浏览器解析时就同步执行，赶在首帧前把 CSS 变量写到 <html>；客户端不渲染 script。
+ */
 export function ThemeScript() {
   const scriptContent = `
+    // 流式渲染下这段脚本可能被插入多次，必须有防重入标记：
+    // 顶层 const/function 重复执行会抛 "Identifier has already been declared"。
+    (function() {
+      if (window.__zthemeThemeInit) return;
+      window.__zthemeThemeInit = true;
+
     // ----- FONT LOADING UTILITIES -----
     const DEFAULT_FONT_WEIGHTS = ["400"];
 
@@ -96,7 +112,16 @@ export function ThemeScript() {
         console.warn("Theme Script initialization: Failed to load Google fonts:", e);
       }
     })();
+    })();
   `;
 
-  return <script dangerouslySetInnerHTML={{ __html: scriptContent }} suppressHydrationWarning />;
+  useServerInsertedHTML(() => (
+    <script
+      id="ztheme-theme-init"
+      dangerouslySetInnerHTML={{ __html: scriptContent }}
+      suppressHydrationWarning
+    />
+  ));
+
+  return null;
 }

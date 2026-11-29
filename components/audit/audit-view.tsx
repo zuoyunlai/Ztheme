@@ -1,0 +1,423 @@
+"use client";
+
+import { useEffect } from "react";
+import Link from "next/link";
+import { AlertTriangle, ArrowLeft, CheckCircle2, Edit, Moon, Sun, XCircle } from "lucide-react";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { CopyBadge } from "@/components/audit/copy-badge";
+import { useEditorStore } from "@/store/editor-store";
+import type { AuditBadgeState, AuditReport } from "@/utils/theme-audit";
+import type { ContrastItem } from "@/utils/contrast-check";
+import type { ThemeStyles } from "@/types/theme";
+
+const STATE_COPY: Record<AuditBadgeState, { label: string; detail: string; tone: string }> = {
+  verified: { label: "自检通过", detail: "对比度、规则、CJK 三项都通过", tone: "text-emerald-600 dark:text-emerald-400" },
+  unverified: {
+    label: "无法完全判定",
+    detail: "存在无法解析的配对，不计为通过",
+    tone: "text-amber-600 dark:text-amber-400",
+  },
+  failing: { label: "存在问题", detail: "对比度或规则未通过", tone: "text-destructive" },
+};
+
+const OUTCOME_COPY: Record<ContrastItem["outcome"], string> = {
+  pass: "通过",
+  warn: "边界",
+  fail: "不通过",
+  unknown: "无法判定",
+  skip: "未声明",
+};
+
+const OUTCOME_TONE: Record<ContrastItem["outcome"], string> = {
+  pass: "text-emerald-600 dark:text-emerald-400",
+  warn: "text-amber-600 dark:text-amber-400",
+  fail: "text-destructive",
+  unknown: "text-amber-600 dark:text-amber-400",
+  skip: "text-muted-foreground",
+};
+
+const OUTCOME_DOT: Record<ContrastItem["outcome"], string> = {
+  pass: "bg-emerald-500",
+  warn: "bg-amber-500",
+  fail: "bg-destructive",
+  unknown: "bg-amber-500",
+  skip: "bg-muted-foreground",
+};
+
+const METRIC_DOT: Record<string, string> = {
+  ok: "bg-emerald-500",
+  bad: "bg-destructive",
+  warn: "bg-amber-500",
+};
+
+function StateIcon({ state }: { state: AuditBadgeState }) {
+  if (state === "verified") return <CheckCircle2 className="size-4" />;
+  if (state === "unverified") return <AlertTriangle className="size-4" />;
+  return <XCircle className="size-4" />;
+}
+
+function SectionTitle({ index, title, note }: { index: string; title: string; note?: string }) {
+  return (
+    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b pb-2">
+      <span className="text-muted-foreground font-mono text-xs">{index}</span>
+      <h2 className="text-base font-semibold tracking-tight">{title}</h2>
+      {note && <span className="text-muted-foreground ml-auto text-xs">{note}</span>}
+    </div>
+  );
+}
+
+export function AuditView({
+  report,
+  styles,
+  themeId,
+  isPreset,
+  badgeUrl,
+  auditUrl,
+}: {
+  report: AuditReport;
+  styles: ThemeStyles;
+  themeId: string;
+  isPreset: boolean;
+  badgeUrl: string;
+  auditUrl: string;
+}) {
+  const { themeState, setThemeState, saveThemeCheckpoint, restoreThemeCheckpoint } = useEditorStore();
+  const currentMode = themeState.currentMode;
+
+  // 与主题详情页同一套做法：进入时套用被审计主题的样式，离开时还原，
+  // 避免把审计页的主题带进用户正在编辑的草稿。
+  useEffect(() => {
+    saveThemeCheckpoint();
+    setThemeState({ ...themeState, styles });
+    return () => {
+      restoreThemeCheckpoint();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [styles, saveThemeCheckpoint, setThemeState, restoreThemeCheckpoint]);
+
+  const toggleMode = () => {
+    setThemeState({
+      ...themeState,
+      currentMode: currentMode === "light" ? "dark" : "light",
+    });
+  };
+
+  const state = STATE_COPY[report.badgeState];
+  const visibleItems = report.contrast.items.filter((item) => item.outcome !== "skip");
+  const skipped = report.contrast.items.length - visibleItems.length;
+  const advisory = report.rules.constraints.filter((item) => item.level === "advisory");
+  const badgeMarkdown = `[![Ztheme 自检：${state.label}](${badgeUrl})](${auditUrl})`;
+  const editorHref = isPreset ? "/editor/theme" : `/editor/theme/${themeId}`;
+
+  const metrics = [
+    {
+      label: "对比度",
+      value: report.contrast.fails.length,
+      unit: "项不通过",
+      note: `边界 ${report.contrast.warns.length} · 无法判定 ${report.contrast.unknown.length}`,
+      tone: report.contrast.ok ? "ok" : "bad",
+    },
+    {
+      label: "规则断言",
+      value: report.rules.results.filter((item) => item.ok).length,
+      unit: `/ ${report.rules.results.length} 项`,
+      note: report.rules.basis === "curated" ? "人工断言" : "由令牌派生",
+      tone: report.rules.ok ? "ok" : "bad",
+    },
+    {
+      label: "CJK 字体",
+      value: report.cjk.checks.filter((item) => item.ok).length,
+      unit: `/ ${report.cjk.checks.length} 项`,
+      note: "中文回退字体",
+      tone: report.cjk.ok ? "ok" : "bad",
+    },
+    {
+      label: "APCA 参考",
+      value: report.apca.findings.length,
+      unit: "组不达标",
+      note: "不参与自检结论",
+      tone: "warn",
+    },
+  ] as const;
+
+  return (
+    <div className="space-y-10">
+      <header className="space-y-6 border-b pb-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="space-y-2">
+            <p className="text-muted-foreground font-mono text-xs tracking-wide">
+              {"审计"} / {report.slug}
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-3xl font-bold tracking-tight">{report.label}</h1>
+              <Badge variant="secondary" className="text-xs">
+                契约自检
+              </Badge>
+              {report.inputs.lifecycle.status === "deprecated" && (
+                <Badge variant="outline" className="text-xs">
+                  已弃用
+                </Badge>
+              )}
+            </div>
+            <p className="text-muted-foreground text-sm">
+              {report.origin}
+              {" · 判定口径与站点「已验证」徽章一致"}
+            </p>
+          </div>
+
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={toggleMode}
+              aria-label={currentMode === "dark" ? "切换到浅色模式" : "切换到深色模式"}
+            >
+              {currentMode === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
+            </Button>
+            <Button variant="outline" size="default" asChild>
+              <Link href={isPreset ? "/" : `/themes/${themeId}`}>
+                <ArrowLeft className="size-4" />
+                {isPreset ? "返回首页" : "返回主题页"}
+              </Link>
+            </Button>
+            <Button variant="outline" size="default" asChild>
+              <Link href={editorHref}>
+                <Edit className="size-4" />
+                在编辑器中打开
+              </Link>
+            </Button>
+            <Button variant="outline" size="default" asChild>
+              <a href="#embed">复制徽章</a>
+            </Button>
+          </div>
+        </div>
+
+        <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 text-sm ${state.tone}`}>
+          <span className="flex items-center gap-2 font-medium">
+            <StateIcon state={report.badgeState} />
+            {state.label}
+          </span>
+          <span className="text-muted-foreground">{state.detail}</span>
+        </div>
+      </header>
+
+      <section className="bg-border grid gap-px overflow-hidden rounded-lg border sm:grid-cols-2 lg:grid-cols-4">
+        {metrics.map((metric) => (
+          <div key={metric.label} className="bg-background p-5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-muted-foreground text-xs font-medium tracking-wide">
+                {metric.label}
+              </span>
+              <span className={`size-1.5 rounded-full ${METRIC_DOT[metric.tone]}`} />
+            </div>
+            <div className="mt-3 flex items-baseline gap-1.5">
+              <span className="font-mono text-2xl tabular-nums tracking-tight">{metric.value}</span>
+              <span className="text-muted-foreground text-xs">{metric.unit}</span>
+            </div>
+            <p className="text-muted-foreground mt-1 text-xs">{metric.note}</p>
+          </div>
+        ))}
+      </section>
+
+      <section className="space-y-3">
+        <SectionTitle
+          index="01"
+          title="对比度明细"
+          note={`边界 ${report.inputs.boundary} · ${report.inputs.pairCount} 组配对${
+            skipped > 0 ? ` · ${skipped} 项未声明已折叠` : ""
+          }`}
+        />
+        <div className="overflow-x-auto rounded-lg border">
+          <table className="w-full border-collapse text-sm">
+            <thead>
+              <tr className="text-muted-foreground border-b text-left text-xs tracking-wide">
+                <th className="px-3 py-2.5 font-medium">范围</th>
+                <th className="px-3 py-2.5 font-medium">前景</th>
+                <th className="px-3 py-2.5 font-medium">背景</th>
+                <th className="px-3 py-2.5 text-right font-medium">比值</th>
+                <th className="px-3 py-2.5 text-right font-medium">阈值</th>
+                <th className="px-3 py-2.5 font-medium">结论</th>
+              </tr>
+            </thead>
+            <tbody>
+              {visibleItems.map((item) => (
+                <tr
+                  key={`${item.scope}-${item.fg}-${item.bg}`}
+                  className="hover:bg-muted/40 border-b transition-colors last:border-0"
+                >
+                  <td className="px-3 py-2.5 font-mono text-xs">{item.scope}</td>
+                  <td className="px-3 py-2.5 font-mono text-xs">{item.fg}</td>
+                  <td className="px-3 py-2.5 font-mono text-xs">{item.bg}</td>
+                  <td className="px-3 py-2.5 text-right tabular-nums">
+                    {item.ratio === null ? "—" : item.ratio.toFixed(2)}
+                  </td>
+                  <td className="text-muted-foreground px-3 py-2.5 text-right tabular-nums">
+                    {item.min}
+                  </td>
+                  <td className="px-3 py-2.5">
+                    <span
+                      className={`inline-flex items-center gap-1.5 text-xs font-medium ${OUTCOME_TONE[item.outcome]}`}
+                    >
+                      <span className={`size-1.5 rounded-full ${OUTCOME_DOT[item.outcome]}`} />
+                      {OUTCOME_COPY[item.outcome]}
+                    </span>
+                    {item.reason && item.outcome !== "pass" && (
+                      <span className="text-muted-foreground mt-0.5 block text-xs">{item.reason}</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="space-y-4">
+        <SectionTitle
+          index="02"
+          title="规则断言"
+          note={report.rules.basis === "curated" ? "人工断言" : "由令牌派生"}
+        />
+        <ul className="grid gap-x-10 gap-y-4 sm:grid-cols-2">
+            {report.rules.results.map((result) => (
+              <li
+                key={result.about}
+                className={`border-l-2 pl-3 ${result.ok ? "border-emerald-500/40" : "border-destructive"}`}
+              >
+                <div className="flex items-baseline justify-between gap-2">
+                  <p className="text-sm font-medium">{result.about}</p>
+                  <span
+                    className={`shrink-0 text-xs font-medium ${
+                      result.ok ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"
+                    }`}
+                  >
+                    {result.ok ? "通过" : "未通过"}
+                  </span>
+                </div>
+                <p className="text-muted-foreground mt-0.5 text-xs">{result.detail}</p>
+              </li>
+            ))}
+          </ul>
+          {report.rules.basis === "derived" && (
+            <p className="text-muted-foreground border-t pt-3 text-xs">
+              该主题没有人工断言，规则由令牌派生，只能证明与自身令牌一致，不等于独立质量门。
+            </p>
+          )}
+          {advisory.length > 0 && (
+            <div className="space-y-1.5 border-t pt-3">
+              <p className="text-xs font-medium">建议（不是硬约束）</p>
+              <ul className="text-muted-foreground list-disc space-y-1 pl-4 text-xs">
+                {advisory.map((item) => (
+                  <li key={item.text}>{item.text}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+      </section>
+
+      <div className="grid gap-10 lg:grid-cols-2 lg:gap-x-16">
+        <section className="space-y-4">
+          <SectionTitle index="03" title="CJK 字体回退" />
+          <ul className="space-y-3">
+            {report.cjk.checks.map((check) => (
+              <li
+                key={check.name}
+                className={`border-l-2 pl-3 ${check.ok ? "border-emerald-500/40" : "border-destructive"}`}
+              >
+                <div className="flex items-baseline justify-between gap-2">
+                  <p className="text-sm font-medium">{check.name}</p>
+                  <span
+                    className={`shrink-0 text-xs font-medium ${
+                      check.ok ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"
+                    }`}
+                  >
+                    {check.ok ? "就绪" : "缺失"}
+                  </span>
+                </div>
+                <p className="text-muted-foreground mt-0.5 text-xs">{check.detail}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="space-y-3">
+          <SectionTitle index="04" title="APCA 补充检查" note="只告警，不参与自检结论" />
+        {report.apca.findings.length === 0 ? (
+          <p className="text-muted-foreground rounded-lg border border-dashed px-4 py-6 text-sm">
+            没有「WCAG 放行但 APCA 不达标」的配对。
+          </p>
+        ) : (
+          <div className="overflow-x-auto rounded-lg border">
+            <table className="w-full border-collapse text-sm">
+              <thead>
+                <tr className="text-muted-foreground border-b text-left text-xs tracking-wide">
+                  <th className="px-3 py-2.5 font-medium">模式</th>
+                  <th className="px-3 py-2.5 font-medium">配对</th>
+                  <th className="px-3 py-2.5 text-right font-medium">{"WCAG"}</th>
+                  <th className="px-3 py-2.5 text-right font-medium">{"APCA Lc"}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {report.apca.findings.map((finding) => (
+                  <tr
+                    key={`${finding.mode}-${finding.pair}`}
+                    className="hover:bg-muted/40 border-b transition-colors last:border-0"
+                  >
+                    <td className="px-3 py-2.5 font-mono text-xs">{finding.mode}</td>
+                    <td className="px-3 py-2.5 font-mono text-xs">{finding.pair}</td>
+                    <td className="px-3 py-2.5 text-right tabular-nums">{finding.wcag.toFixed(2)}</td>
+                    <td className="px-3 py-2.5 text-right tabular-nums">{finding.lc.toFixed(1)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        </section>
+      </div>
+
+      <div className="grid gap-10 lg:grid-cols-2 lg:gap-x-16">
+        <section className="space-y-3">
+          <SectionTitle index="05" title="复现" note="同一份判定可以本地跑出相同数字" />
+          <dl className="divide-y rounded-lg border text-sm">
+            <div className="grid gap-1 px-4 py-3 sm:grid-cols-[7rem_1fr] sm:items-baseline">
+              <dt className="text-muted-foreground text-xs">契约来源</dt>
+              <dd className="font-mono text-xs break-all">{"data/preset-checks.json"}</dd>
+            </div>
+            <div className="grid gap-1 px-4 py-3 sm:grid-cols-[7rem_1fr] sm:items-baseline">
+              <dt className="text-muted-foreground text-xs">计算时间</dt>
+              <dd className="font-mono text-xs break-all">
+                <time dateTime={report.inputs.computedAt}>{report.inputs.computedAt}</time>
+              </dd>
+            </div>
+            <div className="grid gap-1 px-4 py-3 sm:grid-cols-[7rem_1fr] sm:items-baseline">
+              <dt className="text-muted-foreground text-xs">规则接口</dt>
+              <dd className="font-mono text-xs break-all">
+                <a className="underline underline-offset-4" href={`/r/themes/${report.slug}/rules`}>
+                  {`/r/themes/${report.slug}/rules`}
+                </a>
+              </dd>
+            </div>
+            <div className="grid gap-1 px-4 py-3 sm:grid-cols-[7rem_1fr] sm:items-baseline">
+              <dt className="text-muted-foreground text-xs">本地复现</dt>
+              <dd className="font-mono text-xs break-all">
+                {`ztheme check --file <your.css> --rules ${report.slug}`}
+              </dd>
+            </div>
+          </dl>
+        </section>
+
+        <section id="embed" className="space-y-3 scroll-mt-20">
+          <SectionTitle index="06" title="嵌入徽章" note="贴进 README，链接回到本页" />
+          <div className="space-y-3 rounded-lg border p-4">
+            {/* 徽章是外部 SVG，不走 next/image 的优化管线 */}
+            <img src={badgeUrl} alt={`Ztheme 契约自检：${state.label}`} height={20} />
+            <CopyBadge value={badgeMarkdown} />
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}

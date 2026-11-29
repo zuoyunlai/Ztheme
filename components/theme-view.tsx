@@ -12,7 +12,8 @@ import { usePostLoginAction } from "@/hooks/use-post-login-action";
 import type { Theme } from "@/types/theme";
 import type { VerificationReport } from "@/utils/theme-verified";
 import { cn } from "@/lib/utils";
-import { BadgeCheck, Calendar, Copy, Edit, Heart, Loader2, Moon, Share2, Sun } from "lucide-react";
+import Link from "next/link";
+import { BadgeCheck, Calendar, Copy, Edit, FileText, Heart, Loader2, Moon, Share2, Sun } from "lucide-react";
 import { notFound, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CodeButton } from "./editor/action-bar/components/code-button";
@@ -120,10 +121,12 @@ export default function ThemeView({ theme, communityData, verification }: ThemeV
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-3xl font-bold">{theme.name}</h1>
               {verification?.ok && (
-                <Badge variant="secondary" className="text-xs" title={verificationTitle}>
-                  <BadgeCheck className="size-3.5" />
-                  已验证
-                </Badge>
+                <Link href={`/themes/${theme.id}/audit`} title={verificationTitle}>
+                  <Badge variant="secondary" className="text-xs" title={verificationTitle}>
+                    <BadgeCheck className="size-3.5" />
+                    已验证
+                  </Badge>
+                </Link>
               )}
             </div>
             {communityData && (
@@ -168,6 +171,12 @@ export default function ThemeView({ theme, communityData, verification }: ThemeV
               size="default"
               onClick={() => setCodePanelOpen(true)}
             />
+            <Button variant="outline" size="default" asChild>
+              <Link href={`/themes/${theme.id}/audit`}>
+                <FileText className="size-4" />
+                检查报告
+              </Link>
+            </Button>
             <Button variant="outline" size="default" onClick={handleShare}>
               <Share2 className="size-4" />
               分享

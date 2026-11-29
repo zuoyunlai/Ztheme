@@ -122,8 +122,20 @@ export function ChatProvider({
   );
 }
 
+/**
+ * 可选读取聊天上下文。
+ *
+ * 主题详情页也要挂 DialogActionsProvider（保存 / 分享 / 代码面板），而它内部
+ * 会调用 useAIThemeGenerationCore。那个页面没有聊天面板，也没有 ChatProvider，
+ * 用强制版本会整页 500，所以这里提供一个不抛错的形式给「只关心是否在生成」的
+ * 调用方使用。
+ */
+export function useChatContextOptional() {
+  return useContext(ChatContext);
+}
+
 export function useChatContext() {
-  const ctx = useContext(ChatContext);
+  const ctx = useChatContextOptional();
   if (!ctx) {
     throw new Error("useChatContext must be used within an ChatProvider");
   }

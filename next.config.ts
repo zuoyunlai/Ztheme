@@ -115,6 +115,16 @@ export default sentryOrg && sentryProject && sentryAuthToken
       // 连同 node_modules 与 Next 内置代码的 Source Map 一起上传，
       // 依赖栈才能还原成可读源码（代价是构建期上传体积更大）
       widenClientFileUpload: true,
+      /**
+       * 关闭 Sentry 的构建期自动插桩（orchestrion）。
+       *
+       * Next 16 + Turbopack 会在 node_modules 的 .mjs 上挂
+       * `@sentry/server-utils/.../webpack-loader.js`，且给的是相对路径，
+       * Turbopack 从 .next/dev 解析时找不到，直接报 Build Error。
+       * 本项目已用 logError 手动上报，不依赖自动包裹 server functions；
+       * Source Map 上传走 sourcemaps 配置，不受这个开关影响。
+       */
+      buildTimeInstrumentation: false,
       sourcemaps: {
         // 上传完成后从 .next 里删掉客户端 .map，避免 Source Map 被直接公开下载；
         // 服务端 map 不删，本地排查仍可用

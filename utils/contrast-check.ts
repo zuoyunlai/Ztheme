@@ -30,6 +30,24 @@ export type ContrastReport = {
   unknown: string[];
 };
 
+export type ContrastOutcome = "pass" | "warn" | "fail" | "unknown" | "skip";
+
+/**
+ * 结构化的单条配对结果。只给审计页这类需要逐行展示的消费者；
+ * 三个桶仍是 CLI / 发布提示 / `/r/check` 的对外契约，格式不得变。
+ */
+export type ContrastItem = {
+  /** light / dark / brand:<id>:light / brand:<id>:dark */
+  scope: string;
+  fg: string;
+  bg: string;
+  ratio: number | null;
+  min: number;
+  boundary: number;
+  outcome: ContrastOutcome;
+  reason?: string;
+};
+
 type TokenSet = Record<string, unknown>;
 
 export type StylesLike = {
@@ -102,18 +120,22 @@ export function contrastRatio(fg: unknown, bg: unknown): number | null {
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 }
 
-/** 遍历「一组令牌」的配对，把结果按 scope 前缀写进三个桶。 */
+/** 遍历「一组令牌」的配对，把结果按 scope 前缀写进三个桶，同时记录结构化明细。 */
 function evaluateSets(
   scope: string,
   vars: TokenSet,
   pairs: ContrastPair[],
   boundary: number,
-  buckets: { fails: string[]; warns: string[]; unknown: string[] }
+  buckets: { fails: string[]; warns: string[]; unknown: string[] },
+  items: ContrastItem[]
 ) {
   for (const [fg, bg, min] of pairs) {
     // 这一档根本没声明这对令牌（例如品牌只覆盖了 light）：整档跳过，不算「无法判定」。
     // 只有「声明了一半」才是真正判定不了，进 unknown。
-    if (!(fg in vars) && !(bg in vars)) continue;
+    if (!(fg in vars) && !(bg in vars)) {
+      items.push({ scope, fg, bg, ratio: null, min, boundary, outcome: "skip", reason: "该配对在本档未声明" });
+      continue;
+    }
     const ratio = contrastRatio(vars[fg], vars[bg]);
     if (ratio === null) {
       const reasons = [unknownReason(vars[fg]), unknownReason(vars[bg])].filter(
@@ -121,13 +143,23 @@ function evaluateSets(
       );
       const why = Array.from(new Set(reasons.length ? reasons : ["无法解析的颜色"])).join("、");
       buckets.unknown.push(`${scope} ${fg}/${bg}（${why}）`);
+      items.push({ scope, fg, bg, ratio: null, min, boundary, outcome: "unknown", reason: why });
       continue;
     }
     const label = `${scope} ${fg}/${bg}=${ratio.toFixed(2)}`;
-    if (min >= 4.5 && ratio < min) buckets.fails.push(`${label} < ${min}（正文级）`);
-    else if (ratio < min) {
-      if (ratio < boundary) buckets.fails.push(`${label} < ${boundary}`);
-      else buckets.warns.push(`${label}（${boundary}–${min} 边界）`);
+    if (min >= 4.5 && ratio < min) {
+      buckets.fails.push(`${label} < ${min}（正文级）`);
+      items.push({ scope, fg, bg, ratio, min, boundary, outcome: "fail", reason: `低于正文级阈值 ${min}` });
+    } else if (ratio < min) {
+      if (ratio < boundary) {
+        buckets.fails.push(`${label} < ${boundary}`);
+        items.push({ scope, fg, bg, ratio, min, boundary, outcome: "fail", reason: `低于边界 ${boundary}` });
+      } else {
+        buckets.warns.push(`${label}（${boundary}–${min} 边界）`);
+        items.push({ scope, fg, bg, ratio, min, boundary, outcome: "warn", reason: `处于 ${boundary}–${min} 边界` });
+      }
+    } else {
+      items.push({ scope, fg, bg, ratio, min, boundary, outcome: "pass" });
     }
   }
 }
@@ -143,18 +175,33 @@ export function evaluateThemeContrast(
   pairs: ContrastPair[],
   boundary = 2.6
 ): ContrastReport {
-  const buckets = { fails: [] as string[], warns: [] as string[], unknown: [] as string[] };
+  return evaluateThemeContrastDetailed(styles, pairs, boundary).report;
+}
 
-  evaluateSets("light", styles?.light ?? {}, pairs, boundary, buckets);
-  evaluateSets("dark", styles?.dark ?? {}, pairs, boundary, buckets);
+/**
+ * 与 evaluateThemeContrast 同一次遍历，额外返回逐条结构化明细。
+ *
+ * 审计页需要「哪一对、比值多少、阈值多少」；三个桶的字符串是既有对外契约，
+ * 不能为了明细去改格式，所以在这里把两者一起产出。
+ */
+export function evaluateThemeContrastDetailed(
+  styles: StylesLike,
+  pairs: ContrastPair[],
+  boundary = 2.6
+): { report: ContrastReport; items: ContrastItem[] } {
+  const buckets = { fails: [] as string[], warns: [] as string[], unknown: [] as string[] };
+  const items: ContrastItem[] = [];
+
+  evaluateSets("light", styles?.light ?? {}, pairs, boundary, buckets, items);
+  evaluateSets("dark", styles?.dark ?? {}, pairs, boundary, buckets, items);
 
   for (const [brandId, brand] of Object.entries(styles?.brands ?? {})) {
     if (!brand) continue;
-    evaluateSets(`brand:${brandId} light`, brand.light ?? {}, pairs, boundary, buckets);
-    evaluateSets(`brand:${brandId} dark`, brand.dark ?? {}, pairs, boundary, buckets);
+    evaluateSets(`brand:${brandId} light`, brand.light ?? {}, pairs, boundary, buckets, items);
+    evaluateSets(`brand:${brandId} dark`, brand.dark ?? {}, pairs, boundary, buckets, items);
   }
 
-  return buckets;
+  return { report: buckets, items };
 }
 
 /**
