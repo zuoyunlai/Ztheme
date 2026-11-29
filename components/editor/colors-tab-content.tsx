@@ -233,7 +233,7 @@ export function ColorsTabContent({ currentStyles, updateStyle, updateStyles }: C
             title={group.title}
             expanded={group.expanded}
             headerAction={
-              group.title === "Sidebar" ? (
+              group.colors.some((color) => color.key === "sidebar") ? (
                 <TooltipWrapper
                   label="将侧栏颜色同步到对应的基础色（例如 侧栏背景 → 背景）"
                   asChild

@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback } from "react";
-import { getContrastRatio } from "../utils/contrast-checker";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { areContrastResultsEqual, getContrastRatio } from "../utils/contrast-checker";
 import { debounce } from "../utils/debounce";
 
 type ColorPair = {
@@ -22,16 +22,24 @@ type ContrastResult = {
 export function useContrastChecker(colorPairs: ColorPair[]) {
   const [contrastResults, setContrastResults] = useState<ContrastResult[]>([]);
 
+  // 组件每次 render 都会新建 pairs 数组；用内容签名而不是数组身份决定是否重算，
+  // 否则 setContrastResults(新数组) → render → effect 重排，形成 750ms 自激循环。
+  const pairsRef = useRef(colorPairs);
+  pairsRef.current = colorPairs;
+  const pairsSignature = colorPairs
+    .map((pair) => `${pair.id}:${pair.foreground}:${pair.background}`)
+    .join("|");
+
   const debouncedCalculation = useCallback(
     debounce((pairs: ColorPair[]) => {
       if (!pairs.length) {
-        setContrastResults([]);
+        setContrastResults((prev) => (prev.length ? [] : prev));
         return;
       }
 
       try {
         const results = pairs.map((pair) => {
-          // 空串 = 无���判定（color-mix / 半透明 / 缺值）：转成 NaN，
+          // 空串 = 无法判定（color-mix / 半透明 / 缺值）：转成 NaN，
           // 面板据此显示「N/A」而不是把它当成「通过」
           const raw = getContrastRatio(pair.foreground, pair.background);
           return {
@@ -40,18 +48,21 @@ export function useContrastChecker(colorPairs: ColorPair[]) {
           };
         });
 
-        setContrastResults(results);
+        setContrastResults((prev) =>
+          areContrastResultsEqual(prev, results) ? prev : results
+        );
       } catch (error) {
         console.error("对比度计算出错：", error);
-        setContrastResults([]);
+        setContrastResults((prev) => (prev.length ? [] : prev));
       }
     }, 750),
     []
   );
 
   useEffect(() => {
-    debouncedCalculation(colorPairs);
-  }, [colorPairs, debouncedCalculation]);
+    debouncedCalculation(pairsRef.current);
+    return () => debouncedCalculation.cancel();
+  }, [pairsSignature, debouncedCalculation]);
 
   return contrastResults;
 }

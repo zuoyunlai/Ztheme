@@ -47,6 +47,7 @@ export const THEME_GENERATION_TOOLS = {
 
         const result = streamText({
           abortSignal,
+          maxOutputTokens: 4096,
           model: myProvider.languageModel("theme-generation"),
           providerOptions: baseProviderOptions,
           messages,
@@ -102,6 +103,7 @@ export const THEME_GENERATION_TOOLS = {
       // Gemini：原生支持结构化输出
       const { partialObjectStream, object } = streamObject({
         abortSignal,
+        maxOutputTokens: 4096,
         model: myProvider.languageModel("theme-generation"),
         providerOptions: baseProviderOptions,
         schema: themeStylesOutputSchema,

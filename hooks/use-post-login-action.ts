@@ -1,4 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+
+import { createHandlerRegistry } from "@/utils/post-login-handlers";
 
 // Old PostLoginAction type commented out for reference
 // export type PostLoginAction =
@@ -34,34 +36,47 @@ export type StoredPostLoginAction = PostLoginActionPayload | null;
 
 type PostLoginHandler<T = PostLoginActionData> = (data?: T) => void | Promise<void>;
 
-const handlers: Map<PostLoginActionType, PostLoginHandler> = new Map();
-const readyActions: Set<PostLoginActionType> = new Set();
+const handlers = createHandlerRegistry<PostLoginActionType>();
+const readyActions = new Set<PostLoginActionType>();
 let pendingAction: StoredPostLoginAction = null;
 
 export function usePostLoginAction<T = PostLoginActionData>(
   actionType: PostLoginActionType,
   handler: PostLoginHandler<T>
 ) {
+  // handler 通常是内联箭头函数：用 ref 保持最新实现，注册表里放稳定包装，
+  // 避免每次 render 都注销/重注册，pending 动作的微任务也不会踩到空窗。
+  const handlerRef = useRef<(data?: unknown) => void | Promise<void>>(
+    handler as unknown as (data?: unknown) => void | Promise<void>
+  );
+  handlerRef.current = handler as unknown as (data?: unknown) => void | Promise<void>;
+
   useEffect(() => {
     if (!actionType) return;
 
-    handlers.set(actionType, handler as PostLoginHandler);
+    const stableHandler = (data?: unknown) => handlerRef.current(data);
+    handlers.add(actionType, stableHandler);
     readyActions.add(actionType);
 
-    // If there's a pending action that matches this one, execute it
+    // If there's a pending action that matches this one, execute it.
+    // 延迟到微任务：同一批 effect 里的其他卡片还没注册，立即执行会漏掉它们的 handler。
     if (pendingAction && pendingAction.type === actionType) {
-      executePostLoginActionInternal(pendingAction);
-      pendingAction = null;
+      queueMicrotask(() => {
+        if (!pendingAction || pendingAction.type !== actionType) return;
+        const action = pendingAction;
+        pendingAction = null;
+        void executePostLoginActionInternal(action);
+      });
     }
 
     return () => {
-      const handler = handlers.get(actionType);
-      if (handler) {
-        handlers.delete(actionType);
+      // 只移除自己的 handler；同动作的其他组件可能还活着
+      handlers.remove(actionType, stableHandler);
+      if (!handlers.has(actionType)) {
         readyActions.delete(actionType);
       }
     };
-  }, [actionType, handler]);
+  }, [actionType]);
 }
 
 // Internal function to actually execute handlers
@@ -70,9 +85,9 @@ async function executePostLoginActionInternal(actionPayload: StoredPostLoginActi
 
   const actionType = actionPayload.type;
   const actionData = actionPayload.data;
-  const handler = handlers.get(actionType);
 
-  if (handler) {
+  // 同动作的所有 handler 都执行；各自按 payload 过滤自己关心的那一条
+  for (const handler of handlers.get(actionType)) {
     await handler(actionData);
   }
 }

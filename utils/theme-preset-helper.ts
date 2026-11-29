@@ -24,6 +24,7 @@ export function getBuiltInThemeStyles(name: string): { name: string; styles: The
 function mergePresetWithDefaults(presetStyles: {
   light?: Partial<ThemeStyles["light"]>;
   dark?: Partial<ThemeStyles["dark"]>;
+  brands?: ThemeStyles["brands"];
 }): ThemeStyles {
   const defaultTheme = defaultThemeState.styles;
   return {
@@ -36,6 +37,8 @@ function mergePresetWithDefaults(presetStyles: {
       ...(presetStyles.light || {}),
       ...(presetStyles.dark || {}),
     },
+    // 品牌是整块可选集：漏了它，保存/切换多品牌主题后品牌会静默消失
+    ...(presetStyles.brands ? { brands: presetStyles.brands } : {}),
   };
 }
 

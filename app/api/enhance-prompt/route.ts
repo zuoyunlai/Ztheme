@@ -1,12 +1,13 @@
 import { recordAIUsageForUser, tryConsumeFreeQuota, updateAIUsageTokensForUser } from "@/lib/ai-usage-core";
 import { ENHANCE_PROMPT_SYSTEM } from "@/lib/ai/prompts";
+import { enhancePromptRequestSchema } from "@/lib/ai/request-schema";
 import { baseProviderOptions, myProvider } from "@/lib/ai/providers";
 import { handleError } from "@/lib/error-response";
-import { AI_REQUEST_FREE_TIER_LIMIT } from "@/lib/constants";
+import { AI_REQUEST_FREE_TIER_LIMIT, MAX_CHAT_REQUEST_BYTES } from "@/lib/constants";
 import { getCurrentUserId, logError } from "@/lib/shared";
 import { validateSubscriptionAndUsage } from "@/lib/subscription";
 import { AIPromptData } from "@/types/ai";
-import { SubscriptionRequiredError } from "@/types/errors";
+import { SubscriptionRequiredError, ValidationError } from "@/types/errors";
 import { buildUserContentPartsFromPromptData } from "@/utils/ai/message-converter";
 import { rateLimit } from "@/lib/rate-limit";
 import { smoothStream, streamText } from "ai";
@@ -38,8 +39,27 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const body = await req.json();
-    const { prompt: _prompt, promptData }: { prompt: string; promptData: AIPromptData } = body;
+    const contentLength = Number(req.headers.get("content-length") ?? 0);
+    if (contentLength > MAX_CHAT_REQUEST_BYTES) {
+      throw new ValidationError("请求体过大，请缩短提示词或移除图片");
+    }
+
+    let body: unknown;
+    try {
+      body = await req.json();
+    } catch {
+      throw new ValidationError("请求体不是合法 JSON");
+    }
+
+    const parsed = enhancePromptRequestSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new ValidationError("润色请求参数无效", parsed.error.format());
+    }
+    if (new TextEncoder().encode(JSON.stringify(body)).length > MAX_CHAT_REQUEST_BYTES) {
+      throw new ValidationError("请求体过大，请缩短提示词或移除图片");
+    }
+
+    const promptData = parsed.data.promptData as AIPromptData;
     const userContentParts = buildUserContentPartsFromPromptData(promptData);
 
     const model = myProvider.languageModel("prompt-enhancement");
@@ -60,6 +80,8 @@ export async function POST(req: NextRequest) {
     }
 
     const result = streamText({
+      abortSignal: req.signal,
+      maxOutputTokens: 1024,
       instructions: ENHANCE_PROMPT_SYSTEM,
       messages: [
         {

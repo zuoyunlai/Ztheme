@@ -12,7 +12,7 @@ import { useScrollStartEnd } from "@/hooks/use-scroll-start-end";
 import { cn } from "@/lib/utils";
 import { AIPromptData, type ChatMessage } from "@/types/ai";
 import {
-  filterMessagesToDisplay,
+  filterMessagesToDisplayWithIndex,
   getLastAssistantMessage,
   getUserMessages,
 } from "@/utils/ai/messages";
@@ -64,7 +64,10 @@ export function Messages({
     });
   }, [messages, status, scrollEndRef]);
 
-  const visibleMessages = useMemo(() => filterMessagesToDisplay(messages), [messages]);
+  const visibleMessages = useMemo(
+    () => filterMessagesToDisplayWithIndex(messages),
+    [messages]
+  );
 
   const showLoadingMessage = useMemo(() => {
     const isSubmitted = status === "submitted";
@@ -98,7 +101,7 @@ export function Messages({
         <ConversationContent className="relative flex w-full flex-col p-4">
           <div ref={scrollStartRef} />
           <div className="flex flex-col gap-8 pb-8 wrap-anywhere whitespace-pre-wrap">
-            {visibleMessages.map((message, index) => {
+            {visibleMessages.map(({ message, index }) => {
               const isLastMessage = index === messages.length - 1;
               const isStreaming = status === "submitted" || status === "streaming";
               const isLastMessageStreaming =

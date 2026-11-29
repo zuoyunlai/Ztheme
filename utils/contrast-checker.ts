@@ -37,3 +37,15 @@ export function luminanceOf(color: string): number | null {
   const lum = culori.wcagLuminance(parsed);
   return typeof lum === "number" && !Number.isNaN(lum) ? lum : null;
 }
+
+/** 结果内容是否相同：面板用它避免用新数组触发无意义重渲染。 */
+export function areContrastResultsEqual(
+  a: readonly { id: string; contrastRatio: number }[],
+  b: readonly { id: string; contrastRatio: number }[]
+): boolean {
+  if (a.length !== b.length) return false;
+  return a.every(
+    (item, index) =>
+      item.id === b[index].id && Object.is(item.contrastRatio, b[index].contrastRatio)
+  );
+}

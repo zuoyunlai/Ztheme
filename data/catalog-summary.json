@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "verifiedAt": "2026-11-28",
+  "verifiedAt": "2026-11-29",
   "counts": {
     "presets": 42,
     "curatedRules": 3,
@@ -22,7 +22,7 @@
     "data/preset-lifecycle.json": "bab7342f5fff8888c1efd7ef7b870c5e80892cdddf35a8aba3be974ad6547c6b",
     "lib/ai/prompts.ts": "ce5b0eeefd56a5eefa724af823126ffdd7ec25a874ec046a2f45512f3eb517ea",
     "lib/ai/shortlist.ts": "705d978480fba943a6630aac2234f5f224ecfe0553d67b28446bfa4302274355",
-    "lib/ai/generate-theme/tools.ts": "d318e8e77244be8f516f6e6cbd8eac4c78053bc88d0c25e15ac18d680297c5a0",
+    "lib/ai/generate-theme/tools.ts": "4d469a94e0a493a4a231cfc923246a6081716a8651e171a6433a7bc5a3380c92",
     "data/ai-eval-cases.json": "7bc948b799e129dd9b51208c96acf4d3e3ea590e407a6c7f09954318b82c87fc"
   },
   "promotionPolicy": {

@@ -121,6 +121,7 @@ export type ThemePreset = {
   styles: {
     light: Partial<ThemeStyleProps>;
     dark: Partial<ThemeStyleProps>;
+    brands?: ThemeStyles["brands"];
   };
 };
 

@@ -103,6 +103,11 @@ export function usePublishTheme() {
       return result.data;
     },
     onSuccess: (data) => {
+      // 先失效缓存：带对比度提示时也不能跳过，否则界面会一直显示「未发布」
+      queryClient.invalidateQueries({ queryKey: communityKeys.all });
+      queryClient.invalidateQueries({ queryKey: communityKeys.myPublished() });
+      queryClient.invalidateQueries({ queryKey: themeKeys.lists() });
+
       // 发布不被规则阻断，但把对比度提示摆出来（同一套阈值，与站点门禁一致）
       const notes = [...(data?.contrast?.fails ?? []), ...(data?.contrast?.warns ?? [])];
       if (notes.length) {
@@ -116,9 +121,6 @@ export function usePublishTheme() {
         title: "主题已发布",
         description: "你的主题已在社区中展示。",
       });
-      queryClient.invalidateQueries({ queryKey: communityKeys.all });
-      queryClient.invalidateQueries({ queryKey: communityKeys.myPublished() });
-      queryClient.invalidateQueries({ queryKey: themeKeys.lists() });
     },
     onError: (error) => {
       if (

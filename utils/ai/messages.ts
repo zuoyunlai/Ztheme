@@ -1,13 +1,29 @@
 import { MAX_CHAT_REQUEST_BYTES } from "@/lib/constants";
 import { ChatMessage } from "@/types/ai";
 
+function shouldDisplayMessage(message: ChatMessage): boolean {
+  const hasTextPart = message.parts.some((part) => part.type === "text" && Boolean(part.text));
+  const images = message.metadata?.promptData?.images;
+  const hasAttachments = images && images.length > 0;
+  return Boolean(hasTextPart || hasAttachments);
+}
+
 function filterMessagesToDisplay(messages: ChatMessage[]): ChatMessage[] {
-  return messages.filter((message) => {
-    const hasTextPart = message.parts.some((part) => part.type === "text" && Boolean(part.text));
-    const images = message.metadata?.promptData?.images;
-    const hasAttachments = images && images.length > 0;
-    return hasTextPart || hasAttachments;
-  });
+  return messages.filter(shouldDisplayMessage);
+}
+
+/**
+ * 展示列表 + 原始下标。
+ *
+ * UI 的回调（重试/编辑/截断）必须操作完整 messages；只用过滤后的下标会错位：
+ * AI 只返回工具调用的回合没有文本，会被过滤掉，但其后的消息下标整体前移。
+ */
+export function filterMessagesToDisplayWithIndex(
+  messages: ChatMessage[]
+): { message: ChatMessage; index: number }[] {
+  return messages
+    .map((message, index) => ({ message, index }))
+    .filter(({ message }) => shouldDisplayMessage(message));
 }
 
 function getUserMessages(messages: ChatMessage[]): ChatMessage[] {
