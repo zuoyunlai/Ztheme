@@ -360,6 +360,10 @@ error / 超过 `--max-warnings`；`2` audit 的参数、配置或扫描错误，
 ## 尚未做
 
 - 锁文件 `schemaVersion`：目前靠字段存在与否兼容旧格式。
+- 令牌 diff 的语义分组（颜色 / 字体 / 圆角）：`upgrade` 现在按令牌名字典序输出。
+- `upgrade --pr` 的自动 push / 开 PR：涉及凭据与远端策略，刻意留给用户。
+- 行高与 `font-display` 检查：主题层没有这两个令牌，项目侧的规则还没设计，
+  硬判只会制造假信号。
 - Tailwind v4 的 `@theme inline` 映射片段（当前给的是 `:root` / `.dark` 变量，
   v4 项目照 `docs/presets/README` 的 `@theme inline` 写法接一下即可）
 
