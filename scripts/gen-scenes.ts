@@ -17,11 +17,15 @@ const OUT = join("components", "examples", "scenes.generated.ts");
 const checkOnly = process.argv.slice(2).includes("--check");
 
 const { config } = loadScenesConfig();
+// 只把公开场景交给客户端：internal 场景不应该出现在编辑器标签与打包产物里
+const scenes = config.scenes.filter(
+  (scene) => (scene.visibility ?? "public") === "public"
+);
 const lines = [
   "/* AUTO-GENERATED from data/scenes.json — 不要手改，改 data/scenes.json 后跑 npm run gen:scenes */",
   "",
   "export const SCENES = [",
-  ...config.scenes.map(
+  ...scenes.map(
     (scene) =>
       `  { id: ${JSON.stringify(scene.id)}, label: ${JSON.stringify(scene.label)}, weight: ${
         scene.weight ?? 3
@@ -48,5 +52,5 @@ if (checkOnly) {
   console.log(`[gen:scenes] ${OUT} 已是最新`);
 } else {
   writeFileSync(OUT, content);
-  console.log(`[gen:scenes] 已写入 ${OUT}（${config.scenes.length} 个场景）`);
+  console.log(`[gen:scenes] 已写入 ${OUT}（${scenes.length} 个公开场景）`);
 }

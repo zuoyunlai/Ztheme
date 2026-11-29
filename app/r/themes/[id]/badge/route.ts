@@ -1,9 +1,10 @@
+import { unstable_cache } from "next/cache";
+
 import { getPublicTheme } from "@/actions/themes";
 import { renderAuditBadgeSvg, type AuditBadgeStyle } from "@/utils/audit-badge";
 import { resolveSlug } from "@/utils/preset-lifecycle";
-import { assembleAudit } from "@/utils/theme-audit";
+import { assembleAudit, type AuditBadgeState } from "@/utils/theme-audit";
 import { defaultPresets } from "@/utils/theme-presets";
-import type { StylesLike } from "@/utils/contrast-check";
 
 /**
  * GET /r/themes/<id>/badge
@@ -18,7 +19,53 @@ import type { StylesLike } from "@/utils/contrast-check";
  */
 export const runtime = "nodejs";
 
-const CACHE = "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400";
+const CACHE = "public, max-age=60, s-maxage=300, stale-while-revalidate=3600";
+
+type BadgeData = { state: AuditBadgeState; label: string };
+
+/**
+ * 判定结果按主题缓存，不按 label 缓存。
+ *
+ * label 是查询参数、每个新值都是一次 CDN miss；如果随请求重算整份
+ * assembleAudit，随便换 label 就能让这个公开端点反复做全量对比度计算。
+ * 这里只缓存与 label 无关的结论，SVG 渲染本身是纯字符串拼接。
+ */
+const loadBadgeData = unstable_cache(
+  async (slug: string): Promise<BadgeData | null> => {
+    const preset = defaultPresets[slug];
+    if (preset) {
+      const label = preset.label ?? slug;
+      const report = assembleAudit({
+        slug,
+        label,
+        origin: "内置预设",
+        source: "curated",
+        styles: preset.styles,
+      });
+      return { state: report.badgeState, label };
+    }
+
+    try {
+      const theme = await getPublicTheme(slug);
+      const label = theme.name ?? slug;
+      const report = assembleAudit({
+        slug,
+        label,
+        origin: "用户/社区主题",
+        source: "derived",
+        styles: theme.styles,
+      });
+      return { state: report.badgeState, label };
+    } catch (error) {
+      // 跨 bundle 时 instanceof 会失效，按 name 判定（与 /themes/[themeId] 一致）
+      if ((error as Error)?.name !== "ThemeNotFoundError") throw error;
+      return null;
+    }
+  },
+  ["theme-audit-badge"],
+  // 下架/重新发布时 unpublishTheme 会 revalidateTag("community-themes")
+  { revalidate: 3600, tags: ["community-themes"] }
+);
 
 function plain404() {
   return new Response("Not Found", {
@@ -35,33 +82,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const label = url.searchParams.get("label") ?? undefined;
   const style: AuditBadgeStyle = url.searchParams.get("style") === "flat-square" ? "flat-square" : "flat";
 
-  const preset = defaultPresets[slug];
-  let styles: StylesLike;
-  let auditLabel: string;
-  let origin: string;
-  let source: "curated" | "derived";
+  const data = await loadBadgeData(slug);
+  if (!data) return plain404();
 
-  if (preset) {
-    styles = preset.styles;
-    auditLabel = preset.label ?? slug;
-    origin = "内置预设";
-    source = "curated";
-  } else {
-    try {
-      const theme = await getPublicTheme(slug);
-      styles = theme.styles;
-      auditLabel = theme.name ?? slug;
-      origin = "用户/社区主题";
-      source = "derived";
-    } catch (error) {
-      // 跨 bundle 时 instanceof 会失效，按 name 判定（与 /themes/[themeId] 一致）
-      if ((error as Error)?.name !== "ThemeNotFoundError") throw error;
-      return plain404();
-    }
-  }
-
-  const report = assembleAudit({ slug, label: auditLabel, origin, source, styles });
-  const svg = renderAuditBadgeSvg({ label, state: report.badgeState, style });
+  const svg = renderAuditBadgeSvg({ label, state: data.state, style });
 
   return new Response(svg, {
     headers: { "content-type": "image/svg+xml; charset=utf-8", "cache-control": CACHE },

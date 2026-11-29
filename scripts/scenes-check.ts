@@ -7,13 +7,15 @@
  * 用法：
  *   npm run check:scenes          # 人类可读报告
  *   npm run check:scenes -- --json
+ *   npm run check:scenes -- --strict   # 提醒（warn）也判失败
  *
- * 退出码：0 无 error；1 有 error；2 配置或文件系统错误。
+ * 退出码：0 无 error（--strict 时也无 warn）；1 有 error 或 strict 下的 warn；2 配置或文件系统错误。
  */
 import { checkScenes, type ScenesReport } from "../utils/scenes";
 
 const args = process.argv.slice(2);
 const asJson = args.includes("--json");
+const strict = args.includes("--strict");
 
 let report: ScenesReport;
 try {
@@ -37,4 +39,6 @@ if (asJson) {
   console.log(`${total} 个场景，${passed} 通过，${failed} 失败（${errors} error / ${warnings} warn）`);
 }
 
-process.exit(report.summary.errors > 0 ? 1 : 0);
+process.exit(
+  report.summary.errors > 0 || (strict && report.summary.warnings > 0) ? 1 : 0
+);

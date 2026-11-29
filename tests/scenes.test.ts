@@ -6,6 +6,7 @@ import { SCENES } from "../components/examples/scenes.generated";
 import {
   checkScenes,
   evaluateScene,
+  globToRegExp,
   parseScenesConfig,
   type SceneConfig,
 } from "../utils/scenes";
@@ -26,6 +27,13 @@ test("真实仓库的 6 个场景全部通过", () => {
   const report = checkScenes();
   assert.equal(report.summary.total, 6);
   assert.equal(report.summary.errors, 0, JSON.stringify(report.scenes.filter((s) => !s.ok), null, 2));
+});
+
+test("include 模式里的 ? 只匹配单个字符，不当成正则量词", () => {
+  const re = globToRegExp("components/examples/?.tsx");
+  assert.equal(re.test("components/examples/a.tsx"), true);
+  assert.equal(re.test("components/examples/ab.tsx"), false);
+  assert.equal(re.test("components/examples/a/b.tsx"), false);
 });
 
 test("schema 拒绝非法 id、重复 id、空 tokens 与越界 weight", () => {

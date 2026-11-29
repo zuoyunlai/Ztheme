@@ -605,6 +605,13 @@ const main = async () => {
     const tokenLines = TOKENS.filter((t) => lightVars[t] !== undefined).map(
       (t) => "| --" + t + " | " + String(lightVars[t]) + " | " + String(darkVars[t] ?? "（同亮色）") + " |"
     );
+    // 站点版本过旧或被代理时 scenes 可能不是数组：只跳过可选段落，不让 init 崩掉
+    const sceneIds = Array.isArray(scenesRes?.scenes)
+      ? scenesRes.scenes
+          .slice(0, 4)
+          .map((scene) => (scene && typeof scene.id === "string" ? scene.id : ""))
+          .filter(Boolean)
+      : [];
     const block = [
       begin,
       "## 本项目设计系统（Ztheme · " + slug + "）",
@@ -623,17 +630,14 @@ const main = async () => {
       "",
       ...assertions.map((a) => "- " + a.kind + (a.token ? "（" + a.token + "）" : "") + " 应为 " + a.expect),
       "",
-      ...(scenesRes?.scenes?.length
+      ...(sceneIds.length
         ? [
             "### 场景契约",
             "",
             "本项目的页面应遵守场景自检（禁止硬编码颜色、必须使用语义 token）：",
             "    " + BASE + "/r/scenes",
             "新增页面时先选一个最接近的场景（" +
-              scenesRes.scenes
-                .slice(0, 4)
-                .map((s) => s.id)
-                .join(" / ") +
+              sceneIds.join(" / ") +
               "…），按它的 tokens 清单落色。",
             "",
           ]

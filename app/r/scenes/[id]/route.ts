@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { SITE_URL } from "@/lib/site";
 import { loadScenesConfig, toPublicScene } from "@/utils/scenes";
 
 /**
@@ -10,7 +11,7 @@ import { loadScenesConfig, toPublicScene } from "@/utils/scenes";
  */
 export const dynamic = "force-dynamic";
 
-export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
 
   let config;
@@ -33,7 +34,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     );
   }
 
-  return NextResponse.json(toPublicScene(scene, new URL(req.url).origin), {
+  return NextResponse.json(toPublicScene(scene, SITE_URL), {
     headers: { "cache-control": "public, max-age=3600", "x-content-type-options": "nosniff" },
   });
 }

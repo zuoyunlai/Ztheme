@@ -102,6 +102,8 @@ export function globToRegExp(pattern: string): RegExp {
       } else {
         out += "[^/]*";
       }
+    } else if (char === "?") {
+      out += "[^/]";
     } else if (".+^$(){}[]|\\".includes(char)) {
       out += `\\${char}`;
     } else {

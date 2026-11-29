@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { SITE_URL } from "@/lib/site";
 import { loadScenesConfig, toPublicScene } from "@/utils/scenes";
 
 /**
@@ -10,7 +11,7 @@ import { loadScenesConfig, toPublicScene } from "@/utils/scenes";
  */
 export const dynamic = "force-dynamic";
 
-export async function GET(req: Request) {
+export async function GET() {
   let config;
   try {
     config = loadScenesConfig().config;
@@ -21,10 +22,10 @@ export async function GET(req: Request) {
     );
   }
 
-  const base = new URL(req.url).origin;
+  // 与 llms / themes/index.json 同一口径：对外地址只信 SITE_URL，不信任 Host
   const scenes = config.scenes
     .filter((scene) => (scene.visibility ?? "public") === "public")
-    .map((scene) => toPublicScene(scene, base));
+    .map((scene) => toPublicScene(scene, SITE_URL));
 
   return NextResponse.json(
     { version: config.version, scenes },
