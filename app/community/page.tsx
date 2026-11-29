@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { Metadata } from "next";
 import { CommunityThemesContent } from "./components/community-themes-content";
 import { COMMUNITY_THEME_TAGS } from "@/lib/constants";
@@ -22,5 +23,15 @@ export const metadata: Metadata = {
 };
 
 export default function CommunityPage() {
-  return <CommunityThemesContent />;
+  return (
+    <Suspense
+      fallback={
+        <div className="flex flex-1 items-center justify-center py-24 text-sm text-muted-foreground">
+          加载社区主题…
+        </div>
+      }
+    >
+      <CommunityThemesContent />
+    </Suspense>
+  );
 }

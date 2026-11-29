@@ -5,7 +5,6 @@ import { useEditorStore } from "../store/editor-store";
 import { useBrandStore } from "@/store/brand-store";
 import { applyThemeToElement } from "@/utils/apply-theme";
 import { composeBrandStyles } from "@/utils/brand-compose";
-import { useThemePresetFromUrl } from "@/hooks/use-theme-preset-from-url";
 
 type Theme = "dark" | "light";
 
@@ -33,9 +32,6 @@ const ThemeProviderContext = createContext<ThemeProviderState>(initialState);
 export function ThemeProvider({ children, ...props }: ThemeProviderProps) {
   const { themeState, setThemeState } = useEditorStore();
   const activeBrand = useBrandStore((state) => state.activeBrand);
-
-  // Handle theme preset from URL
-  useThemePresetFromUrl();
 
   useEffect(() => {
     const root = document.documentElement;

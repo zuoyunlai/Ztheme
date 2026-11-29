@@ -1,13 +1,8 @@
-import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/button";
+import { LazyAIChatDemo } from "@/components/examples/lazy-ai-chat-demo";
 import { ArrowRight, Check } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
-
-// 演示聊天依赖 tiptap/streamdown：懒加载，别让营销首页首屏背上编辑器依赖
-const AIChatDemo = dynamic(() =>
-  import("@/components/examples/ai-chat-demo").then((mod) => mod.AIChatDemo)
-);
 
 export function AIGenerationCTA() {
   return (
@@ -90,7 +85,7 @@ export function AIGenerationCTA() {
                 {/* Glassmorphism Container */}
                 <div className="relative z-10 overflow-hidden rounded-2xl border border-white/10 bg-white/5 shadow-2xl backdrop-blur-xl dark:border-white/5 dark:bg-black/5">
                   <div className="relative h-[550px] w-full p-6">
-                    <AIChatDemo disabled={false} className="h-full pb-0 bg-transparent" />
+                    <LazyAIChatDemo disabled={false} className="h-full pb-0 bg-transparent" />
                   </div>
                 </div>
 

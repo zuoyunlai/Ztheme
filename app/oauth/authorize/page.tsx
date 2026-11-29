@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
 import { Loader2 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 
 const SCOPE_LABELS: Record<string, string> = {
   "themes:read": "读取你保存的主题",
@@ -25,6 +25,20 @@ const HIDDEN_PARAM_KEYS = [
 ] as const;
 
 export default function OAuthAuthorizePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-svh items-center justify-center bg-background">
+          <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+        </div>
+      }
+    >
+      <AuthorizeContent />
+    </Suspense>
+  );
+}
+
+function AuthorizeContent() {
   const searchParams = useSearchParams();
   const { data: session, isPending } = authClient.useSession();
 

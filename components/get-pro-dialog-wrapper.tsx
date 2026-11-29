@@ -5,9 +5,9 @@ import { cn } from "@/lib/utils";
 import { useGetProDialogStore } from "@/store/get-pro-dialog-store";
 import { PRO_SUB_FEATURES } from "@/utils/subscription";
 import { Calendar, Check } from "lucide-react";
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { NoiseEffect } from "./effects/noise-effect";
+import { LazyAIChatDemo } from "./examples/lazy-ai-chat-demo";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -16,15 +16,6 @@ import {
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
 } from "./ui/revola";
-
-// 聊天演示依赖 tiptap/streamdown：只有弹窗打开时才需要，不能进全站首屏
-const AIChatDemo = dynamic(
-  () => import("./examples/ai-chat-demo").then((mod) => mod.AIChatDemo),
-  {
-    ssr: false,
-    loading: () => <div className="size-full animate-pulse rounded-lg bg-muted/40" />,
-  }
-);
 
 export function GetProDialogWrapper() {
   const { isOpen, closeGetProDialog } = useGetProDialogStore();
@@ -113,7 +104,7 @@ export function GetProDialog({ isOpen, onClose }: GetProDialogProps) {
             {/* ----Background effects---- */}
 
             <div className="absolute inset-4 top-4 z-10 flex items-center justify-center overflow-hidden rounded-lg border lg:inset-6">
-              <AIChatDemo />
+              <LazyAIChatDemo />
             </div>
           </section>
         </div>

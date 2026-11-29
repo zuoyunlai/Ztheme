@@ -9,6 +9,7 @@ import { applyGeneratedTheme } from "@/utils/ai/apply-theme";
 import { shouldApplyInitialTheme, toMillis } from "@/utils/initial-theme-apply";
 import { useBrandStore } from "@/store/brand-store";
 import { useEditorStore } from "@/store/editor-store";
+import { useThemePresetFromUrl } from "@/hooks/use-theme-preset-from-url";
 import { Theme, ThemeStyles } from "@/types/theme";
 import { Sliders } from "lucide-react";
 import React, { use, useEffect } from "react";
@@ -35,6 +36,9 @@ const Editor: React.FC<EditorProps> = ({ themePromise }) => {
   const setThemeState = useEditorStore((state) => state.setThemeState);
   const isMobile = useIsMobile();
   const activeBrand = useBrandStore((state) => state.activeBrand);
+
+  // ?theme=<preset|savedId> 只在编辑器生效；放在根 ThemeProvider 会让全站都依赖 searchParams
+  useThemePresetFromUrl();
 
   const initialTheme = themePromise ? use(themePromise) : null;
   // 记住上次灌入的主题与它的服务端 updatedAt，用来判断「服务端是不是变新了」
