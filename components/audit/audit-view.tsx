@@ -379,7 +379,7 @@ export function AuditView({
       </div>
 
       <div className="grid gap-10 lg:grid-cols-2 lg:gap-x-16">
-        <section className="space-y-3">
+        <section className="min-w-0 space-y-3">
           <SectionTitle index="05" title="复现" note="同一份判定可以本地跑出相同数字" />
           <dl className="divide-y rounded-lg border text-sm">
             <div className="grid gap-1 px-4 py-3 sm:grid-cols-[7rem_1fr] sm:items-baseline">
@@ -409,7 +409,7 @@ export function AuditView({
           </dl>
         </section>
 
-        <section id="embed" className="space-y-3 scroll-mt-20">
+        <section id="embed" className="min-w-0 scroll-mt-20 space-y-3">
           <SectionTitle index="06" title="嵌入徽章" note="贴进 README，链接回到本页" />
           <div className="space-y-3 rounded-lg border p-4">
             {/* 徽章是外部 SVG，不走 next/image 的优化管线 */}
