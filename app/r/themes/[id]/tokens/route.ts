@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 import { getViewableTheme } from "@/actions/themes";
 import { themeToDtcg } from "@/utils/dtcg-export";
-import { getBuiltInThemeStyles } from "@/utils/theme-preset-helper";
+import { getBuiltInThemeStyles } from "@/utils/theme-preset-defaults";
 import { sanitizeStylesForExport } from "@/utils/theme-value-guard";
 import type { ThemeStyles } from "@/types/theme";
 

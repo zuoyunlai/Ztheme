@@ -63,6 +63,8 @@ export async function getThemes() {
       .where(eq(themeTable.userId, userId));
     return userThemes;
   } catch (error) {
+    // 编辑器预设加载可能在会话过期后触发；空列表比 500 噪声更合适
+    if (error instanceof UnauthorizedError) return [];
     logError(error as Error, { action: "getThemes" });
     throw error;
   }

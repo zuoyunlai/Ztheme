@@ -6,7 +6,7 @@ import { ThemeStyleProps, ThemeStyles } from "@/types/theme";
 import { colorFormatter } from "@/utils/color-converter";
 import { brandRegistryCss } from "./brand-css";
 import { getShadowMap } from "@/utils/shadows";
-import { getPresetThemeStyles } from "@/utils/theme-preset-helper";
+import { getBuiltInThemeStyles } from "@/utils/theme-preset-defaults";
 import { sanitizeStylesForExport } from "@/utils/theme-value-guard";
 
 // Convert HSL color to the format expected by shadcn registry
@@ -86,9 +86,9 @@ const convertThemeStyles = (styles: ThemeStyles) => {
 
 // This method will do the same as "generateThemeRegistry" from `scripts/generate-theme-registry.ts`
 export const generateThemeRegistryFromPreset = (name: string) => {
-  const styles = getPresetThemeStyles(name);
-  const registryItem = generateThemeRegistryItemFromStyles(name, styles);
-  return registryItem;
+  const builtIn = getBuiltInThemeStyles(name);
+  if (!builtIn) throw new Error("未知预设：" + name);
+  return generateThemeRegistryItemFromStyles(builtIn.name, builtIn.styles);
 };
 
 export const generateThemeRegistryItemFromStyles = (

@@ -4,7 +4,7 @@ import { getPublicTheme } from "@/actions/themes";
 import { ThemeNotFoundError } from "@/types/errors";
 import { generateThemeRegistryItemFromStyles } from "@/utils/registry/themes";
 import { registryItemSchema } from "@/utils/registry/schema";
-import { getBuiltInThemeStyles } from "@/utils/theme-preset-helper";
+import { getBuiltInThemeStyles } from "@/utils/theme-preset-defaults";
 import { resolveSlug } from "@/utils/preset-lifecycle";
 import { ThemeStyles } from "@/types/theme";
 

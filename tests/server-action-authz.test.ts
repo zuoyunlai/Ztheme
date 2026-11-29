@@ -84,6 +84,10 @@ test("主题相关 Server Action 不得接受客户端传入的 actingUserId", a
   const { getThemeVersionDiff, listThemeVersions } = await import("../actions/theme-versions");
   const forged = { actingUserId: "victim" };
 
+  // 过期/缺失会话只返回空列表，不把 500 噪声抛给编辑器预设加载
+  const { getThemes } = await import("../actions/themes");
+  assert.deepEqual(await getThemes(), []);
+
   await assert.rejects(
     () =>
       (createTheme as unknown as (a: unknown, b: unknown) => Promise<unknown>)(

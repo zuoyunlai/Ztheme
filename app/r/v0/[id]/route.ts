@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getPublicTheme } from "@/actions/themes";
 import { generateV0RegistryPayload } from "@/utils/registry/v0";
-import { getBuiltInThemeStyles } from "@/utils/theme-preset-helper";
+import { getBuiltInThemeStyles } from "@/utils/theme-preset-defaults";
 
 // 不设 force-static：同上，用户主题必须运行期按发布状态过滤
 
