@@ -1,0 +1,276 @@
+import Link from "next/link";
+import {
+  ArrowRight,
+  Check,
+  GitBranch,
+  Package,
+  ShieldCheck,
+  Terminal,
+} from "lucide-react";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SITE_REPO } from "@/lib/site";
+import { cn } from "@/lib/utils";
+
+export const metadata = {
+  title: "ztheme CLI — 在终端里守住设计系统",
+  description:
+    "零依赖命令行工具：从站点契约拉取主题、检查设计漂移、生成 AGENTS.md，并把对比度与场景规则接进 CI。",
+};
+
+const NPM_URL = "https://www.npmjs.com/package/ztheme-cli";
+const CLI_REPO_URL = `${SITE_REPO}/tree/main/cli`;
+
+const STEPS = [
+  {
+    title: "首次接入",
+    body: "拉取一套主题，生成 CSS、锁文件与 AGENTS.md；之后每次改动都能对照锁文件检查。",
+    command: "npx ztheme-cli@0.0.12 init modern-minimal --dir .",
+  },
+  {
+    title: "检查漂移",
+    body: "把 globals.css 交给站点同一套判定；不达标与无法判定在 --strict 下都算失败。",
+    command:
+      "npx ztheme-cli@0.0.12 check --file app/globals.css --rules modern-minimal --strict",
+  },
+  {
+    title: "扫描页面",
+    body: "检查组件里的硬编码颜色、缺失的语义 token 与场景契约，输出可进 CI 的 JSON。",
+    command: "npx ztheme-cli@0.0.12 audit --json",
+  },
+] as const;
+
+const COMMANDS = [
+  { command: "ztheme list", description: "列出站点上的全部主题" },
+  { command: "ztheme show <slug>", description: "打印单套主题的 JSON" },
+  {
+    command: "ztheme add <slug>",
+    description: "生成 CSS 文件，或用 --patch 写进 globals.css 的标记块",
+  },
+  {
+    command: "ztheme check --file <css>",
+    description: "按站点契约检查对比度与 CJK 回退，--strict 判失败",
+  },
+  {
+    command: "ztheme upgrade --check",
+    description: "对照锁文件列出令牌增删改与对比度影响",
+  },
+  {
+    command: "ztheme init <slug>",
+    description: "首次接入：CSS、锁文件与 AGENTS.md 一次生成",
+  },
+  {
+    command: "ztheme audit",
+    description: "扫描页面源码，检查硬编码颜色与场景 token 契约",
+  },
+] as const;
+
+const REASONS = [
+  {
+    icon: ShieldCheck,
+    title: "判定只有一份",
+    body: "对比度与 CJK 判定在站点 /r/check 计算，CLI 不复制算法，本地与 CI 得到同一个结论。",
+  },
+  {
+    icon: Package,
+    title: "零依赖",
+    body: "只用 Node 内置的 fetch、fs 与 crypto，不引入额外包，npx 即可运行。",
+  },
+  {
+    icon: GitBranch,
+    title: "能进 CI",
+    body: "JSON 输出加非零退出码，直接接进 GitHub Actions，阻止不合规的配色合入。",
+  },
+  {
+    icon: Terminal,
+    title: "面向 AI 编码助手",
+    body: "init 生成的 AGENTS.md 把令牌清单、硬约束与验收命令交给助手，减少“看着差不多就提交”。",
+  },
+] as const;
+
+const CI_SNIPPET = `- uses: actions/checkout@v4
+- uses: actions/setup-node@v4
+  with:
+    node-version: 24
+- run: npx --yes ztheme-cli@0.0.12 check --file app/globals.css --strict
+- run: npx --yes ztheme-cli@0.0.12 audit --json > ztheme-audit.json`;
+
+function CodeBlock({ children, wrap = false }: { children: string; wrap?: boolean }) {
+  return (
+    <pre
+      className={cn(
+        "bg-muted/40 rounded-lg border p-4 text-xs leading-relaxed",
+        wrap ? "whitespace-pre-wrap break-words" : "overflow-x-auto"
+      )}
+    >
+      <code className="font-mono">{children}</code>
+    </pre>
+  );
+}
+
+export default function CliPage() {
+  return (
+    <div className="from-background via-background to-muted/20 relative isolate min-h-screen bg-gradient-to-br">
+      <div className="absolute inset-0 -z-10 overflow-hidden">
+        <div className="bg-primary/10 absolute top-0 right-0 size-80 translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl" />
+        <div className="bg-secondary/10 absolute bottom-0 left-0 size-80 -translate-x-1/2 translate-y-1/2 rounded-full blur-3xl" />
+      </div>
+
+      <div className="relative container mx-auto space-y-24 px-4 py-20 md:px-6">
+        <section className="mx-auto max-w-3xl space-y-6 text-center">
+          <Badge variant="secondary" className="mx-auto">
+            零依赖 · 与站点同一套判定
+          </Badge>
+          <h1 className="text-4xl font-bold tracking-tight text-pretty md:text-6xl">
+            在终端里守住设计系统
+          </h1>
+          <p className="text-muted-foreground mx-auto max-w-2xl text-base text-balance md:text-lg">
+            从主题库拉取配色，检查令牌漂移，并把对比度、CJK 回退与场景契约接进 CI。
+            判定统一在站点计算，本地和流水线得到同一个结论。
+          </p>
+          <div className="mx-auto max-w-xl">
+            <CodeBlock>{`npx ztheme-cli@0.0.12 --help`}</CodeBlock>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <Button asChild size="lg">
+              <a href={NPM_URL} target="_blank" rel="noopener noreferrer">
+                安装 ztheme-cli
+                <ArrowRight className="ml-1 size-4" />
+              </a>
+            </Button>
+            <Button asChild size="lg" variant="outline">
+              <a href={CLI_REPO_URL} target="_blank" rel="noopener noreferrer">
+                查看完整文档
+              </a>
+            </Button>
+          </div>
+        </section>
+
+        <section className="mx-auto max-w-5xl space-y-8">
+          <div className="space-y-2 text-center">
+            <h2 className="text-3xl font-bold tracking-tight">三步上手</h2>
+            <p className="text-muted-foreground text-sm">
+              第一次接入、日常检查、提交前扫描，各一条命令。
+            </p>
+          </div>
+          <div className="grid gap-6 md:grid-cols-3">
+            {STEPS.map((step, index) => (
+              <Card key={step.title} className="flex flex-col">
+                <CardHeader className="space-y-2">
+                  <span className="text-muted-foreground font-mono text-xs">
+                    {`0${index + 1}`}
+                  </span>
+                  <CardTitle className="text-lg">{step.title}</CardTitle>
+                </CardHeader>
+                <CardContent className="flex flex-1 flex-col gap-4">
+                  <p className="text-muted-foreground text-sm">{step.body}</p>
+                  <CodeBlock wrap>{step.command}</CodeBlock>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </section>
+
+        <section className="mx-auto max-w-4xl space-y-8">
+          <div className="space-y-2 text-center">
+            <h2 className="text-3xl font-bold tracking-tight">命令一览</h2>
+            <p className="text-muted-foreground text-sm">
+              详细参数与边界以仓库里的 cli/README.md 为准。
+            </p>
+          </div>
+          <div className="overflow-x-auto rounded-lg border">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-muted/40 text-muted-foreground">
+                <tr>
+                  <th className="px-4 py-3 font-medium">命令</th>
+                  <th className="px-4 py-3 font-medium">用途</th>
+                </tr>
+              </thead>
+              <tbody>
+                {COMMANDS.map((item) => (
+                  <tr key={item.command} className="border-t">
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      <code className="font-mono text-xs">{item.command}</code>
+                    </td>
+                    <td className="text-muted-foreground px-4 py-3">{item.description}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section className="mx-auto max-w-5xl space-y-8">
+          <div className="space-y-2 text-center">
+            <h2 className="text-3xl font-bold tracking-tight">为什么不是又一份规则</h2>
+            <p className="text-muted-foreground text-sm">
+              CLI 只负责取数、对比与退出码；规则本身仍然只有站点这一份。
+            </p>
+          </div>
+          <div className="grid gap-6 sm:grid-cols-2">
+            {REASONS.map((reason) => (
+              <Card key={reason.title}>
+                <CardHeader className="flex flex-row items-center gap-3 space-y-0">
+                  <div className="bg-primary/10 text-primary flex size-9 items-center justify-center rounded-full">
+                    <reason.icon className="size-4" />
+                  </div>
+                  <CardTitle className="text-base">{reason.title}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-muted-foreground text-sm">{reason.body}</p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </section>
+
+        <section className="mx-auto max-w-3xl space-y-6">
+          <div className="space-y-2 text-center">
+            <h2 className="text-3xl font-bold tracking-tight">接进 CI</h2>
+            <p className="text-muted-foreground text-sm">
+              check 与 audit 都支持非零退出码；audit 的 JSON 可直接存成构建产物。
+            </p>
+          </div>
+          <CodeBlock>{CI_SNIPPET}</CodeBlock>
+          <ul className="text-muted-foreground mx-auto max-w-xl space-y-2 text-sm">
+            {[
+              "锁定 CLI 版本，避免流水线随最新版漂移",
+              "先跑 check 再跑 audit，失败时能看出是令牌问题还是页面问题",
+              "AGENTS.md 会随 init 生成，不需要额外维护一份规则",
+            ].map((item) => (
+              <li key={item} className="flex items-start gap-2">
+                <Check className="text-primary mt-0.5 size-4 shrink-0" />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="mx-auto max-w-3xl space-y-4 text-center">
+          <h2 className="text-2xl font-bold tracking-tight">把它接进你的仓库</h2>
+          <p className="text-muted-foreground text-sm">
+            也可以直接用 HTTP 读取主题与规则，不安装 CLI 同样可行。
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <Button asChild>
+              <a href={NPM_URL} target="_blank" rel="noopener noreferrer">
+                前往 npm
+                <ArrowRight className="ml-1 size-4" />
+              </a>
+            </Button>
+            <Button asChild variant="outline">
+              <a href={CLI_REPO_URL} target="_blank" rel="noopener noreferrer">
+                阅读 README
+              </a>
+            </Button>
+            <Button asChild variant="ghost">
+              <Link href="/community">先看看社区主题</Link>
+            </Button>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}

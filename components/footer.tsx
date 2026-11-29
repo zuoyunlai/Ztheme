@@ -59,6 +59,14 @@ export function Footer() {
             <h4 className="text-sm font-bold">资源</h4>
             <ul className="space-y-2 text-sm">
               <li>
+                <Link
+                  href="/cli"
+                  className="text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  CLI
+                </Link>
+              </li>
+              <li>
                 <a
                   href="https://github.com/zuoyunlai/Ztheme"
                   className="text-muted-foreground hover:text-foreground transition-colors"
