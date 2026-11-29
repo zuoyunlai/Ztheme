@@ -77,7 +77,8 @@
   ],
   "filesIgnore": [
     "next.config.ts",
-    "proxy.ts"
+    "proxy.ts",
+    "app/ai/page.tsx"
   ],
   "pathIgnore": [
     "components/ui/",

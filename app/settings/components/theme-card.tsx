@@ -350,13 +350,11 @@ export function ThemeCard({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              Are you sure you want to delete your {theme.name} theme?
+              确定要删除主题「{theme.name}」吗？
             </AlertDialogTitle>
             <AlertDialogDescription>
-              This action cannot be undone. This will permanently delete your
-              theme.
-              {isPublished &&
-                " It will also be removed from the community."}
+              此操作不可撤销，主题将被永久删除。
+              {isPublished && " 同时会从社区中移除。"}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -516,7 +514,7 @@ export function ThemeCard({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              Publish &quot;{theme.name}&quot; to the community?
+              将「{theme.name}」发布到社区？
             </DialogTitle>
             <DialogDescription>
               你的主题将在社区页面公开展示，你可以随时取消发布。
@@ -556,7 +554,7 @@ export function ThemeCard({
           <DialogHeader>
             <DialogTitle>编辑标签</DialogTitle>
             <DialogDescription>
-              Update the tags for &quot;{theme.name}&quot;.
+              更新「{theme.name}」的标签。
             </DialogDescription>
           </DialogHeader>
           <TagSelector

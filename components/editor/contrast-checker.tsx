@@ -198,7 +198,7 @@ const ContrastChecker = ({ currentStyles, open, onOpenChange }: ContrastCheckerP
           <ResponsiveDialogHeader className="text-left">
             <ResponsiveDialogTitle>对比度检查</ResponsiveDialogTitle>
             <ResponsiveDialogDescription>
-              WCAG 2.0 AA requires a contrast ratio of at least {MIN_CONTRAST_RATIO}:1{" • "}
+              WCAG 2.0 AA 要求对比度至少为 {MIN_CONTRAST_RATIO}:1{" • "}
               <a
                 href="https://www.w3.org/TR/WCAG21/"
                 target="_blank"
@@ -243,7 +243,7 @@ const ContrastChecker = ({ currentStyles, open, onOpenChange }: ContrastCheckerP
               onClick={() => setFilter("issues")}
             >
               <AlertTriangle className={cn("mr-1 h-3 w-3")} />
-              Issues ({totalIssues})
+              问题（{totalIssues}）
             </Button>
           </div>
         </div>

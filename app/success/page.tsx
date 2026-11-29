@@ -56,7 +56,7 @@ export default function SuccessPage() {
         <CardFooter className="relative border-t pt-6">
           <NoiseEffect />
           <p className="text-muted-foreground w-full text-center text-sm">
-            Need help?{" "}
+            需要帮助？{" "}
             <Link href={`mailto:${SITE_CONTACT_EMAIL}`} className="text-primary hover:underline">
               联系我们
             </Link>

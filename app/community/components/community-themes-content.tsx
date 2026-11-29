@@ -2,6 +2,7 @@
 
 import { useCommunityThemes } from "@/hooks/themes";
 import { useEditorStore } from "@/store/editor-store";
+import type { ThemeEditorState } from "@/types/editor";
 import type {
   CommunityFilterOption,
   CommunityTimeRange,
@@ -84,15 +85,36 @@ export function CommunityThemesContent() {
   );
   const [sheetOpen, setSheetOpen] = useState(false);
   const [previewThemeId, setPreviewThemeId] = useState<string | null>(null);
-  const { themeState, setThemeState } = useEditorStore();
 
-  const handlePreview = useCallback(
-    (theme: CommunityTheme) => {
-      setThemeState({ ...themeState, styles: theme.styles });
-      setPreviewThemeId(theme.id);
-    },
-    [themeState, setThemeState]
-  );
+  // 预览会临时改写全局编辑器状态；关闭/离开时必须恢复，否则用户的未保存改动被顶掉
+  const previewSnapshotRef = useRef<{
+    themeState: ThemeEditorState;
+    historyLength: number;
+  } | null>(null);
+
+  const restorePreviewState = useCallback(() => {
+    const snapshot = previewSnapshotRef.current;
+    if (!snapshot) return;
+    previewSnapshotRef.current = null;
+    useEditorStore.setState((current) => ({
+      themeState: snapshot.themeState,
+      history: current.history.slice(0, snapshot.historyLength),
+    }));
+  }, []);
+
+  useEffect(() => () => restorePreviewState(), [restorePreviewState]);
+
+  const handlePreview = useCallback((theme: CommunityTheme) => {
+    const current = useEditorStore.getState();
+    if (!previewSnapshotRef.current) {
+      previewSnapshotRef.current = {
+        themeState: current.themeState,
+        historyLength: current.history.length,
+      };
+    }
+    current.setThemeState({ ...current.themeState, styles: theme.styles });
+    setPreviewThemeId(theme.id);
+  }, []);
 
   const handleFilterChange = useCallback(
     (newFilter: CommunityFilterOption) => {
@@ -182,7 +204,7 @@ export function CommunityThemesContent() {
                     )}
                   >
                     <SlidersHorizontal className="size-3.5" />
-                    Filters
+                    筛选
                     {hasActiveFilters && (
                       <span className="bg-primary text-primary-foreground flex size-4 items-center justify-center rounded-full text-[10px] font-bold">
                         {(filter !== "all" ? 1 : 0) + tags.length}
@@ -269,24 +291,24 @@ export function CommunityThemesContent() {
                 <div className="p-4">
                   <p className="text-sm font-medium">发布你的主题</p>
                   <p className="text-muted-foreground mt-1.5 text-xs leading-relaxed">
-                    After saving a theme, click the{" "}
+                    保存主题后，点击编辑器里的「
                     <span className="text-foreground font-medium">
                       发布
                     </span>{" "}
-                    button in the editor to share it.
+                    按钮即可分享。
                   </p>
                 </div>
                 <Separator />
                 <div className="p-4">
                   <p className="text-muted-foreground text-xs leading-relaxed">
-                    You can also manage all your saved themes from{" "}
+                    你也可以在{" "}
                     <Link
                       href="/settings/themes"
                       className="text-foreground font-medium underline underline-offset-2"
                     >
                       设置
                     </Link>
-                    .
+                    页管理所有已保存的主题。
                   </p>
                 </div>
               </PopoverContent>
@@ -350,7 +372,10 @@ export function CommunityThemesContent() {
         themes={themes}
         open={!!previewThemeId}
         onOpenChange={(open) => {
-          if (!open) setPreviewThemeId(null);
+          if (!open) {
+            restorePreviewState();
+            setPreviewThemeId(null);
+          }
         }}
         onNavigate={handlePreview}
       />

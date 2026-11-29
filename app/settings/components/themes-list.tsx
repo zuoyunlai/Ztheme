@@ -95,7 +95,7 @@ export function ThemesList({ themes }: ThemesListProps) {
             <Search className="text-muted-foreground mx-auto mb-4 size-12" />
             <h3 className="mb-1 text-lg font-medium">未找到主题</h3>
             <p className="text-muted-foreground text-pretty">
-              No themes match your search term &quot;{searchTerm}&quot;.
+              没有主题匹配搜索词「{searchTerm}」。
             </p>
           </div>
         ) : (

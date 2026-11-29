@@ -307,19 +307,19 @@ const CodePanel: React.FC<CodePanelProps> = ({ themeEditorState, themeId }) => {
               </TabsTrigger>
             )}
             <TabsTrigger value="layout.tsx" className="h-7 px-3 text-sm font-medium">
-              layout.tsx (Next.js)
+              Next.js 布局
             </TabsTrigger>
             <TabsTrigger value="tokens.json" className="h-7 px-3 text-sm font-medium">
-              tokens.json (DTCG)
+              DTCG 令牌
             </TabsTrigger>
             <TabsTrigger value="ios" className="h-7 px-3 text-sm font-medium">
-              Colors.swift (iOS)
+              iOS 颜色
             </TabsTrigger>
             <TabsTrigger value="android" className="h-7 px-3 text-sm font-medium">
-              values/colors.xml
+              Android 颜色
             </TabsTrigger>
             <TabsTrigger value="android-night" className="h-7 px-3 text-sm font-medium">
-              values-night/colors.xml
+              Android 夜间颜色
             </TabsTrigger>
             <TabsIndicator className="bg-background rounded-sm" />
           </TabsList>

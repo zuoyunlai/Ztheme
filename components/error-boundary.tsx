@@ -35,7 +35,7 @@ export class ComponentErrorBoundary extends React.Component<
         <div className="bg-destructive text-destructive-foreground flex size-full items-center justify-center gap-2 p-4">
           <FileWarning className="size-4" />
           <p className="text-sm text-pretty">
-            Something went wrong in component:{" "}
+            组件渲染出错：{" "}
             <span className="font-medium">{this.props.name}</span>
           </p>
         </div>

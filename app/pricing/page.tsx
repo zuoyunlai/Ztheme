@@ -148,7 +148,7 @@ export default function PricingPage() {
               常见问题
             </h2>
             <p className="text-muted-foreground mx-auto max-w-2xl text-base text-balance md:text-lg">
-              Here&apos;s everything you may want to know. For any other info, just{" "}
+              这里汇总了你可能关心的问题；如需更多帮助，请{" "}
               <Link href={`mailto:${SITE_CONTACT_EMAIL}`} className="text-primary hover:underline">
                 联系我们
               </Link>

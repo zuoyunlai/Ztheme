@@ -127,7 +127,7 @@ const ThemeControlPanel = ({ styles, currentMode, onChange }: ThemeControlPanelP
               <div className="text-muted-foreground mb-2 flex items-center gap-2 text-[11px]">
                 <AlertCircle className="size-3.5 shrink-0" />
                 <p>
-                  Custom fonts require embedding.{" "}
+                  自定义字体需要嵌入。
                   <a
                     href="https://tailwindcss.com/docs/font-family"
                     target="_blank"

@@ -9,6 +9,7 @@ import test from "node:test";
 
 import { evaluateThemeContrast, type ContrastPair } from "../utils/contrast-check";
 import { analyzeCjkForProject } from "../utils/cjk-check";
+import { evaluateAssertions } from "../utils/preset-rules";
 
 const PAIRS: ContrastPair[] = [
   ["primary", "primary-foreground", 3],
@@ -62,6 +63,9 @@ async function withFakeSite(fn: (base: string) => Promise<void>) {
         json({
           ...evaluateThemeContrast({ light: body.light, dark: body.dark }, PAIRS, BOUNDARY),
           cjk: analyzeCjkForProject({ light: body.light, dark: body.dark }),
+          assertionResults: Array.isArray(body.assertions)
+            ? evaluateAssertions(body.assertions, { light: body.light, dark: body.dark })
+            : undefined,
         });
       });
       return;
@@ -222,6 +226,33 @@ test("项目侧 CJK 回退：带苹方通过；没声明字体令牌不出现 CJ
   });
 });
 
+test("没有任何契约配对的 CSS 在 --strict 下不能算通过", async () => {
+  await withFakeSite(async (base) => {
+    const file = css("no-pairs", ":root {\n  --brand: #ffffff;\n}\n");
+
+    const strict = await runCli(base, ["check", "--file", file, "--strict"]);
+    assert.equal(strict.code, 1, strict.stdout);
+    assert.ok(/无法判定|没有任何/.test(strict.stdout), strict.stdout);
+    assert.ok(!strict.stdout.includes("对比度全部达标"), strict.stdout);
+
+    const loose = await runCli(base, ["check", "--file", file]);
+    assert.equal(loose.code, 0, "不带 --strict 时只报告不阻断");
+  });
+});
+
+test("只声明 light、缺 dark 时 --strict 失败", async () => {
+  await withFakeSite(async (base) => {
+    const file = css(
+      "light-only",
+      ":root {\n  --primary: #111111;\n  --primary-foreground: #ffffff;\n}\n"
+    );
+
+    const strict = await runCli(base, ["check", "--file", file, "--strict"]);
+    assert.equal(strict.code, 1, strict.stdout);
+    assert.ok(strict.stdout.includes("dark"), strict.stdout);
+  });
+});
+
 test("站点没返回 cjk 时明确提示跳过，而不是静默当成通过", async () => {
   // 旧站点（0.0.9 之前）响应里没有 cjk 字段：CLI 必须说出来，
   // 不能把「没判」包装成「通过」。
@@ -258,7 +289,7 @@ test("站点没返回 cjk 时明确提示跳过，而不是静默当成通过", 
       )
     );
     const run = await runCli("http://127.0.0.1:" + port, ["check", "--file", file, "--strict"]);
-    assert.equal(run.code, 0, "旧站点不阻断，但必须提示");
+    assert.equal(run.code, 1, "旧站点没判 CJK，strict 必须失败");
     assert.match(run.stdout, /CJK 判定.*站点版本过旧|站点版本过旧.*CJK/);
   } finally {
     await new Promise<void>((r) => server.close(() => r()));
@@ -291,6 +322,74 @@ test("check --lock 把 CJK 回退退化也算漂移", async () => {
     const strict = await runCli(base, ["check", "--lock", lockFile, "--file", subject, "--strict"]);
     assert.equal(strict.code, 1, strict.stdout);
     assert.ok(strict.stdout.includes("CJK"), strict.stdout);
+  });
+});
+
+test("check --lock 把新增 unknown 与断言回归也算漂移", async () => {
+  await withFakeSite(async (base) => {
+    const digest = (value: unknown) =>
+      createHash("sha256").update(JSON.stringify(value)).digest("hex").slice(0, 16);
+    const themeDigest = digest({ theme: { label: "Fake" }, light: FAKE_LIGHT, dark: FAKE_DARK });
+
+    // unknown 增加：fails 数量仍为 0，旧实现会误报「无漂移」
+    const unknownSubject = css(
+      "lock-unknown",
+      twoModes(
+        "--primary: color-mix(in oklch, red 50%, blue);\n--primary-foreground: #ffffff;",
+        "--primary: transparent;\n--primary-foreground: #ffffff;"
+      )
+    );
+    const unknownLock = join(dir, "lock-unknown.json");
+    writeFileSync(
+      unknownLock,
+      JSON.stringify({
+        slug: "fake",
+        themeDigest,
+        assertions: [],
+        result: { fails: [], warns: [], unknown: [] },
+      }),
+      "utf8"
+    );
+    const unknownRun = await runCli(base, [
+      "check",
+      "--lock",
+      unknownLock,
+      "--file",
+      unknownSubject,
+      "--strict",
+    ]);
+    assert.equal(unknownRun.code, 1, unknownRun.stdout);
+    assert.ok(unknownRun.stdout.includes("无法判定"), unknownRun.stdout);
+
+    // 断言回归：规则断言失败也必须算漂移
+    const assertionSubject = css(
+      "lock-assertion",
+      twoModes(
+        "--radius: 1rem;\n--primary: #111111;\n--primary-foreground: #ffffff;\n--background: #ffffff;\n--foreground: #111111;",
+        "--radius: 1rem;\n--primary: #ffffff;\n--primary-foreground: #111111;\n--background: #111111;\n--foreground: #ffffff;"
+      )
+    );
+    const assertionLock = join(dir, "lock-assertion.json");
+    writeFileSync(
+      assertionLock,
+      JSON.stringify({
+        slug: "fake",
+        themeDigest,
+        assertions: [{ kind: "radius-tier", token: "control", expect: "md" }],
+        result: { fails: [], warns: [], unknown: [], assertionFails: [] },
+      }),
+      "utf8"
+    );
+    const assertionRun = await runCli(base, [
+      "check",
+      "--lock",
+      assertionLock,
+      "--file",
+      assertionSubject,
+      "--strict",
+    ]);
+    assert.equal(assertionRun.code, 1, assertionRun.stdout);
+    assert.ok(/断言|规则/.test(assertionRun.stdout), assertionRun.stdout);
   });
 });
 

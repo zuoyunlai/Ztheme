@@ -356,7 +356,7 @@ function NoWebsitePreviewLoaded() {
           <div className="flex gap-2">
             <span className="text-foreground font-semibold">2.</span>
             <span>
-              Paste your website&apos;s URL (e.g.,{" "}
+              粘贴你的网站地址（例如{" "}
               <code className="code-inline">http://localhost:3000</code>）即可实时预览应用主题后的效果
             </span>
           </div>
@@ -373,10 +373,10 @@ function NoWebsitePreviewLoaded() {
                   脚本标签
                 </TabsTrigger>
                 <TabsTrigger value="next-app" className="h-7 px-3 text-xs font-medium">
-                  Next.js（App）
+                  Next.js（应用）
                 </TabsTrigger>
                 <TabsTrigger value="next-pages" className="h-7 px-3 text-xs font-medium">
-                  Next.js（Pages）
+                  Next.js（页面）
                 </TabsTrigger>
                 <TabsTrigger value="vite" className="h-7 px-3 text-xs font-medium">
                   Vite

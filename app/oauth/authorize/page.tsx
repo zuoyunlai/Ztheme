@@ -121,7 +121,7 @@ export default function OAuthAuthorizePage() {
               disabled={isLoading}
             >
               <Google className="h-4 w-4" />
-              Continue with Google
+              使用 Google 继续
               {loadingProvider === "google" && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             </Button>
 
@@ -132,7 +132,7 @@ export default function OAuthAuthorizePage() {
               disabled={isLoading}
             >
               <Github className="h-4 w-4" />
-              Continue with GitHub
+              使用 GitHub 继续
               {loadingProvider === "github" && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             </Button>
           </div>

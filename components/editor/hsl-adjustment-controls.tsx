@@ -184,7 +184,7 @@ const HslAdjustmentControls = () => {
           className="text-muted-foreground mb-2 flex w-full items-center justify-center text-xs"
           onClick={() => setIsExpanded(!isExpanded)}
         >
-          {isExpanded ? "Hide" : "显示更多"} presets
+          {isExpanded ? "收起" : "显示更多"} 预设
           <ChevronDown
             className={cn(
               "ml-1 h-4 w-4 transition-transform duration-200",

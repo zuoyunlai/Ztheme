@@ -14,6 +14,7 @@
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import ts from "typescript";
 
 const allowlist = JSON.parse(readFileSync("scripts/i18n-allowlist.json", "utf8"));
 const TERMS = new Set(allowlist.terms.map((t) => t.toLowerCase()));
@@ -37,18 +38,6 @@ function walk(dir, out) {
     if (st.isDirectory()) walk(path, out);
     else if (EXT.test(name)) out.push(path);
   }
-}
-
-/** 从一行里挑出「像 UI 文案」的候选。 */
-function candidates(line) {
-  const out = [];
-  // JSX 文本节点
-  const jsx = line.matchAll(/>([^<>{}]{2,})</g);
-  for (const m of jsx) out.push(m[1]);
-  // 展示型 props / 对象字段
-  const props = line.matchAll(/(label|title|description|placeholder|aria-label|alt)\s*[:=]\s*["'`]([^"'`]{2,})["'`]/g);
-  for (const m of props) out.push(m[2]);
-  return out;
 }
 
 function isEnglishCopy(raw) {
@@ -78,25 +67,81 @@ function isEnglishCopy(raw) {
   return true;
 }
 
+const PROP_NAMES = new Set(["label", "title", "description", "placeholder", "aria-label", "alt"]);
+
 const files = [];
 for (const root of ROOTS) walk(root, files);
 
+if (files.length === 0) {
+  console.error("[i18n-scan] 没有扫描到任何文件：检查运行目录或 ROOTS 配置");
+  process.exit(1);
+}
+
 // --all：连同 components/examples 与 components/ui 一起扫（演示样张与基础组件）
 const includeAll = process.argv.includes("--all");
+const FILES_IGNORE = allowlist.filesIgnore ?? [];
 
 const findings = [];
 for (const file of files) {
   const rel = relative(process.cwd(), file).replace(/\\/g, "/");
+  if (FILES_IGNORE.includes(rel)) continue;
   if (!includeAll && PATH_IGNORE.some((p) => rel.includes(p))) continue;
-  const lines = readFileSync(file, "utf8").split(/\r?\n/);
-  lines.forEach((line, index) => {
+
+  // 用 TS AST 精确取 JSX 文本节点：逐行正则漏跨行文案，宽松的全文件正则会误吞代码
+  const text = readFileSync(file, "utf8");
+  const scriptKind =
+    file.endsWith(".tsx") || file.endsWith(".jsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+  const sourceFile = ts.createSourceFile(
+    file,
+    text,
+    ts.ScriptTarget.Latest,
+    true,
+    scriptKind
+  );
+  const lines = text.split(/\r?\n/);
+  const lineOf = (index) => sourceFile.getLineAndCharacterOfPosition(index).line;
+
+  const report = (raw, index) => {
+    if (index < 0) return;
+    const lineIndex = lineOf(index);
+    const line = lines[lineIndex] ?? "";
     if (LINE_SKIP.some((s) => line.includes(s))) return;
     if (/^\s*=/.test(line)) return; // 类型别名续行
-    for (const raw of candidates(line)) {
-      if (!isEnglishCopy(raw)) continue;
-      findings.push({ file: rel, line: index + 1, text: raw.trim().slice(0, 90) });
+    if (!isEnglishCopy(raw)) return;
+    findings.push({
+      file: rel,
+      line: lineIndex + 1,
+      text: raw.replace(/\s+/g, " ").trim().slice(0, 90),
+    });
+  };
+
+  const visit = (node) => {
+    if (ts.isJsxText(node)) {
+      report(node.getText(sourceFile), node.getStart(sourceFile));
+    } else if (ts.isJsxAttribute(node)) {
+      const name = node.name.getText(sourceFile);
+      const init = node.initializer;
+      if (
+        PROP_NAMES.has(name) &&
+        init &&
+        (ts.isStringLiteral(init) || ts.isNoSubstitutionTemplateLiteral(init))
+      ) {
+        report(init.text, init.getStart(sourceFile));
+      }
+    } else if (ts.isPropertyAssignment(node)) {
+      const name = node.name.getText(sourceFile).replace(/^["']|["']$/g, "");
+      if (
+        PROP_NAMES.has(name) &&
+        (ts.isStringLiteral(node.initializer) ||
+          ts.isNoSubstitutionTemplateLiteral(node.initializer))
+      ) {
+        report(node.initializer.text, node.initializer.getStart(sourceFile));
+      }
     }
-  });
+    ts.forEachChild(node, visit);
+  };
+
+  visit(sourceFile);
 }
 
 const byFile = new Map();

@@ -827,19 +827,43 @@ const main = async () => {
       if (isFile && target) {
         const vars = parseCssVars(readFileSync(target, "utf8"));
         const verdict = await postCheck(vars, lock.assertions);
-        const thenFails = (lock.result && lock.result.fails ? lock.result.fails : []).length;
-        const thenUnknown = (lock.result && lock.result.unknown ? lock.result.unknown : []).length;
+        const thenFails = new Set(lock.result?.fails ?? []);
+        const thenUnknown = new Set(lock.result?.unknown ?? []);
         console.log(
-          "锁定结果：建议修 " + thenFails + " / 无法判定 " + thenUnknown +
+          "锁定结果：建议修 " + thenFails.size + " / 无法判定 " + thenUnknown.size +
             "；当前文件：建议修 " + verdict.fails.length + " / 无法判定 " + verdict.unknown.length
         );
-        if (verdict.fails.length > thenFails) {
-          console.log("漂移：当前文件比锁定版本多了 " + (verdict.fails.length - thenFails) + " 处对比度问题");
-          for (const f of verdict.fails) console.log("  × " + f);
+
+        // 按集合比较而不是条数：修好 A、弄坏 B 时条数不变，但仍然是漂移
+        const newFails = verdict.fails.filter((item) => !thenFails.has(item));
+        if (newFails.length) {
+          console.log("漂移：当前文件新增 " + newFails.length + " 处对比度问题");
+          for (const f of newFails) console.log("  × " + f);
           drift += 1;
         }
+
+        // unknown 增加同样不是「无漂移」：无法判定不等于通过
+        const newUnknown = verdict.unknown.filter((item) => !thenUnknown.has(item));
+        if (newUnknown.length) {
+          console.log("漂移：当前文件新增 " + newUnknown.length + " 处无法判定");
+          for (const u of newUnknown) console.log("  ? " + u);
+          drift += 1;
+        }
+
+        // 规则断言回归：锁文件里记录的失败之外又出现新的失败
+        const thenAssertionFails = new Set(lock.result?.assertionFails ?? []);
+        const newAssertionFails = (verdict.assertionResults ?? []).filter(
+          (result) => !result.ok && !thenAssertionFails.has(result.about)
+        );
+        if (newAssertionFails.length) {
+          console.log("漂移：规则断言新增 " + newAssertionFails.length + " 条失败");
+          for (const item of newAssertionFails) console.log("  × " + item.about + " —— " + item.detail);
+          drift += 1;
+        }
+
         if (verdict.cjk === undefined) {
-          console.log("CJK 判定：站点未返回（站点版本过旧？），锁文件比对时跳过");
+          console.log("漂移：站点未返回 CJK 判定（站点版本过旧），不能当成通过");
+          drift += 1;
         } else if (verdict.cjk.declared && !verdict.cjk.ok) {
           const bad = verdict.cjk.checks.filter((check) => !check.ok);
           console.log("漂移：本地 CSS 的 CJK 回退不满足 " + bad.length + " 条");
@@ -893,6 +917,7 @@ const main = async () => {
     let totalWarns = 0;
     let totalUnknown = 0;
     let totalCjk = 0;
+    let totalSkipped = 0;
     let cjkUnsupported = false;
 
     for (const file of targets) {
@@ -902,6 +927,7 @@ const main = async () => {
         vars = parseCssVars(readFileSync(file, "utf8"));
         if (!Object.keys(vars.light).length && !Object.keys(vars.dark).length) {
           console.log(label + "：跳过（没有 :root / .dark 的 CSS 变量）");
+          totalSkipped += 1;
           continue;
         }
       } else {
@@ -913,6 +939,20 @@ const main = async () => {
       }
 
       const { fails, warns, unknown, assertionResults, cjk } = await postCheck(vars, assertions);
+
+      // 每个模式都必须至少出现一组契约配对；否则「一组都没验」会被当成 0 条通过
+      const missingPairModes = [];
+      for (const mode of ["light", "dark"]) {
+        const hasAnyPair = checks.pairs.some(
+          ([fg, bg]) => fg in vars[mode] || bg in vars[mode]
+        );
+        if (!hasAnyPair) {
+          console.log(label + "：" + mode + " 没有任何契约配对令牌，无法判定");
+          missingPairModes.push(mode);
+          totalUnknown += 1;
+        }
+      }
+
       console.log(
         label + "：检查 " + checks.pairs.length + " 组配对（边界 " + boundary + "，站点契约）"
       );
@@ -956,21 +996,32 @@ const main = async () => {
         }
         totalFails += bad.length;
       }
-      if (!fails.length && !warns.length && !unknown.length && !assertionResults) console.log("对比度全部达标");
+      if (
+        !fails.length &&
+        !warns.length &&
+        !unknown.length &&
+        !assertionResults &&
+        missingPairModes.length === 0
+      ) {
+        console.log("对比度全部达标");
+      }
       totalFails += fails.length;
       totalWarns += warns.length;
       totalUnknown += unknown.length;
     }
 
-    if (targets.length > 1) {
+    if (targets.length > 1 || totalSkipped) {
       console.log(
         "合计：" + targets.length + " 个文件，建议修 " + totalFails + " / 边界 " + totalWarns +
           " / 无法判定 " + totalUnknown +
-          (totalCjk ? " / CJK 未就绪 " + totalCjk : "")
+          (totalCjk ? " / CJK 未就绪 " + totalCjk : "") +
+          (totalSkipped ? " / 跳过 " + totalSkipped : "")
       );
     }
-    // --strict：不达标与无法判定都算失败（边界档保持只提示，与站点门禁一致）
-    if (strict && (totalFails || totalUnknown || totalCjk)) process.exit(1);
+    // --strict：不达标、无法判定、CJK 未判定、被跳过的文件都算失败（边界档保持只提示）
+    if (strict && (totalFails || totalUnknown || totalCjk || totalSkipped || cjkUnsupported)) {
+      process.exit(1);
+    }
     return;
   }
 

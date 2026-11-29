@@ -98,7 +98,7 @@ export function UsageStats() {
             <div className="space-y-1">
               <div className="text-3xl font-bold tracking-tight">{stats?.requests || 0}</div>
               <p className="text-muted-foreground text-sm">
-                requests in {timeframeLabels[timeframe].toLowerCase()}
+                {timeframeLabels[timeframe]}的请求数
               </p>
             </div>
           )}

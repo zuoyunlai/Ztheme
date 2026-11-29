@@ -32,7 +32,7 @@ export function ShareDialog({ open, onOpenChange, url }: ShareDialogProps) {
           <ResponsiveDialogHeader>
             <ResponsiveDialogTitle>分享主题</ResponsiveDialogTitle>
             <ResponsiveDialogDescription>
-              Anyone with this URL will be able to view this theme.
+              任何拿到该链接的人都可以查看这个主题。
             </ResponsiveDialogDescription>
           </ResponsiveDialogHeader>
 

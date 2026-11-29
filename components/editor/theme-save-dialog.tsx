@@ -101,7 +101,7 @@ export function ThemeSaveDialog({
                     更新中
                   </>
                 ) : (
-                  <>Update &ldquo;{existingThemeName}&rdquo;</>
+                  <>更新「{existingThemeName}」</>
                 )}
               </Button>
 

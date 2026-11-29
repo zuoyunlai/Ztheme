@@ -52,7 +52,7 @@ export function TagSelector({
     <div className="space-y-2">
       <div className="flex items-center justify-between">
         <p className="text-sm font-medium">
-          Tags{" "}
+          标签{" "}
           <span className="text-muted-foreground font-normal">
             ({selectedTags.length}/{MAX_TAGS_PER_THEME})
           </span>
