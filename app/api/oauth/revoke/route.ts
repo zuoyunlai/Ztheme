@@ -1,10 +1,13 @@
 import { db } from "@/db";
 import { oauthToken } from "@/db/schema";
-import { authenticateClient, hashToken, oauthError } from "@/lib/oauth";
+import { authenticateClient, hashToken, oauthError, oauthRateLimit } from "@/lib/oauth";
 import { and, eq, or } from "drizzle-orm";
 import { NextRequest } from "next/server";
 
 export async function POST(req: NextRequest) {
+  const limited = await oauthRateLimit(req, "oauth-revoke", 60);
+  if (limited) return limited;
+
   const body = await req.formData().catch(() => null);
   if (!body) {
     return oauthError("invalid_request", "Request body must be form-encoded");

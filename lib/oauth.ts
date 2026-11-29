@@ -6,9 +6,10 @@ import {
 } from "@/lib/constants";
 import { eq, and, isNull } from "drizzle-orm";
 import { randomBytes, createHash, timingSafeEqual } from "crypto";
+import { NextRequest } from "next/server";
+import { rateLimit } from "@/lib/rate-limit";
 import bcrypt from "bcryptjs";
 import cuid from "cuid";
-import { NextRequest } from "next/server";
 
 // --- Token generation & hashing ---
 
@@ -233,4 +234,36 @@ export function oauthError(
   status: number = 400
 ) {
   return Response.json({ error, error_description: description }, { status });
+}
+
+/**
+ * OAuth 端点限流。
+ *
+ * token 端点每次都会做一次 bcrypt 校验，authorize 每次查库；没有限流时，
+ * client_id 半公开（出现在授权链接里）就足以被拿来做 CPU/DB 放大。
+ */
+export async function oauthRateLimit(
+  req: Request,
+  bucket: string,
+  limit: number
+): Promise<Response | null> {
+  const ip =
+    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "anonymous";
+  const result = await rateLimit(`${bucket}:${ip}`, {
+    limit,
+    windowSeconds: 60,
+  });
+  if (result.success) return null;
+
+  return Response.json(
+    { error: "rate_limited", error_description: "Too many requests" },
+    {
+      status: 429,
+      headers: {
+        "Retry-After": String(
+          Math.max(1, Math.ceil((result.reset - Date.now()) / 1000))
+        ),
+      },
+    }
+  );
 }

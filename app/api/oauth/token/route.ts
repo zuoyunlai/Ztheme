@@ -6,12 +6,16 @@ import {
   createTokenPair,
   hashToken,
   oauthError,
+  oauthRateLimit,
   verifyCodeChallenge,
 } from "@/lib/oauth";
 import { eq, and, isNull } from "drizzle-orm";
 import { NextRequest } from "next/server";
 
 export async function POST(req: NextRequest) {
+  const limited = await oauthRateLimit(req, "oauth-token", 120);
+  if (limited) return limited;
+
   const body = await req.formData().catch(() => null);
   if (!body) {
     return oauthError("invalid_request", "Request body must be form-encoded");

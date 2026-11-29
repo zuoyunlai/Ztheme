@@ -35,13 +35,16 @@ jobs:
       # 真正的失败在最后一步用退出码决定。
       - id: scan
         continue-on-error: true
-        run: |
-          set +e
-          npx --yes ztheme-cli@0.0.11 audit "${{ inputs.path }}" --json > ztheme-audit.json
-          echo "status=$?" >> "$GITHUB_OUTPUT"
         env:
+          # 不把调用方的 inputs 直接拼进 run：GitHub expression 在 shell 里
+          # 仍会执行 $(...) / 反引号，必须经 env 传递并按普通字符串展开
+          SCAN_PATH: ${{ inputs.path }}
           ZTHEME_THEME: ${{ inputs.theme }}
           ZTHEME_MAX_WARNINGS: ${{ inputs.max-warnings }}
+        run: |
+          set +e
+          npx --yes ztheme-cli@0.0.11 audit "$SCAN_PATH" --json > ztheme-audit.json
+          echo "status=$?" >> "$GITHUB_OUTPUT"
 
       - if: always()
         uses: actions/upload-artifact@v4

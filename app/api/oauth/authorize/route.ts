@@ -4,6 +4,7 @@ import { OAUTH_AUTHORIZATION_CODE_EXPIRY_SECONDS } from "@/lib/constants";
 import {
   generateSecureToken,
   oauthError,
+  oauthRateLimit,
   parseScopes,
   validateRedirectUri,
   validateRequestedScopes,
@@ -130,6 +131,9 @@ function isTrustedOrigin(origin: string, req: NextRequest): boolean {
  * 在用户毫无交互的情况下拿到授权（顶层 GET 会携带 SameSite=Lax 的会话 Cookie）。
  */
 export async function GET(req: NextRequest) {
+  const limited = await oauthRateLimit(req, "oauth-authorize-get", 120);
+  if (limited) return limited;
+
   const params = toAuthorizeParams(req.nextUrl.searchParams);
   const result = await validateAuthorizeRequest(params);
   if (result instanceof Response) return result;
@@ -146,6 +150,9 @@ export async function GET(req: NextRequest) {
  * decision=deny 时按 OAuth 规范带 error=access_denied 回到客户端。
  */
 export async function POST(req: NextRequest) {
+  const limited = await oauthRateLimit(req, "oauth-authorize-post", 60);
+  if (limited) return limited;
+
   const form = await req.formData().catch(() => null);
   if (!form) {
     return oauthError("invalid_request", "Request body must be form-encoded");
