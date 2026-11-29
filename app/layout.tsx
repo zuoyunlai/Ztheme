@@ -6,7 +6,6 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { ThemeScript } from "@/components/theme-script";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { ChatProvider } from "@/hooks/use-chat-context";
 import { SITE_NAME, SITE_URL, SITE_TITLE, SITE_DESCRIPTION } from "@/lib/site";
 import { FONT_CSS_ORIGIN } from "@/lib/fonts-cdn";
 import { LocaleProvider } from "@/i18n/provider";
@@ -88,7 +87,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   <AuthDialogWrapper />
                   <GetProDialogWrapper />
                   <Toaster />
-                  <ChatProvider>{children}</ChatProvider>
+                  {children}
                 </TooltipProvider>
               </ThemeProvider>
             </QueryProvider>

@@ -4,6 +4,8 @@ import { withSentryConfig } from "@sentry/nextjs/config";
 const nextConfig: NextConfig = {
   // Docker 生产镜像只带运行时所需文件（.next/standalone + static + public）
   output: "standalone",
+  // 允许把构建产物写到临时目录：dev server 正在占用 .next 时也能安全跑一次 build
+  distDir: process.env.NEXT_DIST_DIR || ".next",
 
   /**
    * 统一安全响应头。

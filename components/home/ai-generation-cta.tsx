@@ -1,8 +1,13 @@
-import { AIChatDemo } from "@/components/examples/ai-chat-demo";
+import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Check } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
+
+// 演示聊天依赖 tiptap/streamdown：懒加载，别让营销首页首屏背上编辑器依赖
+const AIChatDemo = dynamic(() =>
+  import("@/components/examples/ai-chat-demo").then((mod) => mod.AIChatDemo)
+);
 
 export function AIGenerationCTA() {
   return (

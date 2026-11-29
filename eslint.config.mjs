@@ -79,6 +79,7 @@ const eslintConfig = [
   {
     ignores: [
       ".next/**",
+      ".next-*/**",
       "node_modules/**",
       // 站点静态产物与 Next 生成文件不属于手写源码
       "public/**",
