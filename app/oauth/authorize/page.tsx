@@ -11,8 +11,18 @@ import { useEffect, useState } from "react";
 const SCOPE_LABELS: Record<string, string> = {
   "themes:read": "读取你保存的主题",
   "themes:write": "创建与修改你账号下的主题（写入前会做对比度校验）",
-  "profile:read": "Read your profile (name, email)",
+  "profile:read": "读取你的资料（名称、邮箱）",
 };
+
+const HIDDEN_PARAM_KEYS = [
+  "client_id",
+  "redirect_uri",
+  "response_type",
+  "scope",
+  "state",
+  "code_challenge",
+  "code_challenge_method",
+] as const;
 
 export default function OAuthAuthorizePage() {
   const searchParams = useSearchParams();
@@ -21,7 +31,6 @@ export default function OAuthAuthorizePage() {
   const [loadingProvider, setLoadingProvider] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [appName, setAppName] = useState<string | null>(null);
-  const [redirecting, setRedirecting] = useState(false);
 
   const clientId = searchParams.get("client_id");
   const scopes =
@@ -48,14 +57,6 @@ export default function OAuthAuthorizePage() {
       .catch(() => setError("应用校验失败"));
   }, [clientId]);
 
-  useEffect(() => {
-    if (!session || redirecting || error) return;
-
-    setRedirecting(true);
-    const apiUrl = `/api/oauth/authorize?${searchParams.toString()}`;
-    window.location.href = apiUrl;
-  }, [session, searchParams, redirecting, error]);
-
   const callbackURL = `/oauth/authorize?${searchParams.toString()}`;
 
   const handleSignIn = async (provider: "google" | "github") => {
@@ -81,7 +82,7 @@ export default function OAuthAuthorizePage() {
     );
   }
 
-  if (isPending || redirecting || !appName) {
+  if (isPending || !appName) {
     return (
       <div className="flex min-h-svh items-center justify-center bg-background">
         <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
@@ -89,55 +90,101 @@ export default function OAuthAuthorizePage() {
     );
   }
 
+  const scopeList = scopes.length > 0 && (
+    <div className="mt-6 border-t pt-4">
+      <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        请求的权限
+      </p>
+      <ul className="space-y-1.5 text-sm text-muted-foreground">
+        {scopes.map((scope) => (
+          <li key={scope}>{SCOPE_LABELS[scope] ?? scope}</li>
+        ))}
+      </ul>
+    </div>
+  );
+
+  // 未登录：先登录，登录成功回到本页再展示同意按钮
+  if (!session) {
+    return (
+      <div className="flex min-h-svh items-center justify-center bg-background px-4">
+        <div className="w-full max-w-sm">
+          <div className="mb-8 text-center">
+            <p className="text-sm text-muted-foreground">登录以授权</p>
+            <h1 className="mt-1 text-lg font-semibold text-foreground">{appName}</h1>
+          </div>
+
+          <div className="space-y-3">
+            <Button
+              variant="outline"
+              onClick={() => handleSignIn("google")}
+              className="h-10 w-full justify-center gap-2"
+              disabled={isLoading}
+            >
+              <Google className="h-4 w-4" />
+              Continue with Google
+              {loadingProvider === "google" && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+            </Button>
+
+            <Button
+              variant="outline"
+              onClick={() => handleSignIn("github")}
+              className="h-10 w-full justify-center gap-2"
+              disabled={isLoading}
+            >
+              <Github className="h-4 w-4" />
+              Continue with GitHub
+              {loadingProvider === "github" && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+            </Button>
+          </div>
+
+          {scopeList}
+        </div>
+      </div>
+    );
+  }
+
+  // 已登录：必须显式点「授权」才会签发 code；服务端 POST 校验会话与同源
   return (
     <div className="flex min-h-svh items-center justify-center bg-background px-4">
       <div className="w-full max-w-sm">
         <div className="mb-8 text-center">
-          <p className="text-sm text-muted-foreground">登录以</p>
-          <h1 className="mt-1 text-lg font-semibold text-foreground">
-            {appName}
-          </h1>
+          <p className="text-sm text-muted-foreground">授权</p>
+          <h1 className="mt-1 text-lg font-semibold text-foreground">{appName}</h1>
         </div>
 
-        <div className="space-y-3">
-          <Button
-            variant="outline"
-            onClick={() => handleSignIn("google")}
-            className="h-10 w-full justify-center gap-2"
-            disabled={isLoading}
-          >
-            <Google className="h-4 w-4" />
-            Continue with Google
-            {loadingProvider === "google" && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-          </Button>
+        <p className="text-sm text-muted-foreground">
+          授权后，{appName} 将获得以下权限：
+        </p>
+        {scopeList}
 
-          <Button
-            variant="outline"
-            onClick={() => handleSignIn("github")}
-            className="h-10 w-full justify-center gap-2"
-            disabled={isLoading}
-          >
-            <Github className="h-4 w-4" />
-            Continue with GitHub
-            {loadingProvider === "github" && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-          </Button>
-        </div>
+        <form method="POST" action="/api/oauth/authorize" className="mt-8 space-y-3">
+          {HIDDEN_PARAM_KEYS.map((key) => {
+            const value = searchParams.get(key);
+            return value ? (
+              <input key={key} type="hidden" name={key} value={value} />
+            ) : null;
+          })}
 
-        {scopes.length > 0 && (
-          <div className="mt-6 border-t pt-4">
-            <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              请求的权限
-            </p>
-            <ul className="space-y-1.5 text-sm text-muted-foreground">
-              {scopes.map((scope) => (
-                <li key={scope}>{SCOPE_LABELS[scope] ?? scope}</li>
-              ))}
-            </ul>
-          </div>
-        )}
+          <button
+            type="submit"
+            name="decision"
+            value="approve"
+            className="inline-flex h-10 w-full items-center justify-center rounded-md bg-primary text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+          >
+            授权
+          </button>
+          <button
+            type="submit"
+            name="decision"
+            value="deny"
+            className="inline-flex h-10 w-full items-center justify-center rounded-md border border-input bg-background text-sm font-medium text-foreground transition-colors hover:bg-accent"
+          >
+            拒绝
+          </button>
+        </form>
 
         <p className="mt-6 text-center text-xs text-muted-foreground/60">
-          Authorizing will grant {appName} access to the permissions above.
+          你可以随时在账号设置中撤销授权。
         </p>
       </div>
     </div>

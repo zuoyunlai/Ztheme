@@ -1,5 +1,7 @@
 import { ImageResponse } from "next/og";
 import { getPublicTheme } from "@/actions/themes";
+import type { ThemeStyles } from "@/types/theme";
+import { sanitizeStylesForExport } from "@/utils/theme-value-guard";
 
 // Image metadata
 export const size = {
@@ -17,15 +19,19 @@ export default async function Image({
 }) {
   const { themeId } = await params;
   const theme = await getPublicTheme(themeId);
+  // 配色来自用户主题：先过滤掉 url()/声明逃逸等值，再交给 OG 渲染器
+  const safeLight = theme
+    ? sanitizeStylesForExport(theme.styles as ThemeStyles).light
+    : undefined;
 
   // Set default colors if theme doesn't exist
-  const primaryColor = theme?.styles?.light?.primary || "#000000";
-  const secondaryColor = theme?.styles?.light?.secondary || "#ffffff";
-  const accentColor = theme?.styles?.light?.accent || "#0070f3";
-  const mutedColor = theme?.styles?.light?.muted || "#f5f5f5";
-  const borderColor = theme?.styles?.light?.border || "#e5e5e5";
-  const backgroundColor = theme?.styles?.light?.background || "#ffffff";
-  const foregroundColor = theme?.styles?.light?.foreground || "#000000";
+  const primaryColor = safeLight?.primary || "#000000";
+  const secondaryColor = safeLight?.secondary || "#ffffff";
+  const accentColor = safeLight?.accent || "#0070f3";
+  const mutedColor = safeLight?.muted || "#f5f5f5";
+  const borderColor = safeLight?.border || "#e5e5e5";
+  const backgroundColor = safeLight?.background || "#ffffff";
+  const foregroundColor = safeLight?.foreground || "#000000";
   const themeName = theme?.name || "Theme";
 
   return new ImageResponse(

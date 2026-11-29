@@ -5,6 +5,8 @@ import { renderThemeCard } from "@/utils/theme-card";
 import { defaultPresets } from "@/utils/theme-presets";
 import { getPresetRules } from "@/utils/preset-rules";
 import { resolveSlug } from "@/utils/preset-lifecycle";
+import { sanitizeStylesForExport } from "@/utils/theme-value-guard";
+import type { ThemeStyles } from "@/types/theme";
 
 /**
  * GET /r/themes/<slug>/card
@@ -37,7 +39,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       slug,
       label: theme.name,
       origin: "用户/社区主题",
-      styles: theme.styles,
+      styles: sanitizeStylesForExport(theme.styles as ThemeStyles),
       source: "derived",
     });
     return new Response(body, {

@@ -1,5 +1,5 @@
 import { oauthError, requireAuth } from "@/lib/oauth";
-import { getThemeVersionDiff } from "@/actions/theme-versions";
+import { getThemeVersionDiffForUser } from "@/lib/theme-version-service";
 import { NextRequest } from "next/server";
 
 /**
@@ -18,9 +18,12 @@ export async function GET(
   const from = Number(url.searchParams.get("from"));
   const to = Number(url.searchParams.get("to"));
 
-  const result = await getThemeVersionDiff(themeId, from, to, {
-    actingUserId: auth.tokenData.userId,
-  });
+  const result = await getThemeVersionDiffForUser(
+    auth.tokenData.userId,
+    themeId,
+    from,
+    to
+  );
   if (!result.success) {
     const message = result.error?.message ?? "Theme not found";
     const status = /无效的版本号|缺少主题 ID/.test(message) ? 400 : 404;

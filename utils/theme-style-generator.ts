@@ -5,6 +5,7 @@ import { getShadowMap } from "./shadows";
 import { defaultLightThemeStyles } from "@/config/theme";
 import { ThemeStyles } from "@/types/theme";
 import { extractFontFamily } from "./fonts";
+import { sanitizeStylesForExport } from "./theme-value-guard";
 
 type ThemeMode = "light" | "dark";
 
@@ -318,7 +319,7 @@ export const generateThemeCode = (
     throw new Error("Invalid theme styles: missing light or dark mode");
   }
 
-  const themeStyles = themeEditorState.styles as ThemeStyles;
+  const themeStyles = sanitizeStylesForExport(themeEditorState.styles as ThemeStyles);
   const formatColor = (color: string) => colorFormatter(color, colorFormat, tailwindVersion);
 
   const lightTheme = generateThemeVariables(themeStyles, "light", formatColor);
@@ -388,7 +389,7 @@ export const generateTailwindConfigCode = (
     throw new Error("Invalid theme styles: missing light or dark mode");
   }
 
-  const themeStyles = themeEditorState.styles as ThemeStyles;
+  const themeStyles = sanitizeStylesForExport(themeEditorState.styles as ThemeStyles);
   return generateTailwindV3Config(themeStyles, colorFormat);
 };
 
@@ -407,7 +408,7 @@ export const generateLayoutCode = (themeEditorState: ThemeEditorState): string =
     throw new Error("Invalid theme styles: missing light or dark mode");
   }
 
-  const themeStyles = themeEditorState.styles as ThemeStyles;
+  const themeStyles = sanitizeStylesForExport(themeEditorState.styles as ThemeStyles);
   const lightStyles = themeStyles.light;
 
   const googleFonts: { importName: string; varName: string; cssVar: string }[] = [];

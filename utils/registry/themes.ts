@@ -7,6 +7,7 @@ import { colorFormatter } from "@/utils/color-converter";
 import { brandRegistryCss } from "./brand-css";
 import { getShadowMap } from "@/utils/shadows";
 import { getPresetThemeStyles } from "@/utils/theme-preset-helper";
+import { sanitizeStylesForExport } from "@/utils/theme-value-guard";
 
 // Convert HSL color to the format expected by shadcn registry
 const convertToRegistryColor = (color: string): string => {
@@ -27,7 +28,8 @@ const convertThemeStyles = (styles: ThemeStyles) => {
   const { light, dark } = styles;
 
   const convertTheme = (theme: ThemeStyleProps): ThemeStyleProps => {
-    const result: ThemeStyleProps = theme;
+    // 克隆后再改写：原实现直接改入参，会污染调用方的 themeStyles
+    const result: ThemeStyleProps = { ...theme };
     const convertColor = (color?: string) =>
       convertToRegistryColor(color || "");
 
@@ -93,7 +95,9 @@ export const generateThemeRegistryItemFromStyles = (
   name: string,
   themeStyles: ThemeStyles
 ) => {
-  const { light, dark } = convertThemeStyles(themeStyles);
+  // 历史数据可能带注入值；导出前先删掉非法键，默认值会补位
+  const safeStyles = sanitizeStylesForExport(themeStyles);
+  const { light, dark } = convertThemeStyles(safeStyles);
 
   // Generate shadow variables for both light and dark modes
   const lightShadows = getShadowMap({
@@ -116,7 +120,7 @@ export const generateThemeRegistryItemFromStyles = (
         },
       },
       // 多品牌：registry 装下来也要带 [data-brand] 变量，否则品牌静默消失
-      ...brandRegistryCss(themeStyles.brands, colorFormatter),
+      ...brandRegistryCss(safeStyles.brands, colorFormatter),
     },
     cssVars: {
       theme: {

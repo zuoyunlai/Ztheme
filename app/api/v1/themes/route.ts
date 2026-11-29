@@ -1,8 +1,8 @@
 import { db } from "@/db";
 import { theme as themeTable } from "@/db/schema";
 import { requireAuth } from "@/lib/oauth";
+import { createThemeForUser } from "@/lib/theme-service";
 import { summarizeThemeContrast } from "@/utils/contrast-check";
-import { createTheme } from "@/actions/themes";
 import type { ThemeStyles } from "@/types/theme";
 import { eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
@@ -66,10 +66,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const created = await createTheme(
-      { name, styles },
-      { actingUserId: auth.tokenData.userId }
-    );
+    const created = await createThemeForUser(auth.tokenData.userId, { name, styles });
     if (!created.success) {
       // 配额满了不该报 400（不是请求有问题），也不该静默成功
       const code = created.error?.code;

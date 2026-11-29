@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { getViewableTheme } from "@/actions/themes";
 import { themeToDtcg } from "@/utils/dtcg-export";
 import { getBuiltInThemeStyles } from "@/utils/theme-preset-helper";
+import { sanitizeStylesForExport } from "@/utils/theme-value-guard";
 import type { ThemeStyles } from "@/types/theme";
 
 /**
@@ -29,7 +30,7 @@ export async function GET(
       : await getViewableTheme(slug);
 
     // ThemeStyles 已含 brands（types/theme.ts），这里编译期就有类型，不必手写结构
-    const styles = theme.styles as ThemeStyles;
+    const styles = sanitizeStylesForExport(theme.styles as ThemeStyles);
 
     const dtcg = themeToDtcg({
       name: theme.name,

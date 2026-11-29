@@ -8,6 +8,8 @@
  * 约定：品牌通过 `<html data-brand="acme">` 激活；深色模式再叠加 `.dark`，
  * 即 `<html data-brand="acme" class="dark">`。
  */
+import { isSafeBrandId } from "./theme-value-guard";
+
 export type BrandCssInput = {
   /** 品牌 id（slug，已做 kebab-case 校验） */
   id: string;
@@ -28,6 +30,7 @@ export function brandCssBlocks(brands: BrandCssInput[]): string {
   if (!brands.length) return "";
 
   return brands
+    .filter(({ id }) => isSafeBrandId(id))
     .map(({ id, light, dark }) => {
       return [
         `\n/* brand: ${id} —— <html data-brand="${id}"> 激活；深色叠加 .dark */`,

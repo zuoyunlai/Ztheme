@@ -43,6 +43,7 @@ import { kv } from "@vercel/kv";
 import { evaluateThemeContrast } from "@/utils/contrast-check";
 import { summarizeThemeContrastApca } from "@/utils/contrast-apca-config";
 import { PRESET_CHECKS } from "@/utils/preset-rules";
+import { assertThemeValuesSafe } from "@/utils/theme-value-guard";
 
 const ratelimit = new Ratelimit({
   redis: kv,
@@ -306,6 +307,19 @@ export async function publishTheme(
 
     if (!existingTheme) {
       throw new ThemeNotFoundError("Theme not found or not owned by user");
+    }
+
+    // publish 是恶意主题流向公开面的最后一关：历史数据可能绕过写入门槛
+    try {
+      assertThemeValuesSafe(existingTheme.styles);
+    } catch (error) {
+      if (error instanceof ValidationError) {
+        return actionError(
+          ErrorCode.VALIDATION_ERROR,
+          "主题包含不安全的令牌值，已拒绝发布"
+        );
+      }
+      throw error;
     }
 
     // 发布前跑一遍对比度规则：只提示，不阻断（规则默认不挡创作者，

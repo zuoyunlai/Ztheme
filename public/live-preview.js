@@ -32,6 +32,20 @@ function checkShadcnSupport() {
 // ----- FONT LOADING UTILITIES -----
 const DEFAULT_FONT_WEIGHTS = ["400", "500", "600", "700"];
 
+// 主题值来自编辑器（可能被恶意主题/AI 注入）：拼进 <style> 文本前必须挡住
+// 能闭合声明或规则的字符，否则宿主站点会被注入任意 CSS。
+function isSafeCssValue(value) {
+  return (
+    typeof value === "string" &&
+    value.length > 0 &&
+    value.length <= 400 &&
+    !/[;{}<>\\@]/.test(value) &&
+    !/url\s*\(/i.test(value) &&
+    !/expression\s*\(/i.test(value) &&
+    !/[\u0000-\u001f\u007f]/.test(value)
+  );
+}
+
 function extractFontFamily(fontFamilyValue) {
   if (!fontFamilyValue) return null;
   const firstFont = fontFamilyValue.split(",")[0].trim();
@@ -77,13 +91,13 @@ function overrideFontClasses(root, fonts) {
 
   // Build CSS rules for font class overrides
   const cssRules = [];
-  if (fonts.sans) {
+  if (fonts.sans && isSafeCssValue(fonts.sans)) {
     cssRules.push(`.font-sans { font-family: ${fonts.sans} !important; }`);
   }
-  if (fonts.serif) {
+  if (fonts.serif && isSafeCssValue(fonts.serif)) {
     cssRules.push(`.font-serif { font-family: ${fonts.serif} !important; }`);
   }
-  if (fonts.mono) {
+  if (fonts.mono && isSafeCssValue(fonts.mono)) {
     cssRules.push(`.font-mono { font-family: ${fonts.mono} !important; }`);
   }
 
@@ -164,6 +178,7 @@ function overrideShadowClass(root, themeStyles, mode) {
   // Build CSS rules for font class overrides
   const cssRules = [];
   Object.entries(shadowMap).forEach(([name, value]) => {
+    if (!isSafeCssValue(value)) return;
     cssRules.push(`.${name} { box-shadow: ${value} !important; }`);
   });
 
@@ -194,7 +209,7 @@ function loadThemeFonts(root, themeStyles) {
 
 // ----- THEME STYLES APPLICATION -----
 function applyStyleProperty(root, key, value) {
-  if (typeof value === "string" && value.trim()) {
+  if (typeof value === "string" && value.trim() && isSafeCssValue(value) && /^[a-z0-9-]+$/.test(key)) {
     root.style.setProperty(`--${key}`, value);
   }
 };

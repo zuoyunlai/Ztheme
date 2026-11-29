@@ -20,7 +20,7 @@ This outputs a `client_id` and `client_secret`. The secret is shown once and can
 
 ## Authorization flow
 
-Standard OAuth 2.0 Authorization Code flow. PKCE is supported but optional.
+Standard OAuth 2.0 Authorization Code flow. PKCE is supported and, when used, must be `S256` (plain is rejected). Requested scopes must be a subset of the scopes registered for the app; a read-only client cannot escalate to `themes:write`. The authorization endpoint always renders a consent page — an authorization code is only issued after the signed-in user explicitly approves.
 
 ### 1. Redirect the user to authorize
 
@@ -33,11 +33,13 @@ GET https://ztheme.example.com/api/oauth/authorize
   &state=RANDOM_STRING
 ```
 
-If the user is not signed in, they'll be shown a sign-in page. After signing in, they're redirected to your `redirect_uri` with an authorization code:
+If the user is not signed in, they'll be shown a sign-in page. After signing in (or if already signed in), they'll see the app name and the requested permissions, and must click **授权** (Approve) before being redirected to your `redirect_uri`:
 
 ```
 https://myapp.com/callback?code=AUTH_CODE&state=RANDOM_STRING
 ```
+
+Clicking **拒绝** (Deny) redirects back with `error=access_denied` and the original `state`.
 
 ### 2. Exchange the code for tokens
 

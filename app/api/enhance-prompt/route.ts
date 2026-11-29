@@ -1,4 +1,4 @@
-import { recordAIUsage, tryConsumeFreeQuota, updateAIUsageTokens } from "@/actions/ai-usage";
+import { recordAIUsageForUser, tryConsumeFreeQuota, updateAIUsageTokensForUser } from "@/lib/ai-usage-core";
 import { ENHANCE_PROMPT_SYSTEM } from "@/lib/ai/prompts";
 import { baseProviderOptions, myProvider } from "@/lib/ai/providers";
 import { handleError } from "@/lib/error-response";
@@ -48,7 +48,7 @@ export async function POST(req: NextRequest) {
     const model = myProvider.languageModel("prompt-enhancement");
     // 与 generate-theme 同一口径：润色也占免费额度，且在进入生成前原子写入。
     const usage = subscriptionCheck.isSubscribed
-      ? await recordAIUsage({ modelId: model.modelId })
+      ? await recordAIUsageForUser(userId, { modelId: model.modelId })
       : await tryConsumeFreeQuota({
           userId,
           quota: AI_REQUEST_FREE_TIER_LIMIT,
@@ -74,7 +74,8 @@ export async function POST(req: NextRequest) {
       providerOptions: baseProviderOptions,
       onEnd: async ({ totalUsage }) => {
         try {
-          await updateAIUsageTokens(
+          await updateAIUsageTokensForUser(
+            userId,
             usage.id,
             totalUsage.inputTokens ?? 0,
             totalUsage.outputTokens ?? 0

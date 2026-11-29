@@ -3,6 +3,7 @@ import { ThemeStyles } from "@/types/theme";
 import { mergeThemeStylesWithDefaults } from "@/utils/theme-styles";
 import { toast } from "@/components/ui/use-toast";
 import { sanitizeThemeStyles } from "@/utils/theme-sanitize";
+import { sanitizeThemeValues } from "@/utils/theme-value-guard";
 
 import { describeContrastRepair, repairThemeContrast } from "./contrast-repair";
 
@@ -26,9 +27,25 @@ export function applyGeneratedTheme(themeStyles: ThemeStyles, suggestedName?: st
     });
   }
 
+  // 过了非法色这一关，挡住字体/长度/透明度里的声明逃逸
+  const { styles: guardedStyles, dropped: unsafeValues } = sanitizeThemeValues(
+    safeStyles,
+    themeState.styles
+  );
+  if (unsafeValues.length > 0) {
+    console.warn("[ai] 已回退不安全的主题值：", unsafeValues.slice(0, 5));
+    toast({
+      title: "部分主题值无效",
+      description:
+        unsafeValues.length +
+        " 个不安全的令牌值已回退为当前主题的值：" +
+        unsafeValues.slice(0, 3).map((d) => d.key).join("、"),
+    });
+  }
+
   // 过了非法色这一关，再过对比度这一关：模型稳定地交出「白字压浅灰」这类 1.61:1，
   // 以前只在发布时才提示、AI 路径根本不查。这里先修，修不动才告知。
-  const contrast = repairThemeContrast(safeStyles);
+  const contrast = repairThemeContrast(guardedStyles);
   const contrastNote = describeContrastRepair(contrast);
   if (contrastNote) {
     toast({

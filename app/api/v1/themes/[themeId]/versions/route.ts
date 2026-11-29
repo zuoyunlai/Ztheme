@@ -1,5 +1,5 @@
 import { oauthError, requireAuth } from "@/lib/oauth";
-import { listThemeVersions } from "@/actions/theme-versions";
+import { listThemeVersionsForUser } from "@/lib/theme-version-service";
 import { NextRequest } from "next/server";
 
 /**
@@ -16,7 +16,7 @@ export async function GET(
   if (auth.error) return auth.error;
 
   const { themeId } = await params;
-  const result = await listThemeVersions(themeId, { actingUserId: auth.tokenData.userId });
+  const result = await listThemeVersionsForUser(auth.tokenData.userId, themeId);
   if (!result.success) {
     return oauthError("not_found", result.error?.message ?? "Theme not found", 404);
   }

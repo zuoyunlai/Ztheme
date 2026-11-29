@@ -5,7 +5,7 @@ import {
   OAUTH_REFRESH_TOKEN_EXPIRY_SECONDS,
 } from "@/lib/constants";
 import { eq, and, isNull } from "drizzle-orm";
-import { randomBytes, createHash } from "crypto";
+import { randomBytes, createHash, timingSafeEqual } from "crypto";
 import bcrypt from "bcryptjs";
 import cuid from "cuid";
 import { NextRequest } from "next/server";
@@ -41,6 +41,19 @@ export function validateScopes(scopes: string[]): scopes is OAuthScope[] {
   return scopes.every((s) => VALID_SCOPES.includes(s as OAuthScope));
 }
 
+/**
+ * 请求的 scope 必须是应用注册时批准范围的子集。
+ *
+ * 只对照全局 VALID_SCOPES 远远不够：那样一个只被批准 themes:read 的客户端
+ * 只要在授权链接里写 themes:write 就能自升权限。
+ */
+export function validateRequestedScopes(
+  appScopes: readonly string[],
+  requested: readonly string[]
+): boolean {
+  return requested.every((scope) => appScopes.includes(scope));
+}
+
 export function parseScopes(scopeString: string): string[] {
   return scopeString
     .split(/[\s,]+/)
@@ -64,16 +77,13 @@ export function verifyCodeChallenge(
   codeChallenge: string,
   method: string
 ): boolean {
-  if (method === "S256") {
-    const hash = createHash("sha256")
-      .update(codeVerifier)
-      .digest("base64url");
-    return hash === codeChallenge;
-  }
-  if (method === "plain") {
-    return codeVerifier === codeChallenge;
-  }
-  return false;
+  // 只接受 S256；plain 等于把 verifier 明文放在授权请求里，起不到拦截作用
+  if (method !== "S256") return false;
+  const hash = createHash("sha256").update(codeVerifier).digest("base64url");
+  const given = Buffer.from(hash, "utf8");
+  const expected = Buffer.from(codeChallenge, "utf8");
+  if (given.length !== expected.length) return false;
+  return timingSafeEqual(given, expected);
 }
 
 // --- Token creation ---

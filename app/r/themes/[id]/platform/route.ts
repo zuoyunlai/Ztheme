@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { getViewableTheme } from "@/actions/themes";
 import { themeToAndroidColors, themeToIosColors } from "@/utils/platform-export";
 import { getBuiltInThemeStyles } from "@/utils/theme-preset-helper";
+import { sanitizeStylesForExport } from "@/utils/theme-value-guard";
 import type { ThemeStyles } from "@/types/theme";
 
 /**
@@ -42,7 +43,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   try {
     const builtIn = getBuiltInThemeStyles(slug);
     const theme = builtIn ? { name: builtIn.name, styles: builtIn.styles } : await getViewableTheme(slug);
-    const styles = theme.styles as ThemeStyles;
+    const styles = sanitizeStylesForExport(theme.styles as ThemeStyles);
     const input = { name: theme.name, light: styles.light, dark: styles.dark };
 
     if (target === "ios") return textResponse(themeToIosColors(input), "text/plain; charset=utf-8");

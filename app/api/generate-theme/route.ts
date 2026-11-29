@@ -1,4 +1,4 @@
-import { recordAIUsage, tryConsumeFreeQuota, updateAIUsageTokens } from "@/actions/ai-usage";
+import { recordAIUsageForUser, tryConsumeFreeQuota, updateAIUsageTokensForUser } from "@/lib/ai-usage-core";
 import { THEME_GENERATION_TOOLS } from "@/lib/ai/generate-theme/tools";
 import { GENERATE_THEME_SYSTEM } from "@/lib/ai/prompts";
 import { getLocale } from "@/i18n/server";
@@ -67,7 +67,7 @@ export async function POST(req: NextRequest) {
     // 免费额度由原子占用最终裁决；前面的校验只用于尽早提示与识别订阅身份。
     const model = myProvider.languageModel("base");
     const usage = subscriptionCheck.isSubscribed
-      ? await recordAIUsage({ modelId: model.modelId })
+      ? await recordAIUsageForUser(userId, { modelId: model.modelId })
       : await tryConsumeFreeQuota({
           userId,
           quota: AI_REQUEST_FREE_TIER_LIMIT,
@@ -112,7 +112,8 @@ export async function POST(req: NextRequest) {
           onEnd: async (result) => {
             const { totalUsage } = result;
             try {
-              await updateAIUsageTokens(
+              await updateAIUsageTokensForUser(
+                userId,
                 usage.id,
                 totalUsage.inputTokens ?? 0,
                 totalUsage.outputTokens ?? 0

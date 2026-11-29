@@ -1,4 +1,5 @@
 import type { ThemeStyles } from "@/types/theme";
+import { isSafeBrandId, themeValueIssue } from "@/utils/theme-value-guard";
 
 /**
  * 把多品牌 token 集转成 shadcn registry 能吃的 css 对象。
@@ -16,11 +17,14 @@ export function brandRegistryCss(
 
   const out: Record<string, Record<string, string>> = {};
   for (const [id, set] of Object.entries(brands)) {
+    // 品牌 id 会进入 CSS 选择器；非法 id 直接跳过，避免闭合规则
+    if (!isSafeBrandId(id)) continue;
     const toVars = (source: Record<string, unknown>) => {
       const vars: Record<string, string> = {};
       for (const [key, value] of Object.entries(source)) {
         if (typeof value !== "string") continue;
         if (/^(radius|font-|tracking|spacing|letter-|shadow|leading)/i.test(key)) continue;
+        if (themeValueIssue(key, value)) continue;
         vars["--" + key] = convertColor(value);
       }
       return vars;

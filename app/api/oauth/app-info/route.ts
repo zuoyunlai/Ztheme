@@ -12,7 +12,7 @@ export async function GET(req: NextRequest) {
   }
 
   const [app] = await db
-    .select({ name: oauthApp.name, description: oauthApp.description })
+    .select({ name: oauthApp.name, description: oauthApp.description, scopes: oauthApp.scopes })
     .from(oauthApp)
     .where(and(eq(oauthApp.clientId, clientId), eq(oauthApp.isActive, true)))
     .limit(1);
@@ -21,5 +21,5 @@ export async function GET(req: NextRequest) {
     return oauthError("invalid_client", "Unknown client_id");
   }
 
-  return Response.json({ name: app.name, description: app.description });
+  return Response.json({ name: app.name, description: app.description, scopes: app.scopes });
 }

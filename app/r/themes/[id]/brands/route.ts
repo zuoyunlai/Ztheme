@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 
 import { getViewableTheme } from "@/actions/themes";
 import { getBuiltInThemeStyles } from "@/utils/theme-preset-helper";
+import { sanitizeStylesForExport } from "@/utils/theme-value-guard";
+import type { ThemeStyles } from "@/types/theme";
 
 /**
  * GET /r/themes/<slug>/brands
@@ -22,7 +24,8 @@ export async function GET(
   try {
     const builtIn = getBuiltInThemeStyles(slug);
     const styles = builtIn ? builtIn.styles : (await getViewableTheme(slug)).styles;
-    const brands = (styles as { brands?: Record<string, unknown> }).brands ?? {};
+    const safeStyles = sanitizeStylesForExport(styles as ThemeStyles);
+    const brands = safeStyles.brands ?? {};
 
     return NextResponse.json(
       { slug, count: Object.keys(brands).length, brands },

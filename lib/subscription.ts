@@ -1,6 +1,4 @@
-"use server";
-
-import { getMyAllTimeRequestCount } from "@/actions/ai-usage";
+import { getAllTimeRequestCount } from "@/lib/ai-usage-core";
 import { SubscriptionCheck } from "@/types/subscription";
 import { AI_REQUEST_FREE_TIER_LIMIT } from "./constants";
 import { db } from "@/db";
@@ -21,7 +19,7 @@ export async function validateSubscriptionAndUsage(userId: string): Promise<Subs
   try {
     const [activeSubscription, requestsUsed] = await Promise.all([
       getMyActiveSubscription(userId),
-      getMyAllTimeRequestCount(userId),
+      getAllTimeRequestCount(userId),
     ]);
 
     const isSubscribed =

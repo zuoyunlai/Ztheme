@@ -1,8 +1,8 @@
 import { db } from "@/db";
 import { theme as themeTable } from "@/db/schema";
 import { oauthError, requireAuth } from "@/lib/oauth";
+import { updateThemeForUser } from "@/lib/theme-service";
 import { summarizeThemeContrast } from "@/utils/contrast-check";
-import { updateTheme } from "@/actions/themes";
 import type { ThemeStyles } from "@/types/theme";
 import { eq, and } from "drizzle-orm";
 import { NextRequest } from "next/server";
@@ -82,10 +82,11 @@ export async function PATCH(
 
   try {
     // updateTheme 返回原始记录（不是 ActionResult），抛错表示不存在/校验失败
-    const updated = await updateTheme(
-      { id: themeId, name, styles },
-      { actingUserId: auth.tokenData.userId }
-    );
+    const updated = await updateThemeForUser(auth.tokenData.userId, {
+      id: themeId,
+      name,
+      styles,
+    });
     return Response.json({
       data: { id: updated.id, name: updated.name, url: "/editor/theme/" + updated.id },
       ...(contrast ? { contrast } : {}),

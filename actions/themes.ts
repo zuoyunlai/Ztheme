@@ -1,13 +1,12 @@
 "use server";
 
-import { z } from "zod";
 import { db } from "@/db";
 import { theme as themeTable, communityTheme } from "@/db/schema";
 import { eq, and, sql } from "drizzle-orm";
 import cuid from "cuid";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
-import { themeStylesSchema, type ThemeStyles } from "@/types/theme";
+import { type ThemeStyles } from "@/types/theme";
 import { cache } from "react";
 import {
   UnauthorizedError,
@@ -18,13 +17,12 @@ import {
   actionSuccess,
   type ActionResult,
 } from "@/types/errors";
-import { MAX_FREE_THEMES } from "@/lib/constants";
-import { getMyActiveSubscription } from "@/lib/subscription";
 import { logError } from "@/lib/shared";
-import { recordThemeVersion } from "@/actions/theme-versions";
-import { mergeThemeStylesWithDefaults } from "@/utils/theme-styles";
+import { checkThemeQuota, createThemeForUser, updateThemeForUser } from "@/lib/theme-service";
+import { recordThemeVersion } from "@/lib/theme-version-service";
 import { describeVerification, type VerificationSummary } from "@/utils/verification-summary";
 import { verifyTheme } from "@/utils/theme-verified";
+import { assertThemeValuesSafe } from "@/utils/theme-value-guard";
 
 // Helper to get user ID with better error handling
 async function getCurrentUserId(): Promise<string> {
@@ -40,40 +38,9 @@ async function getCurrentUserId(): Promise<string> {
 }
 
 /**
- * 主题数量上限：免费用户 MAX_FREE_THEMES 个，订阅用户不限。
- * createTheme 与 forkTheme 共用，避免两条创建路径口径漂移。
+ * 主题数量上限与创建/更新实现都在 lib/theme-service（只能在服务端 import）。
+ * 这里只负责把会话身份传给服务层，身份不能从客户端参数取。
  */
-async function checkThemeQuota(userId: string) {
-  const userThemes = await db
-    .select({ id: themeTable.id })
-    .from(themeTable)
-    .where(eq(themeTable.userId, userId));
-
-  if (userThemes.length < MAX_FREE_THEMES) return null;
-
-  const activeSubscription = await getMyActiveSubscription(userId);
-  const isSubscribed =
-    !!activeSubscription &&
-    activeSubscription?.productId === process.env.NEXT_PUBLIC_TWEAKCN_PRO_PRODUCT_ID;
-
-  if (isSubscribed) return null;
-
-  return actionError(
-    ErrorCode.THEME_LIMIT_REACHED,
-    `You have reached the limit of ${MAX_FREE_THEMES} themes.`
-  );
-}
-
-const createThemeSchema = z.object({
-  name: z.string().min(1, "Theme name cannot be empty").max(50, "Theme name too long"),
-  styles: themeStylesSchema,
-});
-
-const updateThemeSchema = z.object({
-  id: z.string().min(1, "Theme ID required"),
-  name: z.string().min(1, "Theme name cannot be empty").max(50, "Theme name too long").optional(),
-  styles: themeStylesSchema.optional(),
-});
 
 // Layer 1: Clean server actions with proper error handling
 export async function getThemes() {
@@ -216,55 +183,13 @@ export async function verifyMyTheme(themeId: string): Promise<ActionResult<Verif
 }
 
 /**
- * `actingUserId` 用于 OAuth 授权场景：那条请求带的是 Bearer token、没有浏览器会话，
- * 调用方（app/api/v1/themes）已按 scope + token 校验过身份后把 userId 传进来。
- * 页面/编辑器路径不传，仍走会话。归属校验与配额都还在本函数里，不另写一套。
+ * 页面/编辑器路径的创建入口：身份只来自会话。
+ * OAuth 的 Bearer 路径走 lib/theme-service 的 createThemeForUser，不经过本 action。
  */
-export async function createTheme(
-  formData: { name: string; styles: ThemeStyles },
-  options?: { actingUserId?: string }
-) {
+export async function createTheme(formData: { name: string; styles: ThemeStyles }) {
   try {
-    const userId = options?.actingUserId ?? (await getCurrentUserId());
-
-    // 上游预设（如 twitter）缺个别排版键：先补默认值再校验，否则保存直接报「无效输入」
-    const normalizedStyles = mergeThemeStylesWithDefaults({
-      light: formData.styles?.light,
-      dark: formData.styles?.dark,
-      brands: formData.styles?.brands,
-    });
-    const validation = createThemeSchema.safeParse({
-      name: formData.name,
-      styles: normalizedStyles,
-    });
-    if (!validation.success) {
-      throw new ValidationError("Invalid input", validation.error.format());
-    }
-
-    // Check theme limit
-    const quotaError = await checkThemeQuota(userId);
-    if (quotaError) return quotaError;
-
-    const { name, styles } = validation.data;
-    const newThemeId = cuid();
-    const now = new Date();
-
-    const [insertedTheme] = await db
-      .insert(themeTable)
-      .values({
-        id: newThemeId,
-        userId: userId,
-        name: name,
-        styles: styles,
-        createdAt: now,
-        updatedAt: now,
-      })
-      .returning();
-
-    // v1：创建即第一版，之后每次保存各记一版（保留最近 MAX_THEME_VERSIONS 版）
-    await recordThemeVersion(insertedTheme.id, insertedTheme.name, insertedTheme.styles);
-
-    return actionSuccess(insertedTheme);
+    const userId = await getCurrentUserId();
+    return await createThemeForUser(userId, formData);
   } catch (error) {
     logError(error as Error, { action: "createTheme", formData: { name: formData.name } });
     throw error;
@@ -292,6 +217,16 @@ export async function forkTheme(themeId: string) {
     } catch (error) {
       if (error instanceof ThemeNotFoundError) {
         return actionError(ErrorCode.THEME_NOT_FOUND, "主题不存在或不可见");
+      }
+      throw error;
+    }
+
+    // 来源可能是写入门槛上线前落库的公开主题：复制时也不能把注入值带进新主题
+    try {
+      assertThemeValuesSafe(source.styles as ThemeStyles);
+    } catch (error) {
+      if (error instanceof ValidationError) {
+        return actionError(ErrorCode.VALIDATION_ERROR, "主题包含不安全的令牌值，无法复制");
       }
       throw error;
     }
@@ -324,55 +259,14 @@ export async function forkTheme(themeId: string) {
   }
 }
 
-export async function updateTheme(
-  formData: { id: string; name?: string; styles?: ThemeStyles },
-  options?: { actingUserId?: string }
-) {
+export async function updateTheme(formData: {
+  id: string;
+  name?: string;
+  styles?: ThemeStyles;
+}) {
   try {
-    const userId = options?.actingUserId ?? (await getCurrentUserId());
-
-    // 同样先补默认值再校验（只有传了 styles 时才需要）
-    const validation = updateThemeSchema.safeParse(
-      formData.styles
-        ? {
-            ...formData,
-            styles: mergeThemeStylesWithDefaults({
-              light: formData.styles.light,
-              dark: formData.styles.dark,
-              brands: formData.styles.brands,
-            }),
-          }
-        : formData
-    );
-    if (!validation.success) {
-      throw new ValidationError("Invalid input", validation.error.format());
-    }
-
-    const { id: themeId, name, styles } = validation.data;
-
-    if (!name && !styles) {
-      throw new ValidationError("No update data provided");
-    }
-
-    const updateData: Partial<typeof themeTable.$inferInsert> = {
-      updatedAt: new Date(),
-    };
-    if (name) updateData.name = name;
-    if (styles) updateData.styles = styles;
-
-    const [updatedTheme] = await db
-      .update(themeTable)
-      .set(updateData)
-      .where(and(eq(themeTable.id, themeId), eq(themeTable.userId, userId)))
-      .returning();
-
-    if (!updatedTheme) {
-      throw new ThemeNotFoundError("Theme not found or not owned by user");
-    }
-
-    await recordThemeVersion(updatedTheme.id, updatedTheme.name, updatedTheme.styles);
-
-    return updatedTheme;
+    const userId = await getCurrentUserId();
+    return await updateThemeForUser(userId, formData);
   } catch (error) {
     logError(error as Error, { action: "updateTheme", themeId: formData.id });
     throw error;

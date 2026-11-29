@@ -41,7 +41,7 @@ test("免费额度并发占用严格封顶，且计数与用量行一致", async
     },
   ]);
 
-  const { tryConsumeFreeQuota } = await import("../actions/ai-usage");
+  const { tryConsumeFreeQuota } = await import("../lib/ai-usage-core");
 
   const freshResults = await Promise.all(
     Array.from({ length: 12 }, () =>

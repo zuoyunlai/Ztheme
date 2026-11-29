@@ -4,6 +4,7 @@ import { getShadowMap } from "@/utils/shadows";
 import { defaultLightThemeStyles, defaultDarkThemeStyles } from "@/config/theme";
 import { SYSTEM_FONTS } from "@/utils/fonts";
 import { brandCssBlocks } from "@/utils/brand-css";
+import { sanitizeStylesForExport } from "@/utils/theme-value-guard";
 
 type FontConfig = {
   family: string;
@@ -97,8 +98,10 @@ function generateColorVariables(styles: ThemeStyleProps): string {
 }
 
 export function generateV0GlobalsCss(themeStyles: ThemeStyles): string {
-  const light = { ...defaultLightThemeStyles, ...themeStyles.light };
-  const dark = { ...defaultDarkThemeStyles, ...themeStyles.dark };
+  // 历史数据里可能有注入值；生成前先兜底，非法键直接删掉，由默认值补位
+  const safeStyles = sanitizeStylesForExport(themeStyles);
+  const light = { ...defaultLightThemeStyles, ...safeStyles.light };
+  const dark = { ...defaultDarkThemeStyles, ...safeStyles.dark };
 
   const lightShadows = getShadowMap({ styles: { light, dark }, currentMode: "light" });
   const darkShadows = getShadowMap({ styles: { light, dark }, currentMode: "dark" });
@@ -107,19 +110,19 @@ export function generateV0GlobalsCss(themeStyles: ThemeStyles): string {
   const darkVars = generateColorVariables(dark);
 
   // 多品牌：v0 导出的 globals.css 也要带 [data-brand] 段，否则装进 v0 后品牌丢失
-  const brandBlocks = themeStyles.brands
+  const brandBlocks = safeStyles.brands
     ? brandCssBlocks(
-        Object.keys(themeStyles.brands)
+        Object.keys(safeStyles.brands)
           .sort()
           .map((id) => ({
             id,
             light: generateColorVariables({
               ...defaultLightThemeStyles,
-              ...themeStyles.brands![id].light,
+              ...safeStyles.brands![id].light,
             } as ThemeStyleProps),
             dark: generateColorVariables({
               ...defaultDarkThemeStyles,
-              ...themeStyles.brands![id].dark,
+              ...safeStyles.brands![id].dark,
             } as ThemeStyleProps),
           }))
       )
@@ -228,7 +231,8 @@ ${brandBlocks}`;
 }
 
 export function generateV0LayoutTsx(themeStyles: ThemeStyles): string {
-  const fonts = extractGoogleFonts(themeStyles);
+  const safeStyles = sanitizeStylesForExport(themeStyles);
+  const fonts = extractGoogleFonts(safeStyles);
   const hasFonts = fonts.length > 0;
 
   // Generate font imports
@@ -295,7 +299,7 @@ export default function Page() {
       <div className="relative overflow-hidden border-b border-border">
         <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-accent/5" />
         <div className="relative max-w-5xl mx-auto px-6 py-20">
-          <h1 className="text-6xl font-bold tracking-tight text-balance">${themeName}</h1>
+          <h1 className="text-6xl font-bold tracking-tight text-balance">{${JSON.stringify(themeName)}}</h1>
         </div>
       </div>
 
