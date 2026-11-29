@@ -1,15 +1,15 @@
 import { defaultPresets } from "@/utils/theme-presets";
+import { SITE_URL } from "@/lib/site";
 
-import { headers } from "next/headers";
-
-/** 优先用配置的站点地址；否则用本次请求的 host 拼绝对地址，避免 agent 拿到相对路径。 */
-async function resolveOrigin(): Promise<string> {
-  const configured = (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/$/, "");
-  if (configured) return configured;
-  const h = await headers();
-  const host = h.get("host") ?? "localhost:3000";
-  const proto = h.get("x-forwarded-proto") ?? "http";
-  return proto + "://" + host;
+/**
+ * 绝对地址只用配置的站点地址。
+ *
+ * 之前未配置时回退到请求 Host：响应又是 public 缓存，伪造 Host 可把「给 agent
+ * 看的主题目录」污染成攻击者域名。部署方应设 NEXT_PUBLIC_SITE_URL / BASE_URL；
+ * 未配置时回落到 SITE_URL 的 localhost 默认值，至少不可被请求头控制。
+ */
+function resolveOrigin(): string {
+  return SITE_URL.replace(/\/$/, "");
 }
 
 /**
@@ -22,7 +22,7 @@ async function resolveOrigin(): Promise<string> {
 const KEY_TOKENS = ["background", "foreground", "primary", "primary-foreground", "radius"] as const;
 
 export async function GET() {
-  const SITE = await resolveOrigin();
+  const SITE = resolveOrigin();
 
   const rows = Object.entries(defaultPresets).map(([slug, preset]) => {
     const light = preset.styles.light as Record<string, string>;

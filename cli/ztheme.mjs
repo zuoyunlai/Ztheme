@@ -40,8 +40,27 @@ const die = (msg) => {
   process.exit(1);
 };
 
+/**
+ * 网络抖动的有限重试：并行 CI / 本机端口刚就绪时，单次 fetch 失败不应
+ * 直接把整次 check 判成失败。只重试网络异常，HTTP 4xx/5xx 原样返回。
+ */
+const fetchWithRetry = async (url, init, attempts = 3) => {
+  let lastError;
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      return await fetch(url, init);
+    } catch (error) {
+      lastError = error;
+      if (attempt < attempts) {
+        await new Promise((resolve) => setTimeout(resolve, 150 * attempt));
+      }
+    }
+  }
+  throw lastError;
+};
+
 const getJson = async (path) => {
-  const res = await fetch(BASE + path);
+  const res = await fetchWithRetry(BASE + path);
   if (!res.ok) die("请求失败 " + res.status + "：" + BASE + path);
   return res.json();
 };
@@ -118,7 +137,7 @@ const expandCssTargets = (input) => {
  * 返回 { fails, warns, unknown }，其中 unknown 不是通过。
  */
 const postCheck = async (vars, assertions) => {
-  const res = await fetch(BASE + "/r/check", {
+  const res = await fetchWithRetry(BASE + "/r/check", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
@@ -160,7 +179,7 @@ const failWith = (msg, code = 1) => {
 
 const tryGetJson = async (path) => {
   try {
-    const res = await fetch(BASE + path);
+    const res = await fetchWithRetry(BASE + path);
     if (!res.ok) return null;
     return await res.json();
   } catch {

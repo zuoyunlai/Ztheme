@@ -110,6 +110,56 @@ function twoModes(light: string, dark: string) {
 }
 
 // 0.0.2 的实测缺陷：CLI 只认 hex/oklch，rgb/hsl/命名色被静默跳过，然后打印「对比度全部达标」。
+test("站点首次连接失败会有限重试，而不是直接判失败", async () => {
+  let calls = 0;
+  const server = createServer((req, res) => {
+    calls += 1;
+    if (calls === 1) {
+      req.socket.destroy();
+      return;
+    }
+    const url = req.url ?? "";
+    const json = (data: unknown) => {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify(data));
+    };
+    if (url === "/r/themes/registry.json") return json({ items: [{ name: "fake" }] });
+    if (url === "/r/themes/fake/rules")
+      return json({ checks: { boundary: BOUNDARY, pairs: PAIRS }, assertions: ASSERTIONS });
+    if (url === "/r/check" && req.method === "POST") {
+      let raw = "";
+      req.on("data", (chunk) => (raw += chunk));
+      req.on("end", () => {
+        const body = JSON.parse(raw || "{}");
+        json({
+          ...evaluateThemeContrast({ light: body.light, dark: body.dark }, PAIRS, BOUNDARY),
+          cjk: analyzeCjkForProject({ light: body.light, dark: body.dark }),
+        });
+      });
+      return;
+    }
+    res.writeHead(404).end();
+  });
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", () => r()));
+  const addr = server.address();
+  const port = typeof addr === "object" && addr ? addr.port : 0;
+
+  try {
+    const file = css(
+      "retry",
+      twoModes(
+        "--primary: #111111;\n--primary-foreground: #ffffff;\n--background: #ffffff;\n--foreground: #111111;",
+        "--primary: #ffffff;\n--primary-foreground: #111111;\n--background: #111111;\n--foreground: #ffffff;"
+      )
+    );
+    const run = await runCli("http://127.0.0.1:" + port, ["check", "--file", file, "--strict"]);
+    assert.equal(run.code, 0, run.stdout);
+    assert.ok(calls >= 2, "应至少重试一次");
+  } finally {
+    await new Promise<void>((r) => server.close(() => r()));
+  }
+});
+
 test("四种颜色写法给出同一个判定", async () => {
   await withFakeSite(async (base) => {
     const variants: Record<string, string> = {

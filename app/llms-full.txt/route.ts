@@ -1,15 +1,9 @@
 import { defaultPresets } from "@/utils/theme-presets";
+import { SITE_URL } from "@/lib/site";
 
-import { headers } from "next/headers";
-
-/** 优先用配置的站点地址；否则用本次请求的 host 拼绝对地址，避免 agent 拿到相对路径。 */
-async function resolveOrigin(): Promise<string> {
-  const configured = (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/$/, "");
-  if (configured) return configured;
-  const h = await headers();
-  const host = h.get("host") ?? "localhost:3000";
-  const proto = h.get("x-forwarded-proto") ?? "http";
-  return proto + "://" + host;
+/** 绝对地址只用配置的站点地址，不信任请求 Host（响应可被公共缓存）。 */
+function resolveOrigin(): string {
+  return SITE_URL.replace(/\/$/, "");
 }
 
 /**
@@ -38,7 +32,7 @@ const TOKENS = [
 ] as const;
 
 export async function GET() {
-  const SITE = await resolveOrigin();
+  const SITE = resolveOrigin();
   const blocks: string[] = [];
   for (const [slug, preset] of Object.entries(defaultPresets)) {
     const lines: string[] = ["## " + preset.label + "（" + slug + "）", ""];
