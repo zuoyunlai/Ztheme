@@ -4,6 +4,36 @@ import { withSentryConfig } from "@sentry/nextjs/config";
 const nextConfig: NextConfig = {
   // Docker 生产镜像只带运行时所需文件（.next/standalone + static + public）
   output: "standalone",
+
+  /**
+   * 统一安全响应头。
+   *
+   * CSP 只放低风险的 frame-ancestors/object-src/base-uri：不引入 script-src，
+   * 避免与 Next 的内联引导脚本、PostHog、Sentry 打架；点击劫持与插件对象
+   * 这两类风险先关掉。HSTS 只在 HTTPS 下生效，HTTP 开发环境会被浏览器忽略。
+   */
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+          {
+            key: "Strict-Transport-Security",
+            value: "max-age=31536000; includeSubDomains",
+          },
+          {
+            key: "Content-Security-Policy",
+            value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+          },
+        ],
+      },
+    ];
+  },
+
   /**
    * PGlite 只能在 Node 运行时跑，但它内部依赖 node:fs / node:module。
    * instrumentation.ts 会被编译两份（node + edge），那个 `await import("./db/pglite")`

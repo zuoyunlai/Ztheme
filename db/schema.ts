@@ -63,16 +63,20 @@ export const verification = pgTable("verification", {
   updatedAt: timestamp("updated_at"),
 });
 
-export const theme = pgTable("theme", {
-  id: text("id").primaryKey(),
-  userId: text("user_id")
-    .notNull()
-    .references(() => user.id, { onDelete: "cascade" }),
-  name: text("name").notNull(),
-  styles: json("styles").$type<ThemeStyles>().notNull(),
-  createdAt: timestamp("created_at").notNull(),
-  updatedAt: timestamp("updated_at").notNull(),
-});
+export const theme = pgTable(
+  "theme",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    styles: json("styles").$type<ThemeStyles>().notNull(),
+    createdAt: timestamp("created_at").notNull(),
+    updatedAt: timestamp("updated_at").notNull(),
+  },
+  (table) => [index("theme_user_idx").on(table.userId)]
+);
 
 /**
  * 主题版本快照（2026-11-26，P1 切片）。
@@ -100,43 +104,51 @@ export const themeVersion = pgTable(
   ]
 );
 
-export const aiUsage = pgTable("ai_usage", {
-  id: text("id").primaryKey(),
-  userId: text("user_id")
-    .notNull()
-    .references(() => user.id, { onDelete: "cascade" }),
-  modelId: text("model_id").notNull(),
-  promptTokens: text("prompt_tokens").notNull().default("0"),
-  completionTokens: text("completion_tokens").notNull().default("0"),
-  daysSinceEpoch: text("days_since_epoch").notNull(),
-  createdAt: timestamp("created_at").notNull(),
-});
+export const aiUsage = pgTable(
+  "ai_usage",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    modelId: text("model_id").notNull(),
+    promptTokens: text("prompt_tokens").notNull().default("0"),
+    completionTokens: text("completion_tokens").notNull().default("0"),
+    daysSinceEpoch: text("days_since_epoch").notNull(),
+    createdAt: timestamp("created_at").notNull(),
+  },
+  (table) => [index("ai_usage_user_idx").on(table.userId)]
+);
 
-export const subscription = pgTable("subscription", {
-  id: text("id").primaryKey(),
-  createdAt: timestamp("createdAt").notNull(),
-  modifiedAt: timestamp("modifiedAt"),
-  amount: integer("amount").notNull(),
-  currency: text("currency").notNull(),
-  recurringInterval: text("recurringInterval").notNull(),
-  status: text("status").notNull(),
-  currentPeriodStart: timestamp("currentPeriodStart").notNull(),
-  currentPeriodEnd: timestamp("currentPeriodEnd").notNull(),
-  cancelAtPeriodEnd: boolean("cancelAtPeriodEnd").notNull().default(false),
-  canceledAt: timestamp("canceledAt"),
-  startedAt: timestamp("startedAt").notNull(),
-  endsAt: timestamp("endsAt"),
-  endedAt: timestamp("endedAt"),
-  customerId: text("customerId").notNull(),
-  productId: text("productId").notNull(),
-  discountId: text("discountId"),
-  checkoutId: text("checkoutId").notNull(),
-  customerCancellationReason: text("customerCancellationReason"),
-  customerCancellationComment: text("customerCancellationComment"),
-  metadata: text("metadata"), // JSON string
-  customFieldData: text("customFieldData"), // JSON string
-  userId: text("userId").references(() => user.id),
-});
+export const subscription = pgTable(
+  "subscription",
+  {
+    id: text("id").primaryKey(),
+    createdAt: timestamp("createdAt").notNull(),
+    modifiedAt: timestamp("modifiedAt"),
+    amount: integer("amount").notNull(),
+    currency: text("currency").notNull(),
+    recurringInterval: text("recurringInterval").notNull(),
+    status: text("status").notNull(),
+    currentPeriodStart: timestamp("currentPeriodStart").notNull(),
+    currentPeriodEnd: timestamp("currentPeriodEnd").notNull(),
+    cancelAtPeriodEnd: boolean("cancelAtPeriodEnd").notNull().default(false),
+    canceledAt: timestamp("canceledAt"),
+    startedAt: timestamp("startedAt").notNull(),
+    endsAt: timestamp("endsAt"),
+    endedAt: timestamp("endedAt"),
+    customerId: text("customerId").notNull(),
+    productId: text("productId").notNull(),
+    discountId: text("discountId"),
+    checkoutId: text("checkoutId").notNull(),
+    customerCancellationReason: text("customerCancellationReason"),
+    customerCancellationComment: text("customerCancellationComment"),
+    metadata: text("metadata"), // JSON string
+    customFieldData: text("customFieldData"), // JSON string
+    userId: text("userId").references(() => user.id),
+  },
+  (table) => [index("subscription_user_idx").on(table.userId)]
+);
 
 /** 签名有效但处理失败的 webhook；只死信已验证事件，避免公开端点被用来灌库。 */
 export const webhookDeadLetter = pgTable("webhook_dead_letter", {
@@ -222,6 +234,7 @@ export const communityTheme = pgTable(
   (table) => [
     index("community_theme_published_at_idx").on(table.publishedAt),
     index("community_theme_like_count_idx").on(table.likeCount),
+    index("community_theme_user_idx").on(table.userId),
   ]
 );
 

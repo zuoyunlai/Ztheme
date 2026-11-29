@@ -102,6 +102,23 @@ test("v1 接口只返回本人主题，并严格区分缺 scope、无令牌与�
     (listBody.data as Array<{ id: string }>).map((row) => row.id).sort(),
     ["v1-owner-theme-1", "v1-owner-theme-2"]
   );
+  assert.equal(listBody.pagination.total, 2);
+
+  // 分页：limit/offset 生效，非法参数返回 400
+  const pageResponse = await listRoute.GET(
+    request("/api/v1/themes?limit=1&offset=1", themesToken.access_token)
+  );
+  assert.equal(pageResponse.status, 200);
+  const pageBody = await pageResponse.json();
+  assert.equal((pageBody.data as unknown[]).length, 1);
+  assert.deepEqual(pageBody.pagination, { limit: 1, offset: 1, total: 2 });
+
+  for (const query of ["limit=0", "limit=101", "offset=-1", "limit=abc"]) {
+    const bad = await listRoute.GET(
+      request("/api/v1/themes?" + query, themesToken.access_token)
+    );
+    assert.equal(bad.status, 400, query);
+  }
 
   // 详情：本人 200，他人 404（不暴露存在性）
   const ownDetail = await detailRoute.GET(

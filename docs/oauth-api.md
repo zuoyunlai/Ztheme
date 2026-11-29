@@ -171,7 +171,14 @@ Returns the authenticated user's profile. Requires `profile:read` scope.
 
 ### `GET /api/v1/themes`
 
-Returns all themes owned by the authenticated user. Requires `themes:read` scope.
+Returns themes owned by the authenticated user, newest updated first. Requires `themes:read` scope.
+
+Query parameters:
+
+| Param | Default | Range |
+|---|---|---|
+| `limit` | 20 | 1–100 |
+| `offset` | 0 | ≥ 0 |
 
 ```json
 {
@@ -183,7 +190,8 @@ Returns all themes owned by the authenticated user. Requires `themes:read` scope
       "createdAt": "2025-01-01T00:00:00.000Z",
       "updatedAt": "2025-01-01T00:00:00.000Z"
     }
-  ]
+  ],
+  "pagination": { "limit": 20, "offset": 0, "total": 1 }
 }
 ```
 

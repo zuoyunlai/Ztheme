@@ -4,12 +4,38 @@ import { requireAuth } from "@/lib/oauth";
 import { createThemeForUser } from "@/lib/theme-service";
 import { summarizeThemeContrast } from "@/utils/contrast-check";
 import type { ThemeStyles } from "@/types/theme";
-import { eq } from "drizzle-orm";
+import { count, desc, eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
+
+const DEFAULT_LIMIT = 20;
+const MAX_LIMIT = 100;
 
 export async function GET(req: NextRequest) {
   const auth = await requireAuth(req, "themes:read");
   if (auth.error) return auth.error;
+
+  const url = new URL(req.url);
+  const limit = Number(url.searchParams.get("limit") ?? DEFAULT_LIMIT);
+  const offset = Number(url.searchParams.get("offset") ?? 0);
+
+  if (!Number.isInteger(limit) || limit < 1 || limit > MAX_LIMIT) {
+    return Response.json(
+      { error: "invalid_limit", message: `limit must be 1..${MAX_LIMIT}` },
+      { status: 400 }
+    );
+  }
+  if (!Number.isInteger(offset) || offset < 0) {
+    return Response.json(
+      { error: "invalid_offset", message: "offset must be >= 0" },
+      { status: 400 }
+    );
+  }
+
+  const where = eq(themeTable.userId, auth.tokenData.userId);
+  const [totalRow] = await db
+    .select({ count: count() })
+    .from(themeTable)
+    .where(where);
 
   const themes = await db
     .select({
@@ -20,9 +46,15 @@ export async function GET(req: NextRequest) {
       updatedAt: themeTable.updatedAt,
     })
     .from(themeTable)
-    .where(eq(themeTable.userId, auth.tokenData.userId));
+    .where(where)
+    .orderBy(desc(themeTable.updatedAt))
+    .limit(limit)
+    .offset(offset);
 
-  return Response.json({ data: themes });
+  return Response.json({
+    data: themes,
+    pagination: { limit, offset, total: Number(totalRow?.count ?? 0) },
+  });
 }
 
 /**
