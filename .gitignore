@@ -72,3 +72,6 @@ cli/*.tgz
 
 # Trae IDE 工作区（设计稿请放 docs/specs/）
 /.trae/
+
+# Claude Code 本地个人配置（权限、钩子等，不入库）
+/.claude/settings.local.json
