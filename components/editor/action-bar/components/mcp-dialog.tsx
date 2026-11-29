@@ -74,7 +74,7 @@ export function MCPDialog({ open, onOpenChange }: MCPDialogProps) {
   };
 
   useEffect(() => {
-    setOrigin(process.env.NEXT_PUBLIC_SITE_URL ?? window.location.origin);
+    setOrigin(process.env.NEXT_PUBLIC_SITE_URL || window.location.origin);
   }, []);
 
   useEffect(() => {

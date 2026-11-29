@@ -46,7 +46,7 @@ export async function GET(request: Request) {
   }
 
   const { token, expiresAt } = createThemeAccessToken(session.user.id);
-  const origin = (process.env.NEXT_PUBLIC_SITE_URL ?? new URL(request.url).origin).replace(/\/$/, "");
+  const origin = (process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin).replace(/\/$/, "");
 
   return NextResponse.json(
     {

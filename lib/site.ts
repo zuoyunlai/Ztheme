@@ -3,8 +3,8 @@
 export const SITE_NAME = "Ztheme";
 
 export const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL ??
-  process.env.BASE_URL ??
+  process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
+  process.env.BASE_URL?.trim() ||
   "http://localhost:3001";
 
 export const SITE_REPO = "https://github.com/zuoyunlai/Ztheme";

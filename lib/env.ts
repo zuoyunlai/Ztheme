@@ -1,0 +1,108 @@
+type EnvLike = Record<string, string | undefined>;
+
+export type EnvIssue = {
+  level: "error" | "warn";
+  key: string;
+  message: string;
+};
+
+export type EnvInspection = {
+  errors: EnvIssue[];
+  warnings: EnvIssue[];
+};
+
+/**
+ * 启动期环境体检。
+ *
+ * 目标是让「按 .env.example 部署后悄悄坏掉」变成启动日志里看得见的一行：
+ * - 生产必需项缺失 / 仍用 pglite → error
+ * - 可选能力（KV、AI、Polar、PostHog）缺失 → warn
+ *
+ * 只报告，不 throw：自托管的常见情况是「先跑起来，再补可选能力」，
+ * 必需项缺失时数据库/AI 请求本身也会给出明确错误。
+ */
+export function inspectEnv(env: EnvLike): EnvInspection {
+  const issues: EnvIssue[] = [];
+  const isProduction = env.NODE_ENV === "production";
+
+  const add = (level: EnvIssue["level"], key: string, message: string) => {
+    issues.push({ level, key, message });
+  };
+
+  if (isProduction) {
+    if (!env.DATABASE_URL) {
+      add("error", "DATABASE_URL", "未配置数据库连接串");
+    } else if (env.DATABASE_URL.startsWith("pglite:")) {
+      add(
+        "error",
+        "DATABASE_URL",
+        "生产环境不能使用 pglite；请指向真实 Postgres（postgres://…）"
+      );
+    }
+
+    const secret = env.BETTER_AUTH_SECRET;
+    if (!secret) {
+      add("error", "BETTER_AUTH_SECRET", "未配置会话签名密钥");
+    } else if (secret === "YOUR_BETTER_AUTH_SECRET" || secret.length < 32) {
+      add(
+        "error",
+        "BETTER_AUTH_SECRET",
+        "BETTER_AUTH_SECRET 仍是占位值或短于 32 字符，请生成一个高熵密钥"
+      );
+    }
+
+    if (!env.NEXT_PUBLIC_SITE_URL && !env.BASE_URL) {
+      add(
+        "warn",
+        "NEXT_PUBLIC_SITE_URL",
+        "未配置对外地址，sitemap/OG/OAuth 的绝对链接会回落到 localhost"
+      );
+    }
+  }
+
+  if (!env.KV_REST_API_URL || !env.KV_REST_API_TOKEN) {
+    add(
+      "warn",
+      "KV_REST_API_URL",
+      "未配置 Upstash KV：限流退化为进程内固定窗口（多实例不共享）"
+    );
+  }
+
+  if (!env.GOOGLE_API_KEY && !env.AI_API_KEY) {
+    add("warn", "GOOGLE_API_KEY", "未配置 AI 密钥：主题生成与提示词润色不可用");
+  }
+
+  if (
+    (env.NEXT_PUBLIC_TWEAKCN_PRO_PRODUCT_ID || env.POLAR_WEBHOOK_SECRET) &&
+    !env.POLAR_ACCESS_TOKEN
+  ) {
+    add(
+      "warn",
+      "POLAR_ACCESS_TOKEN",
+      "已配置 Polar 产品/Webhook，但缺少访问令牌：结账与删号取消订阅会失败"
+    );
+  }
+
+  if (env.NEXT_PUBLIC_POSTHOG_KEY && !env.NEXT_PUBLIC_POSTHOG_HOST) {
+    add("warn", "NEXT_PUBLIC_POSTHOG_HOST", "配置了 PostHog key 但缺少 host");
+  }
+
+  return {
+    errors: issues.filter((issue) => issue.level === "error"),
+    warnings: issues.filter((issue) => issue.level === "warn"),
+  };
+}
+
+/** 把体检结果写进启动日志；绝不因为可选能力缺失中断启动。 */
+export function reportEnv(env: EnvLike = process.env): EnvInspection {
+  const result = inspectEnv(env);
+
+  for (const issue of result.warnings) {
+    console.warn(`[env] ${issue.key}：${issue.message}`);
+  }
+  for (const issue of result.errors) {
+    console.error(`[env] ${issue.key}：${issue.message}`);
+  }
+
+  return result;
+}

@@ -38,17 +38,13 @@ import type {
 // Next 16 起 revalidateTag 必须带 profile。{ expire: 0 } 等价于 15 的立即失效
 // （官方：profile 解析为 expire: 0 时与 updateTag 行为一致），保持用户发布/点赞后立刻可见。
 import { unstable_cache, revalidateTag } from "next/cache";
-import { Ratelimit } from "@upstash/ratelimit";
-import { kv } from "@vercel/kv";
+import { rateLimit } from "@/lib/rate-limit";
 import { evaluateThemeContrast } from "@/utils/contrast-check";
 import { summarizeThemeContrastApca } from "@/utils/contrast-apca-config";
 import { PRESET_CHECKS } from "@/utils/preset-rules";
 import { assertThemeValuesSafe } from "@/utils/theme-value-guard";
 
-const ratelimit = new Ratelimit({
-  redis: kv,
-  limiter: Ratelimit.fixedWindow(5, "3600s"),
-});
+const ratelimit = { limit: 5, windowSeconds: 3600 };
 
 async function getOptionalUserId(): Promise<string | null> {
   try {
@@ -348,7 +344,7 @@ export async function publishTheme(
 
     // Rate limit
     if (process.env.NODE_ENV !== "development") {
-      const { success } = await ratelimit.limit(`publish:${userId}`);
+      const { success } = await rateLimit(`publish:${userId}`, ratelimit);
       if (!success) {
         return actionError(
           ErrorCode.UNKNOWN_ERROR,

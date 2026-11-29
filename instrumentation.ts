@@ -1,5 +1,7 @@
 import * as Sentry from "@sentry/nextjs";
 
+import { reportEnv } from "@/lib/env";
+
 export const onRequestError = Sentry.captureRequestError;
 
 /**
@@ -22,6 +24,11 @@ export async function register() {
   }
 
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
+
+  // 构建阶段不跑体检：build 环境的变量与运行时不同，日志会误导
+  if (process.env.NEXT_PHASE !== "phase-production-build") {
+    reportEnv();
+  }
 
   const url = process.env.DATABASE_URL;
   if (!url) return;
@@ -56,7 +63,8 @@ async function bootstrapDatabase(url: string) {
   };
 
   if (!url.startsWith("pglite:")) {
-    const { isPostgresUrl, openPostgres, describePostgresUrl } = await import("./db/postgres");
+    const { isPostgresUrl, openPostgres, describePostgresUrl, migratePostgresWithLock } =
+      await import("./db/postgres");
     if (!isPostgresUrl(url)) return;
 
     if (globalRef.__zthemeDb) return;
@@ -65,8 +73,7 @@ async function bootstrapDatabase(url: string) {
 
     // 迁移放在启动时跑：本地开发与单实例部署都省一步；多实例并发部署可设 ZTHEME_AUTO_MIGRATE=0 自己跑。
     if (process.env.ZTHEME_AUTO_MIGRATE !== "0") {
-      const { migrate } = await import("drizzle-orm/node-postgres/migrator");
-      await migrate(db as never, { migrationsFolder: "./drizzle" });
+      await migratePostgresWithLock(pool, db);
     }
 
     globalRef.__zthemeDb = db;

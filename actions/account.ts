@@ -6,19 +6,26 @@ import { eq } from "drizzle-orm";
 import { getCurrentUserId } from "@/lib/shared";
 import { logError } from "@/lib/shared";
 import { actionError, actionSuccess, ErrorCode, type ActionResult } from "@/types/errors";
-import { polar } from "@/lib/polar";
+import { isPolarConfigured, isPolarNotFound, polar } from "@/lib/polar";
 import { deleteAvatarByUrl } from "@/lib/avatar-storage";
 
 export async function deleteAccount(): Promise<ActionResult<boolean>> {
   try {
     const userId = await getCurrentUserId();
 
-    // Try to delete Polar customer (cancels subscriptions + revokes benefits)
-    // Free users won't have a Polar customer, so we catch and ignore errors
-    try {
-      await polar.customers.deleteExternal({ externalId: userId });
-    } catch (_e) {
-      // Expected for free users — no Polar customer exists
+    // 只有配置了 Polar 才尝试取消远端订阅。免费用户 / 自托管无 Polar 时跳过。
+    if (isPolarConfigured()) {
+      try {
+        await polar.customers.deleteExternal({ externalId: userId });
+      } catch (error) {
+        if (!isPolarNotFound(error)) {
+          logError(error as Error, { action: "deleteAccount.polar" });
+          return actionError(
+            ErrorCode.UNKNOWN_ERROR,
+            "无法取消订阅，账号未删除，请稍后重试"
+          );
+        }
+      }
     }
 
     // Delete subscription records (no CASCADE on this table)
@@ -37,7 +44,7 @@ export async function deleteAccount(): Promise<ActionResult<boolean>> {
     await db.delete(userTable).where(eq(userTable.id, userId));
 
     // 本地头像文件不在库里，需要单独清；第三方 URL 不碰
-    await deleteAvatarByUrl(current?.image).catch((error) => {
+    await deleteAvatarByUrl(current?.image, userId).catch((error) => {
       console.warn("[avatar] 删除账号时清理头像失败", error);
     });
 

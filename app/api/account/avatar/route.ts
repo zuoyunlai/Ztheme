@@ -69,17 +69,17 @@ export async function POST(request: Request) {
 
   // userId 只来自 session；旧 URL 先读出来，等新头像生效后再删
   const previous = await currentImage(session.user.id);
-  const saved = await saveAvatar(bytes, mime);
+  const saved = await saveAvatar(session.user.id, bytes, mime);
 
   let setCookie: string | null;
   try {
     setCookie = await updateUserImage(request, saved.url);
   } catch (error) {
-    await deleteAvatarByUrl(saved.url).catch(() => {});
+    await deleteAvatarByUrl(saved.url, session.user.id).catch(() => {});
     throw error;
   }
 
-  await deleteAvatarByUrl(previous).catch((error) => {
+  await deleteAvatarByUrl(previous, session.user.id).catch((error) => {
     console.warn("[avatar] 旧头像清理失败", error);
   });
 
@@ -94,7 +94,7 @@ export async function DELETE(request: Request) {
 
   const previous = await currentImage(session.user.id);
   const setCookie = await updateUserImage(request, null);
-  await deleteAvatarByUrl(previous).catch(() => {});
+  await deleteAvatarByUrl(previous, session.user.id).catch(() => {});
 
   return jsonWithCookie({ url: null }, setCookie);
 }

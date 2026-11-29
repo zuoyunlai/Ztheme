@@ -1,5 +1,6 @@
 import { db } from "@/db";
 import { subscription } from "@/db/schema";
+import { sql } from "drizzle-orm";
 import type { validateEvent } from "@polar-sh/sdk/webhooks";
 
 export type PolarWebhookPayload = ReturnType<typeof validateEvent>;
@@ -63,6 +64,12 @@ export async function processPolarWebhookPayload(payload: PolarWebhookPayload) {
     .values(subscriptionData)
     .onConflictDoUpdate({
       target: subscription.id,
+      // 乱序/重放保护：只接受比库里更新的事件；没有 modifiedAt 的事件不得覆盖已有行。
+      // Polar 会重试 5xx，死信重放也可能很晚才到达，没有这层守卫旧事件会把
+      // 已取消的订阅改回 active。
+      setWhere: subscriptionData.modifiedAt
+        ? sql`${subscription.modifiedAt} is null or ${subscription.modifiedAt} < ${subscriptionData.modifiedAt}`
+        : sql`false`,
       set: {
         modifiedAt: subscriptionData.modifiedAt || new Date(),
         amount: subscriptionData.amount,

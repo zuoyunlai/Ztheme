@@ -2,6 +2,8 @@ import { type NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
 
 const nextConfig: NextConfig = {
+  // Docker 生产镜像只带运行时所需文件（.next/standalone + static + public）
+  output: "standalone",
   /**
    * PGlite 只能在 Node 运行时跑，但它内部依赖 node:fs / node:module。
    * instrumentation.ts 会被编译两份（node + edge），那个 `await import("./db/pglite")`

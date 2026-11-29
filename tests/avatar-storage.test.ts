@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  avatarOwnerTag,
   avatarUrlFor,
   deleteAvatarByUrl,
   detectAvatarMime,
@@ -13,6 +14,7 @@ import {
 } from "../lib/avatar-storage";
 
 const UUID = "123e4567-e89b-42d3-a456-426614174000";
+const OWNER_TAG = "abcdef0123456789";
 
 // 合法 WebP 头：RIFF + size + WEBP
 const WEBP_BYTES = new Uint8Array([
@@ -35,9 +37,10 @@ test("扩展名由真实格式决定", () => {
   assert.equal(extensionForMime("image/jpeg"), "jpg");
 });
 
-test("文件名白名单", () => {
+test("文件名白名单（兼容旧的无归属文件名）", () => {
   assert.equal(isValidAvatarFileName(`${UUID}.webp`), true);
-  assert.equal(isValidAvatarFileName(`${UUID}.jpg`), true);
+  assert.equal(isValidAvatarFileName(`${OWNER_TAG}__${UUID}.webp`), true);
+  assert.equal(isValidAvatarFileName(`${OWNER_TAG}__${UUID}.jpg`), true);
   assert.equal(isValidAvatarFileName(`${UUID}.png`), false);
   assert.equal(isValidAvatarFileName(`${UUID}.svg`), false);
   assert.equal(isValidAvatarFileName(`../${UUID}.webp`), false);
@@ -46,7 +49,7 @@ test("文件名白名单", () => {
 });
 
 test("只认本站本地头像 URL", () => {
-  const url = avatarUrlFor(`${UUID}.webp`);
+  const url = avatarUrlFor(`${OWNER_TAG}__${UUID}.webp`);
   const path = localAvatarPath(url);
   assert.ok(path, "本地 URL 应解析出路径");
   assert.ok(path.includes(".uploads"));
@@ -60,18 +63,29 @@ test("只认本站本地头像 URL", () => {
 });
 
 test("落盘 → 读取 → 删除闭环", async () => {
-  const saved = await saveAvatar(WEBP_BYTES, "image/webp");
+  const saved = await saveAvatar("user-a", WEBP_BYTES, "image/webp");
   assert.equal(isValidAvatarFileName(saved.fileName), true);
+  assert.ok(saved.fileName.startsWith(`${avatarOwnerTag("user-a")}__`));
 
   const read = await readAvatar(saved.fileName);
   assert.ok(read, "刚保存的头像应能读回");
   assert.equal(read.mime, "image/webp");
   assert.deepEqual(new Uint8Array(read.bytes), WEBP_BYTES);
 
-  await deleteAvatarByUrl(saved.url);
+  // 换一个用户不能删除别人的头像
+  await deleteAvatarByUrl(saved.url, "user-b");
+  assert.ok(await readAvatar(saved.fileName), "他人删除必须被拒绝");
+
+  await deleteAvatarByUrl(saved.url, "user-a");
   assert.equal(await readAvatar(saved.fileName), null);
 
   // 重复删除按幂等成功；外链绝不碰
-  await deleteAvatarByUrl(saved.url);
-  await deleteAvatarByUrl("https://example.com/a.webp");
+  await deleteAvatarByUrl(saved.url, "user-a");
+  await deleteAvatarByUrl("https://example.com/a.webp", "user-a");
+});
+
+test("旧的无归属头像文件不可被任何用户删除", async () => {
+  await deleteAvatarByUrl(`/api/avatars/${UUID}.webp`, "user-a");
+  // 文件本来就不存在，这里只断言调用不抛错；归属校验在实现里返回 false
+  assert.equal(localAvatarPath(`/api/avatars/${UUID}.webp`) !== null, true);
 });

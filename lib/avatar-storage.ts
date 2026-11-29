@@ -1,18 +1,28 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 /**
  * 头像落盘：与 .pglite 同级的 .uploads/avatars，docker 里一起挂卷即可。
- * 文件名一律服务端 uuid，不用原始文件名，也不接受客户端路径。
- * 只处理本站 /api/avatars/<uuid>.<ext>；第三方头像 URL 不发请求、不删文件。
+ *
+ * 文件名 = `<用户标记>__<uuid>.<ext>`：
+ * - 用户标记是 userId 的 SHA-256 前 16 位，URL 不暴露真实 userId；
+ * - 删除时只有标记匹配当前用户才允许，堵住「把自己 image 改成别人头像 URL
+ *   再删自己头像」的跨用户删除；
+ * - 旧的无标记文件名仍可读取（兼容），但永远不可删除（归属不可证）。
  */
 const AVATAR_DIR = path.join(process.cwd(), ".uploads", "avatars");
 const AVATAR_URL_PREFIX = "/api/avatars/";
+const OWNER_TAG_RE = /^[a-f0-9]{16}$/;
 const FILE_NAME_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(webp|jpg)$/;
+  /^(?:([a-f0-9]{16})__)?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(webp|jpg)$/;
 
 export type AvatarMime = "image/webp" | "image/jpeg";
+
+/** userId → 文件名里的短归属标记（不可逆，避免在公开 URL 暴露账号 id）。 */
+export function avatarOwnerTag(userId: string): string {
+  return createHash("sha256").update(userId).digest("hex").slice(0, 16);
+}
 
 /** 以字节为准，不信客户端的 Content-Type 或扩展名 */
 export function detectAvatarMime(bytes: Uint8Array): AvatarMime | null {
@@ -47,6 +57,11 @@ export function isValidAvatarFileName(fileName: string): boolean {
   return FILE_NAME_RE.test(fileName);
 }
 
+function avatarOwnerOf(fileName: string): string | null {
+  const owner = FILE_NAME_RE.exec(fileName)?.[1];
+  return owner && OWNER_TAG_RE.test(owner) ? owner : null;
+}
+
 export function localAvatarPath(url: string | null | undefined): string | null {
   if (!url || !url.startsWith(AVATAR_URL_PREFIX)) return null;
   const fileName = url.slice(AVATAR_URL_PREFIX.length);
@@ -57,20 +72,30 @@ export function localAvatarPath(url: string | null | undefined): string | null {
   return resolved;
 }
 
-export async function saveAvatar(bytes: Uint8Array, mime: AvatarMime) {
-  const fileName = `${randomUUID()}.${extensionForMime(mime)}`;
+export async function saveAvatar(userId: string, bytes: Uint8Array, mime: AvatarMime) {
+  const fileName = `${avatarOwnerTag(userId)}__${randomUUID()}.${extensionForMime(mime)}`;
   await mkdir(AVATAR_DIR, { recursive: true });
   await writeFile(path.join(AVATAR_DIR, fileName), bytes);
   return { fileName, url: avatarUrlFor(fileName) };
 }
 
-export async function deleteAvatarByUrl(url: string | null | undefined): Promise<void> {
+/** 删除本地头像；只有文件名里的归属标记匹配 ownerUserId 时才真正 unlink。 */
+export async function deleteAvatarByUrl(
+  url: string | null | undefined,
+  ownerUserId: string
+): Promise<boolean> {
   const filePath = localAvatarPath(url);
-  if (!filePath) return;
+  if (!filePath) return false;
+
+  const owner = avatarOwnerOf(path.basename(filePath));
+  if (!owner || owner !== avatarOwnerTag(ownerUserId)) return false;
+
   try {
     await unlink(filePath);
+    return true;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    return false;
   }
 }
 

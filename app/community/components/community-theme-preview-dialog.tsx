@@ -105,7 +105,7 @@ export function CommunityThemePreviewDialog({
 
   const handleShare = () => {
     // 域名不能写死：本仓是 Ztheme 分叉，写死 tweakcn.com 会把分享者导到上游站点
-    const origin = (process.env.NEXT_PUBLIC_SITE_URL ?? window.location.origin).replace(/\/$/, "");
+    const origin = (process.env.NEXT_PUBLIC_SITE_URL || window.location.origin).replace(/\/$/, "");
     const url = `${origin}/themes/${theme.themeId}`;
     void navigator.clipboard.writeText(url);
     toast({

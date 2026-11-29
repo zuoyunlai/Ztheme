@@ -13,17 +13,11 @@ import { validateSubscriptionAndUsage } from "@/lib/subscription";
 import { AdditionalAIContext, ChatMessage } from "@/types/ai";
 import { SubscriptionRequiredError } from "@/types/errors";
 import { convertMessagesToModelMessages } from "@/utils/ai/message-converter";
-import { Ratelimit } from "@upstash/ratelimit";
-import { kv } from "@vercel/kv";
+import { rateLimit } from "@/lib/rate-limit";
 import { createUIMessageStream, createUIMessageStreamResponse, isStepCount, streamText } from "ai";
 import { headers } from "next/headers";
 import { NextRequest } from "next/server";
 import { summarizeThemeContrast } from "@/utils/contrast-check";
-
-const ratelimit = new Ratelimit({
-  redis: kv,
-  limiter: Ratelimit.fixedWindow(5, "60s"),
-});
 
 export async function POST(req: NextRequest) {
   try {
@@ -32,7 +26,10 @@ export async function POST(req: NextRequest) {
 
     if (process.env.NODE_ENV !== "development") {
       const ip = headersList.get("x-forwarded-for") ?? "anonymous";
-      const { success, limit, reset, remaining } = await ratelimit.limit(ip);
+      const { success, limit, reset, remaining } = await rateLimit(ip, {
+        limit: 5,
+        windowSeconds: 60,
+      });
 
       if (!success) {
         return new Response("Rate limit exceeded. Please try again later.", {

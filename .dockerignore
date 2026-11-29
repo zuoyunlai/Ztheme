@@ -4,8 +4,15 @@ node_modules
 # Ignore environment files (not needed inside build context)
 .env
 .env.*
+!.env.example
 
-
+# Local databases / uploads / scratch data
+.pglite
+.pgdata
+.uploads
+.tmp
+.screenshots
+.remember
 
 # OS-specific
 .DS_Store
@@ -14,11 +21,8 @@ node_modules
 .git
 .gitignore
 
-
-
-
 # Build artifacts
 .next
 dist
 out
-
+tsconfig.tsbuildinfo

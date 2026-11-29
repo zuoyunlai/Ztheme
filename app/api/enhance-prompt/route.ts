@@ -8,18 +8,10 @@ import { validateSubscriptionAndUsage } from "@/lib/subscription";
 import { AIPromptData } from "@/types/ai";
 import { SubscriptionRequiredError } from "@/types/errors";
 import { buildUserContentPartsFromPromptData } from "@/utils/ai/message-converter";
-import { Ratelimit } from "@upstash/ratelimit";
-import { kv } from "@vercel/kv";
+import { rateLimit } from "@/lib/rate-limit";
 import { smoothStream, streamText } from "ai";
 import { headers } from "next/headers";
 import { NextRequest } from "next/server";
-
-// 润色是轻量高频操作，限额比 generate-theme（5 次/60s）宽，但不能没有：
-// 否则这条链路既不计额度又不限流，等于把模型 token 免费开放。
-const ratelimit = new Ratelimit({
-  redis: kv,
-  limiter: Ratelimit.fixedWindow(20, "60s"),
-});
 
 export async function POST(req: NextRequest) {
   try {
@@ -28,7 +20,12 @@ export async function POST(req: NextRequest) {
 
     if (process.env.NODE_ENV !== "development") {
       const ip = headersList.get("x-forwarded-for") ?? "anonymous";
-      const { success } = await ratelimit.limit(`enhance:${ip}`);
+      // 润色是轻量高频操作，限额比 generate-theme（5 次/60s）宽，但不能没有：
+      // 否则这条链路既不计额度又不限流，等于把模型 token 免费开放。
+      const { success } = await rateLimit(`enhance:${ip}`, {
+        limit: 20,
+        windowSeconds: 60,
+      });
       if (!success) {
         return new Response("Rate limit exceeded. Please try again later.", { status: 429 });
       }
