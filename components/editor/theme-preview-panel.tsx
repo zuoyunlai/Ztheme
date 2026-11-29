@@ -19,18 +19,35 @@ import { cn } from "@/lib/utils";
 import { ThemeEditorPreviewProps } from "@/types/theme";
 import { Inspect, Maximize, Minimize, MoreVertical } from "lucide-react";
 import { useQueryState } from "nuqs";
-import { lazy } from "react";
+import { lazy, type ComponentType, type LazyExoticComponent } from "react";
 import InspectorOverlay from "./inspector-overlay";
 import ColorPreview from "./theme-preview/color-preview";
 import ExamplesPreviewContainer from "./theme-preview/examples-preview-container";
 import TabsTriggerPill from "./theme-preview/tabs-trigger-pill";
+import type { SceneId } from "@/components/examples/scenes.generated";
 
-const DemoCards = lazy(() => import("@/components/examples/cards"));
-const DemoApplication = lazy(() => import("@/components/examples/application"));
-const DemoMarketing = lazy(() => import("@/components/examples/marketing"));
-const DemoMail = lazy(() => import("@/components/examples/mail"));
-const DemoDashboard = lazy(() => import("@/components/examples/dashboard"));
-const TypographyDemo = lazy(() => import("@/components/examples/typography/typography-demo"));
+/**
+ * 场景加载器：`Record<SceneId, …>` 让 tsc 强制每个清单 id 都有对应组件。
+ * 清单本身在 data/scenes.json，改名或新增场景时这里必须同步，否则编译失败。
+ */
+export const SCENE_LOADERS: Record<SceneId, LazyExoticComponent<ComponentType>> = {
+  cards: lazy(() => import("@/components/examples/cards")),
+  dashboard: lazy(() => import("@/components/examples/dashboard")),
+  application: lazy(() => import("@/components/examples/application")),
+  marketing: lazy(() => import("@/components/examples/marketing")),
+  mail: lazy(() => import("@/components/examples/mail")),
+  typography: lazy(() => import("@/components/examples/typography/typography-demo")),
+};
+
+/** 调色板与自定义 iframe 预览不是静态示例场景，不参与契约清单。 */
+export const NON_SCENE_TABS = ["colors", "custom"] as const;
+
+const DemoCards = SCENE_LOADERS.cards;
+const DemoApplication = SCENE_LOADERS.application;
+const DemoMarketing = SCENE_LOADERS.marketing;
+const DemoMail = SCENE_LOADERS.mail;
+const DemoDashboard = SCENE_LOADERS.dashboard;
+const TypographyDemo = SCENE_LOADERS.typography;
 const CustomDemo = lazy(() => import("@/components/examples/custom"));
 
 const V0Logo = ({ className }: { className?: string }) => (

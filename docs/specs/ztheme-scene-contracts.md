@@ -89,7 +89,8 @@
 新增场景必须同时满足：文件存在、`id` 进 `SCENES` 生成物、预览面板有对应加载器（§6）。
 未知字段只告警，不报错（向前兼容）。
 
-MVP 的 7 个场景按现状填写；`colors`（调色板）不是场景，不进清单。
+MVP 的 6 个场景（cards / dashboard / application / marketing / mail / typography）按现状填写；
+`colors`（调色板）与 `custom`（运行时 iframe 预览，没有可静态判定的示例源码）都不是场景，不进清单。
 
 ---
 
@@ -110,10 +111,14 @@ MVP 的 7 个场景按现状填写；`colors`（调色板）不是场景，不�
 
 ### 4.1 匹配细节（实现时必须照此）
 
-- **token 匹配**：统一正则 `(?<![\w-])` + token + `(?![\w-])`。这样：
-  - `muted-foreground` 不会命中 `text-muted`；
-  - `primary` 不会命中 `primary-foreground`；
-  - `--primary` 与 `bg-primary` 都能命中。
+- **token 匹配**：统一正则
+  `(?<![\w-])(?:[a-z]+-)?TOKEN(?![\w-])|--TOKEN(?![\w-])`。
+  前边界排除 `\w-`，避免从单词中间开始匹配；前缀只允许字母（`bg-` / `text-` / `border-`），
+  不允许再带连字符。这样：
+  - `bg-primary`、`--primary` 都能命中 `primary`；
+  - `primary-foreground` 不命中 `primary`（后边界拒绝连字符）；
+  - `text-muted-foreground` 不命中 `foreground`（前缀不能是 `muted-`）；
+  - `muted-foreground` 不命中 `muted`。
 - **颜色字面量**：`#[0-9a-fA-F]{3,8}\b`、`\brgba?\(`、`\bhsla?\(`、`\boklch\(`、`\bcolor-mix\(`。
   允许 `currentColor`、`var(--...)`、`transparent`、`inherit`。
 - **CJK**：`[\u4e00-\u9fa5]`，按字符计数，不做分词。
@@ -188,7 +193,7 @@ const SCENE_LOADERS: Record<SceneId, LazyExoticComponent<ComponentType>> = {
   cards: lazy(() => import("@/components/examples/cards")),
   // 少一个 id 或写错 id，tsc 直接报错
 };
-const NON_SCENE_TABS = ["colors"] as const; // 调色板不是场景
+const NON_SCENE_TABS = ["colors", "custom"] as const; // 调色板与 iframe 预览不是场景
 ```
 
 - `tests/scenes.test.ts` 断言：tabs 中出现且不属于 `NON_SCENE_TABS` 的 value 集合，
@@ -296,7 +301,7 @@ npm run verify
 | 4 | 删掉一个场景的 `include` 匹配文件 | S8 报错 |
 | 5 | 手改 `scenes.generated.ts` | `gen:scenes --check` 退出 1 |
 | 6 | 给 `SCENES` 加一个 id 但不加加载器 | `tsc` 失败 |
-| 7 | `GET /r/scenes` | 200，7 条，不含 `internal` |
+| 7 | `GET /r/scenes` | 200，6 条，不含 `internal` |
 | 8 | `GET /r/scenes/marketing` | 200，含 tokens / contracts / preview |
 | 9 | `GET /r/scenes/nope` | 404 |
 | 10 | 假站点有 `/r/scenes` 时跑 `ztheme init` | AGENTS.md 含「场景契约」小节 |

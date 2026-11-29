@@ -45,13 +45,18 @@ const FAKE_DARK: Record<string, string> = {
  * 判定直接复用线上同一份 utils/contrast-check.ts —— 这不是「用实现测实现」，
  * 而是把 CLI 的行为锁在契约上：CLI 不许自带算法，必须把变量交给 /r/check。
  */
-async function withFakeSite(fn: (base: string) => Promise<void>) {
+async function withFakeSite(
+  fn: (base: string) => Promise<void>,
+  options: { scenes?: boolean } = {}
+) {
   const server = createServer((req, res) => {
     const url = req.url ?? "";
     const json = (data: unknown) => {
       res.writeHead(200, { "content-type": "application/json" });
       res.end(JSON.stringify(data));
     };
+    if (options.scenes && url === "/r/scenes")
+      return json({ version: 1, scenes: [{ id: "marketing" }, { id: "cards" }] });
     if (url === "/r/themes/registry.json") return json({ items: [{ name: "fake" }] });
     if (url === "/r/themes/fake/rules") return json({ checks: { boundary: BOUNDARY, pairs: PAIRS }, assertions: ASSERTIONS });
     if (url === "/r/themes/fake") return json({ name: "Fake", cssVars: { theme: { label: "Fake" }, light: FAKE_LIGHT, dark: FAKE_DARK } });
@@ -476,5 +481,32 @@ test("init 生成 CSS / AGENTS.md / 锁文件，check --lock 能判漂移", asyn
     const drift = await runCli(base, ["check", "--lock", lockPath, "--file", join(root, "ztheme", "fake.css"), "--strict"]);
     assert.equal(drift.code, 1, drift.stdout);
     assert.ok(drift.stdout.includes("漂移"), drift.stdout);
+  });
+});
+
+test("init 在支持场景契约的站点写入小节", async () => {
+  await withFakeSite(
+    async (base) => {
+      const root = mkdtempSync(join(tmpdir(), "ztheme-scenes-"));
+      const init = await runCli(base, ["init", "fake", "--dir", root]);
+      assert.equal(init.code, 0, init.stdout);
+
+      const agents = readFileSync(join(root, "AGENTS.md"), "utf8");
+      assert.ok(agents.includes("### 场景契约"), "缺少场景契约小节");
+      assert.ok(agents.includes(base + "/r/scenes"), "缺少 /r/scenes 地址");
+      assert.ok(agents.includes("marketing"), "缺少示例场景");
+    },
+    { scenes: true }
+  );
+});
+
+test("init 在旧站点跳过场景契约小节", async () => {
+  await withFakeSite(async (base) => {
+    const root = mkdtempSync(join(tmpdir(), "ztheme-no-scenes-"));
+    const init = await runCli(base, ["init", "fake", "--dir", root]);
+    assert.equal(init.code, 0, init.stdout);
+
+    const agents = readFileSync(join(root, "AGENTS.md"), "utf8");
+    assert.ok(!agents.includes("### 场景契约"), "旧站点不应写场景小节");
   });
 });

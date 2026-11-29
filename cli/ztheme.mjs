@@ -67,6 +67,20 @@ const getJson = async (path) => {
 };
 
 /**
+ * 可选端点：旧站点没有该路由时返回 null，不阻断 init。
+ * 场景契约属于增强信息，缺失只跳过对应小节。
+ */
+const getJsonOptional = async (path) => {
+  try {
+    const res = await fetchWithRetry(BASE + path);
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+};
+
+/**
  * 对比度契约的唯一真源：站点 /r/themes/<slug>/rules 的 checks 字段
  * （对应 data/preset-checks.json）。CLI 不再自己维护一份阈值。
  */
@@ -566,10 +580,11 @@ const main = async () => {
     const dirAt = argv.indexOf("--dir");
     const root = dirAt >= 0 ? argv[dirAt + 1] : ".";
 
-    const [item, rulesRes, checks] = await Promise.all([
+    const [item, rulesRes, checks, scenesRes] = await Promise.all([
       getJson("/r/themes/" + slug),
       getJson("/r/themes/" + slug + "/rules"),
       getChecks(),
+      getJsonOptional("/r/scenes"),
     ]);
     const assertions = rulesRes.assertions ?? [];
     if (!assertions.length) die("该主题没有返回 assertions（站点版本过旧？）");
@@ -608,6 +623,21 @@ const main = async () => {
       "",
       ...assertions.map((a) => "- " + a.kind + (a.token ? "（" + a.token + "）" : "") + " 应为 " + a.expect),
       "",
+      ...(scenesRes?.scenes?.length
+        ? [
+            "### 场景契约",
+            "",
+            "本项目的页面应遵守场景自检（禁止硬编码颜色、必须使用语义 token）：",
+            "    " + BASE + "/r/scenes",
+            "新增页面时先选一个最接近的场景（" +
+              scenesRes.scenes
+                .slice(0, 4)
+                .map((s) => s.id)
+                .join(" / ") +
+              "…），按它的 tokens 清单落色。",
+            "",
+          ]
+        : []),
       "### 建议（不是硬约束，硬约束见上）",
       "",
       ...((rulesRes.rules && rulesRes.rules.advisory) || []).map((f) => "- " + f),

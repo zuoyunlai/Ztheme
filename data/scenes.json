@@ -1,0 +1,84 @@
+{
+  "$comment": "场景契约唯一真源：check:scenes 门禁、/r/scenes 端点、AGENTS.md 注入、预览清单一致性都读它。改这里等于改全部。custom 是运行时 iframe 预览，不含可静态判定的示例源码，与 colors 一样不进清单。",
+  "version": 1,
+  "scenes": [
+    {
+      "id": "cards",
+      "label": "卡片",
+      "entry": "components/examples/cards/index.tsx",
+      "include": ["components/examples/cards/**/*.tsx"],
+      "intent": "验证卡片、表单控件与弹层在小面积信息密度下的边框与前景色",
+      "tokens": ["card", "primary", "muted-foreground", "ring"],
+      "components": ["Button", "Card", "Input"],
+      "states": [],
+      "cjkMin": 0,
+      "weight": 4,
+      "visibility": "public"
+    },
+    {
+      "id": "dashboard",
+      "label": "仪表盘",
+      "entry": "components/examples/dashboard/index.tsx",
+      "include": ["components/examples/dashboard/**/*.tsx"],
+      "intent": "验证侧边栏、图表与数据表格在深浅两套色彩下的层次",
+      "tokens": ["background", "foreground", "card", "primary", "muted-foreground", "sidebar"],
+      "components": ["Button", "Card", "Sidebar"],
+      "states": ["hover", "focus-visible"],
+      "cjkMin": 0,
+      "weight": 4,
+      "visibility": "public"
+    },
+    {
+      "id": "application",
+      "label": "应用",
+      "entry": "components/examples/application/index.tsx",
+      "include": ["components/examples/application/**/*.tsx"],
+      "intent": "验证多面板应用布局、图表与徽章的强调色使用",
+      "tokens": ["foreground", "card", "primary", "muted-foreground", "destructive"],
+      "components": ["Button", "Card", "Badge"],
+      "states": ["focus-visible"],
+      "cjkMin": 0,
+      "weight": 3,
+      "visibility": "public"
+    },
+    {
+      "id": "marketing",
+      "label": "营销",
+      "entry": "components/examples/marketing/index.tsx",
+      "include": ["components/examples/marketing/**/*.tsx"],
+      "intent": "验证主题在大面积留白、标题层级与 CTA 上的表现",
+      "tokens": ["background", "foreground", "primary", "muted-foreground"],
+      "components": ["Button", "Badge"],
+      "states": ["hover"],
+      "cjkMin": 40,
+      "weight": 5,
+      "visibility": "public"
+    },
+    {
+      "id": "mail",
+      "label": "邮件",
+      "entry": "components/examples/mail/index.tsx",
+      "include": ["components/examples/mail/**/*.tsx"],
+      "intent": "验证三栏邮件布局、选中态与密集列表的可读性",
+      "tokens": ["background", "foreground", "muted", "muted-foreground", "destructive"],
+      "components": ["Button", "Input"],
+      "states": ["hover", "focus-visible"],
+      "cjkMin": 0,
+      "weight": 3,
+      "visibility": "public"
+    },
+    {
+      "id": "typography",
+      "label": "排版",
+      "entry": "components/examples/typography/typography-demo.tsx",
+      "include": ["components/examples/typography/**/*.tsx"],
+      "intent": "验证标题、正文与代码块的字号层级和前景色对比",
+      "tokens": ["card", "primary", "muted-foreground", "background"],
+      "components": ["Card"],
+      "states": [],
+      "cjkMin": 0,
+      "weight": 4,
+      "visibility": "public"
+    }
+  ]
+}

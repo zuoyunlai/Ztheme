@@ -50,6 +50,7 @@ export async function GET() {
     "- 用法规则：/r/themes/<slug>/rules（constraints[].level=hard 是脚本可复算的断言，advisory 是建议，别混）",
     "- 一页规格卡（定位 + 令牌 + 两级约束 + 用法）：" + SITE + "/r/themes/<slug>/card",
     "  source=curated 表示人工编写（3 套），source=derived 表示由令牌派生（39 套），两者都可直接用",
+    "- 场景契约（每个场景必须出现的 token 与禁止的硬编码色）：" + SITE + "/r/scenes",
     "",
     "## 主题",
     "",
