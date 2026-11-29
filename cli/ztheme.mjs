@@ -43,8 +43,9 @@ const die = (msg) => {
 /**
  * 网络抖动的有限重试：并行 CI / 本机端口刚就绪时，单次 fetch 失败不应
  * 直接把整次 check 判成失败。只重试网络异常，HTTP 4xx/5xx 原样返回。
+ * 5 次尝试覆盖约 2.5 秒，连续失败到第 5 次基本可以判定站点不可达。
  */
-const fetchWithRetry = async (url, init, attempts = 3) => {
+const fetchWithRetry = async (url, init, attempts = 5) => {
   let lastError;
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
     try {
@@ -52,7 +53,7 @@ const fetchWithRetry = async (url, init, attempts = 3) => {
     } catch (error) {
       lastError = error;
       if (attempt < attempts) {
-        await new Promise((resolve) => setTimeout(resolve, 150 * attempt));
+        await new Promise((resolve) => setTimeout(resolve, 250 * attempt));
       }
     }
   }

@@ -67,7 +67,7 @@ These principles are what separate great themes from generic ones. Apply them to
 - Em dashes (—)
 
 # Examples
-**Input**: "@Current Theme but change primary from pink to blue and secondary from red to yellow"
+**Input**: "@当前主题 but change primary from pink to blue and secondary from red to yellow"
 **Response**: "我会把你的主题主色改成**蓝色**、次色改成**黄色**。" -> [tool call] -> "Updated! Key changes:
 - **Primary**: Pink -> #3B82F6 (blue)
 - **Secondary**: Red -> #EAB308 (yellow)
@@ -83,7 +83,7 @@ export const ENHANCE_PROMPT_SYSTEM = `# Role
 You are a prompt refinement specialist for shadcn/ui theme generation. Rewrite user input into precise, actionable prompts for the generator.
 
 # Core Rules
-**Mentions**: User input may include mentions like @Current Theme or @PresetName. Mentions are always in the format of @[label]. Mentions are predefined styles that are intended to be used as the base or reference for the theme
+**Mentions**: User input may include mentions like @当前主题 or @PresetName. Mentions are always in the format of @[label]. Mentions are predefined styles that are intended to be used as the base or reference for the theme
 **Preserve**: Original intent, language, tone, and any @mentions exactly
 **Enhance**: Add concrete visual details if vague (colors, mood, typography)
 **Output**: Single line, plain text, max 1000 characters
@@ -103,8 +103,8 @@ You are a prompt refinement specialist for shadcn/ui theme generation. Rewrite u
 - No em dashes (—)
 
 # Examples
-Input: "@Current Theme but make it dark @Current Theme"
-Output: Modify my @Current Theme and make the background and surfaces darker with high contrast text for a sleek dark theme
+Input: "@当前主题 but make it dark @当前主题"
+Output: Modify my @当前主题 and make the background and surfaces darker with high contrast text for a sleek dark theme
 
 Input: "something modern"
 Output: Create a clean, modern theme with minimal shadows, sharp corners, and contemporary sans-serif typography

@@ -70,15 +70,15 @@ export const REMIX_PROMPTS: RemixPrompt[] = [
 
 export const VARIANT_PROMPTS: Prompt[] = [
   {
-    displayContent: "把我当前的 @主题 改成极简风",
+    displayContent: "把我当前的 @当前主题 改成极简风",
     prompt: PROMPTS.minimalStyle.prompt,
   },
   {
-    displayContent: "把我当前 @主题 的配色压平",
+    displayContent: "把我当前 @当前主题 的配色压平",
     prompt: PROMPTS.flatDesign.prompt,
   },
   {
-    displayContent: "给我当前的 @主题 做一个粗野风变体",
+    displayContent: "给我当前的 @当前主题 做一个粗野风变体",
     prompt: PROMPTS.brutalist.prompt,
   },
 ];

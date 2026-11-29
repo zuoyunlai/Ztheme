@@ -11,6 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useTheme } from "@/components/theme-provider";
+import { useHasCredentialPassword } from "@/hooks/use-has-credential-password";
 import { useSubscription } from "@/hooks/use-subscription";
 import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
@@ -26,6 +27,7 @@ import { usePostHog } from "posthog-js/react";
 
 export function UserProfileDropdown() {
   const [passwordOpen, setPasswordOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const { data: session, isPending } = authClient.useSession();
   const { openAuthDialog } = useAuthStore();
   const { theme, toggleTheme } = useTheme();
@@ -34,6 +36,11 @@ export function UserProfileDropdown() {
 
   const { subscriptionStatus } = useSubscription();
   const isPro = subscriptionStatus?.isSubscribed ?? false;
+
+  // 纯 OAuth 账号没有密码：「修改密码」点开必然失败，等菜单展开再查一次再决定显示
+  const { data: hasCredentialPassword = false } = useHasCredentialPassword(
+    menuOpen && !!session?.user
+  );
 
   const handleLogOut = async () => {
     posthog.reset();
@@ -83,7 +90,7 @@ export function UserProfileDropdown() {
           transition={{ duration: 0.2 }}
           className="flex"
         >
-          <DropdownMenu>
+          <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="0 relative isolate size-8 rounded-full">
                 <Avatar className="size-8">
@@ -155,14 +162,16 @@ export function UserProfileDropdown() {
                   隐私政策
                 </Link>
               </DropdownMenuItem>
-              <DropdownMenuItem
-                onSelect={(event) => {
-                  event.preventDefault();
-                  setPasswordOpen(true);
-                }}
-              >
-                <KeyRound />  修改密码
-              </DropdownMenuItem>
+              {hasCredentialPassword && (
+                <DropdownMenuItem
+                  onSelect={(event) => {
+                    event.preventDefault();
+                    setPasswordOpen(true);
+                  }}
+                >
+                  <KeyRound />  修改密码
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem 
                 onClick={handleLogOut}
                 className="text-destructive focus:text-destructive"
@@ -171,7 +180,9 @@ export function UserProfileDropdown() {
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          <ChangePasswordDialog open={passwordOpen} onOpenChange={setPasswordOpen} />
+          {hasCredentialPassword && (
+            <ChangePasswordDialog open={passwordOpen} onOpenChange={setPasswordOpen} />
+          )}
         </motion.div>
       )}
     </AnimatePresence>

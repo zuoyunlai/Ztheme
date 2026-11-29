@@ -1,13 +1,37 @@
 "use server";
 
 import { db } from "@/db";
-import { user as userTable, subscription } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { account as accountTable, user as userTable, subscription } from "@/db/schema";
+import { and, eq } from "drizzle-orm";
 import { getCurrentUserId } from "@/lib/shared";
 import { logError } from "@/lib/shared";
 import { actionError, actionSuccess, ErrorCode, type ActionResult } from "@/types/errors";
 import { isPolarConfigured, isPolarNotFound, polar } from "@/lib/polar";
 import { deleteAvatarByUrl } from "@/lib/avatar-storage";
+
+/**
+ * 当前账号是否设置了邮箱密码。
+ * 纯 OAuth 账号没有 credential 记录，改密对话框点了必然失败，入口应当隐藏。
+ */
+export async function getHasCredentialPassword(): Promise<boolean> {
+  try {
+    const userId = await getCurrentUserId();
+    const rows = await db
+      .select({ password: accountTable.password })
+      .from(accountTable)
+      .where(
+        and(
+          eq(accountTable.userId, userId),
+          eq(accountTable.providerId, "credential")
+        )
+      )
+      .limit(1);
+    return rows.some((row) => !!row.password);
+  } catch (error) {
+    logError(error as Error, { action: "getHasCredentialPassword" });
+    return false;
+  }
+}
 
 export async function deleteAccount(): Promise<ActionResult<boolean>> {
   try {

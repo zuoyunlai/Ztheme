@@ -3,6 +3,11 @@ import { useThemePresetStore } from "@/store/theme-preset-store";
 import { AIPromptData, MentionReference, PromptImage } from "@/types/ai";
 import { JSONContent } from "@tiptap/react";
 
+import {
+  CURRENT_THEME_MENTION_ID,
+  CURRENT_THEME_MENTION_LABEL,
+} from "./current-theme-mention";
+
 export const getTextContent = (promptData: AIPromptData | null) => {
   if (!promptData) return "";
   return promptData.content;
@@ -48,8 +53,8 @@ export function attachCurrentThemeMention(promptData: AIPromptData): AIPromptDat
   const currentThemeData = useEditorStore.getState().themeState.styles;
 
   const mentionReference: MentionReference = {
-    id: "editor:current-changes",
-    label: "当前主题",
+    id: CURRENT_THEME_MENTION_ID,
+    label: CURRENT_THEME_MENTION_LABEL,
     themeData: currentThemeData,
   };
 
@@ -64,27 +69,28 @@ export function createCurrentThemePrompt({ prompt }: { prompt: string }): AIProm
   const currentThemeData = useEditorStore.getState().themeState.styles;
 
   const mentionReference: MentionReference = {
-    id: "editor:current-changes",
-    label: "当前主题",
+    id: CURRENT_THEME_MENTION_ID,
+    label: CURRENT_THEME_MENTION_LABEL,
     themeData: currentThemeData,
   };
 
   return {
-    content: `Make the following changes to the @Current Theme:\n${prompt}`,
+    // content 里的 @ 引用必须与 mention.label 一致，否则编辑重发时提及会被丢掉
+    content: `Make the following changes to the @${CURRENT_THEME_MENTION_LABEL}:\n${prompt}`,
     mentions: [mentionReference],
   };
 }
 
 export function mentionsCurrentTheme(promptData: AIPromptData): boolean {
-  return promptData.mentions.some((mention) => mention.id === "editor:current-changes");
+  return promptData.mentions.some((mention) => mention.id === CURRENT_THEME_MENTION_ID);
 }
 
 export function createPromptDataFromMentions(content: string, mentionIds: string[]): AIPromptData {
   const mentions: MentionReference[] = mentionIds.map((id) => {
-    if (id === "editor:current-changes") {
+    if (id === CURRENT_THEME_MENTION_ID) {
       return {
         id,
-        label: "当前主题",
+        label: CURRENT_THEME_MENTION_LABEL,
         themeData: useEditorStore.getState().themeState.styles,
       };
     }
@@ -149,7 +155,7 @@ export function extractTextContentAndMentions(node: JSONContent): {
       const id = n.attrs?.id;
       const label = n.attrs?.label;
       let themeData;
-      if (id === "editor:current-changes") {
+      if (id === CURRENT_THEME_MENTION_ID) {
         themeData = useEditorStore.getState().themeState.styles;
       } else {
         const preset = useThemePresetStore.getState().getPreset(id);

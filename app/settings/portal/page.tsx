@@ -1,7 +1,9 @@
 import { db } from "@/db";
-import { aiUsage, subscription } from "@/db/schema";
+import { aiUsage } from "@/db/schema";
 import { auth } from "@/lib/auth";
+import { getUsageWindowStartDay } from "@/lib/ai-usage-core";
 import { AI_REQUEST_FREE_TIER_LIMIT } from "@/lib/constants";
+import { getMyActiveSubscription } from "@/lib/subscription";
 import { formatDate } from "@/utils/format-date";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -27,17 +29,15 @@ export default async function SubscriptionPage() {
     );
   }
 
-  const [active] = await db
-    .select()
-    .from(subscription)
-    .where(and(eq(subscription.userId, userId), eq(subscription.status, "active")));
+  // 与订阅校验共用同一条「取最新 active」口径，避免这里和 API 判断不一致
+  const active = await getMyActiveSubscription(userId);
 
   const [{ requests = 0 } = { requests: 0 }] = await db
     .select({ requests: count() })
     .from(aiUsage)
     .where(eq(aiUsage.userId, userId));
 
-  const thirtyDaysAgo = Math.floor(Date.now() / (24 * 60 * 60 * 1000)) - 30;
+  const thirtyDaysAgo = getUsageWindowStartDay(30).toString();
   const modelUsage = await db
     .select({
       modelId: aiUsage.modelId,
@@ -46,7 +46,7 @@ export default async function SubscriptionPage() {
       completionTokens: sql<string>`coalesce(sum((${aiUsage.completionTokens})::int), 0)`,
     })
     .from(aiUsage)
-    .where(and(eq(aiUsage.userId, userId), gte(aiUsage.daysSinceEpoch, thirtyDaysAgo.toString())))
+    .where(and(eq(aiUsage.userId, userId), gte(aiUsage.daysSinceEpoch, thirtyDaysAgo)))
     .groupBy(aiUsage.modelId);
 
   const requestCount = Number(requests);

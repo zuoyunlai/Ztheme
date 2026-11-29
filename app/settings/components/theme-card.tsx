@@ -62,6 +62,7 @@ import {
   useUnpublishTheme,
   useUpdateCommunityThemeTags,
 } from "@/hooks/themes";
+import { getCommunityDataForTheme } from "@/actions/community-themes";
 import type { TokenChange } from "@/utils/theme-token-diff";
 import Link from "next/link";
 import { toast } from "@/components/ui/use-toast";
@@ -106,6 +107,7 @@ export function ThemeCard({
   );
   const versionNumbers = new Set((versionsResult ?? []).map((v) => v.version));
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [tagsLoading, setTagsLoading] = useState(false);
   const mode = themeState.currentMode;
 
   // 徽章以服务端现算结果为初始值；点「提交验证」后按最新 styles 重算并就地更新
@@ -149,10 +151,14 @@ export function ThemeCard({
   };
 
   const handleQuickApply = () => {
+    // 应用另一个主题后必须切断当前预设：否则保存对话框会把它当作对原主题的修改，
+    // 点「更新」就把别人的样式写进了原来的主题。
     setThemeState({
       ...themeState,
+      preset: undefined,
       styles: theme.styles,
     });
+    useEditorStore.getState().saveThemeCheckpoint();
   };
 
   const handleShare = () => {
@@ -181,9 +187,25 @@ export function ThemeCard({
     );
   };
 
-  const handleEditTags = () => {
-    setSelectedTags([]);
-    setShowEditTagsDialog(true);
+  const handleEditTags = async () => {
+    if (tagsLoading) return;
+    setTagsLoading(true);
+    try {
+      // 必须先把现有标签读回来：更新接口是整组替换，空选保存会清光原有标签
+      const data = await getCommunityDataForTheme(theme.id);
+      if (!data) {
+        toast({
+          title: "读取标签失败",
+          description: "暂时读不到现有标签，请稍后再试。",
+          variant: "destructive",
+        });
+        return;
+      }
+      setSelectedTags(data.tags);
+      setShowEditTagsDialog(true);
+    } finally {
+      setTagsLoading(false);
+    }
   };
 
   const handleConfirmEditTags = () => {
@@ -298,8 +320,13 @@ export function ThemeCard({
                 <DropdownMenuItem
                   onClick={handleEditTags}
                   className="gap-2"
+                  disabled={tagsLoading}
                 >
-                  <Tag className="h-4 w-4" />
+                  {tagsLoading ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Tag className="h-4 w-4" />
+                  )}
                   编辑标签
                 </DropdownMenuItem>
                 <DropdownMenuItem

@@ -5,6 +5,10 @@ import { ReactRenderer } from "@tiptap/react";
 import tippy from "tippy.js";
 import { MentionList } from "@/components/editor/mention-list"; // We'll create this component next
 import { useThemePresetStore } from "@/store/theme-preset-store"; // Import the theme store
+import {
+  CURRENT_THEME_MENTION_ID,
+  CURRENT_THEME_MENTION_LABEL,
+} from "@/utils/ai/current-theme-mention";
 
 /** 显式建 key：@tiptap/extension-mention 的 options 里不会自动挂 pluginKey（默认走 SuggestionPluginKey），
 想让外面判断「提词弹层是否打开」就必须自己传一个可引用的 key。 */
@@ -33,7 +37,7 @@ export const suggestion = {
         return labelWithoutSpaces.includes(queryWithoutSpaces);
       })
       .slice(0, 7)
-      .concat({ id: "editor:current-changes", label: "Current Theme" }); // Limit to 5 suggestions
+      .concat({ id: CURRENT_THEME_MENTION_ID, label: CURRENT_THEME_MENTION_LABEL }); // Limit to 5 suggestions
   },
 
   render: () => {

@@ -23,6 +23,13 @@ const recordUsageSchema = z.object({
 export const getDaysSinceEpoch = (daysAgo: number = 0) =>
   Math.floor(Date.now() / (24 * 60 * 60 * 1000)) - daysAgo;
 
+/**
+ * N 天统计窗口的起始日。窗口包含今天，所以起点是 N-1 天前；
+ * 直接用 N 天前会数成 N+1 个日桶，标题写「最近 7 天」却多算一天。
+ */
+export const getUsageWindowStartDay = (days: number) =>
+  getDaysSinceEpoch(Math.max(0, days - 1));
+
 interface ConsumeAIUsageInput {
   userId: string;
   modelId: string;

@@ -3,7 +3,7 @@
 import { db } from "@/db";
 import { aiUsage } from "@/db/schema";
 import { getCurrentUserId } from "@/lib/shared";
-import { getDaysSinceEpoch } from "@/lib/ai-usage-core";
+import { getDaysSinceEpoch, getUsageWindowStartDay } from "@/lib/ai-usage-core";
 import { ValidationError } from "@/types/errors";
 import { and, count, eq, gte, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -42,13 +42,17 @@ export async function getMyUsageStats(timeframe: Timeframe): Promise<UsageStats>
     }
 
     const days = timeframe === "1d" ? 1 : timeframe === "7d" ? 7 : 30;
-    const startDay = getDaysSinceEpoch(days);
+    // 1d 只有「最近 24 小时」这一种说法：按天桶算会滑成两天，跟小时图对不上
+    const windowFilter =
+      timeframe === "1d"
+        ? gte(aiUsage.createdAt, new Date(Date.now() - 24 * 60 * 60 * 1000))
+        : gte(aiUsage.daysSinceEpoch, getUsageWindowStartDay(days).toString());
 
     // 只要数量：让数据库数，别把整段历史拉回应用层
     const [row] = await db
       .select({ requests: count() })
       .from(aiUsage)
-      .where(and(eq(aiUsage.userId, userId), gte(aiUsage.daysSinceEpoch, startDay.toString())));
+      .where(and(eq(aiUsage.userId, userId), windowFilter));
 
     return {
       requests: Number(row?.requests ?? 0),
@@ -103,7 +107,7 @@ export async function getMyUsageChartData(timeframe: Timeframe): Promise<ChartDa
 
     // Daily logic for 7d and 30d
     const days = timeframe === "7d" ? 7 : 30;
-    const startDay = getDaysSinceEpoch(days);
+    const startDay = getUsageWindowStartDay(days);
 
     // 按天聚合：days_since_epoch 本身就是分桶键
     const rows = await db
@@ -152,7 +156,10 @@ export async function getDetailedUsageStats(
     }
 
     const days = timeframe === "1d" ? 1 : timeframe === "7d" ? 7 : 30;
-    const startDay = getDaysSinceEpoch(days);
+    const windowFilter =
+      timeframe === "1d"
+        ? gte(aiUsage.createdAt, new Date(Date.now() - 24 * 60 * 60 * 1000))
+        : gte(aiUsage.daysSinceEpoch, getUsageWindowStartDay(days).toString());
 
     // Get user's events for the model
     const [row] = await db
@@ -166,7 +173,7 @@ export async function getDetailedUsageStats(
         and(
           eq(aiUsage.userId, userId),
           eq(aiUsage.modelId, modelId),
-          gte(aiUsage.daysSinceEpoch, startDay.toString())
+          windowFilter
         )
       );
 
