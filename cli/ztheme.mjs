@@ -838,6 +838,14 @@ const main = async () => {
           for (const f of verdict.fails) console.log("  × " + f);
           drift += 1;
         }
+        if (verdict.cjk === undefined) {
+          console.log("CJK 判定：站点未返回（站点版本过旧？），锁文件比对时跳过");
+        } else if (verdict.cjk.declared && !verdict.cjk.ok) {
+          const bad = verdict.cjk.checks.filter((check) => !check.ok);
+          console.log("漂移：本地 CSS 的 CJK 回退不满足 " + bad.length + " 条");
+          for (const b of bad) console.log("  × " + b.detail);
+          drift += 1;
+        }
       }
 
       const site = await getJson("/r/themes/" + lock.slug);
@@ -885,6 +893,7 @@ const main = async () => {
     let totalWarns = 0;
     let totalUnknown = 0;
     let totalCjk = 0;
+    let cjkUnsupported = false;
 
     for (const file of targets) {
       let vars;
@@ -919,6 +928,11 @@ const main = async () => {
         // 无法判定 ≠ 达标：0.0.2 把这些静默跳过后打印「全部达标」，是最危险的那种假绿
         console.log("无法判定 " + unknown.length + " 条（不算达标，请改用可解析的颜色写法）：");
         for (const u of unknown) console.log("  ? " + u);
+      }
+      if (cjk === undefined && !cjkUnsupported) {
+        // 旧站点没有 cjk 字段。说出来，别让「没判」看起来像「通过」。
+        cjkUnsupported = true;
+        console.log("CJK 判定：站点未返回（站点版本过旧？），本次跳过，不能当成通过");
       }
       if (cjk?.declared) {
         const bad = cjk.checks.filter((check) => !check.ok);

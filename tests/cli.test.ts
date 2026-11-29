@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
@@ -218,6 +219,78 @@ test("项目侧 CJK 回退：带苹方通过；没声明字体令牌不出现 CJ
     const none = await runCli(base, ["check", "--file", plain, "--strict"]);
     assert.equal(none.code, 0, none.stdout);
     assert.ok(!none.stdout.includes("CJK 回退"), "没声明字体令牌就不该出现 CJK 段落");
+  });
+});
+
+test("站点没返回 cjk 时明确提示跳过，而不是静默当成通过", async () => {
+  // 旧站点（0.0.9 之前）响应里没有 cjk 字段：CLI 必须说出来，
+  // 不能把「没判」包装成「通过」。
+  const server = createServer((req, res) => {
+    const url = req.url ?? "";
+    const json = (data: unknown) => {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify(data));
+    };
+    if (url === "/r/themes/registry.json") return json({ items: [{ name: "fake" }] });
+    if (url === "/r/themes/fake/rules")
+      return json({ checks: { boundary: BOUNDARY, pairs: PAIRS }, assertions: ASSERTIONS });
+    if (url === "/r/check" && req.method === "POST") {
+      let raw = "";
+      req.on("data", (c) => (raw += c));
+      req.on("end", () => {
+        const body = JSON.parse(raw || "{}");
+        // 故意不返回 cjk
+        json(evaluateThemeContrast({ light: body.light, dark: body.dark }, PAIRS, BOUNDARY));
+      });
+      return;
+    }
+    res.writeHead(404).end();
+  });
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", () => r()));
+  const addr = server.address();
+  const port = typeof addr === "object" && addr ? addr.port : 0;
+  try {
+    const file = css(
+      "old-site",
+      twoModes(
+        "--primary: #ffffff;\n--primary-foreground: #111111;\n--background: #ffffff;\n--foreground: #111111;\n--font-sans: Inter, sans-serif;",
+        "--primary: #111111;\n--primary-foreground: #ffffff;\n--background: #111111;\n--foreground: #ffffff;\n--font-sans: Inter, sans-serif;"
+      )
+    );
+    const run = await runCli("http://127.0.0.1:" + port, ["check", "--file", file, "--strict"]);
+    assert.equal(run.code, 0, "旧站点不阻断，但必须提示");
+    assert.match(run.stdout, /CJK 判定.*站点版本过旧|站点版本过旧.*CJK/);
+  } finally {
+    await new Promise<void>((r) => server.close(() => r()));
+  }
+});
+
+test("check --lock 把 CJK 回退退化也算漂移", async () => {
+  await withFakeSite(async (base) => {
+    const subject = css(
+      "lock-cjk",
+      twoModes(
+        "--primary: #ffffff;\n--primary-foreground: #111111;\n--background: #ffffff;\n--foreground: #111111;\n--font-sans: Inter, sans-serif;",
+        "--primary: #111111;\n--primary-foreground: #ffffff;\n--background: #111111;\n--foreground: #ffffff;\n--font-sans: Inter, sans-serif;"
+      )
+    );
+    const digest = (value: unknown) =>
+      createHash("sha256").update(JSON.stringify(value)).digest("hex").slice(0, 16);
+    const lockFile = join(dir, "theme-lock.json");
+    writeFileSync(
+      lockFile,
+      JSON.stringify({
+        slug: "fake",
+        themeDigest: digest({ theme: { label: "Fake" }, light: FAKE_LIGHT, dark: FAKE_DARK }),
+        assertions: [],
+        result: { fails: [], warns: [], unknown: [] },
+      }),
+      "utf8"
+    );
+
+    const strict = await runCli(base, ["check", "--lock", lockFile, "--file", subject, "--strict"]);
+    assert.equal(strict.code, 1, strict.stdout);
+    assert.ok(strict.stdout.includes("CJK"), strict.stdout);
   });
 });
 

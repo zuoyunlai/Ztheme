@@ -4,7 +4,7 @@
 > CLI 是本仓原创代码，与 upstream tweakcn 无关。
 
 不依赖 shadcn 的主题 CLI。只走 HTTP，不需要 shadcn CLI、不需要 MCP、不需要登录。
-当前版本 **0.0.10**（`npm i -g ztheme-cli` 或 `npx ztheme-cli@0.0.10` 都行，下文统一写 `ztheme`）。
+当前版本 **0.0.11**（`npm i -g ztheme-cli` 或 `npx ztheme-cli@0.0.11` 都行，下文统一写 `ztheme`）。
 
 ## 前提：告诉它站点在哪
 
@@ -105,7 +105,8 @@ ztheme check --lock --file ztheme/modern-minimal.css
 ztheme check --lock --file ztheme/modern-minimal.css --strict
 ```
 
-报两类漂移：① 本地 CSS 比锁定版本变差；② 站点上那套主题的 digest 变了。
+报三类漂移：① 本地 CSS 比锁定版本变差；② 站点上那套主题的 digest 变了；
+③ 本地 CSS 声明了字体令牌，却没有同类中文回退（CJK 退化）。
 正常时输出「无漂移：主题与锁定版本一致」；`--strict` 下有漂移即 exit 1。
 
 只想知道「上游改了什么、会不会把对比度弄坏」时，用 `upgrade --check`：
@@ -134,7 +135,7 @@ ztheme upgrade --pr --write    # 建分支 ztheme/upgrade-<slug>、重写 ztheme
 ## 7. CI 里最小接入
 
 ```yaml
-- run: npx ztheme-cli@0.0.10 check --file app/globals.css --rules 你的主题 --strict
+- run: npx ztheme-cli@0.0.11 check --file app/globals.css --rules 你的主题 --strict
   env:
     ZTHEME_BASE: https://你的生产站点
 ```
@@ -284,6 +285,13 @@ error / 超过 `--max-warnings`；`2` audit 的参数、配置或扫描错误，
 - **数据面与站点同一套**：`/r/themes/<slug>` 的 `cssVars` 就是站点门禁校验过的产物
 
 ## 变更记录
+
+### 0.0.11
+
+- 旧站点没有 `cjk` 字段时，`check` 明确提示「本次跳过，不能当成通过」，
+  不再静默略过。
+- `check --lock` 把 CJK 回退退化算作漂移：声明了字体令牌却没有同类中文回退，
+  与对比度变差同级处理（`--strict` 判失败）。
 
 ### 0.0.10
 

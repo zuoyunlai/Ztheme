@@ -45,7 +45,8 @@
 `POST /r/check` 的响应里带 `cjk`，来自 `analyzeCjkForProject`：同一套判定，但
 「未声明」不算失败——项目 CSS 常只写 `--font-sans`，甚至把字体交给 Tailwind 配置。
 返回 `{ declared, ok, checks }`；`declared === false` 时调用方应跳过、输出里不提。
-`ztheme check --file` 据此报告：声明了却不达标只提示，`--strict` 时判失败。
+`ztheme check --file` 据此报告：声明了却不达标只提示，`--strict` 时判失败；
+`check --lock` 把「声明了却退化」记为漂移。站点没有 `cjk` 字段时 CLI 明确提示跳过，不当作通过。
 
 ## 4. verified
 
