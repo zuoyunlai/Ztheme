@@ -4,7 +4,7 @@
 > CLI 是本仓原创代码，与 upstream tweakcn 无关。
 
 不依赖 shadcn 的主题 CLI。只走 HTTP，不需要 shadcn CLI、不需要 MCP、不需要登录。
-当前版本 **0.0.11**（`npm i -g ztheme-cli` 或 `npx ztheme-cli@0.0.11` 都行，下文统一写 `ztheme`）。
+当前版本 **0.0.12**（`npm i -g ztheme-cli` 或 `npx ztheme-cli@0.0.12` 都行，下文统一写 `ztheme`）。
 
 ## 前提：告诉它站点在哪
 
@@ -135,7 +135,7 @@ ztheme upgrade --pr --write    # 建分支 ztheme/upgrade-<slug>、重写 ztheme
 ## 7. CI 里最小接入
 
 ```yaml
-- run: npx ztheme-cli@0.0.11 check --file app/globals.css --rules 你的主题 --strict
+- run: npx ztheme-cli@0.0.12 check --file app/globals.css --rules 你的主题 --strict
   env:
     ZTHEME_BASE: https://你的生产站点
 ```
@@ -285,6 +285,17 @@ error / 超过 `--max-warnings`；`2` audit 的参数、配置或扫描错误，
 - **数据面与站点同一套**：`/r/themes/<slug>` 的 `cssVars` 就是站点门禁校验过的产物
 
 ## 变更记录
+
+### 0.0.12
+
+- 站点请求加有限重试（5 次、约 2.5 秒）：并行 CI 或本机端口刚就绪时的单次连接失败，
+  不再直接把整次 check 判失败。
+- `check --lock` 的漂移判定改为按集合比较：修好 A、同时弄坏 B 时条数不变也会报漂移；
+  `unknown` 增加同样算漂移。
+- 锁文件比对补上规则断言回归；站点未返回 CJK 判定时按漂移处理，不再提示后跳过。
+- `check` 每个模式（light / dark）至少要有一组契约配对，一组都没验不再显示「全部达标」。
+- `--strict` 现在把被跳过的文件、站点不支持 CJK 也判为失败；合计行显示跳过数量。
+- README 补齐「尚未做」清单。
 
 ### 0.0.11
 
