@@ -138,6 +138,11 @@ const postCheck = async (vars, assertions) => {
     warns: body.warns,
     unknown: Array.isArray(body.unknown) ? body.unknown : [],
     assertionResults: Array.isArray(body.assertionResults) ? body.assertionResults : undefined,
+    // 项目侧 CJK：站点只对「声明了的字体令牌」下结论；旧站点没有这个字段
+    cjk:
+      body.cjk && typeof body.cjk === "object" && Array.isArray(body.cjk.checks)
+        ? body.cjk
+        : undefined,
   };
 };
 
@@ -448,7 +453,8 @@ const main = async () => {
   ztheme check <slug> [--strict]    检查亮暗成对与对比度；--strict 时有不达标即 exit 1
   ztheme check --file globals.css [--strict]
                                     校验你自己的 globals.css（也接受目录，CI 里当门禁用）;
-                                    判定走站点 POST /r/check，无法判定的配色 --strict 也算失败
+                                    判定走站点 POST /r/check，无法判定的配色 --strict 也算失败；
+                                    声明了字体令牌时一并判 CJK 回退
   ztheme check --file globals.css --rules <slug>
                                     同时校验该主题的规则断言（圆角档位/字距/底色明暗）
   ztheme init <slug> [--dir .]      生成 ztheme/<slug>.css + AGENTS.md 片段 + .ztheme/theme-lock.json
@@ -878,6 +884,7 @@ const main = async () => {
     let totalFails = 0;
     let totalWarns = 0;
     let totalUnknown = 0;
+    let totalCjk = 0;
 
     for (const file of targets) {
       let vars;
@@ -896,7 +903,7 @@ const main = async () => {
         console.log(target + "：" + (missing.length ? "dark 缺 " + missing.length + " 个键" : "亮暗键集一致"));
       }
 
-      const { fails, warns, unknown, assertionResults } = await postCheck(vars, assertions);
+      const { fails, warns, unknown, assertionResults, cjk } = await postCheck(vars, assertions);
       console.log(
         label + "：检查 " + checks.pairs.length + " 组配对（边界 " + boundary + "，站点契约）"
       );
@@ -912,6 +919,18 @@ const main = async () => {
         // 无法判定 ≠ 达标：0.0.2 把这些静默跳过后打印「全部达标」，是最危险的那种假绿
         console.log("无法判定 " + unknown.length + " 条（不算达标，请改用可解析的颜色写法）：");
         for (const u of unknown) console.log("  ? " + u);
+      }
+      if (cjk?.declared) {
+        const bad = cjk.checks.filter((check) => !check.ok);
+        if (bad.length) {
+          console.log(
+            "CJK 回退不满足 " + bad.length + " 条（声明了字体令牌就必须带同类中文回退）："
+          );
+          for (const b of bad) console.log("  × " + b.detail);
+          totalCjk += bad.length;
+        } else {
+          console.log("CJK 回退：" + cjk.checks.length + " 条已就绪");
+        }
       }
       if (assertionResults) {
         const bad = assertionResults.filter((r) => !r.ok);
@@ -932,11 +951,12 @@ const main = async () => {
     if (targets.length > 1) {
       console.log(
         "合计：" + targets.length + " 个文件，建议修 " + totalFails + " / 边界 " + totalWarns +
-          " / 无法判定 " + totalUnknown
+          " / 无法判定 " + totalUnknown +
+          (totalCjk ? " / CJK 未就绪 " + totalCjk : "")
       );
     }
     // --strict：不达标与无法判定都算失败（边界档保持只提示，与站点门禁一致）
-    if (strict && (totalFails || totalUnknown)) process.exit(1);
+    if (strict && (totalFails || totalUnknown || totalCjk)) process.exit(1);
     return;
   }
 

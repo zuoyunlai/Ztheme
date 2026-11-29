@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { PRESET_CHECKS } from "@/utils/preset-rules";
 import { evaluateThemeContrast, type ContrastPair } from "@/utils/contrast-check";
 import { evaluateAssertions, type RuleAssertion } from "@/utils/preset-rules";
+import { analyzeCjkForProject } from "@/utils/cjk-check";
 
 /**
  * POST /r/check —— 全站对比度判定的**唯一入口**。
@@ -82,6 +83,8 @@ export async function POST(req: Request) {
   return NextResponse.json(
     {
       ...report,
+      // 项目侧 CJK：只判声明了的字体令牌；declared=false 时调用方应跳过而不是判失败
+      cjk: analyzeCjkForProject({ light, dark }),
       boundary: PRESET_CHECKS.boundary,
       pairs: PRESET_CHECKS.pairs,
       ...(assertionResults ? { assertionResults } : {}),

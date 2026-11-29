@@ -7,6 +7,7 @@ import { join } from "node:path";
 import test from "node:test";
 
 import { evaluateThemeContrast, type ContrastPair } from "../utils/contrast-check";
+import { analyzeCjkForProject } from "../utils/cjk-check";
 
 const PAIRS: ContrastPair[] = [
   ["primary", "primary-foreground", 3],
@@ -57,7 +58,10 @@ async function withFakeSite(fn: (base: string) => Promise<void>) {
       req.on("data", (c) => (raw += c));
       req.on("end", () => {
         const body = JSON.parse(raw || "{}");
-        json(evaluateThemeContrast({ light: body.light, dark: body.dark }, PAIRS, BOUNDARY));
+        json({
+          ...evaluateThemeContrast({ light: body.light, dark: body.dark }, PAIRS, BOUNDARY),
+          cjk: analyzeCjkForProject({ light: body.light, dark: body.dark }),
+        });
       });
       return;
     }
@@ -168,6 +172,52 @@ test("达标配色 --strict 退出 0；目录可一次跑完", async () => {
 
     const all = await runCli(base, ["check", "--file", dir]);
     assert.ok(all.stdout.includes("合计："), all.stdout);
+  });
+});
+
+test("项目侧 CJK 回退：声明了 font-sans 却没有中文家族 → 报出且 --strict 失败", async () => {
+  await withFakeSite(async (base) => {
+    const file = css(
+      "cjk-missing",
+      twoModes(
+        "--primary: #ffffff;\n--primary-foreground: #111111;\n--background: #ffffff;\n--foreground: #111111;\n--font-sans: Inter, sans-serif;",
+        "--primary: #111111;\n--primary-foreground: #ffffff;\n--background: #111111;\n--foreground: #ffffff;\n--font-sans: Inter, sans-serif;"
+      )
+    );
+    const strict = await runCli(base, ["check", "--file", file, "--strict"]);
+    assert.equal(strict.code, 1, strict.stdout);
+    assert.ok(strict.stdout.includes("CJK 回退"), strict.stdout);
+    assert.ok(strict.stdout.includes("Inter, sans-serif"), strict.stdout);
+
+    const loose = await runCli(base, ["check", "--file", file]);
+    assert.equal(loose.code, 0, "不带 --strict 时 CJK 只报告不阻断");
+    assert.ok(loose.stdout.includes("CJK 回退"), loose.stdout);
+  });
+});
+
+test("项目侧 CJK 回退：带苹方通过；没声明字体令牌不出现 CJK 段落", async () => {
+  await withFakeSite(async (base) => {
+    const ready = css(
+      "cjk-ready",
+      twoModes(
+        '--primary: #ffffff;\n--primary-foreground: #111111;\n--background: #ffffff;\n--foreground: #111111;\n--font-sans: Inter, "PingFang SC", sans-serif;',
+        '--primary: #111111;\n--primary-foreground: #ffffff;\n--background: #111111;\n--foreground: #ffffff;\n--font-sans: Inter, "PingFang SC", sans-serif;'
+      )
+    );
+    const ok = await runCli(base, ["check", "--file", ready, "--strict"]);
+    assert.equal(ok.code, 0, ok.stdout);
+    assert.ok(ok.stdout.includes("CJK 回退"), ok.stdout);
+
+    const plain = css(
+      "cjk-absent",
+      twoModes(
+        "--primary: #ffffff;\n--primary-foreground: #111111;\n--background: #ffffff;\n--foreground: #111111;",
+        "--primary: #111111;\n--primary-foreground: #ffffff;\n--background: #111111;\n--foreground: #ffffff;"
+      )
+    );
+    const none = await runCli(base, ["check", "--file", plain, "--strict"]);
+    assert.equal(none.code, 0, none.stdout);
+    assert.ok(!none.stdout.includes("CJK 回退"), "没声明字体令牌就不该出现 CJK 段落");
   });
 });
 

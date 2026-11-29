@@ -115,3 +115,28 @@ export function analyzeCjk(styles: StylesLike): CjkReport {
   ];
   return { ok: checks.every((check) => check.ok), checks };
 }
+
+export type ProjectCjkReport = {
+  /** 是否声明了任一字体令牌；false 时调用方应跳过，而不是判失败 */
+  declared: boolean;
+  ok: boolean;
+  checks: CjkReport["checks"];
+};
+
+/**
+ * 项目侧（CLI check --file / 用户自己的 globals.css）用：只判**声明了**的令牌。
+ *
+ * 主题层要求两项都声明；项目 CSS 常只写 `--font-sans`，甚至完全不写字体变量
+ * （字体由 Tailwind 配置决定）。把「没声明」算成失败，会制造一批与项目无关的红。
+ */
+export function analyzeCjkForProject(styles: StylesLike): ProjectCjkReport {
+  const checks: CjkReport["checks"] = [];
+  if (fontStackOf(styles, "font-sans")) {
+    checks.push(checkToken(styles, "font-sans", "cjk-sans"));
+  }
+  if (fontStackOf(styles, "font-serif")) {
+    checks.push(checkToken(styles, "font-serif", "cjk-serif"));
+  }
+  if (checks.length === 0) return { declared: false, ok: true, checks: [] };
+  return { declared: true, ok: checks.every((check) => check.ok), checks };
+}

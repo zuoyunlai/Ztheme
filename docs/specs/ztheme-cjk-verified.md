@@ -40,6 +40,13 @@
 - 缺令牌 = 不通过：没有声明就谈不上中文回退。
 - 同类不匹配 = 不通过：serif 栈里只写雅黑会把宋体标题换成黑体。
 
+### 3.1 项目侧变体：只判声明了的令牌
+
+`POST /r/check` 的响应里带 `cjk`，来自 `analyzeCjkForProject`：同一套判定，但
+「未声明」不算失败——项目 CSS 常只写 `--font-sans`，甚至把字体交给 Tailwind 配置。
+返回 `{ declared, ok, checks }`；`declared === false` 时调用方应跳过、输出里不提。
+`ztheme check --file` 据此报告：声明了却不达标只提示，`--strict` 时判失败。
+
 ## 4. verified
 
 ```

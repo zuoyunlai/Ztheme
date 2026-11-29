@@ -4,7 +4,7 @@
 > CLI 是本仓原创代码，与 upstream tweakcn 无关。
 
 不依赖 shadcn 的主题 CLI。只走 HTTP，不需要 shadcn CLI、不需要 MCP、不需要登录。
-当前版本 **0.0.9**（`npm i -g ztheme-cli` 或 `npx ztheme-cli@0.0.9` 都行，下文统一写 `ztheme`）。
+当前版本 **0.0.10**（`npm i -g ztheme-cli` 或 `npx ztheme-cli@0.0.10` 都行，下文统一写 `ztheme`）。
 
 ## 前提：告诉它站点在哪
 
@@ -63,6 +63,11 @@ modern-minimal：检查 5 组配对（边界 2.6，站点契约）
 
 第三档在 `--strict` 下也算失败是刻意的：0.0.2 时代这些配色被静默跳过，然后打印
 「对比度全部达标」。**假绿比不检查更危险**。
+
+如果 `globals.css` 里声明了 `--font-sans` / `--font-serif`，`check` 会顺带判一次 CJK 回退
+（判定仍在站点 `/r/check` 里算，CLI 不复制家族清单）：声明了字族却没有同类中文回退，
+会列在输出里，`--strict` 判失败。完全没声明字体令牌时跳过——字体可能由 Tailwind 配置
+决定，那种情况判红只会制造噪音。
 
 ## 4. 连规则断言一起校验
 
@@ -129,7 +134,7 @@ ztheme upgrade --pr --write    # 建分支 ztheme/upgrade-<slug>、重写 ztheme
 ## 7. CI 里最小接入
 
 ```yaml
-- run: npx ztheme-cli@0.0.9 check --file app/globals.css --rules 你的主题 --strict
+- run: npx ztheme-cli@0.0.10 check --file app/globals.css --rules 你的主题 --strict
   env:
     ZTHEME_BASE: https://你的生产站点
 ```
@@ -279,6 +284,14 @@ error / 超过 `--max-warnings`；`2` audit 的参数、配置或扫描错误，
 - **数据面与站点同一套**：`/r/themes/<slug>` 的 `cssVars` 就是站点门禁校验过的产物
 
 ## 变更记录
+
+### 0.0.10
+
+- `check --file` 增加项目侧 CJK 回退检查：只判声明了的 `--font-sans` / `--font-serif`，
+  没声明就跳过；`--strict` 时声明了却没有同类中文回退算失败。
+- 判定仍由站点 `/r/check` 计算（响应新增 `cjk: { declared, ok, checks }`），
+  CLI 不复制中文家族清单，避免与主题层判定漂移。
+- `ztheme check` 的目录汇总在存在 CJK 问题时追加「CJK 未就绪 N」。
 
 ### 0.0.9
 

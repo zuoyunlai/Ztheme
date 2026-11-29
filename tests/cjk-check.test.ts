@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { analyzeCjk } from "../utils/cjk-check";
+import { analyzeCjk, analyzeCjkForProject } from "../utils/cjk-check";
 
 const styles = (sans: string | null, serif: string | null = 'Lora, "Songti SC", serif') => {
   const light: Record<string, unknown> = {};
@@ -56,4 +56,35 @@ test("家族名带引号或不带引号都认", () => {
 test("已知的中文 webfont 也算回退（Noto Sans SC）", () => {
   const report = analyzeCjk(styles("Noto Sans SC, sans-serif", "Noto Serif SC, serif"));
   assert.equal(report.ok, true, JSON.stringify(report.checks));
+});
+
+test("项目侧 CJK：没声明字体令牌时不判，不制造假失败", () => {
+  const report = analyzeCjkForProject({ light: { background: "#fff" }, dark: {} });
+  assert.equal(report.declared, false);
+  assert.equal(report.ok, true);
+  assert.deepEqual(report.checks, []);
+});
+
+test("项目侧 CJK：只声明 font-sans 时只判 sans，serif 未声明不拖后腿", () => {
+  const missing = analyzeCjkForProject({ light: { "font-sans": "Inter, sans-serif" }, dark: {} });
+  assert.equal(missing.declared, true);
+  assert.equal(missing.ok, false);
+  assert.deepEqual(
+    missing.checks.map((check) => check.name),
+    ["cjk-sans"]
+  );
+
+  const ready = analyzeCjkForProject({
+    light: { "font-sans": 'Inter, "PingFang SC", sans-serif' },
+    dark: {},
+  });
+  assert.equal(ready.ok, true);
+  assert.equal(ready.checks.length, 1);
+});
+
+test("项目侧 CJK：两项都声明时与主题层判定一致", () => {
+  const both = analyzeCjkForProject(styles("Inter, sans-serif", "Georgia, serif"));
+  assert.equal(both.declared, true);
+  assert.equal(both.ok, false);
+  assert.equal(both.checks.length, 2);
 });
