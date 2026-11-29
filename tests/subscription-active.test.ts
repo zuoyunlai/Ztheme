@@ -1,0 +1,62 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { PGlite } from "@electric-sql/pglite";
+import { drizzle } from "drizzle-orm/pglite";
+import { migrate } from "drizzle-orm/pglite/migrator";
+
+import { subscription, user } from "../db/schema";
+
+test("同一用户有多条 active 订阅时取最新一条", async (t) => {
+  const client = new PGlite();
+  const database = drizzle({ client });
+  await migrate(database, { migrationsFolder: "drizzle" });
+
+  const globalRef = globalThis as typeof globalThis & { __zthemeDb?: unknown };
+  globalRef.__zthemeDb = database;
+  t.after(async () => {
+    delete globalRef.__zthemeDb;
+    await client.close();
+  });
+
+  const now = new Date();
+  await database.insert(user).values({
+    id: "sub-user",
+    name: "订阅用户",
+    email: "sub-user@example.com",
+    emailVerified: false,
+    createdAt: now,
+    updatedAt: now,
+  });
+
+  const base = {
+    amount: 1000,
+    currency: "usd",
+    recurringInterval: "month",
+    status: "active",
+    currentPeriodStart: now,
+    currentPeriodEnd: now,
+    startedAt: now,
+    customerId: "customer_1",
+    productId: "product_pro",
+    checkoutId: "checkout_1",
+    userId: "sub-user",
+  };
+
+  await database.insert(subscription).values([
+    {
+      ...base,
+      id: "sub-old",
+      createdAt: new Date(now.getTime() - 60_000),
+    },
+    {
+      ...base,
+      id: "sub-new",
+      createdAt: now,
+    },
+  ]);
+
+  const { getMyActiveSubscription } = await import("../lib/subscription");
+  const active = await getMyActiveSubscription("sub-user");
+  assert.equal(active?.id, "sub-new");
+});

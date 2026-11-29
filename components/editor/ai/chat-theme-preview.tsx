@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 import { useFeedbackText } from "@/hooks/use-feedback-text";
 import { cn } from "@/lib/utils";
 import { ThemeStyles } from "@/types/theme";
-import { applyGeneratedTheme } from "@/utils/ai/apply-theme";
+import { applyGeneratedTheme } from "@/hooks/use-apply-generated-theme";
 import { AlertCircle, CheckCheck, ChevronsUpDown, Loader2, Zap } from "lucide-react";
 import { ComponentProps, useState } from "react";
 

@@ -4,7 +4,7 @@ import { SUBSCRIPTION_STATUS_QUERY_KEY } from "@/hooks/use-subscription";
 import { toast } from "@/hooks/use-toast";
 import { useAIChatStore } from "@/store/ai-chat-store";
 import { ChatMessage } from "@/types/ai";
-import { applyGeneratedTheme } from "@/utils/ai/apply-theme";
+import { applyGeneratedTheme } from "@/hooks/use-apply-generated-theme";
 import { trimMessagesToRequestBudget } from "@/utils/ai/messages";
 
 import { parseAiSdkTransportError } from "@/lib/ai/parse-ai-sdk-transport-error";

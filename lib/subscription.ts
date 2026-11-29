@@ -3,7 +3,7 @@ import { SubscriptionCheck } from "@/types/subscription";
 import { AI_REQUEST_FREE_TIER_LIMIT } from "./constants";
 import { db } from "@/db";
 import { subscription } from "@/db/schema";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 
 export async function getMyActiveSubscription(
   userId: string
@@ -11,7 +11,9 @@ export async function getMyActiveSubscription(
   const sub = await db
     .select()
     .from(subscription)
-    .where(and(eq(subscription.userId, userId), eq(subscription.status, "active")));
+    .where(and(eq(subscription.userId, userId), eq(subscription.status, "active")))
+    .orderBy(desc(subscription.createdAt))
+    .limit(1);
   return sub[0];
 }
 

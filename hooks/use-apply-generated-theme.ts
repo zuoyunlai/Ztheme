@@ -5,7 +5,7 @@ import { toast } from "@/components/ui/use-toast";
 import { sanitizeThemeStyles } from "@/utils/theme-sanitize";
 import { sanitizeThemeValues } from "@/utils/theme-value-guard";
 
-import { describeContrastRepair, repairThemeContrast } from "./contrast-repair";
+import { describeContrastRepair, repairThemeContrast } from "@/utils/ai/contrast-repair";
 
 export function applyGeneratedTheme(themeStyles: ThemeStyles, suggestedName?: string) {
   const { themeState, setThemeState, setSuggestedThemeName } = useEditorStore.getState();

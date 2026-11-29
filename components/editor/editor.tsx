@@ -5,7 +5,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DialogActionsProvider } from "@/hooks/use-dialog-actions";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { applyBrandAwareChange, composeBrandStyles } from "@/utils/brand-compose";
-import { applyGeneratedTheme } from "@/utils/ai/apply-theme";
+import { applyGeneratedTheme } from "@/hooks/use-apply-generated-theme";
 import { shouldApplyInitialTheme, toMillis } from "@/utils/initial-theme-apply";
 import { useBrandStore } from "@/store/brand-store";
 import { useEditorStore } from "@/store/editor-store";
