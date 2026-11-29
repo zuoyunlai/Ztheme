@@ -35,8 +35,8 @@ export function verifyTheme(slug: string, label: string, styles: StylesLike): Ve
     rules: {
       ok: rulesOk,
       failed: results.filter((result) => !result.ok).map((result) => result.about),
-      // 目前 42 套都没有人工断言，期望值与实测值同源，所以这条腿只能证明
-      // 「主题与自己的令牌自洽」，不是独立质量门。徽章文案必须如实标注。
+      // 目前 3 套有人工断言（modern-minimal / bold-tech / vintage-paper），其余 39 套为派生：
+      // 期望值与实测值同源，只能证明「主题与自己的令牌自洽」，不是独立质量门。徽章文案必须如实标注。
       basis: rules.assertions?.length ? "curated" : "derived",
     },
     cjk,
