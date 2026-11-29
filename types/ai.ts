@@ -1,5 +1,4 @@
-import { THEME_GENERATION_TOOLS } from "@/lib/ai/generate-theme/tools";
-import { DeepPartial, InferUITools, UIMessage, UIMessageStreamWriter } from "ai";
+import { DeepPartial, UIMessage, UIMessageStreamWriter } from "ai";
 import type { ContrastReport } from "@/utils/contrast-check";
 
 import { ThemeStylesWithoutSpacing, type ThemeStyleProps, type ThemeStyles } from "./theme";
@@ -51,10 +50,11 @@ export type MyUIDataParts = {
       };
 };
 
-type ThemeGenerationUITools = InferUITools<typeof THEME_GENERATION_TOOLS>;
-export type MyUITools = ThemeGenerationUITools;
-
-export type ChatMessage = UIMessage<MyMetadata, MyUIDataParts, MyUITools>;
+/**
+ * 不在类型层引用 THEME_GENERATION_TOOLS：那会让 types/ai 与 tools 互相 import。
+ * 工具调用的 UI part 由 AI SDK 的结构化输出与运行时校验保证，这里只保留消息形状。
+ */
+export type ChatMessage = UIMessage<MyMetadata, MyUIDataParts>;
 
 export type AdditionalAIContext = {
   writer: UIMessageStreamWriter<ChatMessage>;

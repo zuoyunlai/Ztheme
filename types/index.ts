@@ -1,4 +1,4 @@
-import { FocusColorId } from "@/store/color-control-focus-store";
+import { FocusColorId } from "@/types/color-control";
 
 export type ControlSectionProps = {
   title: string;

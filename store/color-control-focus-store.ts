@@ -1,40 +1,9 @@
 import { create } from "zustand";
 
 import { DEFAULT_TAB, useControlsTabFromUrl } from "@/hooks/use-controls-tab-from-url";
+import type { FocusColorId } from "@/types/color-control";
 
-export type FocusColorId =
-  | "background"
-  | "foreground"
-  | "card"
-  | "card-foreground"
-  | "popover"
-  | "popover-foreground"
-  | "primary"
-  | "primary-foreground"
-  | "secondary"
-  | "secondary-foreground"
-  | "accent"
-  | "accent-foreground"
-  | "muted"
-  | "muted-foreground"
-  | "destructive"
-  | "destructive-foreground"
-  | "border"
-  | "input"
-  | "ring"
-  | "chart-1"
-  | "chart-2"
-  | "chart-3"
-  | "chart-4"
-  | "chart-5"
-  | "sidebar"
-  | "sidebar-foreground"
-  | "sidebar-primary"
-  | "sidebar-primary-foreground"
-  | "sidebar-accent"
-  | "sidebar-accent-foreground"
-  | "sidebar-border"
-  | "sidebar-ring";
+export type { FocusColorId };
 
 interface ColorRefEntry {
   ref: HTMLElement | null;

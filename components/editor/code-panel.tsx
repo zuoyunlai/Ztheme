@@ -28,7 +28,7 @@ import {
   generateLayoutCode,
 } from "@/utils/theme-style-generator";
 import { useThemePresetStore } from "@/store/theme-preset-store";
-import { useDialogActions } from "@/hooks/use-dialog-actions";
+import { useDialogActions } from "@/hooks/use-dialog-actions-context";
 import { ColorFormat } from "@/types";
 import { themeToDtcg } from "@/utils/dtcg-export";
 import { composeBrandStyles } from "@/utils/brand-compose";

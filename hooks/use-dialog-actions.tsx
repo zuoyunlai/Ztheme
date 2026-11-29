@@ -14,9 +14,14 @@ import { useBrandStore } from "@/store/brand-store";
 import { parseCssInput } from "@/utils/parse-css-input";
 import { mergeImportedColors, sanitizeThemeStyles } from "@/utils/theme-sanitize";
 import { usePostHog } from "posthog-js/react";
-import { createContext, ReactNode, useContext, useState } from "react";
+import { ReactNode, useState } from "react";
+import {
+  DialogActionsContext,
+  type DialogActionsContextType,
+  type PendingAction,
+} from "@/hooks/use-dialog-actions-context";
 
-type PendingAction = "share" | "v0" | null;
+export { useDialogActions } from "@/hooks/use-dialog-actions-context";
 
 // Get contextual copy for the save dialog based on the pending action
 function getSaveDialogCopy(pendingAction: PendingAction) {
@@ -36,37 +41,6 @@ function getSaveDialogCopy(pendingAction: PendingAction) {
     default:
       return {};
   }
-}
-
-interface DialogActionsContextType {
-  // Dialog states
-  cssImportOpen: boolean;
-  codePanelOpen: boolean;
-  saveDialogOpen: boolean;
-  shareDialogOpen: boolean;
-  shareUrl: string;
-  dialogKey: number;
-  isCreatingTheme: boolean;
-  isUpdatingTheme: boolean;
-  isGeneratingTheme: boolean;
-  pendingAction: PendingAction;
-  existingThemeName: string | undefined;
-
-  // Dialog actions
-  setCssImportOpen: (open: boolean) => void;
-  setCodePanelOpen: (open: boolean) => void;
-  setSaveDialogOpen: (open: boolean) => void;
-  /** AI 建议的主题名（保存对话框预填）；用掉即清空 */
-  suggestedThemeName: string | null;
-  setShareDialogOpen: (open: boolean) => void;
-
-  // Handler functions
-  handleCssImport: (css: string) => void;
-  handleSaveClick: (options?: { shareAfterSave?: boolean; openInV0AfterSave?: boolean }) => void;
-  handleShareClick: (id?: string) => Promise<void>;
-  handleOpenInV0: (id?: string, name?: string) => void;
-  saveTheme: (themeName: string) => Promise<void>;
-  handleUpdateExisting: () => Promise<void>;
 }
 
 function useDialogActionsStore(): DialogActionsContextType {
@@ -302,8 +276,6 @@ function useDialogActionsStore(): DialogActionsContextType {
   return value;
 }
 
-export const DialogActionsContext = createContext<DialogActionsContextType | null>(null);
-
 export function DialogActionsProvider({ children }: { children: ReactNode }) {
   const { themeState } = useEditorStore();
   const store = useDialogActionsStore();
@@ -342,14 +314,4 @@ export function DialogActionsProvider({ children }: { children: ReactNode }) {
       />
     </DialogActionsContext>
   );
-}
-
-export function useDialogActions(): DialogActionsContextType {
-  const context = useContext(DialogActionsContext);
-
-  if (!context) {
-    throw new Error("useDialogActions must be used within a DialogActionsProvider");
-  }
-
-  return context;
 }

@@ -3,7 +3,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { useEditorStore } from "@/store/editor-store";
 import { AIPromptData, type ChatMessage } from "@/types/ai";
-import type { ThemeEditorPreviewProps } from "@/types/theme";
+import type { ThemeEditorPreviewProps, ThemeStyles } from "@/types/theme";
 import { buildAIPromptRender } from "@/utils/ai/ai-prompt";
 import { formatBasedOn } from "@/utils/ai/based-on";
 import { formatContrastCaption } from "@/utils/ai/contrast-caption";
@@ -133,7 +133,7 @@ function AssistantMessage({ message, isLastMessageStreaming }: AssistantMessageP
             const { state } = part;
 
             if (state === "output-available") {
-              const themeStyles = part.output;
+              const themeStyles = part.output as ThemeStyles;
               return (
                 <div key={key} className="flex flex-col gap-1.5">
                   {message.metadata?.suggestedName ? (

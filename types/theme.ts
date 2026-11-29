@@ -1,5 +1,3 @@
-import { theme } from "@/db/schema";
-import { InferSelectModel } from "drizzle-orm";
 import { z } from "zod";
 
 export const themeStylePropsSchema = z.object({
@@ -125,4 +123,16 @@ export type ThemePreset = {
   };
 };
 
-export type Theme = InferSelectModel<typeof theme>;
+/**
+ * 主题行类型。刻意不 InferSelectModel<typeof theme>：
+ * 那会让 types/theme 与 db/schema 互相 import（schema 又需要本文件的 ThemeStyles），
+ * 字段与 db/schema 的 theme 表保持一致即可。
+ */
+export type Theme = {
+  id: string;
+  userId: string;
+  name: string;
+  styles: ThemeStyles;
+  createdAt: Date;
+  updatedAt: Date;
+};
