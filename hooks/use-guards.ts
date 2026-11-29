@@ -16,7 +16,7 @@ export function useGuards() {
 }
 
 export function useSessionGuard() {
-  const { data: session } = authClient.useSession();
+  const { data: session, isPending } = authClient.useSession();
   const { openAuthDialog } = useAuthStore();
 
   const checkValidSession = (
@@ -24,6 +24,9 @@ export function useSessionGuard() {
     postLoginActionType?: PostLoginActionType,
     postLoginActionData?: PostLoginActionData
   ) => {
+    // 会话还在加载时 session 为空，不能据此弹登录框：已登录用户也会被拦下
+    if (isPending) return false;
+
     if (!session) {
       openAuthDialog(mode, postLoginActionType, postLoginActionData);
       return false;

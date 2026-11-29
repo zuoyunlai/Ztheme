@@ -9,7 +9,12 @@ import { validateSubscriptionAndUsage } from "@/lib/subscription";
 import { AIPromptData } from "@/types/ai";
 import { SubscriptionRequiredError, ValidationError } from "@/types/errors";
 import { buildUserContentPartsFromPromptData } from "@/utils/ai/message-converter";
-import { rateLimit } from "@/lib/rate-limit";
+import {
+  RequestBodyInvalidJsonError,
+  RequestBodyTooLargeError,
+  readJsonWithLimit,
+} from "@/lib/read-json-with-limit";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { smoothStream, streamText } from "ai";
 import { headers } from "next/headers";
 import { NextRequest } from "next/server";
@@ -20,7 +25,7 @@ export async function POST(req: NextRequest) {
     const headersList = await headers();
 
     if (process.env.NODE_ENV !== "development") {
-      const ip = headersList.get("x-forwarded-for") ?? "anonymous";
+      const ip = clientIp(headersList);
       // 润色是轻量高频操作，限额比 generate-theme（5 次/60s）宽，但不能没有：
       // 否则这条链路既不计额度又不限流，等于把模型 token 免费开放。
       const { success } = await rateLimit(`enhance:${ip}`, {
@@ -39,24 +44,22 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const contentLength = Number(req.headers.get("content-length") ?? 0);
-    if (contentLength > MAX_CHAT_REQUEST_BYTES) {
-      throw new ValidationError("请求体过大，请缩短提示词或移除图片");
-    }
-
     let body: unknown;
     try {
-      body = await req.json();
-    } catch {
-      throw new ValidationError("请求体不是合法 JSON");
+      body = await readJsonWithLimit(req, MAX_CHAT_REQUEST_BYTES);
+    } catch (error) {
+      if (error instanceof RequestBodyTooLargeError) {
+        throw new ValidationError("请求体过大，请缩短提示词或移除图片");
+      }
+      if (error instanceof RequestBodyInvalidJsonError) {
+        throw new ValidationError("请求体不是合法 JSON");
+      }
+      throw error;
     }
 
     const parsed = enhancePromptRequestSchema.safeParse(body);
     if (!parsed.success) {
       throw new ValidationError("润色请求参数无效", parsed.error.format());
-    }
-    if (new TextEncoder().encode(JSON.stringify(body)).length > MAX_CHAT_REQUEST_BYTES) {
-      throw new ValidationError("请求体过大，请缩短提示词或移除图片");
     }
 
     const promptData = parsed.data.promptData as AIPromptData;

@@ -14,6 +14,28 @@ export type RateLimitResult = {
 };
 
 /**
+ * 限流用的客户端 IP。
+ *
+ * 取 X-Forwarded-For 的第一段等于信任客户端自己填的值：轮换该头就能每次拿到
+ * 新额度。反向代理会在右侧追加它看到的地址，所以有 x-real-ip 时优先用它，
+ * 否则取最右一段。两者都没有时落到同一个 anonymous 桶，而不是放行。
+ */
+export function clientIp(headers: Headers): string {
+  const realIp = headers.get("x-real-ip")?.trim();
+  if (realIp) return realIp;
+
+  const forwarded = headers.get("x-forwarded-for");
+  if (!forwarded) return "anonymous";
+
+  const parts = forwarded
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+
+  return parts[parts.length - 1] ?? "anonymous";
+}
+
+/**
  * 进程内固定窗口限流。
  *
  * 自托管没有 Upstash/Vercel KV 时的降级实现：单实例可用，多实例各自计数。

@@ -5,6 +5,7 @@ import { useChatContext } from "@/hooks/use-chat-context";
 import { useAIThemeGenerationCore } from "@/hooks/use-ai-theme-generation-core";
 import { useGuards } from "@/hooks/use-guards";
 import { usePostLoginAction } from "@/hooks/use-post-login-action";
+import { useAIChatStore } from "@/store/ai-chat-store";
 import { usePreferencesStore } from "@/store/preferences-store";
 import { AIPromptData } from "@/types/ai";
 import { useRouter } from "next/navigation";
@@ -14,8 +15,7 @@ import { SuggestedPillActions } from "./suggested-pill-actions";
 
 export function AIChatHero() {
   const { startNewChat } = useChatContext();
-  const { generateThemeCore, isGeneratingTheme, cancelThemeGeneration } =
-    useAIThemeGenerationCore();
+  const { isGeneratingTheme, cancelThemeGeneration } = useAIThemeGenerationCore();
   const { checkValidSession, checkValidSubscription } = useGuards();
   const router = useRouter();
 
@@ -28,7 +28,9 @@ export function AIChatHero() {
     startNewChat();
     setChatSuggestionsOpen(true);
 
-    generateThemeCore(promptData);
+    // 不能在这里直接 sendMessage：跳到 /editor 时 /ai 的 ChatProvider 会卸载，
+    // useChat 的清理会中断刚发出的请求。暂存提示，让编辑器一侧挂载后发起。
+    useAIChatStore.getState().setPendingPrompt(promptData);
     router.push("/editor/theme?tab=ai");
   };
 

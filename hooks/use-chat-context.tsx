@@ -20,7 +20,14 @@ interface ChatContext extends ReturnType<typeof useChat<ChatMessage>> {
 
 const ChatContext = createContext<ChatContext | null>(null);
 
-export function ChatProvider({ children }: { children: React.ReactNode }) {
+export function ChatProvider({
+  children,
+  autoStartPendingPrompt = false,
+}: {
+  children: React.ReactNode;
+  /** 编辑器一侧为 true：消费 /ai 首页跳转前暂存的提示 */
+  autoStartPendingPrompt?: boolean;
+}) {
   const queryClient = useQueryClient();
   const storedMessages = useAIChatStore((s) => s.messages);
   const setStoredMessages = useAIChatStore((s) => s.setMessages);
@@ -92,6 +99,21 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
 
     hasInitializedRef.current = true;
   }, [hasStoreHydrated, storedMessages]);
+
+  useEffect(() => {
+    if (!autoStartPendingPrompt || !hasStoreHydrated) return;
+
+    const pending = useAIChatStore.getState().pendingPrompt;
+    if (!pending) return;
+    useAIChatStore.getState().setPendingPrompt(null);
+
+    // 新会话从空历史开始，别把上一轮对话带进这次生成
+    chat.setMessages([]);
+    chat.sendMessage({
+      text: pending.content,
+      metadata: { promptData: pending },
+    });
+  }, [autoStartPendingPrompt, hasStoreHydrated, chat]);
 
   return (
     <ChatContext.Provider value={{ ...chat, startNewChat, resetMessagesUpToIndex }}>

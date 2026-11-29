@@ -1,4 +1,4 @@
-import { ChatMessage } from "@/types/ai";
+import { AIPromptData, ChatMessage } from "@/types/ai";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { idbStorage } from "./idb-storage";
@@ -6,6 +6,14 @@ import { idbStorage } from "./idb-storage";
 interface AIChatStore {
   messages: ChatMessage[];
   setMessages: (messages: ChatMessage[]) => void;
+
+  /**
+   * /ai 首页点「开始生成」后要跳到编辑器：两个路由各自挂 ChatProvider，
+   * 直接发送会在跳转时被 useChat 的卸载清理中断。把提示暂存到这里，
+   * 由编辑器一侧的 Provider 挂载后自行发起。
+   */
+  pendingPrompt: AIPromptData | null;
+  setPendingPrompt: (prompt: AIPromptData | null) => void;
 
   // Hook into zustand hydration lifecycle
   hasHydrated: boolean;
@@ -18,6 +26,10 @@ export const useAIChatStore = create<AIChatStore>()(
       messages: [],
       setMessages: (messages: ChatMessage[]) => {
         set({ messages });
+      },
+      pendingPrompt: null,
+      setPendingPrompt: (pendingPrompt: AIPromptData | null) => {
+        set({ pendingPrompt });
       },
       hasHydrated: false,
       _setHasHydrated: () => {

@@ -14,7 +14,12 @@ import { validateSubscriptionAndUsage } from "@/lib/subscription";
 import { AdditionalAIContext, ChatMessage } from "@/types/ai";
 import { SubscriptionRequiredError, ValidationError } from "@/types/errors";
 import { convertMessagesToModelMessages } from "@/utils/ai/message-converter";
-import { rateLimit } from "@/lib/rate-limit";
+import {
+  RequestBodyInvalidJsonError,
+  RequestBodyTooLargeError,
+  readJsonWithLimit,
+} from "@/lib/read-json-with-limit";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { createUIMessageStream, createUIMessageStreamResponse, isStepCount, streamText } from "ai";
 import { headers } from "next/headers";
 import { NextRequest } from "next/server";
@@ -26,7 +31,7 @@ export async function POST(req: NextRequest) {
     const headersList = await headers();
 
     if (process.env.NODE_ENV !== "development") {
-      const ip = headersList.get("x-forwarded-for") ?? "anonymous";
+      const ip = clientIp(headersList);
       const { success, limit, reset, remaining } = await rateLimit(ip, {
         limit: 5,
         windowSeconds: 60,
@@ -52,29 +57,24 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const { messages }: { messages: ChatMessage[] } = await (async () => {
-      const contentLength = Number(req.headers.get("content-length") ?? 0);
-      if (contentLength > MAX_CHAT_REQUEST_BYTES) {
+    let body: unknown;
+    try {
+      body = await readJsonWithLimit(req, MAX_CHAT_REQUEST_BYTES);
+    } catch (error) {
+      if (error instanceof RequestBodyTooLargeError) {
         throw new ValidationError("请求体过大，请缩短对话或移除图片");
       }
-
-      let body: unknown;
-      try {
-        body = await req.json();
-      } catch {
+      if (error instanceof RequestBodyInvalidJsonError) {
         throw new ValidationError("请求体不是合法 JSON");
       }
+      throw error;
+    }
 
-      const parsed = generateThemeRequestSchema.safeParse(body);
-      if (!parsed.success) {
-        throw new ValidationError("生成请求参数无效", parsed.error.format());
-      }
-      // chunked 请求可能没有 content-length，解析后再按字节大小兜底一次
-      if (new TextEncoder().encode(JSON.stringify(body)).length > MAX_CHAT_REQUEST_BYTES) {
-        throw new ValidationError("请求体过大，请缩短对话或移除图片");
-      }
-      return { messages: parsed.data.messages as unknown as ChatMessage[] };
-    })();
+    const parsed = generateThemeRequestSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new ValidationError("生成请求参数无效", parsed.error.format());
+    }
+    const messages = parsed.data.messages as unknown as ChatMessage[];
     // 检索前置（切片 A）：先从自有预设里收敛候选，把「选型」变成可复现的检索。
     // 读不出信号时返回空数组，此时行为与改动前完全一致。
     const shortlist = buildShortlist(messages);

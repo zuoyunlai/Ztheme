@@ -1,10 +1,15 @@
 import { authClient } from "@/lib/auth-client";
 import { SubscriptionStatus } from "@/types/subscription";
+import { parseSubscriptionStatus } from "@/utils/subscription";
 import { useQuery } from "@tanstack/react-query";
 
 async function fetchSubscriptionStatus(): Promise<SubscriptionStatus> {
   const res = await fetch("/api/subscription", { method: "GET" });
-  return res.json();
+  if (!res.ok) {
+    throw new Error("读取订阅状态失败（" + res.status + "）");
+  }
+  // 500 时接口返回 {error}，直接当状态用会放行本应被拦下的请求
+  return parseSubscriptionStatus(await res.json());
 }
 
 export const SUBSCRIPTION_STATUS_QUERY_KEY = "subscriptionStatus";

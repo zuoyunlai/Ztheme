@@ -17,6 +17,9 @@ test("@引用、色值、URL、数字、emoji 不算语言，回落界面语言"
     assert.equal(pickReplyLanguage(raw, "zh-CN").language, "zh", raw);
     assert.equal(pickReplyLanguage(raw, "en").language, "en", raw);
   }
+  // 提及标签是中文时同样只是引用，不能把英文句子误判成中文
+  assert.equal(detectTextLanguage("@当前主题"), "unknown");
+  assert.equal(detectTextLanguage("make @当前主题 darker"), "en");
 });
 
 test("规则文本能区分「跟随用户」与「界面兜底」", () => {

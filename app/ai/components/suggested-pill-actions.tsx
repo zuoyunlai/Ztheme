@@ -19,7 +19,13 @@ export function SuggestedPillActions({
 }) {
   const [uploadedImages, dispatch] = useReducer(imageUploadReducer, []);
 
-  const { fileInputRef, handleImagesUpload, canUploadMore, isSomeImageUploading } = useImageUpload({
+  const {
+    fileInputRef,
+    handleImagesUpload,
+    clearUploadedImages,
+    canUploadMore,
+    isSomeImageUploading,
+  } = useImageUpload({
     maxFiles: 1,
     maxFileSize: MAX_IMAGE_FILE_SIZE,
     images: uploadedImages,
@@ -29,10 +35,13 @@ export function SuggestedPillActions({
   // Automatically send prompt when an image is selected and loaded
   useEffect(() => {
     if (uploadedImages.length > 0 && !isSomeImageUploading) {
+      const images = [uploadedImages[0]];
+      // 发出去后就清空：maxFiles 为 1 时残留的图片会让「从图片」永久失效
+      clearUploadedImages();
       onThemeGeneration({
         content: "", // No text prompt
         mentions: [], // No mentions
-        images: [uploadedImages[0]],
+        images,
       });
     }
 

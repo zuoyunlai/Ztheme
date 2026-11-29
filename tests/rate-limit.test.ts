@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { createMemoryRateLimiter, rateLimit } from "../lib/rate-limit";
+import { clientIp, createMemoryRateLimiter, rateLimit } from "../lib/rate-limit";
 
 test("进程内限流在窗口内封顶，并在窗口结束后重置", () => {
   let now = 1_000_000;
@@ -35,4 +35,18 @@ test("未配置 KV 时 rateLimit 退化为进程内限流而不是抛错", async
   assert.equal(first.success, true);
   assert.equal(second.success, false);
   assert.equal(second.limit, 1);
+});
+
+test("限流 IP 不信任 X-Forwarded-For 最左段（客户端可伪造）", () => {
+  // 代理把真实地址追加在最右；左侧是客户端自己填的，不能拿来分桶
+  assert.equal(
+    clientIp(new Headers({ "x-forwarded-for": "1.2.3.4, 203.0.113.9" })),
+    "203.0.113.9"
+  );
+  // 有代理写入的 x-real-ip 时优先
+  assert.equal(
+    clientIp(new Headers({ "x-real-ip": "198.51.100.7", "x-forwarded-for": "1.2.3.4" })),
+    "198.51.100.7"
+  );
+  assert.equal(clientIp(new Headers()), "anonymous");
 });

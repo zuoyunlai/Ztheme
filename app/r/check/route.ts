@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 
-import { rateLimit } from "@/lib/rate-limit";
+import {
+  RequestBodyInvalidJsonError,
+  RequestBodyTooLargeError,
+  readJsonWithLimit,
+} from "@/lib/read-json-with-limit";
+import { rateLimit, clientIp } from "@/lib/rate-limit";
 import { PRESET_CHECKS } from "@/utils/preset-rules";
 import { evaluateThemeContrast, type ContrastPair } from "@/utils/contrast-check";
 import { evaluateAssertions, type RuleAssertion } from "@/utils/preset-rules";
@@ -48,8 +53,7 @@ function tokenSetIssue(value: unknown, label: string): string | null {
 }
 
 export async function POST(req: Request) {
-  const ip =
-    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "anonymous";
+  const ip = clientIp(req.headers);
   const limited = await rateLimit(`rcheck:${ip}`, {
     limit: RATE_LIMIT_PER_MINUTE,
     windowSeconds: 60,
@@ -66,21 +70,17 @@ export async function POST(req: Request) {
     );
   }
 
-  const contentLength = Number(req.headers.get("content-length") ?? 0);
-  if (contentLength > MAX_BODY_BYTES) {
-    return NextResponse.json({ error: "body_too_large" }, { status: 413 });
-  }
-
   let body: unknown;
   try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "invalid_json" }, { status: 400 });
-  }
-
-  // chunked 请求可能没有 content-length，解析后按实际字节兜底
-  if (new TextEncoder().encode(JSON.stringify(body)).length > MAX_BODY_BYTES) {
-    return NextResponse.json({ error: "body_too_large" }, { status: 413 });
+    body = await readJsonWithLimit(req, MAX_BODY_BYTES);
+  } catch (error) {
+    if (error instanceof RequestBodyTooLargeError) {
+      return NextResponse.json({ error: "body_too_large" }, { status: 413 });
+    }
+    if (error instanceof RequestBodyInvalidJsonError) {
+      return NextResponse.json({ error: "invalid_json" }, { status: 400 });
+    }
+    throw error;
   }
 
   const input = (body ?? {}) as { light?: unknown; dark?: unknown; brands?: unknown };

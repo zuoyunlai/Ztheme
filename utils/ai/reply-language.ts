@@ -27,7 +27,8 @@ const LATIN_WORD = /[A-Za-z]{3,}/;
 function stripNonLanguage(text: string): string {
   return text
     .replace(/@\[[^\]]*\]/g, " ")
-    .replace(/@[\w.-]+/g, " ")
+    // 提及标签可能是中文（如 @当前主题），用 Unicode 字母类而不是 \w，否则整串会漏掉
+    .replace(/@[\p{L}\p{N}_.-]+/gu, " ")
     .replace(/#[0-9a-fA-F]{3,8}\b/g, " ")
     .replace(/https?:\/\/\S+/g, " ")
     .replace(/\b\d+(?:\.\d+)?\b/g, " ")

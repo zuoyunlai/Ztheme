@@ -7,7 +7,7 @@ import {
 import { eq, and, isNull } from "drizzle-orm";
 import { randomBytes, createHash, timingSafeEqual } from "crypto";
 import { NextRequest } from "next/server";
-import { rateLimit } from "@/lib/rate-limit";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
 import bcrypt from "bcryptjs";
 import cuid from "cuid";
 
@@ -254,8 +254,7 @@ export async function oauthRateLimit(
   bucket: string,
   limit: number
 ): Promise<Response | null> {
-  const ip =
-    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "anonymous";
+  const ip = clientIp(req.headers);
   const result = await rateLimit(`${bucket}:${ip}`, {
     limit,
     windowSeconds: 60,
