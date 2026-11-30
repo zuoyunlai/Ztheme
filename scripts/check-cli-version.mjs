@@ -34,6 +34,12 @@ const PRODUCT_PAGES = ["app/cli/page.tsx", "components/home/toolchain.tsx"];
 
 const VERSION_RE = /ztheme-cli@(\d+\.\d+\.\d+)/g;
 
+/**
+ * README 顶部的「当前版本 **x.y.z**」不带 `ztheme-cli@` 前缀，VERSION_RE 抓不到。
+ * 那恰恰是最容易忘了跟着 bump 的一处：命令都改了、开头那句还写着旧版本。
+ */
+const CURRENT_VERSION_RE = /当前版本\s*\*\*(\d+\.\d+\.\d+)\*\*/g;
+
 function read(rel) {
   return readFileSync(rel, "utf8");
 }
@@ -65,6 +71,11 @@ for (const rel of [README, WORKFLOW]) {
       for (const match of line.matchAll(VERSION_RE)) {
         if (match[1] !== source) {
           findings.push(`${rel}：出现 ztheme-cli@${match[1]}，应为 ${source}`);
+        }
+      }
+      for (const match of line.matchAll(CURRENT_VERSION_RE)) {
+        if (match[1] !== source) {
+          findings.push(`${rel}：写「当前版本 ${match[1]}」，应为 ${source}`);
         }
       }
     });

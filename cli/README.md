@@ -4,7 +4,7 @@
 > CLI 是本仓原创代码，与 upstream tweakcn 无关。
 
 不依赖 shadcn 的主题 CLI。只走 HTTP，不需要 shadcn CLI、不需要 MCP、不需要登录。
-当前版本 **0.0.13**（`npm i -g ztheme-cli` 或 `npx ztheme-cli@0.0.13` 都行，下文统一写 `ztheme`）。
+当前版本 **0.0.14**（`npm i -g ztheme-cli` 或 `npx ztheme-cli@0.0.14` 都行，下文统一写 `ztheme`）。
 
 ## 前提：告诉它站点在哪
 
@@ -135,7 +135,7 @@ ztheme upgrade --pr --write    # 建分支 ztheme/upgrade-<slug>、重写 ztheme
 ## 7. CI 里最小接入
 
 ```yaml
-- run: npx ztheme-cli@0.0.13 check --file app/globals.css --rules 你的主题 --strict
+- run: npx ztheme-cli@0.0.14 check --file app/globals.css --rules 你的主题 --strict
   env:
     ZTHEME_BASE: https://你的生产站点
 ```
@@ -285,6 +285,16 @@ error / 超过 `--max-warnings`；`2` audit 的参数、配置或扫描错误，
 - **数据面与站点同一套**：`/r/themes/<slug>` 的 `cssVars` 就是站点门禁校验过的产物
 
 ## 变更记录
+
+### 0.0.14
+
+- 连不上站点时的报错可操作了：默认端点会提示「站点尚未上线公网，先本地跑起或用
+  `ZTHEME_BASE` 指向自托管实例」，自定义端点会提示核对地址——此前只有一句裸的
+  `fetch failed`，第一次用的人无从下手。
+- `init` 不再把网络失败静默吞掉：可选端点区分「网络不可达」（报错退出）
+  与「端点不存在」（跳过对应小节），此前两者都返回 null，
+  会让 `init` 在站点连不上时安静地生成一份缺小节的 AGENTS.md。
+- 默认端点抽成 `DEFAULT_BASE` 常量，默认值未变（仍是 `http://localhost:3001`）。
 
 ### 0.0.13
 
