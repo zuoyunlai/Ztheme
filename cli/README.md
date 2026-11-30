@@ -4,7 +4,7 @@
 > CLI 是本仓原创代码，与 upstream tweakcn 无关。
 
 不依赖 shadcn 的主题 CLI。只走 HTTP，不需要 shadcn CLI、不需要 MCP、不需要登录。
-当前版本 **0.0.12**（`npm i -g ztheme-cli` 或 `npx ztheme-cli@0.0.12` 都行，下文统一写 `ztheme`）。
+当前版本 **0.0.13**（`npm i -g ztheme-cli` 或 `npx ztheme-cli@0.0.13` 都行，下文统一写 `ztheme`）。
 
 ## 前提：告诉它站点在哪
 
@@ -135,7 +135,7 @@ ztheme upgrade --pr --write    # 建分支 ztheme/upgrade-<slug>、重写 ztheme
 ## 7. CI 里最小接入
 
 ```yaml
-- run: npx ztheme-cli@0.0.12 check --file app/globals.css --rules 你的主题 --strict
+- run: npx ztheme-cli@0.0.13 check --file app/globals.css --rules 你的主题 --strict
   env:
     ZTHEME_BASE: https://你的生产站点
 ```
@@ -285,6 +285,17 @@ error / 超过 `--max-warnings`；`2` audit 的参数、配置或扫描错误，
 - **数据面与站点同一套**：`/r/themes/<slug>` 的 `cssVars` 就是站点门禁校验过的产物
 
 ## 变更记录
+
+### 0.0.13
+
+- CSS 导出改为全量令牌：`chart-*` / `sidebar-*` / `shadow-*` / `tracking` / `spacing`
+  等不再被漏掉，init / add 生成的 CSS 与锁文件一致，upgrade 不再把缺失误判为本地手改。
+- audit 扫描边界收紧：include 不得越出扫描根目录；单段 exclude（node_modules、.git）
+  在任意层级生效；符号链接成环只走一遍；显式 include 全部无效时报错，不回退整仓。
+- upgrade 的对比度差分按「配对身份」比较：只有比值变化不再被误报成新增 + 修复。
+- init 生成的 AGENTS.md 增加场景契约清单与 `/r/scenes` 入口。
+- CLI 入口按命令拆分到 `commands/`（行为、输出与退出码不变）。
+- 与站点同步对比度、CJK 与徽章状态口径。
 
 ### 0.0.12
 
