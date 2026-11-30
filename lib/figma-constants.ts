@@ -2,6 +2,11 @@ export const FIGMA_CONSTANTS = {
   shadcncraftUrl: "https://shadcraft.com?atp=Ztheme",
   previewUrl:
     "https://www.figma.com/design/AowV2WsmEZ4NXBlHlrsBg8/shadcncraft-Pro-%E2%80%A2-v3.0.2-Beta-%E2%80%A2-Preview?node-id=7053-59081",
+  /**
+   * 页面可见价与 JSON-LD 的 offers.price 共用这一个值。
+   * 分开写会漂：曾经页面写 ¥119、结构化数据写 89，属于「标记与页面不一致」。
+   */
+  priceCny: 119,
   designers: [
     { name: "设计师 1", avatar: "/figma-onboarding/avatar-1.png", fallback: "D1" },
     { name: "设计师 2", avatar: "/figma-onboarding/avatar-2.png", fallback: "D2" },

@@ -47,12 +47,18 @@ export default function FigmaPage() {
   }, []);
 
   // Structured data for SEO
+  //
+  // 只声明页面上真能看到、且我们真能证实的东西。原先有三处「标记与页面不一致」：
+  //   - aggregateRating 5 分 / 100+ 条：没有任何真实评价来源，且 Google 不允许自我评价；
+  //   - offers.price 89 与可见价 ¥119 不符；
+  //   - priceValidUntil 2025-12-31 早已过期。
+  // additionalProperty 的「51 组件 / 44 区块」也与页面上「242 Pro Components /
+  // 121 Pro Blocks」互相矛盾，且我们无法核实哪个对——所以整块删掉，不猜。
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "Product",
     name: "Shadcncraft Figma UI Kit - Ztheme 集成",
-    description:
-      "专业 Figma UI 套件，含 51 个组件、44 个区块，支持深色模式，并与 Ztheme 主题无缝集成",
+    description: "专业 Figma UI 套件，支持深色模式，并与 Ztheme 主题无缝集成",
     image: `${SITE_URL}/figma-onboarding/shadcraft-preview.jpg`,
     brand: {
       "@type": "Brand",
@@ -60,9 +66,8 @@ export default function FigmaPage() {
     },
     offers: {
       "@type": "Offer",
-      price: "89",
+      price: String(FIGMA_CONSTANTS.priceCny),
       priceCurrency: "CNY",
-      priceValidUntil: "2025-12-31",
       availability: "https://schema.org/InStock",
       url: FIGMA_CONSTANTS.shadcncraftUrl,
       seller: {
@@ -70,29 +75,7 @@ export default function FigmaPage() {
         name: "Shadcncraft",
       },
     },
-    aggregateRating: {
-      "@type": "AggregateRating",
-      ratingValue: "5",
-      reviewCount: "100+",
-    },
     category: "Design Software",
-    additionalProperty: [
-      {
-        "@type": "PropertyValue",
-        name: "Components",
-        value: "51",
-      },
-      {
-        "@type": "PropertyValue",
-        name: "Blocks",
-        value: "44",
-      },
-      {
-        "@type": "PropertyValue",
-        name: "Icons",
-        value: "1500+",
-      },
-    ],
   };
 
   return (
@@ -244,7 +227,9 @@ export default function FigmaPage() {
                   <div className="mt-auto space-y-4">
                     <div className="space-y-1.5">
                       <div className="flex items-end gap-1">
-                        <span className="text-5xl font-semibold">¥119</span>
+                        <span className="text-5xl font-semibold">
+                          ¥{FIGMA_CONSTANTS.priceCny}
+                        </span>
                       </div>
                     </div>
                     <div className="flex gap-2">
