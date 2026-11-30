@@ -1,12 +1,25 @@
 "use server";
 
 import { db } from "@/db";
-import { account as accountTable, user as userTable, subscription } from "@/db/schema";
-import { and, eq } from "drizzle-orm";
+import {
+  account as accountTable,
+  session as sessionTable,
+  user as userTable,
+  subscription,
+} from "@/db/schema";
+import { and, eq, ne } from "drizzle-orm";
 import { getCurrentUserId } from "@/lib/shared";
 import { logError } from "@/lib/shared";
-import { actionError, actionSuccess, ErrorCode, type ActionResult } from "@/types/errors";
+import {
+  actionError,
+  actionSuccess,
+  ErrorCode,
+  UnauthorizedError,
+  type ActionResult,
+} from "@/types/errors";
 import { deleteAvatarByUrl } from "@/lib/avatar-storage";
+import { auth } from "@/lib/auth";
+import { headers } from "next/headers";
 
 /**
  * 当前账号是否设置了邮箱密码。
@@ -60,5 +73,67 @@ export async function deleteAccount(): Promise<ActionResult<boolean>> {
   } catch (error) {
     logError(error as Error, { action: "deleteAccount" });
     return actionError(ErrorCode.UNKNOWN_ERROR, "Failed to delete account. Please try again.");
+  }
+}
+
+/**
+ * 撤销（退出）指定设备的登录会话。
+ *
+ * 为什么不用 better-auth 的 /list-sessions + /revoke-session：
+ *   1. `/list-sessions` 挂 freshSessionMiddleware，会话创建超过 freshAge（默认 24h）
+ *      就返回 403 SESSION_NOT_FRESH——账号页正常打开、设备列表却永远加载失败。
+ *      而 `/revoke-session` 用的是 sensitiveSessionMiddleware（不查 freshAge），
+ *      于是出现「能撤销但看不见」的荒谬组合。
+ *   2. better-auth 的列表把每个会话的 token 一起下发给浏览器；按 id 撤销后
+ *      这个 bearer 凭据没有理由再进客户端。
+ *
+ * 归属校验在 WHERE 里做：别人的 sessionId 传进来也删不掉任何行。
+ */
+export async function revokeSessionById(sessionId: string): Promise<ActionResult<boolean>> {
+  try {
+    const session = await auth.api.getSession({ headers: await headers() });
+    if (!session?.user?.id || !session.session?.id) throw new UnauthorizedError();
+
+    // 当前设备不允许从列表里踢出：这一步会让本页立刻失效，且用户本意通常是「别的设备」
+    if (session.session.id === sessionId) {
+      return actionError(ErrorCode.VALIDATION_ERROR, "当前设备请用「退出登录」");
+    }
+
+    const deleted = await db
+      .delete(sessionTable)
+      .where(and(eq(sessionTable.id, sessionId), eq(sessionTable.userId, session.user.id)))
+      .returning({ id: sessionTable.id });
+
+    if (deleted.length === 0) {
+      return actionError(ErrorCode.UNKNOWN_ERROR, "该设备已不存在");
+    }
+
+    return actionSuccess(true);
+  } catch (error) {
+    logError(error as Error, { action: "revokeSessionById" });
+    return actionError(ErrorCode.UNKNOWN_ERROR, "退出该设备失败，请重试");
+  }
+}
+
+/** 撤销除当前设备外的所有会话；返回被撤销的条数。 */
+export async function revokeMyOtherSessions(): Promise<ActionResult<number>> {
+  try {
+    const session = await auth.api.getSession({ headers: await headers() });
+    if (!session?.user?.id || !session.session?.id) throw new UnauthorizedError();
+
+    const deleted = await db
+      .delete(sessionTable)
+      .where(
+        and(
+          eq(sessionTable.userId, session.user.id),
+          ne(sessionTable.id, session.session.id)
+        )
+      )
+      .returning({ id: sessionTable.id });
+
+    return actionSuccess(deleted.length);
+  } catch (error) {
+    logError(error as Error, { action: "revokeMyOtherSessions" });
+    return actionError(ErrorCode.UNKNOWN_ERROR, "退出其它设备失败，请重试");
   }
 }
