@@ -49,7 +49,8 @@ export function Hero() {
             transition={{ duration: 0.5, delay: 0.2 }}
             className="mt-6 max-w-2xl text-lg text-muted-foreground md:text-xl leading-relaxed"
           >
-            可视化定制配色、排版与细节，为任何 Tailwind 项目生成可直接落地的主题——不止于 shadcn/ui。无需注册，上手即用。
+            可视化定制配色、排版与细节，为任何 Tailwind 项目生成可直接落地的主题，
+            并给出可验证的对比度与 CJK 结果。无需注册，上手即用。
           </motion.p>
 
           {/* Buttons */}
@@ -96,13 +97,19 @@ export function Hero() {
               <div className="rounded-full bg-primary/10 p-1">
                 <Check className="size-3 text-primary" />
               </div>
-              <span>导出 Tailwind 配置</span>
+              <span>{presetNames.length} 套预设</span>
             </div>
             <div className="flex items-center gap-2">
               <div className="rounded-full bg-primary/10 p-1">
                 <Check className="size-3 text-primary" />
               </div>
-              <span>精美预设</span>
+              <span>对比度与 CJK 校验</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="rounded-full bg-primary/10 p-1">
+                <Check className="size-3 text-primary" />
+              </div>
+              <span>导出 CSS 与 registry</span>
             </div>
           </motion.div>
 

@@ -5,19 +5,23 @@ import { motion } from "motion/react";
 const steps = [
   {
     step: "01",
-    title: "选择预设",
-    description: "从预设库中挑一套现成的主题开始。",
+    title: "选择或生成",
+    description: "从预设里挑一套，或用图片、提示词让 AI 生成一个起点。",
   },
   {
     step: "02",
-    title: "自定义",
-    description:
-      "可视化调整配色、圆角与排版。",
+    title: "调校 token",
+    description: "配色、排版、圆角、阴影与多品牌 token，左边改右边即时预览。",
   },
   {
     step: "03",
-    title: "导出代码",
-    description: "把 Tailwind CSS 配置复制到你的项目。",
+    title: "校验",
+    description: "对比度、规则断言与 CJK 回退一起判定，问题在导出前暴露。",
+  },
+  {
+    step: "04",
+    title: "导出或接入",
+    description: "导出 CSS 变量、Tailwind 配置、registry 命令，或接进 CLI 与 CI。",
   },
 ];
 
@@ -37,16 +41,16 @@ export function HowItWorks() {
             className="max-w-2xl"
            >
                 <h2 className="text-3xl md:text-5xl font-bold tracking-normal mb-4">
-                    三步成就 <br/>
-                    <span className="text-primary">完美主题</span>
+                    四步 <br/>
+                    <span className="text-primary">从想法到落地</span>
                 </h2>
                 <p className="text-muted-foreground text-lg md:text-xl max-w-[600px]">
-                    我们把主题定制流程简化了，让你专注于构建应用。
+                    选型、调校、校验、接入，每一步都有可复算的结果。
                 </p>
            </motion.div>
         </div>
 
-        <div className="grid md:grid-cols-3 gap-8">
+        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
           {steps.map((step, i) => (
             <motion.div
               key={i}

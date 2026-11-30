@@ -2,6 +2,7 @@ import { Footer } from "@/components/footer";
 import { AIGenerationCTA } from "@/components/home/ai-generation-cta";
 import { AuditProof } from "@/components/home/audit-proof";
 import { CTA } from "@/components/home/cta";
+import { CommunityStrip } from "@/components/home/community-strip";
 import { FAQ } from "@/components/home/faq";
 import { Features } from "@/components/home/features";
 import { Hero } from "@/components/home/hero";
@@ -45,6 +46,7 @@ export default function Home() {
         <AuditProof />
         <AIGenerationCTA />
         <Toolchain />
+        <CommunityStrip />
         <HowItWorks />
         <FAQ />
         <CTA />
