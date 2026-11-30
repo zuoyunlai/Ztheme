@@ -77,7 +77,7 @@ export async function POST(req: NextRequest) {
 
     if (!usage) {
       throw new SubscriptionRequiredError(
-        `You've reached your free limit of ${AI_REQUEST_FREE_TIER_LIMIT} requests. Please upgrade to continue.`,
+        `免费额度已用完（${AI_REQUEST_FREE_TIER_LIMIT} 次）。专业版开放后会在这里说明。`,
         { requestsRemaining: 0 }
       );
     }

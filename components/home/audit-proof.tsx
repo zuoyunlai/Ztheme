@@ -62,7 +62,8 @@ export function AuditProof() {
               <span className="text-primary font-serif italic"> 眼睛验收</span>
             </h2>
             <p className="text-muted-foreground text-lg leading-relaxed">
-              编辑器、命令行与 CI 用的是同一份判定：对比度、规则断言与 CJK 字体回退。
+              命令行与 CI 用的是同一份判定：对比度、规则断言与 CJK 字体回退。
+              编辑器面板是按当前模式的快速自查，不参与徽章判定。
               公开主题可以打开完整的审计报告，也可以把三态徽章嵌进 README。
             </p>
             <ul className="space-y-3 text-sm">

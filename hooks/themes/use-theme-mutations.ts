@@ -22,6 +22,28 @@ function notifyContrast(styles: ThemeStyles | undefined) {
   });
 }
 
+/** 操作名 → 中文。用于失败 toast 的标题。 */
+const OPERATION_LABELS: Record<string, string> = {
+  create: "创建",
+  update: "更新",
+  delete: "删除",
+  fork: "复制",
+};
+
+/**
+ * 把 ActionResult 的错误码带进 Error。
+ *
+ * 去重必须按错误码判断，不能按错误文案：文案一改（例如本地化），
+ * `message.includes("limit")` 就会漏判并弹出重复 toast。
+ */
+function withErrorCode(error: Error, code: string): Error {
+  return Object.assign(error, { code });
+}
+
+function isThemeLimitError(error: unknown): boolean {
+  return (error as { code?: string } | null)?.code === ErrorCode.THEME_LIMIT_REACHED;
+}
+
 function handleMutationError(error: Error, operation: string) {
   console.error(`Theme ${operation} error:`, error);
 
@@ -53,7 +75,7 @@ function handleMutationError(error: Error, operation: string) {
   };
 
   toast({
-    title: `Failed to ${operation} theme`,
+    title: `${OPERATION_LABELS[operation] ?? operation}失败`,
     description: getErrorMessage(error),
     variant: "destructive",
   });
@@ -75,13 +97,13 @@ export function useCreateTheme() {
         if (result.error.code === ErrorCode.THEME_LIMIT_REACHED) {
           toast({
             title: "已达主题数量上限",
-            description: `You have reached the limit of ${MAX_FREE_THEMES} themes.`,
+            description: `已达免费版主题数量上限（${MAX_FREE_THEMES} 套）。专业版开放后会在这里说明。`,
             variant: "destructive",
           });
           openGetProDialog();
         }
         // Throw to trigger onError for other error handling
-        throw new Error(result.error.message);
+        throw withErrorCode(new Error(result.error.message), result.error.code);
       }
 
       return result.data;
@@ -100,13 +122,13 @@ export function useCreateTheme() {
 
       toast({
         title: "主题已创建",
-        description: `"${data.name}" has been created successfully.`,
+        description: `「${data.name}」已创建。`,
       });
       notifyContrast(data.styles);
     },
     onError: (error) => {
       // Theme limit errors are already handled in mutationFn, skip duplicate toast
-      if ((error as Error).message.includes("limit")) {
+      if (isThemeLimitError(error)) {
         return;
       }
       handleMutationError(error as Error, "create");
@@ -130,12 +152,12 @@ export function useForkTheme() {
         if (result.error.code === ErrorCode.THEME_LIMIT_REACHED) {
           toast({
             title: "已达主题数量上限",
-            description: `You have reached the limit of ${MAX_FREE_THEMES} themes.`,
+            description: `已达免费版主题数量上限（${MAX_FREE_THEMES} 套）。专业版开放后会在这里说明。`,
             variant: "destructive",
           });
           openGetProDialog();
         }
-        throw new Error(result.error.message);
+        throw withErrorCode(new Error(result.error.message), result.error.code);
       }
       return result.data;
     },
@@ -155,7 +177,7 @@ export function useForkTheme() {
     },
     onError: (error) => {
       // 上限提示已在 mutationFn 里给出，避免重复弹两次
-      if ((error as Error).message.includes("limit")) return;
+      if (isThemeLimitError(error)) return;
       handleMutationError(error as Error, "fork");
     },
   });
