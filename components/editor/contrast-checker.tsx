@@ -198,7 +198,7 @@ const ContrastChecker = ({ currentStyles, open, onOpenChange }: ContrastCheckerP
           <ResponsiveDialogHeader className="text-left">
             <ResponsiveDialogTitle>对比度检查</ResponsiveDialogTitle>
             <ResponsiveDialogDescription>
-              WCAG 2.0 AA 要求对比度至少为 {MIN_CONTRAST_RATIO}:1{" • "}
+              编辑器严格检查：配对与阈值和公开契约不同，不参与 verified 判定。WCAG 2.0 AA 要求对比度至少为 {MIN_CONTRAST_RATIO}:1{" • "}
               <a
                 href="https://www.w3.org/TR/WCAG21/"
                 target="_blank"

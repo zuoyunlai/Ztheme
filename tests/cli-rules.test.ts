@@ -99,6 +99,33 @@ test("未知字段只警告，不影响退出码", async () => {
   }
 });
 
+test("间距修复先吸附项目基准，再换算 Tailwind 4px 刻度", async () => {
+  const cases = [
+    { baseUnit: 8, suggestion: "p-4" },
+    { baseUnit: 4, suggestion: "p-3" },
+    { baseUnit: 5, suggestion: null },
+  ];
+
+  for (const { baseUnit, suggestion } of cases) {
+    const { root, cleanup } = project({
+      "app/page.tsx": '<div className="p-[13px]" />\n',
+      ".ztheme/rules.json": JSON.stringify({ spacing: { baseUnit } }),
+    });
+    try {
+      const run = await runCli(["audit", root, "--json"]);
+      assert.equal(run.code, 0, run.stderr);
+      const finding = JSON.parse(run.stdout).findings.find(
+        (item: { rule: string }) => item.rule === "no-off-grid-spacing"
+      );
+      assert.ok(finding, `baseUnit=${baseUnit} 应产生间距 finding`);
+      assert.equal(finding.suggestion, suggestion, `baseUnit=${baseUnit}`);
+      assert.equal(finding.fix?.text ?? null, suggestion, `baseUnit=${baseUnit} 的 fix`);
+    } finally {
+      cleanup();
+    }
+  }
+});
+
 test("人类输出里能直接看到期望值", async () => {
   const { root, cleanup } = project({
     "app/page.tsx": '<div className="p-[13px]" />\n',

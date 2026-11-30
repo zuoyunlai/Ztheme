@@ -70,37 +70,46 @@ export function stackCjkOk(stack: string): boolean {
   return families.some((family) => pool.has(family));
 }
 
-function checkToken(styles: StylesLike, token: string, name: string) {
-  const stack = fontStackOf(styles, token);
-  if (!stack) {
-    return { name, ok: false, detail: "缺 " + token + "（没有声明就谈不上中文回退）" };
-  }
+/** 单个字体栈的判定：按栈自己的通用族选中文回退池，而不是按令牌名。 */
+function judgeStack(token: string, stack: string) {
   const families = familiesOf(stack);
-  // 按字体栈**自己的**通用族判，而不是按令牌名判：
   // 全衬线主题把 serif 栈放进 font-sans 是合法设计，只要它的中文回退也是衬线即可。
   const generic = genericOf(families);
   if (generic === "other") {
-    return {
-      name,
-      ok: false,
-      detail: token + " 没有 serif / sans-serif 通用族，判不了中文回退该用哪一类",
-    };
+    return { ok: false, detail: token + " 没有 serif / sans-serif 通用族，判不了中文回退该用哪一类" };
   }
   const pool = generic === "sans" ? SANS_FAMILIES : SERIF_FAMILIES;
   const hit = families.find((family) => pool.has(family));
   if (!hit) {
     return {
-      name,
       ok: false,
-      detail:
-        token + " 是 " + generic + " 栈，但没有同类中文回退，中文会落到系统默认字体：" + stack,
+      detail: token + " 是 " + generic + " 栈，但没有同类中文回退，中文会落到系统默认字体：" + stack,
     };
   }
-  return {
-    name,
-    ok: true,
-    detail: token + " 含" + (generic === "sans" ? "无衬线" : "衬线") + "中文回退 " + hit,
-  };
+  return { ok: true, detail: token + " 含" + (generic === "sans" ? "无衬线" : "衬线") + "中文回退 " + hit };
+}
+
+/** light/dark 各自声明了的字体栈：dark 覆盖字体栈是合法的，所以两档都要过同一关。 */
+function declaredStacks(styles: StylesLike, token: string) {
+  const declared: { mode: "light" | "dark"; stack: string }[] = [];
+  for (const mode of ["light", "dark"] as const) {
+    const value = styles?.[mode]?.[token];
+    if (typeof value === "string" && value.trim()) declared.push({ mode, stack: value });
+  }
+  return declared;
+}
+
+function checkToken(styles: StylesLike, token: string, name: string) {
+  const declared = declaredStacks(styles, token);
+  if (!declared.length) {
+    return { name, ok: false, detail: "缺 " + token + "（没有声明就谈不上中文回退）" };
+  }
+  const judged = declared.map(({ mode, stack }) => ({ mode, ...judgeStack(token, stack) }));
+  // 只有一档声明时保持原来的单行文案；两档都声明时标明是哪一档的问题。
+  const detail = judged
+    .map((result) => (declared.length > 1 ? result.mode + "：" : "") + result.detail)
+    .join("；");
+  return { name, ok: judged.every((result) => result.ok), detail };
 }
 
 export type CjkReport = {

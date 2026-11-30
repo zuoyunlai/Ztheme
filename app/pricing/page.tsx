@@ -14,7 +14,6 @@ import { FREE_SUB_FEATURES, PRO_SUB_FEATURES } from "@/utils/subscription";
 import { Calendar, Check, Circle, Mail } from "lucide-react";
 import Link from "next/link";
 import { Metadata } from "next";
-import { Testimonials } from "@/components/home/testimonials";
 
 export const metadata: Metadata = {
   title: "定价 — Ztheme",
@@ -37,7 +36,7 @@ export default function PricingPage() {
             选择适合你的套餐
           </h1>
           <p className="text-muted-foreground mx-auto max-w-3xl text-base text-balance md:text-lg">
-            免费开始打造精美的主题，准备好后再升级到专业版。
+            免费版已经覆盖核心能力；专业版开放后会在这里说明。
           </p>
         </section>
 
@@ -140,10 +139,6 @@ export default function PricingPage() {
             </div>
           </Card>
         </section>
-
-        <div className="-mt-8">
-          <Testimonials />
-        </div>
 
         {/* FAQs Section */}
         <section className="mx-auto max-w-3xl space-y-8">

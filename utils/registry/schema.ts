@@ -30,3 +30,19 @@ export const registryItemSchema = z
     }),
   })
   .passthrough();
+
+export const registryBlockItemSchema = registryItemSchema.extend({
+  type: z.literal("registry:block"),
+  dependencies: z.array(z.string()),
+  registryDependencies: z.array(z.string()),
+  files: z
+    .array(
+      z.object({
+        path: z.string().min(1),
+        target: z.string().min(1),
+        type: z.string().min(1),
+        content: z.string(),
+      })
+    )
+    .min(1),
+});

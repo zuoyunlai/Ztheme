@@ -1,5 +1,9 @@
-import { BrainCircuit, Code, Contrast, FileCode, Gem, Layers, Paintbrush } from "lucide-react";
+"use client";
+
+import { BrainCircuit, Code, Contrast, FileCode, Layers, Paintbrush } from "lucide-react";
 import { motion } from "motion/react";
+
+import { AI_REQUEST_FREE_TIER_LIMIT } from "@/lib/constants";
 
 const features = [
   {
@@ -26,17 +30,15 @@ const features = [
     icon: <Layers className="size-6" />,
   },
   {
-    title: "对比度检查",
+    title: "校验与审计",
     description:
-      "内置对比度检查，按 WCAG 阈值标出按钮与正文的对比度风险。",
+      "对比度、规则与 CJK 三项一起判定；公开主题还能生成审计报告与可嵌入徽章。",
     icon: <Contrast className="size-6" />,
   },
   {
     title: "AI 主题生成",
-    description:
-      "只需一张图片或一段提示词，几秒内生成可直接使用的主题。",
+    description: `上传一张图片或写一段提示词就能生成主题；登录后提供 ${AI_REQUEST_FREE_TIER_LIMIT} 次免费额度。`,
     icon: <BrainCircuit className="size-6" />,
-    pro: true,
   },
 ];
 
@@ -97,12 +99,6 @@ export function Features() {
                     </div>
                     <h3 className="mb-2 flex items-center gap-2 text-xl font-bold">
                       {feature.title}
-                      {feature.pro && (
-                        <span className="bg-primary/10 text-primary inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold">
-                          <Gem className="size-3" />
-                          Pro
-                        </span>
-                      )}
                     </h3>
                     <p className="text-muted-foreground">{feature.description}</p>
                 </div>

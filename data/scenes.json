@@ -52,7 +52,8 @@
       "states": ["hover"],
       "cjkMin": 40,
       "weight": 5,
-      "visibility": "public"
+      "visibility": "public",
+      "distribution": "registry:block"
     },
     {
       "id": "mail",

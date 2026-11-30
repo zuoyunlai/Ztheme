@@ -23,6 +23,17 @@ const DELTA_Y_MIN = 0.0005;
 /** 正文级门槛缺省值；真源在 preset-checks.json 的 apca.minLc。 */
 export const APCA_MIN_LC_BODY = 60;
 
+// 数字必须完整匹配；parseFloat 不能再截断重复小数点或尾随垃圾。
+const DECIMAL = String.raw`(?:\d+(?:\.\d+)?|\.\d+)`;
+const RGB_COLOR_RE = new RegExp(
+  `^rgba?\\(\\s*(${DECIMAL})[\\s,]+(${DECIMAL})[\\s,]+(${DECIMAL})(?:\\s*(?:,\\s*|/\\s*)(${DECIMAL}%?))?\\s*\\)$`,
+  "i"
+);
+const OKLCH_COLOR_RE = new RegExp(
+  `^oklch\\(\\s*(${DECIMAL})(%?)\\s+(${DECIMAL})\\s+(${DECIMAL})(?:\\s*\\/\\s*(${DECIMAL}%?))?\\s*\\)$`,
+  "i"
+);
+
 /** 任意颜色 → sRGB 分量（0–255）。支持 #rgb/#rrggbb/oklch()/rgb()。 */
 export function toSrgb255(input: unknown): [number, number, number] | null {
   if (typeof input !== "string") return null;
@@ -35,14 +46,25 @@ export function toSrgb255(input: unknown): [number, number, number] | null {
     return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
   }
 
-  const rgb = s.match(/^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i);
-  if (rgb) return [parseFloat(rgb[1]), parseFloat(rgb[2]), parseFloat(rgb[3])];
+  const rgb = s.match(RGB_COLOR_RE);
+  if (rgb) {
+    const channels = [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])];
+    // alpha 保持既有行为：校验语法与有限性，但不参与 APCA 合成。
+    const alpha = Number(rgb[4]?.replace(/%$/, "") ?? 0);
+    if (![...channels, alpha].every(Number.isFinite)) return null;
+    return channels as [number, number, number];
+  }
 
-  const ok = s.match(/^oklch\(\s*([\d.]+)(%?)\s+([\d.]+)\s+([\d.]+)\s*(?:\/\s*[\d.]+%?\s*)?\)$/i);
+  const ok = s.match(OKLCH_COLOR_RE);
   if (ok) {
-    const L = ok[2] === "%" ? parseFloat(ok[1]) / 100 : parseFloat(ok[1]);
-    const C = parseFloat(ok[3]);
-    const H = (parseFloat(ok[4]) * Math.PI) / 180;
+    const rawL = Number(ok[1]);
+    const C = Number(ok[3]);
+    const hue = Number(ok[4]);
+    const alpha = Number(ok[5]?.replace(/%$/, "") ?? 0);
+    if (![rawL, C, hue, alpha].every(Number.isFinite)) return null;
+
+    const L = ok[2] === "%" ? rawL / 100 : rawL;
+    const H = (hue * Math.PI) / 180;
     const a = C * Math.cos(H);
     const b = C * Math.sin(H);
     const l_ = L + 0.3963377774 * a + 0.2158037573 * b;
@@ -58,6 +80,7 @@ export function toSrgb255(input: unknown): [number, number, number] | null {
       const v = x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(Math.max(x, 0), 1 / 2.4) - 0.055;
       return Math.max(0, Math.min(1, v)) * 255;
     });
+    if (!out.every(Number.isFinite)) return null;
     return [out[0], out[1], out[2]];
   }
 

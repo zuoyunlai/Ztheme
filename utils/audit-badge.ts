@@ -1,4 +1,5 @@
 import type { AuditBadgeState } from "./theme-audit";
+import { AUDIT_STATE_COPY } from "./audit-status";
 
 /**
  * 可嵌入徽章的 SVG 生成（纯函数，有单测）。
@@ -9,24 +10,6 @@ import type { AuditBadgeState } from "./theme-audit";
  */
 
 export type AuditBadgeStyle = "flat" | "flat-square";
-
-const MESSAGES: Record<AuditBadgeState, { text: string; color: string; title: string }> = {
-  verified: {
-    text: "verified",
-    color: "#4c1",
-    title: "verified（对比度、规则、CJK 三项通过）",
-  },
-  unverified: {
-    text: "unverified",
-    color: "#dfb317",
-    title: "unverified（存在无法判定的配对，不计为通过）",
-  },
-  failing: {
-    text: "failing",
-    color: "#e05d44",
-    title: "failing（对比度或规则未通过）",
-  },
-};
 
 const DEFAULT_LABEL = "ztheme";
 const MAX_LABEL = 32;
@@ -66,14 +49,15 @@ export function renderAuditBadgeSvg(input: {
   style?: AuditBadgeStyle;
 }): string {
   const label = sanitizeBadgeLabel(input.label);
-  const meta = MESSAGES[input.state];
+  const meta = AUDIT_STATE_COPY[input.state];
   const leftWidth = widthOf(label);
   const rightWidth = widthOf(meta.text);
   const total = leftWidth + rightWidth;
   const leftMid = leftWidth / 2;
   const rightMid = leftWidth + rightWidth / 2;
-  const title = `${label}: ${meta.title}`;
-  const desc = `Ztheme 契约自检：${meta.title}`;
+  const stateTitle = `${meta.text}（${meta.detail}）`;
+  const title = `${label}: ${stateTitle}`;
+  const desc = `Ztheme 契约自检：${stateTitle}`;
   const base = input.style === "flat-square" ? "" : ` rx="3"`;
 
   return [
@@ -92,4 +76,4 @@ export function renderAuditBadgeSvg(input: {
   ].join("");
 }
 
-export const AUDIT_BADGE_STATES = Object.keys(MESSAGES) as AuditBadgeState[];
+export const AUDIT_BADGE_STATES = Object.keys(AUDIT_STATE_COPY) as AuditBadgeState[];

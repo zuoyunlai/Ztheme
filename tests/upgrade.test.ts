@@ -46,6 +46,15 @@ test("contrastImpact 区分新出现与已修复的问题", () => {
   assert.equal(impact.newWarns.length, 1);
 });
 
+test("仅比值变化不再被算成新增 + 修复", () => {
+  const impact = contrastImpact(
+    { fails: ["light background/foreground=3.00 < 4.5（正文级）"], warns: [], unknown: [] },
+    { fails: ["light background/foreground=3.20 < 4.5（正文级）"], warns: [], unknown: [] }
+  );
+  assert.deepEqual(impact.newFails, []);
+  assert.deepEqual(impact.resolvedFails, []);
+});
+
 test("问题消失时进入 resolved，而不是凭空新增", () => {
   const impact = contrastImpact(
     { fails: ["light a/b=2.00"], warns: [], unknown: ["dark b/c（无法解析的颜色）"] },

@@ -39,21 +39,11 @@ export function AlertBanner() {
 
   const getBannerContent = () => {
     if (isLoggedIn && !isPro && freeProMessagesLeft > 0) {
-      return (
-        <span>
-          免费版还剩 {freeProMessagesLeft} 次
-          <span className="text-primary font-medium">{` Pro `}</span>
-          生成机会
-        </span>
-      );
+      return <span>免费版还剩 {freeProMessagesLeft} 次 AI 生成机会</span>;
     }
 
     if (isLoggedIn && !isPro && freeProMessagesLeft <= 0) {
-      return (
-        <span>
-          升级到  <span className="text-primary font-medium">专业版</span>  即可解锁无限次请求。
-        </span>
-      );
+      return <span>免费额度已用完，专业版开放后会在这里说明。</span>;
     }
   };
 
@@ -68,7 +58,7 @@ export function AlertBanner() {
         <div className="ml-auto flex items-center gap-1">
           <Link href="/pricing">
             <Button variant="link" size="sm" className="h-fit @2xl/alert-banner:text-sm">
-              升级
+              查看定价
             </Button>
           </Link>
 

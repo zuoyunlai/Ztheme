@@ -1,0 +1,68 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { toCss } from "../css.mjs";
+import { BASE, argv, die, flags, getJson, outDir, positionals } from "../runtime.mjs";
+
+export const listThemes = async () => {
+  const reg = await getJson("/r/themes/registry.json");
+  const items = reg.items ?? [];
+  console.log("共 " + items.length + " 套（" + BASE + "）");
+  for (const it of items) console.log("  " + it.name);
+};
+
+export const showTheme = async () => {
+  const slug = positionals[0] ?? die("缺少 slug");
+  const item = await getJson("/r/themes/" + slug);
+  console.log(JSON.stringify(item, null, 2));
+};
+
+export const addTheme = async () => {
+  const slug = positionals[0] ?? die("缺少 slug");
+  const item = await getJson("/r/themes/" + slug);
+  const css = toCss(slug, item, BASE);
+
+  // --patch：把主题包进标记块，幂等；--dry-run 只报不写
+  const patchIdx = argv.indexOf("--patch");
+  if (patchIdx >= 0) {
+    const target = argv[patchIdx + 1];
+    if (!target) die("--patch 需要一个 globals.css 路径");
+    if (!existsSync(target)) die("文件不存在：" + target);
+    const begin = "/* ztheme:begin " + slug + " */";
+    const end = "/* ztheme:end " + slug + " */";
+    const marker = begin + "\n" + css + end + "\n";
+    const raw = readFileSync(target, "utf8");
+    const bIdx = raw.indexOf(begin);
+    const eIdx = raw.indexOf(end);
+    let next;
+    let action;
+    if (bIdx >= 0 && eIdx > bIdx) {
+      next = raw.slice(0, bIdx) + marker + raw.slice(eIdx + end.length + 1);
+      action = "replace";
+    } else {
+      const sep = raw.endsWith("\n") ? "\n" : "\n\n";
+      next = raw + sep + marker;
+      action = "append";
+    }
+    const delta = next.length - raw.length;
+    if (flags.has("dry-run")) {
+      console.log("[dry-run] " + target + " → " + action + " 标记块（" + begin + "），字节变化 " + (delta >= 0 ? "+" : "") + delta);
+      console.log("[dry-run] 未写入任何文件");
+      return;
+    }
+    writeFileSync(target, next);
+    console.log("已" + (action === "append" ? "追加到" : "替换进") + " " + target + "（标记块 " + slug + "）");
+    return;
+  }
+
+  if (flags.has("print")) {
+    console.log(css);
+    return;
+  }
+  mkdirSync(outDir, { recursive: true });
+  const file = join(outDir, slug + ".css");
+  writeFileSync(file, css);
+  console.log("已写入 " + file);
+  console.log("在 globals.css 顶层加一行（注意放在 Tailwind 之后，覆盖优先）：");
+  console.log("  @import \"./" + file.replace(/\\/g, "/") + "\";");
+};

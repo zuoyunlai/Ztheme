@@ -1,17 +1,16 @@
-"use client";
-
 import { Footer } from "@/components/footer";
 import { AIGenerationCTA } from "@/components/home/ai-generation-cta";
+import { AuditProof } from "@/components/home/audit-proof";
 import { CTA } from "@/components/home/cta";
+import { CommunityStrip } from "@/components/home/community-strip";
 import { FAQ } from "@/components/home/faq";
 import { Features } from "@/components/home/features";
-import { Header } from "@/components/home/header";
 import { Hero } from "@/components/home/hero";
+import { HomeHeader } from "@/components/home/home-header";
 import { HowItWorks } from "@/components/home/how-it-works";
-import { Testimonials } from "@/components/home/testimonials";
+import { ProofStrip } from "@/components/home/proof-strip";
+import { Toolchain } from "@/components/home/toolchain";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
-// import { ThemePresetSelector } from "@/components/home/theme-preset-selector";
-import { useEffect, useState } from "react";
 
 const softwareApplicationJsonLd = {
   "@context": "https://schema.org",
@@ -31,22 +30,6 @@ const softwareApplicationJsonLd = {
 };
 
 export default function Home() {
-  const [isScrolled, setIsScrolled] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-  useEffect(() => {
-    const handleScroll = () => {
-      if (window.scrollY > 10) {
-        setIsScrolled(true);
-      } else {
-        setIsScrolled(false);
-      }
-    };
-
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
-
   return (
     <div className="bg-background text-foreground flex min-h-[100dvh] flex-col items-center justify-items-center">
       <script
@@ -55,17 +38,15 @@ export default function Home() {
           __html: JSON.stringify(softwareApplicationJsonLd).replace(/</g, "\\u003c"),
         }}
       />
-      <Header
-        isScrolled={isScrolled}
-        mobileMenuOpen={mobileMenuOpen}
-        setMobileMenuOpen={setMobileMenuOpen}
-      />
+      <HomeHeader />
       <main className="w-full flex-1">
         <Hero />
-        {/* <ThemePresetSelector /> */}
-        <Testimonials />
+        <ProofStrip />
         <Features />
+        <AuditProof />
         <AIGenerationCTA />
+        <Toolchain />
+        <CommunityStrip />
         <HowItWorks />
         <FAQ />
         <CTA />

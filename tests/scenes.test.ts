@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
 
 import { SCENES } from "../components/examples/scenes.generated";
 import {
   checkScenes,
+  collectSceneFiles,
   evaluateScene,
   globToRegExp,
   parseScenesConfig,
@@ -36,6 +39,26 @@ test("include 模式里的 ? 只匹配单个字符，不当成正则量词", () 
   assert.equal(re.test("components/examples/a/b.tsx"), false);
 });
 
+test("include 根 glob 不会漏掉根目录文件", () => {
+  const root = mkdtempSync(join(tmpdir(), "ztheme-scenes-"));
+  try {
+    mkdirSync(join(root, "nested"), { recursive: true });
+    writeFileSync(join(root, "root.tsx"), "export {};\n", "utf8");
+    writeFileSync(join(root, "nested", "child.tsx"), "export {};\n", "utf8");
+
+    assert.deepEqual(
+      collectSceneFiles(root, ["*.tsx"]).map((file) => file.path),
+      ["root.tsx"]
+    );
+    assert.deepEqual(
+      collectSceneFiles(root, ["**/*.tsx"]).map((file) => file.path),
+      ["nested/child.tsx", "root.tsx"]
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("schema 拒绝非法 id、重复 id、空 tokens 与越界 weight", () => {
   const config = (overrides: Record<string, unknown>) => ({
     version: 1,
@@ -47,6 +70,22 @@ test("schema 拒绝非法 id、重复 id、空 tokens 与越界 weight", () => {
   assert.throws(
     () => parseScenesConfig({ version: 1, scenes: [scene, scene] }),
     /id 重复/
+  );
+});
+
+test("distribution 只接受 registry:block 并保留返回值", () => {
+  const parsed = parseScenesConfig({
+    version: 1,
+    scenes: [{ ...scene, distribution: "registry:block" }],
+  });
+  assert.equal(parsed.config.scenes[0].distribution, "registry:block");
+  assert.throws(
+    () =>
+      parseScenesConfig({
+        version: 1,
+        scenes: [{ ...scene, distribution: "registry:item" }],
+      }),
+    /distribution 只能是 registry:block/
   );
 });
 

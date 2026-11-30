@@ -39,8 +39,8 @@ export function GetProDialog({ isOpen, onClose }: GetProDialogProps) {
           {/* Left section: content */}
           <section className="w-full space-y-8 border-r md:w-1/2">
             <ResponsiveDialogHeader className="sm:p-6 sm:pb-0">
-              <ResponsiveDialogTitle>升级专业版</ResponsiveDialogTitle>
-              <ResponsiveDialogDescription>解锁 Ztheme 的全部功能</ResponsiveDialogDescription>
+              <ResponsiveDialogTitle>专业版正在筹备</ResponsiveDialogTitle>
+              <ResponsiveDialogDescription>在线支付暂未开放</ResponsiveDialogDescription>
             </ResponsiveDialogHeader>
 
             <div className="space-y-6 px-6">
@@ -67,14 +67,14 @@ export function GetProDialog({ isOpen, onClose }: GetProDialogProps) {
               </ul>
 
               <p className="text-muted-foreground text-sm">
-                放心，完整的主题定制功能依然免费。升级专业版可以把 AI 生成与云端保存拉满，随时可取消。
+                免费的编辑、导出与 AI 额度仍在；专业版开放后会在定价页说明权益与购买方式。
               </p>
             </div>
 
             <ResponsiveDialogFooter className="bg-muted/30 relative flex-col border-t p-6">
               <Button asChild className="grow">
                 <Link href="/pricing" onNavigate={onClose}>
-                  升级到专业版
+                  查看定价
                 </Link>
               </Button>
               <Button variant="ghost" onClick={onClose}>

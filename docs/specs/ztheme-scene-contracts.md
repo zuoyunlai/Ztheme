@@ -264,7 +264,7 @@ const NON_SCENE_TABS = ["colors", "custom"] as const; // 调色板与 iframe 预
 
 ---
 
-## 9. 分发（M3，不在 MVP 验收内）
+## 9. 分发（M3）
 
 目标：`npx shadcn add <BASE>/r/scenes/marketing` 直接得到一个套好主题的页面块。
 
@@ -277,7 +277,11 @@ const NON_SCENE_TABS = ["colors", "custom"] as const; // 调色板与 iframe 预
 3. 分发产物必须自带 `cssVars`，否则页面出来是裸色。
 4. 在空 shadcn 项目里真实联调一次，再决定是否公开。
 
-风险：依赖图与源码漂移、体积、版本兼容。MVP 不碰，避免把「契约」做成半个包管理器。
+实现（2026-11-30）：仅 `marketing` 标记 `distribution:"registry:block"`。`utils/scene-registry.ts` 从 entry 收集示例闭包，UI 转为 `registryDependencies`，示例落到 `components/ztheme/marketing/*`；`scripts/gen-scenes.ts` 生成 `data/scene-blocks.generated.json` 并由 `--check` 防漂移。路由保留 M2 摘要字段，同时返回标准 `registry:block` 与默认主题 `css/cssVars`。
+
+实机验收：在空 Next.js 项目执行 `shadcn init` 与 `npx shadcn add http://localhost:3001/r/scenes/marketing`，成功安装 19 个文件，`tsc --noEmit` 和 `next build` 均通过。
+
+风险：依赖图与源码漂移、体积、版本兼容。其他场景必须各自完成空项目联调后才能开放分发，避免把「契约」做成半个包管理器。
 
 ---
 
@@ -306,6 +310,9 @@ npm run verify
 | 9 | `GET /r/scenes/nope` | 404 |
 | 10 | 假站点有 `/r/scenes` 时跑 `ztheme init` | AGENTS.md 含「场景契约」小节 |
 | 11 | 假站点无 `/r/scenes` 时跑 `ztheme init` | 正常完成，不写该小节 |
+| 12 | `GET /r/scenes/marketing` | 200，含 M2 摘要与标准 `registry:block`、files、cssVars |
+| 13 | `GET /r/scenes/cards` | 200，仍只返回契约摘要，不伪装成已联调的分发包 |
+| 14 | 空 shadcn 项目安装 marketing | 文件落入 `components/ztheme/marketing`，类型检查与构建通过 |
 
 ### 10.3 自动化测试
 
@@ -335,6 +342,6 @@ npm run verify
    `scripts/gen-scenes.ts`、`check:scenes` 进 `verify`、单测。
 2. **M2 对外与注入**：`/r/scenes`、`/r/scenes/<id>`、`llms.txt` 一条、CLI AGENTS.md 小节
    与 `tests/cli.test.ts` 扩展。
-3. **M3 分发（可选）**：import 图收集 + `registry:block` + 空项目联调，单独立项。
+3. **M3 分发（已完成 marketing）**：import 图收集 + `registry:block` + 空项目安装与构建联调；其他场景仍需单独验收。
 
 M1 合并前 `npm run verify` 必须全绿；M2 完成后 `/r/scenes` 才对外出现在 `llms.txt`。

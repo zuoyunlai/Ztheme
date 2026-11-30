@@ -19,7 +19,7 @@ export function AIAnnouncement() {
         className="group bg-muted flex items-center justify-between gap-2 rounded-full px-2 py-1.5 shadow-sm transition-all duration-200 hover:shadow-md"
       >
         <span className="text-muted-foreground group-hover:text-foreground text-sm font-medium transition-colors">
-          升级到专业版，享无限次请求
+          专业版正在筹备中，AI 生成可使用免费额度
         </span>
 
         <ArrowRight className="text-muted-foreground group-hover:text-foreground size-4 -rotate-45 transition-all group-hover:rotate-0" />

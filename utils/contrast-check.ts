@@ -210,6 +210,27 @@ export function evaluateThemeContrastDetailed(
  * 保存时提示、发布时提示、规则接口、CLI 的 `/r/check` 都走这里，
  * 保证同一份配色在任何入口得到同一个结论。
  */
-export function summarizeThemeContrast(styles: StylesLike): ContrastReport {
-  return evaluateThemeContrast(styles, PRESET_CHECKS.pairs, PRESET_CHECKS.boundary);
+export type ThemeContrastSummary = ContrastReport & {
+  /** light/dark 各自「非 skip」的配对数：0 表示这一档根本没验，不能当成通过 */
+  judged: { light: number; dark: number };
+};
+
+/** 已生成明细时直接复用 judged，避免为验证结论再跑一遍配对。 */
+export function judgedFromContrastItems(items: ContrastItem[]): ThemeContrastSummary["judged"] {
+  const judged = { light: 0, dark: 0 };
+  for (const item of items) {
+    if (item.outcome === "skip") continue;
+    if (item.scope === "light") judged.light += 1;
+    if (item.scope === "dark") judged.dark += 1;
+  }
+  return judged;
+}
+
+export function summarizeThemeContrast(styles: StylesLike): ThemeContrastSummary {
+  const { report, items } = evaluateThemeContrastDetailed(
+    styles,
+    PRESET_CHECKS.pairs,
+    PRESET_CHECKS.boundary
+  );
+  return { ...report, judged: judgedFromContrastItems(items) };
 }

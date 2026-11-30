@@ -40,6 +40,30 @@ test("toSrgb255 支持 hex / rgb / oklch", () => {
   assert.ok(Math.abs(ok[0] - 255) < 1 && Math.abs(ok[2] - 255) < 1);
 });
 
+test("toSrgb255 保留合法 rgb/rgba 与 oklch alpha 行为", () => {
+  assert.deepEqual(toSrgb255("rgba(255, 255, 255, 0.5)"), [255, 255, 255]);
+  assert.deepEqual(toSrgb255("rgb(255 255 255 / 50%)"), [255, 255, 255]);
+  assert.deepEqual(toSrgb255("oklch(1 0 0 / 50%)"), toSrgb255("oklch(1 0 0)"));
+});
+
+test("toSrgb255 拒绝尾随垃圾、重复小数点与非有限数", () => {
+  const invalid = [
+    "rgb(1, 2, 3) trailing",
+    "rgba(1, 2, 3, 0.5) trailing",
+    "oklch(0.5 0.1 20) trailing",
+    "rgb(1.2.3, 2, 3)",
+    "rgba(1, 2, 3, 0.5.6)",
+    "oklch(0.5 0.1.2 20)",
+    "oklch(0.5 0.1 20 / 0.5.6)",
+    "rgb(Infinity, 0, 0)",
+    "rgba(1, 2, 3, Infinity)",
+    "oklch(Infinity 0 0)",
+    "oklch(0.5 0.1 20 / Infinity)",
+    `rgb(${"9".repeat(400)}, 0, 0)`,
+  ];
+  for (const value of invalid) assert.equal(toSrgb255(value), null, value);
+});
+
 test("C3-c：WCAG 放行但 APCA 不足会被检出", () => {
   const found = evaluateThemeContrastApca(
     { light: { primary: "#767676", "primary-foreground": "#000000" } },

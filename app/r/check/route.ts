@@ -10,6 +10,25 @@ import { PRESET_CHECKS } from "@/utils/preset-rules";
 import { evaluateThemeContrast, type ContrastPair } from "@/utils/contrast-check";
 import { evaluateAssertions, type RuleAssertion } from "@/utils/preset-rules";
 import { analyzeCjkForProject } from "@/utils/cjk-check";
+import { z } from "zod";
+
+// 断言按判别联合校验：未知 kind 不能落进 evaluateAssertions 的默认分支，
+// 否则调用方会拿到一个「看着像结果」的错误判定。
+const assertionSchema = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("radius-tier"),
+    token: z.enum(["control", "card", "modal"]),
+    expect: z.enum(["sm", "md", "lg", "xl"]),
+  }),
+  z.object({ kind: z.literal("tracking"), expect: z.enum(["tight", "normal", "wide"]) }),
+  z.object({ kind: z.literal("dark-surface"), expect: z.enum(["dark", "neutral"]) }),
+  z.object({ kind: z.literal("light-surface"), expect: z.enum(["white-ish", "tinted"]) }),
+  z.object({
+    kind: z.literal("font-category"),
+    token: z.enum(["font-sans", "font-serif"]),
+    expect: z.enum(["sans", "serif"]),
+  }),
+]);
 
 /**
  * POST /r/check —— 全站对比度判定的**唯一入口**。
@@ -124,7 +143,9 @@ export async function POST(req: Request) {
   const hasAny =
     (light && Object.keys(light).length > 0) ||
     (dark && Object.keys(dark).length > 0) ||
-    Object.keys(brands).length > 0;
+    Object.values(brands).some(
+      (sets) => Object.keys(sets.light ?? {}).length > 0 || Object.keys(sets.dark ?? {}).length > 0
+    );
   if (!hasAny) {
     return NextResponse.json(
       { error: "empty", hint: "至少给 light / dark / brands 之一，且要有键" },
@@ -144,11 +165,17 @@ export async function POST(req: Request) {
   if (Array.isArray(rawAssertions) && rawAssertions.length > MAX_ASSERTIONS) {
     return NextResponse.json({ error: "too_many_assertions" }, { status: 400 });
   }
-  const assertions = Array.isArray(rawAssertions)
-    ? (rawAssertions.filter(
-        (a) => !!a && typeof a === "object" && typeof (a as { kind?: unknown }).kind === "string"
-      ) as RuleAssertion[])
-    : undefined;
+  let assertions: RuleAssertion[] | undefined;
+  if (rawAssertions !== undefined && rawAssertions !== null) {
+    const parsed = z.array(assertionSchema).safeParse(rawAssertions);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "invalid_assertions", message: parsed.error.issues[0]?.message },
+        { status: 400 }
+      );
+    }
+    assertions = parsed.data;
+  }
   const assertionResults = assertions?.length
     ? evaluateAssertions(assertions, { light, dark })
     : undefined;

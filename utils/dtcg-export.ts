@@ -67,11 +67,16 @@ function groupTokens(map: TokenMap): DtcgNode {
   return out;
 }
 
-/** 合并两个分组（后者补前者缺的键）。 */
+/** 合并两个分组（后者只补前者缺的键；同名标量保留前者，不被 dark 覆盖）。 */
 function merge(a: DtcgNode, b: DtcgNode): DtcgNode {
   const out: DtcgNode = { ...a };
   for (const [k, v] of Object.entries(b)) {
-    out[k] = out[k] && typeof out[k] === "object" ? { ...(out[k] as DtcgNode), ...(v as DtcgNode) } : v;
+    const current = out[k];
+    if (current && typeof current === "object" && v && typeof v === "object") {
+      out[k] = merge(current as DtcgNode, v as DtcgNode);
+    } else if (current === undefined) {
+      out[k] = v;
+    }
   }
   return out;
 }

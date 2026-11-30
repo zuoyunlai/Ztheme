@@ -1,3 +1,5 @@
+"use client";
+
 import { Button } from "@/components/ui/button";
 import { LazyAIChatDemo } from "@/components/examples/lazy-ai-chat-demo";
 import { ArrowRight, Check } from "lucide-react";

@@ -120,6 +120,7 @@ export function Header({ isScrolled, mobileMenuOpen, setMobileMenuOpen }: Header
 
           {process.env.NODE_ENV !== "production" && (
             <motion.div
+              className="hidden lg:block"
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.3, delay: 0.5 }}

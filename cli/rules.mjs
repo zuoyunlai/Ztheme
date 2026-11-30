@@ -81,9 +81,12 @@ export function nearestRadiusClass(prefix, maxRem) {
   return prefix + "-" + allowed[allowed.length - 1][0];
 }
 
-/** 间距按基准单位就近取整，拼回原前缀（px → px-3）。 */
+/** 先吸附项目基准，再换算成 Tailwind 的 4px 刻度；无法整数表示时不提供修复。 */
 export function nearestSpacingClass(prefix, px, baseUnit) {
-  return prefix + "-" + Math.max(0, Math.round(px / baseUnit));
+  const snappedPx = Math.max(0, Math.round(px / baseUnit) * baseUnit);
+  const tailwindUnits = snappedPx / 4;
+  if (!Number.isInteger(tailwindUnits)) return null;
+  return prefix + "-" + tailwindUnits;
 }
 
 /**

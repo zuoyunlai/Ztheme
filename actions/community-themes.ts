@@ -43,6 +43,19 @@ import { evaluateThemeContrast } from "@/utils/contrast-check";
 import { summarizeThemeContrastApca } from "@/utils/contrast-apca-config";
 import { PRESET_CHECKS } from "@/utils/preset-rules";
 import { assertThemeValuesSafe } from "@/utils/theme-value-guard";
+import { CACHE_TAGS } from "@/utils/cache-tags";
+
+/**
+ * 社区主题的写路径统一失效入口。
+ *
+ * 列表、详情、徽章、标签计数都挂在同一组 tag 上；发布/下架/编辑标签时
+ * 一次清掉两档，避免以后新增缓存点却漏掉某个写路径。
+ */
+function invalidateCommunityThemes() {
+  revalidateTag(CACHE_TAGS.communityThemes, { expire: 0 });
+  revalidateTag(CACHE_TAGS.communityTagCounts, { expire: 0 });
+}
+
 
 const ratelimit = { limit: 5, windowSeconds: 3600 };
 
@@ -232,8 +245,8 @@ async function fetchCommunityThemesCore(
 
 const getCachedCommunityThemes = unstable_cache(
   fetchCommunityThemesCore,
-  ["community-themes"],
-  { revalidate: 60, tags: ["community-themes"] }
+  [CACHE_TAGS.communityThemes],
+  { revalidate: 60, tags: [CACHE_TAGS.communityThemes] }
 );
 
 export async function getCommunityThemes(
@@ -376,8 +389,7 @@ export async function publishTheme(
       }
     }
 
-    revalidateTag("community-themes", { expire: 0 });
-    revalidateTag("community-tag-counts", { expire: 0 });
+    invalidateCommunityThemes();
 
     return actionSuccess({ id, contrast, apca });
   } catch (error) {
@@ -412,8 +424,7 @@ export async function unpublishTheme(
       );
     }
 
-    revalidateTag("community-themes", { expire: 0 });
-    revalidateTag("community-tag-counts", { expire: 0 });
+    invalidateCommunityThemes();
 
     return actionSuccess({ success: true });
   } catch (error) {
@@ -451,7 +462,7 @@ export async function toggleLikeTheme(
         .where(eq(communityTheme.id, communityThemeId))
         .returning({ likeCount: communityTheme.likeCount });
 
-      revalidateTag("community-themes", { expire: 0 });
+      revalidateTag(CACHE_TAGS.communityThemes, { expire: 0 });
 
       return actionSuccess({
         liked: false,
@@ -486,7 +497,7 @@ export async function toggleLikeTheme(
       .where(eq(communityTheme.id, communityThemeId))
       .returning({ likeCount: communityTheme.likeCount });
 
-    revalidateTag("community-themes", { expire: 0 });
+    revalidateTag(CACHE_TAGS.communityThemes, { expire: 0 });
 
     return actionSuccess({
       liked: true,
@@ -560,7 +571,7 @@ async function fetchCommunityDataForThemeCore(
 const getCachedCommunityDataForTheme = unstable_cache(
   fetchCommunityDataForThemeCore,
   ["community-theme-data"],
-  { revalidate: 60, tags: ["community-themes"] }
+  { revalidate: 60, tags: [CACHE_TAGS.communityThemes] }
 );
 
 export async function getCommunityDataForTheme(
@@ -656,8 +667,7 @@ export async function updateCommunityThemeTags(
       }
     });
 
-    revalidateTag("community-themes", { expire: 0 });
-    revalidateTag("community-tag-counts", { expire: 0 });
+    invalidateCommunityThemes();
 
     return actionSuccess({ tags: validTags });
   } catch (error) {
@@ -682,8 +692,8 @@ const getCachedTagCounts = unstable_cache(
 
     return rows.map((r) => ({ tag: r.tag, count: Number(r.count) }));
   },
-  ["community-tag-counts"],
-  { revalidate: 300, tags: ["community-tag-counts"] }
+  [CACHE_TAGS.communityTagCounts],
+  { revalidate: 300, tags: [CACHE_TAGS.communityTagCounts] }
 );
 
 export async function getCommunityTagCounts(): Promise<

@@ -6,6 +6,8 @@ import { eq, and, sql } from "drizzle-orm";
 import cuid from "cuid";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
+import { revalidateTag } from "next/cache";
+import { CACHE_TAGS } from "@/utils/cache-tags";
 import { type ThemeStyles } from "@/types/theme";
 import { cache } from "react";
 import {
@@ -288,7 +290,11 @@ export async function updateTheme(formData: {
 }) {
   try {
     const userId = await getCurrentUserId();
-    return await updateThemeForUser(userId, formData);
+    const result = await updateThemeForUser(userId, formData);
+    // 已发布主题的公开读取（/r/themes/*、徽章）都挂在 community-themes 标签上：
+    // 改色后不失效，详情页与 SVG 徽章会长达一小时给出不同结论。失败会抛错，走不到这里。
+    revalidateTag(CACHE_TAGS.communityThemes, { expire: 0 });
+    return result;
   } catch (error) {
     logError(error as Error, { action: "updateTheme", themeId: formData.id });
     throw error;

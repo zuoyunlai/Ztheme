@@ -12,6 +12,8 @@ import { ThemeStyles } from "@/types/theme";
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  // .json 只是响应后缀，内置主题与数据库主题共用同一个真实 id。
+  const slug = id.replace(/\.json$/, "");
 
   try {
     // First, check if this is a built-in theme
@@ -19,13 +21,13 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     let themeStyles: ThemeStyles;
 
     // 旧 slug（别名）解析到主键：改了 slug 也不必让已发布的链接 404
-    const builtInTheme = getBuiltInThemeStyles(resolveSlug(id.replace(/\.json$/, "")));
+    const builtInTheme = getBuiltInThemeStyles(resolveSlug(slug));
     if (builtInTheme) {
       themeName = builtInTheme.name;
       themeStyles = builtInTheme.styles;
     } else {
       // Fall back to database lookup for user-saved themes
-      const theme = await getPublicTheme(id);
+      const theme = await getPublicTheme(slug);
       themeName = theme.name;
       themeStyles = theme.styles;
     }
@@ -41,12 +43,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         parsedRegistryItem.error.format()
       );
 
-      return new NextResponse("Unexpected registry item format.", {
-        status: 500,
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
+      return NextResponse.json({ error: "invalid_registry_item" }, { status: 500 });
     }
 
     // If the parsing is successful, we can safely access the data property
@@ -62,21 +59,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   } catch (e) {
     // 公开面不区分「不存在」和「无权看」：都回 404，避免用状态码探测未发布主题是否存在
     if (e instanceof ThemeNotFoundError) {
-      return new NextResponse("Theme not found.", {
-        status: 404,
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
+      return NextResponse.json({ error: "theme_not_found", slug }, { status: 404 });
     }
 
     console.error("Error fetching the theme registry item:", e);
 
-    return new NextResponse("Failed to fetch the theme registry item.", {
-      status: 500,
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
+    return NextResponse.json({ error: "registry_fetch_failed" }, { status: 500 });
   }
 }
