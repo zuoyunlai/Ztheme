@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { AUDIT_BADGE_STATES, renderAuditBadgeSvg, sanitizeBadgeLabel } from "../utils/audit-badge";
+import { AUDIT_STATE_COPY } from "../utils/audit-status";
 
 test("三态分别使用约定的颜色与文案", () => {
   const verified = renderAuditBadgeSvg({ state: "verified" });
@@ -22,6 +23,19 @@ test("SVG 带 role 与 title / desc", () => {
   assert.match(svg, /role="img"/);
   assert.match(svg, /<title>.+<\/title>/);
   assert.match(svg, /<desc>.+<\/desc>/);
+});
+
+test("SVG 可访问名与 title / desc 使用同一状态文案", () => {
+  for (const state of AUDIT_BADGE_STATES) {
+    const meta = AUDIT_STATE_COPY[state];
+    const stateTitle = `${meta.text}（${meta.detail}）`;
+    const title = `ztheme: ${stateTitle}`;
+    const svg = renderAuditBadgeSvg({ state });
+
+    assert.ok(svg.includes(`aria-label="${title}"`));
+    assert.ok(svg.includes(`<title>${title}</title>`));
+    assert.ok(svg.includes(`<desc>Ztheme 契约自检：${stateTitle}</desc>`));
+  }
 });
 
 test("label 白名单：非法值回落到 ztheme", () => {

@@ -23,6 +23,7 @@ export interface SceneConfig {
   cjkMin?: number;
   weight?: number;
   visibility?: SceneVisibility;
+  distribution?: "registry:block";
 }
 
 export interface ScenesConfig {
@@ -70,6 +71,7 @@ const KNOWN_FIELDS = new Set([
   "cjkMin",
   "weight",
   "visibility",
+  "distribution",
 ]);
 const CJK_RE = /[\u4e00-\u9fa5]/g;
 const COLOR_LITERAL_RE = /#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(|\boklch\(|\bcolor-mix\(/;
@@ -192,6 +194,9 @@ export function parseScenesConfig(raw: unknown): { config: ScenesConfig; warning
     if (scene.visibility !== undefined && scene.visibility !== "public" && scene.visibility !== "internal") {
       throw new Error(`${where}.visibility 只能是 public / internal`);
     }
+    if (scene.distribution !== undefined && scene.distribution !== "registry:block") {
+      throw new Error(`${where}.distribution 只能是 registry:block`);
+    }
 
     return {
       id,
@@ -205,6 +210,7 @@ export function parseScenesConfig(raw: unknown): { config: ScenesConfig; warning
       cjkMin: (scene.cjkMin as number | undefined) ?? 0,
       weight: (scene.weight as number | undefined) ?? 3,
       visibility: (scene.visibility as SceneVisibility | undefined) ?? "public",
+      distribution: scene.distribution as SceneConfig["distribution"],
     } satisfies SceneConfig;
   });
 
@@ -243,7 +249,8 @@ function staticPrefix(pattern: string): string {
 
 export function collectSceneFiles(root: string, include: string[]): SceneFile[] {
   const patterns = include.map(globToRegExp);
-  const dirs = [...new Set(include.map(staticPrefix).filter(Boolean))];
+  // 根 glob 的静态前缀是空字符串，也必须从 root 开始遍历。
+  const dirs = [...new Set(include.map(staticPrefix))];
   const paths = new Set<string>();
   for (const dir of dirs) {
     for (const path of walk(root, dir)) {

@@ -1,6 +1,15 @@
 import { analyzeCjk } from "@/utils/cjk-check";
-import { summarizeThemeContrast, type StylesLike } from "@/utils/contrast-check";
-import { assertionsFor, evaluateAssertions, getPresetRules } from "@/utils/preset-rules";
+import {
+  summarizeThemeContrast,
+  type StylesLike,
+  type ThemeContrastSummary,
+} from "@/utils/contrast-check";
+import {
+  assertionsFor,
+  evaluateAssertions,
+  getPresetRules,
+  type RuleAssertionResult,
+} from "@/utils/preset-rules";
 
 /**
  * 「verified」= 对比度通过 + 规则断言通过 + CJK 就绪。
@@ -19,13 +28,18 @@ export type VerificationReport = {
   cjk: ReturnType<typeof analyzeCjk>;
 };
 
-export function verifyTheme(slug: string, label: string, styles: StylesLike): VerificationReport {
-  const { rules } = getPresetRules(slug, label, styles);
-  const assertions = rules.assertions ?? assertionsFor(rules, styles);
-  const results = evaluateAssertions(assertions, styles);
-  const contrast = summarizeThemeContrast(styles);
-  const cjk = analyzeCjk(styles);
-
+/** 接收已算出的三条检查腿；审计页可直接复用明细，不必再跑一次检查。 */
+export function composeVerification({
+  contrast,
+  results,
+  cjk,
+  basis,
+}: {
+  contrast: ThemeContrastSummary;
+  results: RuleAssertionResult[];
+  cjk: VerificationReport["cjk"];
+  basis: VerificationReport["rules"]["basis"];
+}): VerificationReport {
   // 零配对兜底：一档什么配对都没声明时，「没有失败」不等于「验过」。
   // 只在主题层做；项目侧 /r/check 允许只给 light，不受此约束。
   const unknown = [...contrast.unknown];
@@ -43,8 +57,21 @@ export function verifyTheme(slug: string, label: string, styles: StylesLike): Ve
       failed: results.filter((result) => !result.ok).map((result) => result.about),
       // 目前 3 套有人工断言（modern-minimal / bold-tech / vintage-paper），其余 39 套为派生：
       // 期望值与实测值同源，只能证明「主题与自己的令牌自洽」，不是独立质量门。徽章文案必须如实标注。
-      basis: rules.assertions?.length ? "curated" : "derived",
+      basis,
     },
     cjk,
   };
+}
+
+export function verifyTheme(slug: string, label: string, styles: StylesLike): VerificationReport {
+  const { rules } = getPresetRules(slug, label, styles);
+  const assertions = rules.assertions ?? assertionsFor(rules, styles);
+  const results = evaluateAssertions(assertions, styles);
+
+  return composeVerification({
+    contrast: summarizeThemeContrast(styles),
+    results,
+    cjk: analyzeCjk(styles),
+    basis: rules.assertions?.length ? "curated" : "derived",
+  });
 }

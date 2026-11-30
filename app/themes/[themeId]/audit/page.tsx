@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 
 import { getViewableTheme, getPublicTheme } from "@/actions/themes";
 import { AuditView } from "@/components/audit/audit-view";
@@ -24,7 +25,7 @@ type PageProps = {
 
 type Loaded = { audit: AuditReport; styles: ThemeStyles; isPreset: boolean; isPublic: boolean };
 
-async function loadAudit(themeId: string): Promise<Loaded | null> {
+const loadAudit = cache(async function loadAudit(themeId: string): Promise<Loaded | null> {
   const slug = resolveSlug(themeId.replace(/\.json$/, ""));
   const preset = defaultPresets[slug];
 
@@ -81,7 +82,7 @@ async function loadAudit(themeId: string): Promise<Loaded | null> {
     if ((error as { name?: string })?.name === "ThemeNotFoundError") return null;
     throw error;
   }
-}
+});
 
 // 注意：不要在 generateMetadata 里调 notFound()，状态码由页面组件负责
 // （与 app/themes/[themeId]/page.tsx 的同类注释一致）。

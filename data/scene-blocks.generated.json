@@ -1,0 +1,229 @@
+{
+  "marketing": {
+    "name": "marketing",
+    "type": "registry:block",
+    "title": "Ztheme 营销",
+    "description": "验证主题在大面积留白、标题层级与 CTA 上的表现",
+    "dependencies": [
+      "lucide-react@^1.81.0"
+    ],
+    "registryDependencies": [
+      "avatar",
+      "badge",
+      "button",
+      "card",
+      "input",
+      "separator",
+      "tabs"
+    ],
+    "files": [
+      {
+        "path": "components/examples/marketing/benefits.tsx",
+        "target": "components/ztheme/marketing/benefits.tsx",
+        "type": "registry:component",
+        "content": "import { SectionHeading } from \"./section-heading\";\nimport { Separator } from \"@/components/ui/separator\";\nimport { ActivityIcon, DatabaseIcon, UsersIcon, WorkflowIcon, type LucideIcon } from \"lucide-react\";\n\nconst subFeatures: { icon: LucideIcon; title: string; description: string }[] = [\n  {\n    icon: ActivityIcon,\n    title: \"更智能的分析\",\n    description:\n      \"用 AI 洞察把数据变清晰，帮你更快、更自信地行动。\",\n  },\n  {\n    icon: WorkflowIcon,\n    title: \"顺畅的工作流\",\n    description: \"不必在多个应用和工具之间反复切换，保持专注。\",\n  },\n  {\n    icon: UsersIcon,\n    title: \"团队对齐\",\n    description:\n      \"用唯一的事实来源让团队在项目和决策上保持一致。\",\n  },\n  {\n    icon: DatabaseIcon,\n    title: \"清晰的决策支持\",\n    description:\n      \"项目卡住很少是因为不够努力，而是因为看不清。星海集团提供 AI 驱动的洞察。\",\n  },\n];\n\nexport function Benefits() {\n  return (\n    <section className=\"py-12 lg:py-20\">\n      <div className=\"mx-auto flex max-w-7xl flex-col gap-12 px-5 lg:gap-16 lg:px-8\">\n        <SectionHeading\n          tagline=\"Benefits\"\n          title=\"按你的方式工作的 AI\"\n          body=\"星海集团替你做掉杂活，让你清楚看到真正重要的事。\"\n        />\n\n        {/* Benefits */}\n        <div className=\"grid w-full gap-5 md:grid-cols-[1fr_auto_1fr] md:border-b lg:gap-9\">\n          <BenefitCard\n            title=\"智能排优先级\"\n            body=\"用理解你目标与上下文的 AI，清楚知道下一步该做什么，让星海集团帮你更聪明地排优先级。\"\n            image=\"/examples/marketing/benefit-1.webp\"\n          />\n\n          <Separator orientation=\"vertical\" className=\"hidden h-full md:block\" />\n          <Separator className=\"w-full md:hidden\" />\n\n          <BenefitCard\n            title=\"无痛集成\"\n            body=\"星海集团与你团队已在用的工具无缝打通，没有陡峭的学习曲线。\"\n            image=\"/examples/marketing/benefit-2.webp\"\n          />\n        </div>\n\n        {/* Sub features */}\n        <div className=\"grid gap-5 md:grid-cols-2 lg:grid-cols-4 lg:gap-9\">\n          {subFeatures.map((feature) => (\n            <div key={feature.title} className=\"flex max-w-xl flex-col gap-3\">\n              <h3 className=\"flex items-center gap-2 text-lg font-medium tracking-tight text-balance\">\n                <feature.icon className=\"size-6 shrink-0\" />\n                {feature.title}\n              </h3>\n              <p className=\"text-muted-foreground text-base text-pretty\">{feature.description}</p>\n            </div>\n          ))}\n        </div>\n      </div>\n    </section>\n  );\n}\n\nfunction BenefitCard({ title, body, image }: { title: string; body: string; image: string }) {\n  return (\n    <div className=\"@container/benefit-card\">\n      <div className=\"flex flex-col gap-5 py-5 lg:py-9 @xl/benefit-card:gap-6\">\n        <div className=\"flex flex-1 flex-col gap-1.5\">\n          <h3 className=\"text-3xl font-medium tracking-tight\">{title}</h3>\n          <p className=\"text-muted-foreground text-lg\">{body}</p>\n        </div>\n\n        <div className=\"bg-muted relative aspect-square size-full overflow-hidden rounded-lg\">\n          <img src={image} className=\"size-full object-cover\" alt={title} />\n        </div>\n      </div>\n    </div>\n  );\n}\n"
+      },
+      {
+        "path": "components/examples/marketing/faq.tsx",
+        "target": "components/ztheme/marketing/faq.tsx",
+        "type": "registry:component",
+        "content": "import { SectionHeading } from \"./section-heading\";\nimport { Avatar, AvatarFallback, AvatarImage } from \"@/components/ui/avatar\";\nimport { Button } from \"@/components/ui/button\";\nimport {\n  CircleDollarSignIcon,\n  CodeXmlIcon,\n  HandPlatterIcon,\n  LockIcon,\n  SparklesIcon,\n  UserIcon,\n  type LucideIcon,\n} from \"lucide-react\";\n\nconst faqs: { icon: LucideIcon; title: string; description: string }[] = [\n  {\n    icon: SparklesIcon,\n    title: \"什么是星海 AI？\",\n    description:\n      \"星海 AI 是一个个人 AI 工作台，帮助个人和团队减少上下文切换、看清问题、更快完成项目。\",\n  },\n  {\n    icon: UserIcon,\n    title: \"星海 AI 适合谁？\",\n    description:\n      \"它面向创作者、团队和各类规模的企业，帮助他们简化流程、做出更明智的决策。\",\n  },\n  {\n    icon: CircleDollarSignIcon,\n    title: \"费用是多少？\",\n    description:\n      \"我们提供从 199 元起的一次性灵活方案，详见定价部分。\",\n  },\n  {\n    icon: CodeXmlIcon,\n    title: \"使用星海 AI 需要技术背景吗？\",\n    description:\n      \"完全不需要。星海 AI 开箱即用，几乎无需配置，并能与你已有的工具集成。\",\n  },\n  {\n    icon: HandPlatterIcon,\n    title: \"可以先试用再购买吗？\",\n    description: \"可以——我们提供演示，让你看看星海 AI 如何融入你的工作流。\",\n  },\n  {\n    icon: LockIcon,\n    title: \"星海 AI 如何处理我的数据？\",\n    description:\n      \"你的隐私与安全是我们的首要任务。所有数据都经过加密，绝不与第三方共享。\",\n  },\n];\n\nconst contactAvatars = [\n  { src: \"/examples/avatars/cartoon-2.webp\", fallback: \"01\" },\n  { src: \"/examples/avatars/cartoon-3.webp\", fallback: \"02\" },\n  { src: \"/examples/avatars/cartoon-4.webp\", fallback: \"03\" },\n];\n\nexport function FAQ() {\n  return (\n    <section className=\"py-12 lg:py-20\">\n      <div className=\"mx-auto flex max-w-7xl flex-col gap-12 px-5 lg:gap-16 lg:px-8\">\n        <SectionHeading align=\"left\" tagline=\"Support\" title=\"常见问题\" />\n\n        {/* FAQs */}\n        <div className=\"grid gap-y-12 md:grid-cols-2 md:gap-9 lg:grid-cols-3\">\n          {faqs.map((faq) => (\n            <div key={faq.title} className=\"flex max-w-xl flex-col items-start gap-4 text-left\">\n              <div className=\"bg-muted flex size-16 shrink-0 items-center justify-center rounded-lg border\">\n                <faq.icon className=\"text-primary size-6\" />\n              </div>\n              <div className=\"flex flex-col gap-1\">\n                <h3 className=\"text-xl font-medium tracking-tight text-balance\">{faq.title}</h3>\n                <p className=\"text-muted-foreground text-base text-pretty\">{faq.description}</p>\n              </div>\n            </div>\n          ))}\n        </div>\n\n        {/* Contact banner */}\n        <div className=\"bg-background flex flex-col items-center gap-9 rounded-xl border px-5 py-9 lg:px-9\">\n          <div className=\"flex -space-x-2\">\n            {contactAvatars.map((avatar) => (\n              <Avatar key={avatar.fallback} className=\"ring-background ring-2 grayscale\">\n                <AvatarImage src={avatar.src} className=\"object-cover\" />\n                <AvatarFallback>{avatar.fallback}</AvatarFallback>\n              </Avatar>\n            ))}\n          </div>\n\n          <SectionHeading\n            title=\"想了解更多？\"\n            body=\"我们的团队会帮你找到需要的答案。\"\n            className=\"max-w-xl\"\n          />\n\n          <Button className=\"max-sm:w-full\">联系我们</Button>\n        </div>\n      </div>\n    </section>\n  );\n}\n"
+      },
+      {
+        "path": "components/examples/marketing/footer.tsx",
+        "target": "components/ztheme/marketing/footer.tsx",
+        "type": "registry:component",
+        "content": "import { Badge } from \"@/components/ui/badge\";\nimport { Separator } from \"@/components/ui/separator\";\nimport { ZapIcon } from \"lucide-react\";\n\nconst navigation = [\n  {\n    title: \"产品\",\n    links: [\n      { label: \"功能\" },\n      { label: \"定价\" },\n      { label: \"集成\", badge: \"新\" },\n      { label: \"演示\" },\n    ],\n  },\n  {\n    title: \"公司\",\n    links: [{ label: \"关于我们\" }, { label: \"招聘\" }, { label: \"博客\" }, { label: \"媒体\" }],\n  },\n  {\n    title: \"资源\",\n    links: [\n      { label: \"帮助中心\" },\n      { label: \"常见问题\" },\n      { label: \"指南\" },\n      { label: \"社区\" },\n    ],\n  },\n  {\n    title: \"法律\",\n    links: [\n      { label: \"隐私政策\" },\n      { label: \"服务条款\" },\n      { label: \"安全\" },\n      { label: \"Cookie 设置\" },\n    ],\n  },\n];\n\nexport function Footer() {\n  return (\n    <footer className=\"bg-background w-full py-12 lg:py-20\" aria-label=\"网站页脚\">\n      <div className=\"mx-auto flex max-w-7xl flex-col gap-5 px-5 lg:gap-9 lg:px-8\">\n        {/* Navigation */}\n        <nav\n          className=\"grid gap-12 md:grid-cols-2 lg:grid-cols-4 lg:gap-9\"\n          aria-label=\"页脚导航\"\n        >\n          {navigation.map((section) => (\n            <div key={section.title} className=\"flex flex-col gap-2.5\">\n              <h3 className=\"text-muted-foreground text-sm font-medium\">{section.title}</h3>\n              <ul className=\"flex flex-col gap-3\">\n                {section.links.map((link) => (\n                  <li key={link.label} className=\"text-base\">\n                    <a href=\"#\" className=\"flex items-center gap-1\">\n                      {link.label}\n                      {\"badge\" in link && <Badge variant=\"outline\">{link.badge}</Badge>}\n                    </a>\n                  </li>\n                ))}\n              </ul>\n            </div>\n          ))}\n        </nav>\n\n        <Separator aria-hidden=\"true\" />\n\n        {/* Logo, social links, and copyright */}\n        <div className=\"flex flex-col gap-9 md:flex-row md:items-center md:justify-between\">\n          <a href=\"#\" aria-label=\"返回首页\" className=\"flex shrink-0 items-center gap-1\">\n            <ZapIcon className=\"text-primary size-5\" />\n            <span className=\"text-primary text-sm font-medium whitespace-nowrap\">星海集团</span>\n          </a>\n\n          <div className=\"flex flex-col gap-4 md:flex-row md:items-center\">\n            <p className=\"text-muted-foreground text-sm\">\n              © 2025 星海集团 版权所有。\n            </p>\n          </div>\n        </div>\n      </div>\n    </footer>\n  );\n}\n"
+      },
+      {
+        "path": "components/examples/marketing/hero.tsx",
+        "target": "components/ztheme/marketing/hero.tsx",
+        "type": "registry:component",
+        "content": "import { Button } from \"@/components/ui/button\";\nimport { PlayIcon } from \"lucide-react\";\n\nexport function Hero() {\n  return (\n    <section className=\"py-12 lg:py-20\">\n      <div className=\"mx-auto flex max-w-7xl flex-col gap-12 px-5 lg:gap-16 lg:px-8\">\n        <div className=\"mx-auto flex w-full max-w-3xl flex-col items-center gap-4 text-center\">\n          <span className=\"border-border bg-background rounded-4xl border px-2 py-0.5 text-xs font-medium\">\n            新功能上线\n          </span>\n          <h1 className=\"text-4xl font-medium tracking-tight text-balance lg:text-6xl\">\n            更轻松地做出更好的决策\n          </h1>\n          <p className=\"text-muted-foreground max-w-xl text-lg text-pretty\">\n            星海集团的个人 AI 帮你过滤噪音、加快交付、保持专注，不必来回切换。\n          </p>\n          <div className=\"flex w-full flex-col gap-2 sm:w-fit sm:flex-row\">\n            <Button>开始使用</Button>\n          </div>\n        </div>\n\n        {/* Media showcase container */}\n        <div className=\"bg-muted relative aspect-[5/3] w-full overflow-hidden rounded-xl\">\n          <img\n            src=\"/examples/marketing/hero.webp\"\n            alt=\"产品展示\"\n            className=\"size-full object-cover\"\n          />\n\n          <button\n            className=\"bg-background group absolute inset-0 z-10 m-auto flex size-16 items-center justify-center rounded-full p-3 shadow-2xs\"\n            aria-label=\"播放视频\"\n          >\n            <PlayIcon className=\"size-6 transition-all duration-300 group-hover:scale-110\" />\n          </button>\n        </div>\n      </div>\n    </section>\n  );\n}\n"
+      },
+      {
+        "path": "components/examples/marketing/index.tsx",
+        "target": "components/ztheme/marketing/index.tsx",
+        "type": "registry:component",
+        "content": "import { Benefits } from \"./benefits\";\nimport { FAQ } from \"./faq\";\nimport { Footer } from \"./footer\";\nimport { Hero } from \"./hero\";\nimport { Insights } from \"./insights\";\nimport { LogoStrip } from \"./logo-strip\";\nimport { Metrics } from \"./metrics\";\nimport { Nav } from \"./nav\";\nimport { Newsletter } from \"./newsletter\";\nimport { Pricing } from \"./pricing\";\nimport { Testimonials } from \"./testimonials\";\n\nexport default function MarketingDemo() {\n  return (\n    <div className=\"flex flex-col\">\n      <div className=\"mx-auto w-full max-w-7xl px-5 py-2 lg:px-8\">\n        <p className=\"text-muted-foreground text-xs\">\n          Marketing blocks from{\" \"}\n          <a\n            href=\"https://shadcncraft.com?atp=Ztheme&src=marketing-preview\"\n            target=\"_blank\"\n            rel=\"noopener noreferrer\"\n            className=\"hover:text-foreground underline underline-offset-4\"\n          >\n            shadcncraft 专业版\n          </a>\n        </p>\n      </div>\n\n      <Nav />\n      <Hero />\n      <LogoStrip />\n      <Benefits />\n      <Testimonials />\n      <Metrics />\n      <Pricing />\n      <Insights />\n      <FAQ />\n      <Newsletter />\n      <Footer />\n    </div>\n  );\n}\n"
+      },
+      {
+        "path": "components/examples/marketing/insights.tsx",
+        "target": "components/ztheme/marketing/insights.tsx",
+        "type": "registry:component",
+        "content": "import { SectionHeading } from \"./section-heading\";\nimport { Avatar, AvatarFallback, AvatarImage } from \"@/components/ui/avatar\";\nimport { Button } from \"@/components/ui/button\";\n\nconst posts = [\n  {\n    title: \"让团队保持专注的 5 种 AI 用法\",\n    body: \"发现简单的方法来减少干扰，让团队专注在真正重要的工作上。\",\n    category: \"Productivity\",\n    readTime: \"8 min read\",\n    date: \"4 Sept, 2025\",\n    authorName: \"谭苏菲\",\n    authorAvatar: \"/examples/avatars/person-1.webp\",\n    image: \"/examples/marketing/blog-1.webp\",\n  },\n  {\n    title: \"告别上下文切换\",\n    body: \"AI 如何让你专注在真正重要的事上，并消除工具之间的摩擦。\",\n    category: \"Workflow\",\n    readTime: \"7 min read\",\n    date: \"4 Sept, 2025\",\n    authorName: \"李涵\",\n    authorAvatar: \"/examples/avatars/person-6.webp\",\n    image: \"/examples/marketing/blog-2.webp\",\n  },\n  {\n    title: \"小团队为什么能用 AI 以小博大\",\n    body: \"精简的配置、更聪明的流程、更快的交付，让小团队也能做出超预期的成绩。\",\n    category: \"Startups\",\n    readTime: \"3 min read\",\n    date: \"4 Sept, 2025\",\n    authorName: \"莫嘉豪\",\n    authorAvatar: \"/examples/avatars/person-2.webp\",\n    image: \"/examples/marketing/blog-3.webp\",\n  },\n];\n\nexport function Insights() {\n  return (\n    <section className=\"py-12 lg:py-20\">\n      <div className=\"mx-auto flex max-w-7xl flex-col gap-12 px-5 lg:gap-16 lg:px-8\">\n        <div className=\"flex gap-5 lg:gap-9\">\n          <SectionHeading\n            align=\"left\"\n            tagline=\"Blog\"\n            title=\"星海集团 · 洞察\"\n            body=\"帮助你更聪明地工作、更快交付的洞察、技巧与故事。\"\n            className=\"flex-1\"\n          />\n\n          <Button variant=\"secondary\" className=\"ml-auto hidden self-end lg:flex\">\n            查看全部\n          </Button>\n        </div>\n\n        <div className=\"grid w-full grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3 lg:gap-9\">\n          {posts.map((post) => (\n            <InsightCard key={post.title} {...post} />\n          ))}\n        </div>\n      </div>\n    </section>\n  );\n}\n\nfunction InsightCard({\n  title,\n  body,\n  category,\n  readTime,\n  date,\n  authorName,\n  authorAvatar,\n  image,\n}: (typeof posts)[number]) {\n  const initials = authorName\n    .split(\" \")\n    .map((part) => part[0])\n    .join(\"\");\n\n  return (\n    <div className=\"group/insight-card flex flex-col\">\n      <div className=\"bg-muted relative aspect-3/2 w-full overflow-hidden rounded-xl\">\n        <img\n          src={image}\n          alt={title}\n          className=\"size-full object-cover transition group-hover/insight-card:opacity-90\"\n        />\n      </div>\n\n      <div className=\"flex flex-1 flex-col gap-3 py-3.5\">\n        <div className=\"flex items-center justify-between gap-3\">\n          <span className=\"text-primary text-sm font-medium\">{category}</span>\n          <span className=\"text-muted-foreground text-sm\">{readTime}</span>\n        </div>\n\n        <div className=\"grid gap-1\">\n          <h3 className=\"text-lg font-medium tracking-tight text-balance\">{title}</h3>\n          <p className=\"text-muted-foreground line-clamp-3 text-sm text-pretty\">{body}</p>\n        </div>\n\n        <div className=\"mt-auto flex items-center gap-2\">\n          <Avatar>\n            <AvatarImage src={authorAvatar} alt={authorName} className=\"object-cover\" />\n            <AvatarFallback className=\"uppercase\">{initials}</AvatarFallback>\n          </Avatar>\n          <div className=\"flex flex-col\">\n            <span className=\"text-sm font-medium\">{authorName}</span>\n            <span className=\"text-muted-foreground text-xs\">{date}</span>\n          </div>\n        </div>\n      </div>\n    </div>\n  );\n}\n"
+      },
+      {
+        "path": "components/examples/marketing/logo-strip.tsx",
+        "target": "components/ztheme/marketing/logo-strip.tsx",
+        "type": "registry:component",
+        "content": "import { cn } from \"@/lib/utils\";\n\nexport function LogoStrip() {\n  return (\n    <section className=\"py-12 lg:py-20\">\n      <div className=\"mx-auto flex max-w-7xl flex-col gap-5 px-5 lg:gap-9 lg:px-8\">\n        <div className=\"flex flex-wrap items-center justify-center gap-x-10 gap-y-7\">\n          {logoMarks.map((LogoMark, index) => (\n            <div key={index} className=\"text-muted-foreground flex shrink-0 items-center gap-2\">\n              <LogoMark className=\"size-7.5 lg:size-10\" />\n              <span className=\"text-lg font-medium tracking-tight lg:text-xl\">Logoipsum</span>\n            </div>\n          ))}\n        </div>\n\n        <p className=\"text-muted-foreground text-center text-sm\">深受领先企业信赖</p>\n      </div>\n    </section>\n  );\n}\n\nexport function LogoMark1({ className, ...props }: React.SVGProps<SVGSVGElement>) {\n  return (\n    <svg\n      xmlns=\"http://www.w3.org/2000/svg\"\n      fill=\"none\"\n      viewBox=\"0 0 40 40\"\n      className={cn(\"aspect-square\", className)}\n      {...props}\n    >\n      <path\n        fill=\"currentColor\"\n        d=\"M25.093 1.054 21.16 0l-3.315 12.37-2.992-11.168-3.933 1.054 3.233 12.066L6.1 6.269l-2.88 2.88 8.834 8.832-11-2.947L0 18.967l12.019 3.22a8.144 8.144 0 1 1 15.869-.011l10.922 2.926 1.054-3.933-12.066-3.233 11-2.947-1.054-3.934-12.066 3.234 8.053-8.053-2.88-2.88-8.71 8.711z\"\n      />\n      <path\n        fill=\"currentColor\"\n        d=\"M27.877 22.221a8.1 8.1 0 0 1-2.026 3.733l7.913 7.913 2.88-2.88zm-2.106 3.816a8.14 8.14 0 0 1-3.639 2.151l2.88 10.746 3.933-1.054zm-3.786 2.19a8.2 8.2 0 0 1-2.033.256 8.2 8.2 0 0 1-2.172-.293l-2.882 10.756L18.83 40zm-4.345-.077a8.14 8.14 0 0 1-3.574-2.183L6.133 33.9l2.88 2.879zM14 25.897a8.1 8.1 0 0 1-1.976-3.686L1.066 25.147 2.12 29.08z\"\n      />\n    </svg>\n  );\n}\n\nexport function LogoMark2({ className, ...props }: React.SVGProps<SVGSVGElement>) {\n  return (\n    <svg\n      xmlns=\"http://www.w3.org/2000/svg\"\n      fill=\"none\"\n      viewBox=\"0 0 40 40\"\n      className={cn(\"aspect-square\", className)}\n      {...props}\n    >\n      <path\n        fill=\"currentColor\"\n        fillRule=\"evenodd\"\n        d=\"M20 40c11.046 0 20-8.954 20-20S31.046 0 20 0 0 8.954 0 20s8.954 20 20 20m6.24-30.683c.303-1.079-.744-1.717-1.7-1.036L11.193 17.79c-1.037.738-.874 2.21.245 2.21h3.515v-.027h6.85l-5.582 1.97-2.46 8.74c-.304 1.079.743 1.717 1.699 1.036l13.347-9.509c1.037-.738.874-2.21-.245-2.21h-5.33z\"\n        clipRule=\"evenodd\"\n      />\n    </svg>\n  );\n}\n\nexport function LogoMark3({ className, ...props }: React.SVGProps<SVGSVGElement>) {\n  return (\n    <svg\n      xmlns=\"http://www.w3.org/2000/svg\"\n      fill=\"none\"\n      viewBox=\"0 0 40 40\"\n      className={cn(\"aspect-square\", className)}\n      {...props}\n    >\n      <path\n        fill=\"currentColor\"\n        fillRule=\"evenodd\"\n        d=\"M8.553 3.598c-1.43 1-2.725 2.183-3.848 3.514 4.59-.426 10.42.27 17.19 3.655 7.228 3.614 13.049 3.736 17.1 2.955a20 20 0 0 0-1.379-3.2c-4.637.49-10.582-.158-17.51-3.622-4.4-2.2-8.278-3.106-11.553-3.302m26.354 3.069A19.95 19.95 0 0 0 20 0c-1.74 0-3.427.222-5.036.64 2.179.594 4.494 1.464 6.93 2.682 5.073 2.537 9.452 3.353 13.013 3.345m4.954 10.961c-4.894.966-11.652.768-19.755-3.284-7.576-3.787-13.606-3.74-17.672-2.836q-.315.07-.615.147a20 20 0 0 0-1.262 3.64q.488-.132 1.01-.247C6.5 13.95 13.47 13.998 21.893 18.21 29.47 22 35.5 21.951 39.566 21.048q.21-.046.412-.096a20.3 20.3 0 0 0-.117-3.324m-.536 7.544c-4.847.848-11.408.522-19.22-3.383C12.53 18 6.5 18.049 2.435 18.952a20 20 0 0 0-2.431.703L0 20c0 11.046 8.954 20 20 20 9.257 0 17.045-6.29 19.325-14.828\"\n        clipRule=\"evenodd\"\n      />\n    </svg>\n  );\n}\n\nexport function LogoMark4({ className, ...props }: React.SVGProps<SVGSVGElement>) {\n  return (\n    <svg\n      xmlns=\"http://www.w3.org/2000/svg\"\n      fill=\"none\"\n      viewBox=\"0 0 40 40\"\n      className={cn(\"aspect-square\", className)}\n      {...props}\n    >\n      <path\n        fill=\"currentColor\"\n        fillRule=\"evenodd\"\n        d=\"M20 40c11.046 0 20-8.954 20-20S31.046 0 20 0 0 8.954 0 20s8.954 20 20 20m3.087-24.547a4.366 4.366 0 1 0-6.174 0L20 18.54zm1.46 7.634a4.366 4.366 0 1 0 0-6.174L21.462 20zm-1.46 7.634a4.366 4.366 0 0 0 0-6.174L20 21.462l-3.087 3.087a4.366 4.366 0 0 0 6.174 6.173M9.279 23.087a4.366 4.366 0 0 1 6.174-6.174L18.54 20l-3.087 3.087a4.366 4.366 0 0 1-6.174 0\"\n        clipRule=\"evenodd\"\n      />\n    </svg>\n  );\n}\n\nconst logoMarks = [LogoMark1, LogoMark2, LogoMark3, LogoMark4];\n"
+      },
+      {
+        "path": "components/examples/marketing/metrics.tsx",
+        "target": "components/ztheme/marketing/metrics.tsx",
+        "type": "registry:component",
+        "content": "import { SectionHeading } from \"./section-heading\";\nimport { Button } from \"@/components/ui/button\";\nimport { ArrowRightIcon } from \"lucide-react\";\n\nconst metrics = [\n  { label: \"12,500+\", subLabel: \"已完成项目数\", action: \"我们的客户\" },\n  { label: \"快 38%\", subLabel: \"跨团队交付\", action: \"了解更多\" },\n  { label: \"94%\", subLabel: \"用户满意度\", action: \"查看反馈\" },\n  { label: \"8 个时区\", subLabel: \"活跃客户\", action: \"我们的用户\" },\n];\n\nexport function Metrics() {\n  return (\n    <section className=\"py-12 lg:py-20\">\n      <div className=\"mx-auto grid w-full max-w-7xl gap-9 px-5 lg:grid-cols-2 lg:px-8\">\n        {/* Left column: section heading and metrics */}\n        <div className=\"flex flex-col gap-12 self-center lg:gap-16\">\n          <SectionHeading\n            align=\"left\"\n            title=\"深受各地团队信赖\"\n            body=\"星海集团正在帮助数以千计的创作者与企业更快行动、更聪明地工作、更有信心地交付。\"\n          />\n\n          <div className=\"grid gap-5 md:grid-cols-2 lg:gap-x-9 lg:gap-y-8\">\n            {metrics.map((metric) => (\n              <div key={metric.label} className=\"flex flex-col items-start gap-y-0.5 border-l pl-6\">\n                <span className=\"text-3xl font-medium tracking-tight\">{metric.label}</span>\n                <span className=\"text-muted-foreground text-base text-pretty\">\n                  {metric.subLabel}\n                </span>\n                <Button variant=\"link\" className=\"!px-0\">\n                  {metric.action} <ArrowRightIcon />\n                </Button>\n              </div>\n            ))}\n          </div>\n        </div>\n\n        {/* Right column: image */}\n        <div className=\"bg-muted relative aspect-square overflow-hidden rounded-xl\">\n          <img\n            src=\"/examples/marketing/metrics.webp\"\n            alt=\"团队协作中\"\n            className=\"size-full object-cover\"\n          />\n        </div>\n      </div>\n    </section>\n  );\n}\n"
+      },
+      {
+        "path": "components/examples/marketing/nav.tsx",
+        "target": "components/ztheme/marketing/nav.tsx",
+        "type": "registry:component",
+        "content": "import { Button } from \"@/components/ui/button\";\nimport { ZapIcon } from \"lucide-react\";\n\nconst links = [\"产品\", \"解决方案\", \"定价\", \"公司\"];\n\nexport function Nav() {\n  return (\n    <header className=\"bg-background sticky top-0 z-50 border-b\">\n      <div className=\"mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-4 px-5 lg:px-8\">\n        <a href=\"#\" className=\"flex shrink-0 items-center gap-1\">\n          <ZapIcon className=\"text-primary size-5\" />\n          <span className=\"text-primary text-sm font-medium whitespace-nowrap\">星海集团</span>\n        </a>\n\n        <nav className=\"hidden items-center md:flex\">\n          {links.map((link) => (\n            <Button key={link} variant=\"ghost\" size=\"sm\" asChild>\n              <a href=\"#\">{link}</a>\n            </Button>\n          ))}\n        </nav>\n\n        <div className=\"flex items-center gap-2\">\n          <Button variant=\"ghost\" size=\"sm\">\n            登录\n          </Button>\n          <Button size=\"sm\">开始使用</Button>\n        </div>\n      </div>\n    </header>\n  );\n}\n"
+      },
+      {
+        "path": "components/examples/marketing/newsletter.tsx",
+        "target": "components/ztheme/marketing/newsletter.tsx",
+        "type": "registry:component",
+        "content": "import { SectionHeading } from \"./section-heading\";\nimport { Button } from \"@/components/ui/button\";\nimport { Input } from \"@/components/ui/input\";\nimport { MailIcon } from \"lucide-react\";\n\nexport function Newsletter() {\n  return (\n    <section className=\"py-12 lg:py-20\">\n      <div className=\"mx-auto flex max-w-7xl flex-col justify-between gap-12 px-5 md:flex-row lg:gap-16 lg:px-8\">\n        <SectionHeading\n          align=\"left\"\n          title=\"保持关注\"\n          body=\"把洞察、产品更新和效率技巧直接送到你的邮箱。\"\n        />\n\n        {/* Newsletter form */}\n        <div className=\"flex flex-col gap-2 md:self-end lg:gap-3\">\n          <form className=\"flex flex-col gap-2 sm:flex-row\">\n            <Input placeholder=\"email@example.com\" className=\"w-full sm:w-fit\" />\n            <Button type=\"submit\" className=\"w-full sm:w-fit\" aria-label=\"订阅新闻邮件\">\n              <MailIcon /> 订阅\n            </Button>\n          </form>\n\n          <span className=\"text-muted-foreground text-xs\" role=\"note\">\n            我们尊重你的隐私。\n          </span>\n        </div>\n      </div>\n    </section>\n  );\n}\n"
+      },
+      {
+        "path": "components/examples/marketing/pricing.tsx",
+        "target": "components/ztheme/marketing/pricing.tsx",
+        "type": "registry:component",
+        "content": "\"use client\";\n\nimport { SectionHeading } from \"./section-heading\";\nimport { Badge } from \"@/components/ui/badge\";\nimport { Button } from \"@/components/ui/button\";\nimport {\n  Card,\n  CardAction,\n  CardContent,\n  CardDescription,\n  CardHeader,\n  CardTitle,\n} from \"@/components/ui/card\";\nimport { Tabs, TabsList, TabsTrigger } from \"@/components/ui/tabs\";\nimport { cn } from \"@/lib/utils\";\nimport { BuildingIcon, CircleCheckIcon, StarIcon, ZapIcon, type LucideIcon } from \"lucide-react\";\nimport { useState } from \"react\";\n\ntype BillingPeriod = \"yearly\" | \"monthly\";\n\ntype Plan = {\n  icon: LucideIcon;\n  title: string;\n  description: string;\n  amounts: Record<BillingPeriod, number>;\n  features: string[];\n  mostPopular?: boolean;\n  buttonVariant?: \"default\" | \"outline\";\n};\n\nconst plans: Plan[] = [\n  {\n    icon: StarIcon,\n    title: \"入门版\",\n    description: \"适合希望在日常工作中获得 AI 助力的个人。\",\n    amounts: { yearly: 10, monthly: 15 },\n    features: [\n      \"无限项目\",\n      \"AI 驱动的洞察\",\n      \"无缝集成\",\n      \"社区支持\",\n    ],\n    buttonVariant: \"outline\",\n  },\n  {\n    icon: ZapIcon,\n    title: \"Pro\",\n    description: \"适合希望实时协作的快节奏团队。\",\n    amounts: { yearly: 24, monthly: 32 },\n    features: [\n      \"包含入门版全部功能\",\n      \"实时协作\",\n      \"高级报表\",\n      \"优先支持\",\n    ],\n    mostPopular: true,\n  },\n  {\n    icon: BuildingIcon,\n    title: \"企业版\",\n    description: \"适合需要规模化安全、管控与支持的组织。\",\n    amounts: { yearly: 48, monthly: 60 },\n    features: [\n      \"包含专业版全部功能\",\n      \"单点登录与审计日志\",\n      \"专属客户成功经理\",\n      \"自定义集成\",\n    ],\n    buttonVariant: \"outline\",\n  },\n];\n\nexport function Pricing() {\n  const [billingPeriod, setBillingPeriod] = useState<BillingPeriod>(\"yearly\");\n\n  return (\n    <section className=\"py-12 lg:py-20\">\n      <div className=\"mx-auto flex max-w-7xl flex-col gap-12 px-5 lg:gap-16 lg:px-8\">\n        <div className=\"flex flex-col gap-5\">\n          <SectionHeading\n            tagline=\"Pricing\"\n            title=\"简单定价，更聪明地工作\"\n            body=\"星海集团为你准备了合适的方案，帮你加速前进。\"\n          />\n\n          <Tabs\n            className=\"w-full\"\n            value={billingPeriod}\n            onValueChange={(value) => setBillingPeriod(value as BillingPeriod)}\n          >\n            <TabsList className=\"mx-auto w-full sm:w-fit\">\n              <TabsTrigger value=\"yearly\">按年计费</TabsTrigger>\n              <TabsTrigger value=\"monthly\">按月计费</TabsTrigger>\n            </TabsList>\n          </Tabs>\n        </div>\n\n        <div className=\"grid items-stretch gap-5 lg:grid-cols-3\">\n          {plans.map((plan) => (\n            <PricingCard key={plan.title} plan={plan} billingPeriod={billingPeriod} />\n          ))}\n        </div>\n      </div>\n    </section>\n  );\n}\n\nfunction PricingCard({ plan, billingPeriod }: { plan: Plan; billingPeriod: BillingPeriod }) {\n  return (\n    <Card className={cn(\"w-full\", plan.mostPopular && \"border-primary border-2\")}>\n      <CardHeader>\n        <div className=\"bg-muted flex size-12 shrink-0 items-center justify-center rounded-md border\">\n          <plan.icon className=\"text-primary size-4\" />\n        </div>\n        {plan.mostPopular && (\n          <CardAction>\n            <Badge>最受欢迎</Badge>\n          </CardAction>\n        )}\n      </CardHeader>\n\n      <CardContent>\n        <CardTitle className=\"text-lg\">{plan.title}</CardTitle>\n        <CardDescription>{plan.description}</CardDescription>\n      </CardContent>\n\n      <CardContent className=\"mt-auto flex gap-2\">\n        <span className=\"self-end text-5xl font-medium tracking-tight tabular-nums\">\n          ${plan.amounts[billingPeriod]}\n        </span>\n        <div className=\"flex flex-col self-end\">\n          <span className=\"text-sm font-medium\">每月</span>\n          <span className=\"text-muted-foreground text-sm\">另加当地税费</span>\n        </div>\n      </CardContent>\n\n      <CardContent>\n        <Button variant={plan.buttonVariant ?? \"default\"} size=\"lg\" className=\"w-full\">\n          开始使用\n        </Button>\n      </CardContent>\n\n      <CardContent className=\"flex flex-col items-stretch gap-3\">\n        {plan.features.map((feature) => (\n          <div key={feature} className=\"flex gap-1.5\">\n            <CircleCheckIcon className=\"text-muted-foreground mt-1 size-4 shrink-0\" />\n            <span className=\"flex-1 text-base\">{feature}</span>\n          </div>\n        ))}\n      </CardContent>\n    </Card>\n  );\n}\n"
+      },
+      {
+        "path": "components/examples/marketing/section-heading.tsx",
+        "target": "components/ztheme/marketing/section-heading.tsx",
+        "type": "registry:component",
+        "content": "import { cn } from \"@/lib/utils\";\n\nexport function SectionHeading({\n  tagline,\n  title,\n  body,\n  align = \"center\",\n  className,\n}: {\n  tagline?: string;\n  title: string;\n  body?: string;\n  align?: \"left\" | \"center\";\n  className?: string;\n}) {\n  return (\n    <div\n      className={cn(\n        \"flex w-full max-w-3xl flex-col gap-3\",\n        align === \"center\" ? \"mx-auto items-center text-center\" : \"items-start text-left\",\n        className\n      )}\n    >\n      {tagline && <span className=\"text-primary text-base font-medium\">{tagline}</span>}\n      <h2 className=\"text-3xl font-medium tracking-tight text-balance lg:text-4xl\">{title}</h2>\n      {body && <p className=\"text-muted-foreground max-w-2xl text-base text-pretty\">{body}</p>}\n    </div>\n  );\n}\n"
+      },
+      {
+        "path": "components/examples/marketing/testimonials.tsx",
+        "target": "components/ztheme/marketing/testimonials.tsx",
+        "type": "registry:component",
+        "content": "import { LogoMark2 } from \"./logo-strip\";\nimport { MessageSquareQuoteIcon, StarIcon } from \"lucide-react\";\n\nconst testimonials = [\n  { name: \"莫嘉豪\", role: \"产品经理\", image: \"/examples/avatars/person-2.webp\" },\n  { name: \"谭苏菲\", role: \"UX 研究员\", image: \"/examples/avatars/person-1.webp\" },\n  { name: \"艾米莉\", role: \"产品经理\", image: \"/examples/avatars/person-3.webp\" },\n  { name: \"李涵\", role: \"软件工程师\", image: \"/examples/avatars/person-6.webp\" },\n];\n\nexport function Testimonials() {\n  return (\n    <section className=\"py-12 lg:py-20\">\n      <div className=\"mx-auto flex max-w-7xl flex-col gap-12 px-5 lg:gap-16 lg:px-8\">\n        {/* Section heading, logo, and testimonial quote */}\n        <div className=\"flex flex-col\">\n          <div className=\"text-muted-foreground flex items-center gap-1.5 pb-3\">\n            <MessageSquareQuoteIcon className=\"size-6\" />\n            <span className=\"text-lg\">深受优秀团队喜爱…</span>\n          </div>\n\n          <div className=\"flex flex-col gap-9 md:flex-row\">\n            <blockquote className=\"text-3xl tracking-tight text-balance lg:text-4xl\">\n              自采用星海集团以来，我们团队（Logoipsum）的效率大幅提升。设计师、开发者和产品经理的协作顺畅多了。\n            </blockquote>\n            <div className=\"flex h-fit shrink-0 items-center gap-2\">\n              <LogoMark2 className=\"size-10\" />\n              <span className=\"text-2xl font-medium tracking-tight\">Logoipsum</span>\n            </div>\n          </div>\n\n          <span className=\"text-muted-foreground text-lg md:pt-3\">2025 年 6 月</span>\n        </div>\n\n        {/* Testimonial cards */}\n        <div className=\"grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-6\">\n          {testimonials.map((testimonial) => (\n            <div\n              key={testimonial.name}\n              className=\"bg-muted relative isolate flex aspect-3/4 items-end overflow-hidden rounded-lg p-3 lg:p-5\"\n            >\n              <img\n                src={testimonial.image}\n                alt={`${testimonial.name} - ${testimonial.role}`}\n                className=\"absolute inset-0 z-0 size-full object-cover object-top\"\n              />\n\n              <div className=\"bg-background/80 z-10 w-full rounded-xl border p-4 backdrop-blur-sm\">\n                <div className=\"flex flex-col items-start gap-1\">\n                  <div className=\"flex items-center gap-0.5\" aria-label=\"5 分（满分 5 分）\">\n                    {Array.from({ length: 5 }).map((_, index) => (\n                      <StarIcon key={index} className=\"size-3 fill-current\" />\n                    ))}\n                  </div>\n                  <span className=\"text-sm font-medium lg:text-lg\">{testimonial.name}</span>\n                  <span className=\"text-muted-foreground text-xs lg:text-sm\">\n                    {testimonial.role}\n                  </span>\n                </div>\n              </div>\n            </div>\n          ))}\n        </div>\n      </div>\n    </section>\n  );\n}\n"
+      }
+    ],
+    "css": {
+      "@layer base": {
+        "body": {
+          "letter-spacing": "var(--tracking-normal)"
+        }
+      }
+    },
+    "cssVars": {
+      "theme": {
+        "font-sans": "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Source Han Sans SC', 'WenQuanYi Micro Hei', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji'",
+        "font-mono": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", \"Sarasa Mono SC\", \"Noto Sans Mono CJK SC\", monospace",
+        "font-serif": "ui-serif, Georgia, Cambria, \"Times New Roman\", Times, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "radius": "0.625rem",
+        "tracking-tighter": "calc(var(--tracking-normal) - 0.05em)",
+        "tracking-tight": "calc(var(--tracking-normal) - 0.025em)",
+        "tracking-wide": "calc(var(--tracking-normal) + 0.025em)",
+        "tracking-wider": "calc(var(--tracking-normal) + 0.05em)",
+        "tracking-widest": "calc(var(--tracking-normal) + 0.1em)"
+      },
+      "light": {
+        "background": "oklch(1 0 0)",
+        "foreground": "oklch(0.1450 0 0)",
+        "card": "oklch(1 0 0)",
+        "card-foreground": "oklch(0.1450 0 0)",
+        "popover": "oklch(1 0 0)",
+        "popover-foreground": "oklch(0.1450 0 0)",
+        "primary": "oklch(0.2050 0 0)",
+        "primary-foreground": "oklch(0.9850 0 0)",
+        "secondary": "oklch(0.9700 0 0)",
+        "secondary-foreground": "oklch(0.2050 0 0)",
+        "muted": "oklch(0.9700 0 0)",
+        "muted-foreground": "oklch(0.5560 0 0)",
+        "accent": "oklch(0.9700 0 0)",
+        "accent-foreground": "oklch(0.2050 0 0)",
+        "destructive": "oklch(0.5770 0.2355 27.3250)",
+        "destructive-foreground": "oklch(1 0 0)",
+        "border": "oklch(0.9220 0 0)",
+        "input": "oklch(0.9220 0 0)",
+        "ring": "oklch(0.7080 0 0)",
+        "chart-1": "oklch(0.8100 0.0983 252)",
+        "chart-2": "oklch(0.6200 0.1900 260)",
+        "chart-3": "oklch(0.5500 0.2200 263)",
+        "chart-4": "oklch(0.4900 0.2200 264)",
+        "chart-5": "oklch(0.4200 0.1800 266)",
+        "radius": "0.625rem",
+        "sidebar": "oklch(0.9850 0 0)",
+        "sidebar-foreground": "oklch(0.1450 0 0)",
+        "sidebar-primary": "oklch(0.2050 0 0)",
+        "sidebar-primary-foreground": "oklch(0.9850 0 0)",
+        "sidebar-accent": "oklch(0.9700 0 0)",
+        "sidebar-accent-foreground": "oklch(0.2050 0 0)",
+        "sidebar-border": "oklch(0.9220 0 0)",
+        "sidebar-ring": "oklch(0.7080 0 0)",
+        "font-sans": "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Source Han Sans SC', 'WenQuanYi Micro Hei', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji'",
+        "font-serif": "ui-serif, Georgia, Cambria, \"Times New Roman\", Times, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "font-mono": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", \"Sarasa Mono SC\", \"Noto Sans Mono CJK SC\", monospace",
+        "shadow-color": "oklch(0 0 0)",
+        "shadow-opacity": "0.1",
+        "shadow-blur": "3px",
+        "shadow-spread": "0px",
+        "shadow-offset-x": "0",
+        "shadow-offset-y": "1px",
+        "letter-spacing": "0em",
+        "spacing": "0.25rem",
+        "shadow-2xs": "0 1px 3px 0px hsl(0 0% 0% / 0.05)",
+        "shadow-xs": "0 1px 3px 0px hsl(0 0% 0% / 0.05)",
+        "shadow-sm": "0 1px 3px 0px hsl(0 0% 0% / 0.10), 0 1px 2px -1px hsl(0 0% 0% / 0.10)",
+        "shadow": "0 1px 3px 0px hsl(0 0% 0% / 0.10), 0 1px 2px -1px hsl(0 0% 0% / 0.10)",
+        "shadow-md": "0 1px 3px 0px hsl(0 0% 0% / 0.10), 0 2px 4px -1px hsl(0 0% 0% / 0.10)",
+        "shadow-lg": "0 1px 3px 0px hsl(0 0% 0% / 0.10), 0 4px 6px -1px hsl(0 0% 0% / 0.10)",
+        "shadow-xl": "0 1px 3px 0px hsl(0 0% 0% / 0.10), 0 8px 10px -1px hsl(0 0% 0% / 0.10)",
+        "shadow-2xl": "0 1px 3px 0px hsl(0 0% 0% / 0.25)",
+        "tracking-normal": "0em"
+      },
+      "dark": {
+        "background": "oklch(0.1450 0 0)",
+        "foreground": "oklch(0.9850 0 0)",
+        "card": "oklch(0.2050 0 0)",
+        "card-foreground": "oklch(0.9850 0 0)",
+        "popover": "oklch(0.2690 0 0)",
+        "popover-foreground": "oklch(0.9850 0 0)",
+        "primary": "oklch(0.9220 0 0)",
+        "primary-foreground": "oklch(0.2050 0 0)",
+        "secondary": "oklch(0.2690 0 0)",
+        "secondary-foreground": "oklch(0.9850 0 0)",
+        "muted": "oklch(0.2690 0 0)",
+        "muted-foreground": "oklch(0.7080 0 0)",
+        "accent": "oklch(0.3710 0 0)",
+        "accent-foreground": "oklch(0.9850 0 0)",
+        "destructive": "oklch(0.7040 0.1877 22.2160)",
+        "destructive-foreground": "oklch(0.9850 0 0)",
+        "border": "oklch(0.2750 0 0)",
+        "input": "oklch(0.3250 0 0)",
+        "ring": "oklch(0.5560 0 0)",
+        "chart-1": "oklch(0.8100 0.0983 252)",
+        "chart-2": "oklch(0.6200 0.1900 260)",
+        "chart-3": "oklch(0.5500 0.2200 263)",
+        "chart-4": "oklch(0.4900 0.2200 264)",
+        "chart-5": "oklch(0.4200 0.1800 266)",
+        "radius": "0.625rem",
+        "sidebar": "oklch(0.2050 0 0)",
+        "sidebar-foreground": "oklch(0.9850 0 0)",
+        "sidebar-primary": "oklch(0.4880 0.2430 264.3760)",
+        "sidebar-primary-foreground": "oklch(0.9850 0 0)",
+        "sidebar-accent": "oklch(0.2690 0 0)",
+        "sidebar-accent-foreground": "oklch(0.9850 0 0)",
+        "sidebar-border": "oklch(0.2750 0 0)",
+        "sidebar-ring": "oklch(0.4390 0 0)",
+        "font-sans": "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Source Han Sans SC', 'WenQuanYi Micro Hei', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji'",
+        "font-serif": "ui-serif, Georgia, Cambria, \"Times New Roman\", Times, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "font-mono": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", \"Sarasa Mono SC\", \"Noto Sans Mono CJK SC\", monospace",
+        "shadow-color": "oklch(0 0 0)",
+        "shadow-opacity": "0.1",
+        "shadow-blur": "3px",
+        "shadow-spread": "0px",
+        "shadow-offset-x": "0",
+        "shadow-offset-y": "1px",
+        "letter-spacing": "0em",
+        "spacing": "0.25rem",
+        "shadow-2xs": "0 1px 3px 0px hsl(0 0% 0% / 0.05)",
+        "shadow-xs": "0 1px 3px 0px hsl(0 0% 0% / 0.05)",
+        "shadow-sm": "0 1px 3px 0px hsl(0 0% 0% / 0.10), 0 1px 2px -1px hsl(0 0% 0% / 0.10)",
+        "shadow": "0 1px 3px 0px hsl(0 0% 0% / 0.10), 0 1px 2px -1px hsl(0 0% 0% / 0.10)",
+        "shadow-md": "0 1px 3px 0px hsl(0 0% 0% / 0.10), 0 2px 4px -1px hsl(0 0% 0% / 0.10)",
+        "shadow-lg": "0 1px 3px 0px hsl(0 0% 0% / 0.10), 0 4px 6px -1px hsl(0 0% 0% / 0.10)",
+        "shadow-xl": "0 1px 3px 0px hsl(0 0% 0% / 0.10), 0 8px 10px -1px hsl(0 0% 0% / 0.10)",
+        "shadow-2xl": "0 1px 3px 0px hsl(0 0% 0% / 0.25)"
+      }
+    }
+  }
+}

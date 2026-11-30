@@ -1,7 +1,9 @@
+import { analyzeCjk } from "./cjk-check";
 import type { ApcaFinding } from "./contrast-apca";
 import { summarizeThemeContrastApca } from "./contrast-apca-config";
 import {
   evaluateThemeContrastDetailed,
+  judgedFromContrastItems,
   type ContrastItem,
   type ContrastPair,
   type StylesLike,
@@ -15,14 +17,14 @@ import {
   getPresetRules,
   type RuleAssertionResult,
 } from "./preset-rules";
-import { verifyTheme, type VerificationReport } from "./theme-verified";
+import { composeVerification, type VerificationReport } from "./theme-verified";
 
 /**
  * 公开审计页的数据组装层。
  *
  * 只做三件事：取数、排序、给出徽章状态。判定一律来自已有实现：
  * - 对比度 → evaluateThemeContrastDetailed（与 summarizeThemeContrast 同一次遍历）
- * - 三项结论 → verifyTheme（页面与徽章的唯一口径）
+ * - 三项结论 → composeVerification（与 verifyTheme 共用同一份合成）
  * - APCA → summarizeThemeContrastApca（补充检查，不参与 verified）
  * 这里不出现任何阈值字面量，全部从 PRESET_CHECKS 读。
  */
@@ -113,7 +115,6 @@ export function assembleAudit(input: {
   const { slug, origin, source, styles } = input;
   const label = input.label ?? slug;
 
-  const verification = verifyTheme(slug, label, styles);
   const { rules } = getPresetRules(slug, label, styles);
   const assertions = rules.assertions ?? assertionsFor(rules, styles);
   const results = evaluateAssertions(assertions, styles);
@@ -121,6 +122,12 @@ export function assembleAudit(input: {
 
   const pairs = PRESET_CHECKS.pairs as ContrastPair[];
   const detailed = evaluateThemeContrastDetailed(styles, pairs, PRESET_CHECKS.boundary);
+  const verification = composeVerification({
+    contrast: { ...detailed.report, judged: judgedFromContrastItems(detailed.items) },
+    results,
+    cjk: analyzeCjk(styles),
+    basis: rules.assertions?.length ? "curated" : "derived",
+  });
   const apca = summarizeThemeContrastApca(styles ?? undefined);
 
   return {

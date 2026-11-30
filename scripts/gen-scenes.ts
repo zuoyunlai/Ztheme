@@ -1,8 +1,6 @@
 #!/usr/bin/env node --import tsx
 /**
- * 从 `data/scenes.json` 生成 `components/examples/scenes.generated.ts`。
- *
- * 只生成元数据，不生成 React import（懒加载无法静态生成）。
+ * 从 `data/scenes.json` 生成预览元数据与可安装场景快照。
  *
  * 用法：
  *   npm run gen:scenes           # 写盘
@@ -12,8 +10,10 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { loadScenesConfig } from "../utils/scenes";
+import { buildSceneRegistryItem } from "../utils/scene-registry";
 
 const OUT = join("components", "examples", "scenes.generated.ts");
+const BLOCKS_OUT = join("data", "scene-blocks.generated.json");
 const checkOnly = process.argv.slice(2).includes("--check");
 
 const { config } = loadScenesConfig();
@@ -37,20 +37,34 @@ const lines = [
   "",
 ];
 const content = lines.join("\n");
+const distributed = scenes.filter((scene) => scene.distribution === "registry:block");
+const blocks = Object.fromEntries(
+  distributed.map((scene) => [scene.id, buildSceneRegistryItem(scene)])
+);
+const outputs = [
+  { path: OUT, content },
+  { path: BLOCKS_OUT, content: `${JSON.stringify(blocks, null, 2)}\n` },
+];
 
 if (checkOnly) {
-  let existing = "";
-  try {
-    existing = readFileSync(OUT, "utf8");
-  } catch {
-    existing = "";
+  const stale = [];
+  for (const output of outputs) {
+    let existing = "";
+    try {
+      existing = readFileSync(output.path, "utf8");
+    } catch {
+      existing = "";
+    }
+    if (existing !== output.content) stale.push(output.path);
   }
-  if (existing !== content) {
-    console.error(`[gen:scenes] ${OUT} 与 data/scenes.json 不一致，跑 npm run gen:scenes`);
+  if (stale.length) {
+    console.error(`[gen:scenes] ${stale.join("、")} 与场景源码或配置不一致，跑 npm run gen:scenes`);
     process.exit(1);
   }
   console.log(`[gen:scenes] ${OUT} 已是最新`);
+  console.log(`[gen:scenes] ${BLOCKS_OUT} 已是最新（${distributed.length} 个分发场景）`);
 } else {
-  writeFileSync(OUT, content);
+  for (const output of outputs) writeFileSync(output.path, output.content);
   console.log(`[gen:scenes] 已写入 ${OUT}（${scenes.length} 个公开场景）`);
+  console.log(`[gen:scenes] 已写入 ${BLOCKS_OUT}（${distributed.length} 个分发场景）`);
 }

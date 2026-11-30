@@ -13,12 +13,6 @@ import { AUDIT_STATE_COPY } from "@/utils/audit-status";
 import type { ContrastItem } from "@/utils/contrast-check";
 import type { ThemeStyles } from "@/types/theme";
 
-const STATE_COPY: Record<AuditBadgeState, { label: string; detail: string; tone: string }> = {
-  verified: { ...AUDIT_STATE_COPY.verified, tone: "text-emerald-600 dark:text-emerald-400" },
-  unverified: { ...AUDIT_STATE_COPY.unverified, tone: "text-amber-600 dark:text-amber-400" },
-  failing: { ...AUDIT_STATE_COPY.failing, tone: "text-destructive" },
-};
-
 const OUTCOME_COPY: Record<ContrastItem["outcome"], string> = {
   pass: "通过",
   warn: "边界",
@@ -43,16 +37,24 @@ const OUTCOME_DOT: Record<ContrastItem["outcome"], string> = {
   skip: "bg-muted-foreground",
 };
 
-const METRIC_DOT: Record<string, string> = {
+type MetricTone = "ok" | "bad" | "warn";
+
+const METRIC_DOT: Record<MetricTone, string> = {
   ok: "bg-emerald-500",
   bad: "bg-destructive",
   warn: "bg-amber-500",
 };
 
+const METRIC_STATUS: Record<MetricTone, string> = {
+  ok: "通过",
+  bad: "未通过",
+  warn: "参考",
+};
+
 function StateIcon({ state }: { state: AuditBadgeState }) {
-  if (state === "verified") return <CheckCircle2 className="size-4" />;
-  if (state === "unverified") return <AlertTriangle className="size-4" />;
-  return <XCircle className="size-4" />;
+  if (state === "verified") return <CheckCircle2 aria-hidden="true" className="size-4" />;
+  if (state === "unverified") return <AlertTriangle aria-hidden="true" className="size-4" />;
+  return <XCircle aria-hidden="true" className="size-4" />;
 }
 
 function SectionTitle({ index, title, note }: { index: string; title: string; note?: string }) {
@@ -103,7 +105,7 @@ export function AuditView({
     });
   };
 
-  const state = STATE_COPY[report.badgeState];
+  const state = AUDIT_STATE_COPY[report.badgeState];
   const visibleItems = report.contrast.items.filter((item) => item.outcome !== "skip");
   const skipped = report.contrast.items.length - visibleItems.length;
   const advisory = report.rules.constraints.filter((item) => item.level === "advisory");
@@ -173,17 +175,21 @@ export function AuditView({
               onClick={toggleMode}
               aria-label={currentMode === "dark" ? "切换到浅色模式" : "切换到深色模式"}
             >
-              {currentMode === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
+              {currentMode === "dark" ? (
+                <Sun aria-hidden="true" className="size-4" />
+              ) : (
+                <Moon aria-hidden="true" className="size-4" />
+              )}
             </Button>
             <Button variant="outline" size="default" asChild>
               <Link href={isPreset ? "/" : `/themes/${themeId}`}>
-                <ArrowLeft className="size-4" />
+                <ArrowLeft aria-hidden="true" className="size-4" />
                 {isPreset ? "返回首页" : "返回主题页"}
               </Link>
             </Button>
             <Button variant="outline" size="default" asChild>
               <Link href={editorHref}>
-                <Edit className="size-4" />
+                <Edit aria-hidden="true" className="size-4" />
                 在编辑器中打开
               </Link>
             </Button>
@@ -209,7 +215,8 @@ export function AuditView({
               <span className="text-muted-foreground text-xs font-medium tracking-wide">
                 {metric.label}
               </span>
-              <span className={`size-1.5 rounded-full ${METRIC_DOT[metric.tone]}`} />
+              <span aria-hidden="true" className={`size-1.5 rounded-full ${METRIC_DOT[metric.tone]}`} />
+              <span className="sr-only">{METRIC_STATUS[metric.tone]}</span>
             </div>
             <div className="mt-3 flex items-baseline gap-1.5">
               <span className="font-mono text-2xl tabular-nums tracking-tight">{metric.value}</span>
@@ -259,7 +266,10 @@ export function AuditView({
                     <span
                       className={`inline-flex items-center gap-1.5 text-xs font-medium ${OUTCOME_TONE[item.outcome]}`}
                     >
-                      <span className={`size-1.5 rounded-full ${OUTCOME_DOT[item.outcome]}`} />
+                      <span
+                        aria-hidden="true"
+                        className={`size-1.5 rounded-full ${OUTCOME_DOT[item.outcome]}`}
+                      />
                       {OUTCOME_COPY[item.outcome]}
                     </span>
                     {item.reason && item.outcome !== "pass" && (

@@ -143,7 +143,9 @@ export async function POST(req: Request) {
   const hasAny =
     (light && Object.keys(light).length > 0) ||
     (dark && Object.keys(dark).length > 0) ||
-    Object.keys(brands).length > 0;
+    Object.values(brands).some(
+      (sets) => Object.keys(sets.light ?? {}).length > 0 || Object.keys(sets.dark ?? {}).length > 0
+    );
   if (!hasAny) {
     return NextResponse.json(
       { error: "empty", hint: "至少给 light / dark / brands 之一，且要有键" },

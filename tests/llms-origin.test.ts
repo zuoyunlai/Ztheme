@@ -12,6 +12,10 @@ test("配置了站点地址时，llms.txt 使用配置值而不是请求 Host", 
     const body = await response.text();
 
     assert.ok(body.includes("https://ztheme.example.com"), body.slice(0, 200));
+    assert.ok(
+      body.includes("npx shadcn add https://ztheme.example.com/r/scenes/marketing"),
+      "llms.txt 应给出已联调通过的营销场景安装命令"
+    );
   } finally {
     if (previous === undefined) delete process.env.NEXT_PUBLIC_SITE_URL;
     else process.env.NEXT_PUBLIC_SITE_URL = previous;

@@ -8,6 +8,8 @@
   },
   "files": [
     "ztheme.mjs",
+    "runtime.mjs",
+    "commands/",
     "css.mjs",
     "audit.mjs",
     "color.mjs",

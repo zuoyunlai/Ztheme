@@ -38,6 +38,21 @@ test("/r/check 拒绝超大请求体与超量结构", async () => {
   );
 });
 
+test("/r/check brands 只有实际 light/dark 键才算有效输入", async () => {
+  const empty = await check({
+    light: {},
+    dark: {},
+    brands: { empty: { light: {}, dark: {} }, missing: {} },
+  });
+  assert.equal(empty.status, 400);
+  assert.equal((await empty.json()).error, "empty");
+
+  const valid = await check({
+    brands: { acme: { light: {}, dark: { primary: "#111111" } } },
+  });
+  assert.equal(valid.status, 200);
+});
+
 test("/r/check 未知断言 kind 不再按默认分支判定", async () => {
   const res = await check({
     light: { primary: "#111111" },

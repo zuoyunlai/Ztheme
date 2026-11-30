@@ -125,3 +125,38 @@ test("同一行多个命中各自有区间，一起应用全部命中", async ()
   assert.equal(fixes.length, 2);
   assert.equal(applyFixes(source, fixes), '<div className="rounded-lg p-3" />\n');
 });
+
+test("修复不碰注释和文档字符串，二次扫描与应用保持幂等", async () => {
+  const source = [
+    '// bg-[#3b82f6] p-[13px]',
+    "/* text-[#123456] rounded-[20px] */",
+    'const help = "Use bg-[#fff] p-[13px]";',
+    '<div className="bg-[#3b82f6] p-[13px]" /> // gap-x-[13px]',
+    'const classes = cn(`rounded-[20px] ${active ? "gap-x-[13px]" : ""}`);',
+    "",
+  ].join("\n");
+  const result = await scan(source, { rules: POLICY });
+  assert.equal(result.findings.length, 4);
+  const fixes = result.findings.map(
+    (finding: { evidence: string; fix: { start: number; end: number } }) => {
+      assert.equal(source.slice(finding.fix.start, finding.fix.end), finding.evidence);
+      return finding.fix;
+    }
+  );
+  const fixed = applyFixes(source, fixes);
+  assert.equal(
+    fixed,
+    [
+      '// bg-[#3b82f6] p-[13px]',
+      "/* text-[#123456] rounded-[20px] */",
+      'const help = "Use bg-[#fff] p-[13px]";',
+      '<div className="bg-primary p-3" /> // gap-x-[13px]',
+      'const classes = cn(`rounded-lg ${active ? "gap-x-3" : ""}`);',
+      "",
+    ].join("\n")
+  );
+
+  const second = await scan(fixed, { rules: POLICY });
+  assert.equal(second.findings.length, 0);
+  assert.equal(applyFixes(fixed, []), fixed);
+});

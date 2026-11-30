@@ -115,6 +115,81 @@ test("行内抑制与 ignored 计数", async () => {
   }
 });
 
+test("行内、尾随与多行注释里的任意值和颜色不命中", async () => {
+  const content = [
+    '// className="bg-[#3b82f6] p-[13px]" style={{ color: "#666" }}',
+    "/* className='text-[#123456] rounded-[7px]' */",
+    "/**",
+    " * className={`border-[#e5e7eb] gap-[13px]`}",
+    ' * style={{ background: "#3b82f6" }}',
+    " */",
+    "const answer = 42; // shadow-[0_2px_4px_#000] and #3b82f6",
+    "const other = 1; /* m-[11px] bg-[#fff] */",
+    '<div className="bg-[#3b82f6] p-[13px]" /> // text-[#123456]',
+    '<div className="rounded-[7px]" /> /* gap-[13px] */',
+    "",
+  ].join("\n");
+  const { root, cleanup } = project({ "app/page.tsx": content });
+  try {
+    const result = await auditProject({
+      root,
+      theme: THEME,
+      severity: { "no-hardcoded-color": "warn" },
+    });
+    assert.deepEqual(
+      result.findings.map((finding: { rule: string; value: string }) => [
+        finding.rule,
+        finding.value,
+      ]),
+      [
+        ["no-arbitrary-color", "#3b82f6"],
+        ["no-arbitrary-size", "13px"],
+        ["no-arbitrary-size", "7px"],
+      ]
+    );
+    const color = result.findings[0];
+    assert.equal(color.line, 9);
+    assert.equal(color.column, content.split("\n")[8].indexOf("bg-[#3b82f6]") + 1);
+  } finally {
+    cleanup();
+  }
+});
+
+test("普通文档字符串不当成类名，显式裸色值规则仍检查代码字符串", async () => {
+  const content = [
+    'const help = "Use bg-[#fff] p-[13px]";',
+    "const single = 'Try text-[#123456] rounded-[7px]';",
+    "const template = `Use border-[#e5e7eb] gap-[13px]`;",
+    'const jsxExample = \'className="bg-[#3b82f6]"\';',
+    'const callExample = "cn(\\\'p-[13px]\\\')";',
+    "",
+  ].join("\n");
+  const { root, cleanup } = project({ "app/page.tsx": content });
+  try {
+    const result = await auditProject({ root, theme: THEME });
+    assert.equal(result.findings.length, 0);
+
+    const optedIn = await auditProject({
+      root,
+      theme: THEME,
+      severity: { "no-hardcoded-color": "warn" },
+    });
+    assert.equal(
+      optedIn.findings.some(
+        (finding: { rule: string; value: string }) =>
+          finding.rule === "no-hardcoded-color" && finding.value === "#fff"
+      ),
+      true
+    );
+    assert.equal(
+      optedIn.findings.some((finding: { rule: string }) => finding.rule !== "no-hardcoded-color"),
+      false
+    );
+  } finally {
+    cleanup();
+  }
+});
+
 test("severity 可覆盖为 error 或 off", async () => {
   const { root, cleanup } = project({ "app/page.tsx": SAMPLE });
   try {
@@ -227,6 +302,47 @@ test("带颜色的 arbitrary shadow 仍然报", async () => {
     const result = await auditProject({ root, theme: THEME });
     assert.equal(result.findings.length, 1);
     assert.equal(result.findings[0].rule, "no-arbitrary-size");
+  } finally {
+    cleanup();
+  }
+});
+
+test("JSX 与 cn/clsx/cva 的字符串和模板类名仍扫描", async () => {
+  const content = [
+    '<div className="bg-[#3b82f6]" />',
+    "<div className='p-[13px]' />",
+    '<div className={`rounded-[7px] ${active ? "gap-[9px]" : "m-[11px]"}`} />',
+    '<div class={"text-[#123456]"} />',
+    'const a = cn("bg-[#fff]", active && "p-[15px]");',
+    "const b = clsx(`border-[#e5e7eb] ${active ? 'rounded-[9px]' : ''}`);",
+    'const c = cva("gap-[17px]", { variants: { tone: { active: `text-[#3b82f6]` } } });',
+    '<div className={cn("p-[19px]", active && `bg-[#3b82f6]`)} />',
+    'const example = helper("bg-[#fff] p-[21px]");',
+    'const docs = "cn(\'text-[#123456] rounded-[21px]\')";',
+    "",
+  ].join("\n");
+  const { root, cleanup } = project({ "app/page.tsx": content });
+  try {
+    const result = await auditProject({ root, theme: THEME });
+    assert.deepEqual(
+      result.findings.map((finding: { evidence: string }) => finding.evidence).sort(),
+      [
+        "bg-[#3b82f6]",
+        "bg-[#3b82f6]",
+        "bg-[#fff]",
+        "border-[#e5e7eb]",
+        "gap-[9px]",
+        "gap-[17px]",
+        "m-[11px]",
+        "p-[13px]",
+        "p-[15px]",
+        "p-[19px]",
+        "rounded-[7px]",
+        "rounded-[9px]",
+        "text-[#123456]",
+        "text-[#3b82f6]",
+      ].sort()
+    );
   } finally {
     cleanup();
   }

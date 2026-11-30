@@ -155,11 +155,237 @@ function positionAt(starts, index) {
   return { line: lineIndex + 1, column: index - starts[lineIndex] + 1 };
 }
 
-function lineAt(text, starts, index) {
-  const { line } = positionAt(starts, index);
-  const start = starts[line - 1];
-  const end = text.indexOf("\n", start);
-  return text.slice(start, end < 0 ? text.length : end);
+function maskRange(chars, start, end) {
+  for (let index = start; index < end; index++) {
+    if (chars[index] !== "\n" && chars[index] !== "\r") chars[index] = " ";
+  }
+}
+
+function regexCanStart(text, index) {
+  let cursor = index - 1;
+  while (cursor >= 0 && /\s/.test(text[cursor])) cursor -= 1;
+  if (cursor < 0) return true;
+  const previous = text[cursor];
+  // JSX 的 </Tag> 不是正则；除箭头外，< / > 也优先按比较/标签处理。
+  if (previous === "<") return false;
+  if (previous === ">") return text[cursor - 1] === "=";
+  if (/[A-Za-z0-9_$]/.test(previous)) {
+    let start = cursor;
+    while (start > 0 && /[A-Za-z0-9_$]/.test(text[start - 1])) start -= 1;
+    return /^(?:return|throw|case|delete|void|typeof|instanceof|in|of|yield|await|new|else|do)$/.test(
+      text.slice(start, cursor + 1)
+    );
+  }
+  return "([{=,:;!&|?+-*%^~".includes(previous);
+}
+
+/**
+ * 零依赖的轻量词法层，只识别注释、字符串、模板和常见正则字面量。
+ * code 保留字符串供既有颜色规则使用；structure 把注释与字面量内容留白，
+ * 供 class 上下文和括号配对使用。两者都与原文等长，换行也原样保留。
+ */
+function lexicalMapsOf(text) {
+  const code = text.split("");
+  const structure = text.split("");
+  const literals = [];
+
+  function readQuoted(start) {
+    const quote = text[start];
+    let index = start + 1;
+    while (index < text.length) {
+      const char = text[index];
+      if (char === "\\") {
+        index += text[index + 1] === "\r" && text[index + 2] === "\n" ? 3 : 2;
+        continue;
+      }
+      if (char === quote) {
+        literals.push({
+          start,
+          end: index + 1,
+          segments: [{ start: start + 1, end: index }],
+        });
+        maskRange(structure, start + 1, index);
+        return index + 1;
+      }
+      if (char === "\n" || char === "\r") {
+        maskRange(structure, start + 1, index);
+        return index;
+      }
+      index += 1;
+    }
+    maskRange(structure, start + 1, index);
+    return index;
+  }
+
+  function readRegex(start) {
+    let index = start + 1;
+    let inClass = false;
+    while (index < text.length) {
+      const char = text[index];
+      if (char === "\\") {
+        index += 2;
+        continue;
+      }
+      if (char === "\n" || char === "\r") return start + 1;
+      if (char === "[") inClass = true;
+      else if (char === "]") inClass = false;
+      else if (char === "/" && !inClass) {
+        const patternEnd = index;
+        index += 1;
+        while (index < text.length && /[a-z]/i.test(text[index])) index += 1;
+        maskRange(structure, start + 1, patternEnd);
+        return index;
+      }
+      index += 1;
+    }
+    return start + 1;
+  }
+
+  function readTemplate(start) {
+    const segments = [];
+    let segmentStart = start + 1;
+    let index = segmentStart;
+    while (index < text.length) {
+      const char = text[index];
+      if (char === "\\") {
+        index += text[index + 1] === "\r" && text[index + 2] === "\n" ? 3 : 2;
+        continue;
+      }
+      if (char === "`") {
+        segments.push({ start: segmentStart, end: index });
+        literals.push({ start, end: index + 1, segments });
+        // 模板表达式整体不参与结构匹配；其中的字符串已由 scanCode 单独记录。
+        maskRange(structure, start + 1, index);
+        return index + 1;
+      }
+      if (char === "$" && text[index + 1] === "{") {
+        segments.push({ start: segmentStart, end: index });
+        index = scanCode(index + 2, true);
+        segmentStart = index;
+        continue;
+      }
+      index += 1;
+    }
+    maskRange(structure, start + 1, index);
+    return index;
+  }
+
+  function scanCode(start, stopAtBrace = false) {
+    let index = start;
+    let braceDepth = 0;
+    while (index < text.length) {
+      const char = text[index];
+      const next = text[index + 1];
+      if (char === "/" && next === "/") {
+        let end = index + 2;
+        while (end < text.length && text[end] !== "\n" && text[end] !== "\r") end += 1;
+        maskRange(code, index, end);
+        maskRange(structure, index, end);
+        index = end;
+        continue;
+      }
+      if (char === "/" && next === "*") {
+        const close = text.indexOf("*/", index + 2);
+        const end = close < 0 ? text.length : close + 2;
+        maskRange(code, index, end);
+        maskRange(structure, index, end);
+        index = end;
+        continue;
+      }
+      if (char === '"' || char === "'") {
+        index = readQuoted(index);
+        continue;
+      }
+      if (char === "`") {
+        index = readTemplate(index);
+        continue;
+      }
+      if (char === "/" && regexCanStart(text, index)) {
+        const end = readRegex(index);
+        if (end > index + 1) {
+          index = end;
+          continue;
+        }
+      }
+      if (stopAtBrace && char === "{") {
+        braceDepth += 1;
+      } else if (stopAtBrace && char === "}") {
+        if (braceDepth === 0) return index + 1;
+        braceDepth -= 1;
+      }
+      index += 1;
+    }
+    return index;
+  }
+
+  scanCode(0);
+  return { code: code.join(""), structure: structure.join(""), literals };
+}
+
+function closingDelimiter(structure, openIndex) {
+  const open = structure[openIndex];
+  const close = open === "{" ? "}" : ")";
+  let depth = 0;
+  for (let index = openIndex; index < structure.length; index++) {
+    if (structure[index] === open) depth += 1;
+    else if (structure[index] === close) {
+      depth -= 1;
+      if (depth === 0) return index;
+    }
+  }
+  return -1;
+}
+
+function isJsxClassAttribute(structure, index) {
+  const previous = structure[index - 1];
+  if (previous && /[\w$.-]/.test(previous)) return false;
+  const open = structure.lastIndexOf("<", index - 1);
+  if (open < 0 || structure.lastIndexOf(">", index - 1) > open) return false;
+  return /[A-Za-z_$]/.test(structure[open + 1] ?? "");
+}
+
+/** 只保留可明确判定为类名的静态字面量片段，动态表达式本身留白。 */
+function classTextOf(text, code, structure, literals) {
+  const context = new Uint8Array(text.length);
+  const literalByStart = new Map(literals.map((literal) => [literal.start, literal]));
+  const ranges = [];
+  const attributePattern = /\b(?:className|class)\s*=\s*/g;
+  const callPattern = /\b(?:cn|clsx|cva)\s*\(/g;
+
+  for (const match of structure.matchAll(attributePattern)) {
+    const index = match.index ?? 0;
+    if (!isJsxClassAttribute(structure, index)) continue;
+    const valueStart = index + match[0].length;
+    const char = structure[valueStart];
+    if (char === '"' || char === "'" || char === "`") {
+      const literal = literalByStart.get(valueStart);
+      if (literal) ranges.push({ start: literal.start, end: literal.end });
+    } else if (char === "{") {
+      const close = closingDelimiter(structure, valueStart);
+      if (close >= 0) ranges.push({ start: valueStart + 1, end: close });
+    }
+  }
+
+  for (const match of structure.matchAll(callPattern)) {
+    const index = match.index ?? 0;
+    const previous = structure[index - 1];
+    if (previous && /[\w$.-]/.test(previous)) continue;
+    const prefix = structure.slice(Math.max(0, index - 30), index);
+    if (/\b(?:function|new)\s*$/.test(prefix)) continue;
+    const open = index + match[0].lastIndexOf("(");
+    const close = closingDelimiter(structure, open);
+    if (close >= 0) ranges.push({ start: open + 1, end: close });
+  }
+
+  for (const range of ranges) context.fill(1, range.start, range.end);
+  const classText = text.split("").map((char) => (char === "\n" || char === "\r" ? char : " "));
+  for (const literal of literals) {
+    if (!context[literal.start] || !context[literal.end - 1]) continue;
+    for (const segment of literal.segments) {
+      for (let index = segment.start; index < segment.end; index++) classText[index] = code[index];
+    }
+  }
+  return classText.join("");
 }
 
 function extractColor(text) {
@@ -254,13 +480,6 @@ function isIgnored(ignored, line, rule) {
   return entry.all || entry.rules.has(rule);
 }
 
-function isCommentLine(text, starts, index) {
-  const line = lineAt(text, starts, index).trim();
-  return (
-    line.startsWith("//") || line.startsWith("/*") || line.startsWith("*") || line.startsWith("{/*")
-  );
-}
-
 /**
  * @param {object} options
  * @param {string} options.root
@@ -339,6 +558,8 @@ export async function auditProject(options) {
     const starts = lineStartsOf(text);
     const lines = text.split(/\r?\n/);
     const ignored = ignoredLinesOf(lines);
+    const { code, structure, literals } = lexicalMapsOf(text);
+    const classText = classTextOf(text, code, structure, literals);
 
     const emit = (match, rule, value, suggestion, extra) => {
       const { line } = positionAt(starts, match.index);
@@ -357,10 +578,9 @@ export async function auditProject(options) {
     let ignoredCount = 0;
 
     R_COLOR_VALUE.lastIndex = 0;
-    for (const match of text.matchAll(R_COLOR_VALUE)) {
+    for (const match of classText.matchAll(R_COLOR_VALUE)) {
       const value = match[1];
       if (!isColorValue(value) || value.includes("var(")) continue;
-      if (isCommentLine(text, starts, match.index)) continue;
       const detail = suggestColorMatch(value, palette);
       let fix = null;
       const bracket = match[0].indexOf("-[");
@@ -377,9 +597,8 @@ export async function auditProject(options) {
     }
 
     R_ARBITRARY_SIZE.lastIndex = 0;
-    for (const match of text.matchAll(R_ARBITRARY_SIZE)) {
+    for (const match of classText.matchAll(R_ARBITRARY_SIZE)) {
       const value = match[1];
-      if (isCommentLine(text, starts, match.index)) continue;
       // 政策优先：声明了阈值就由它决定报不报，合规时静默（这正是规则的价值）。
       // 判不了（calc/var/%/em、负值）时 applies=false，退回通用规则，不静默放行。
       const prefix = match[0].slice(0, match[0].indexOf("-["));
@@ -409,7 +628,7 @@ export async function auditProject(options) {
     }
 
     R_STYLE_BLOCK.lastIndex = 0;
-    for (const block of text.matchAll(R_STYLE_BLOCK)) {
+    for (const block of code.matchAll(R_STYLE_BLOCK)) {
       const blockStart = block.index ?? 0;
       const body = block[1] ?? "";
       // property.index 是相对 body 的；body 从 `{{` 之后开始。少加这段偏移会让
@@ -446,9 +665,9 @@ export async function auditProject(options) {
 
     const hardcodedLevel = severity["no-hardcoded-color"] ?? "off";
     if (hardcodedLevel !== "off") {
-      for (let index = 0; index < lines.length; index++) {
-        const line = lines[index];
-        if (isCommentLine(text, starts, starts[index])) continue;
+      const codeLines = code.split(/\r?\n/);
+      for (let index = 0; index < codeLines.length; index++) {
+        const line = codeLines[index];
         if (line.includes("className") || line.includes("style") || line.includes("import "))
           continue;
         R_QUOTED.lastIndex = 0;

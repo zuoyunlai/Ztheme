@@ -215,13 +215,22 @@ export type ThemeContrastSummary = ContrastReport & {
   judged: { light: number; dark: number };
 };
 
+/** 已生成明细时直接复用 judged，避免为验证结论再跑一遍配对。 */
+export function judgedFromContrastItems(items: ContrastItem[]): ThemeContrastSummary["judged"] {
+  const judged = { light: 0, dark: 0 };
+  for (const item of items) {
+    if (item.outcome === "skip") continue;
+    if (item.scope === "light") judged.light += 1;
+    if (item.scope === "dark") judged.dark += 1;
+  }
+  return judged;
+}
+
 export function summarizeThemeContrast(styles: StylesLike): ThemeContrastSummary {
   const { report, items } = evaluateThemeContrastDetailed(
     styles,
     PRESET_CHECKS.pairs,
     PRESET_CHECKS.boundary
   );
-  const judgedIn = (scope: string) =>
-    items.filter((item) => item.scope === scope && item.outcome !== "skip").length;
-  return { ...report, judged: { light: judgedIn("light"), dark: judgedIn("dark") } };
+  return { ...report, judged: judgedFromContrastItems(items) };
 }

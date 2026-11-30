@@ -21,6 +21,20 @@ test("Android 导出带 ztheme_ 前缀且是合法 XML", () => {
   assert.ok(xml.trimEnd().endsWith("</resources>"));
 });
 
+test("Android XML 注释清理连续/结尾连字符与非法控制字符", () => {
+  const xml = themeToAndroidColors(
+    { ...input, name: "bad-\u0000-\u0001name--><injected />---" },
+    "light"
+  );
+  const comment = xml.split("\n")[1];
+  const content = comment.slice(4, -3);
+
+  assert.ok(comment.includes("bad-name-><injected />（"));
+  assert.ok(!content.includes("--"));
+  assert.ok(!content.endsWith("-"));
+  assert.ok(!/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(xml));
+});
+
 test("浅色与深色导出内容不同", () => {
   assert.notEqual(themeToAndroidColors(input, "light"), themeToAndroidColors(input, "dark"));
 });

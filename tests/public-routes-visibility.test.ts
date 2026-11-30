@@ -83,7 +83,15 @@ test("匿名访问：私有草稿各公开端点 404，已发布主题 200", asy
     const draft = await call("draft-theme");
     assert.equal(draft.status, 404, `${name}：私有草稿必须 404`);
 
+    const draftJson = await call("draft-theme.json");
+    assert.equal(draftJson.status, 404, `${name}：带 .json 的私有草稿必须 404`);
+    assert.match(draftJson.headers.get("content-type") ?? "", /application\/json/);
+    assert.equal((await draftJson.json()).error, "theme_not_found");
+
     const published = await call("public-theme");
     assert.equal(published.status, 200, `${name}：已发布主题应 200`);
+
+    const publishedJson = await call("public-theme.json");
+    assert.equal(publishedJson.status, 200, `${name}：数据库主题必须支持 .json 后缀`);
   }
 });

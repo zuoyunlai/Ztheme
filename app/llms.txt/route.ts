@@ -51,6 +51,7 @@ export async function GET() {
     "- 一页规格卡（定位 + 令牌 + 两级约束 + 用法）：" + SITE + "/r/themes/<slug>/card",
     "  source=curated 表示人工编写（3 套），source=derived 表示由令牌派生（39 套），两者都可直接用",
     "- 场景契约（每个场景必须出现的 token 与禁止的硬编码色）：" + SITE + "/r/scenes",
+    "- 可安装营销场景块：npx shadcn add " + SITE + "/r/scenes/marketing",
     "- 命令行工具（可选，不装也能用 HTTP 读取）：" + SITE + "/cli",
     "",
     "## 主题",

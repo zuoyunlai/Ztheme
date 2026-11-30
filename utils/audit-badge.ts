@@ -11,24 +11,6 @@ import { AUDIT_STATE_COPY } from "./audit-status";
 
 export type AuditBadgeStyle = "flat" | "flat-square";
 
-const MESSAGES: Record<AuditBadgeState, { text: string; color: string; title: string }> = {
-  verified: {
-    text: "verified",
-    color: "#4c1",
-    title: "verified（" + AUDIT_STATE_COPY.verified.detail + "）",
-  },
-  unverified: {
-    text: "unverified",
-    color: "#dfb317",
-    title: "unverified（" + AUDIT_STATE_COPY.unverified.detail + "）",
-  },
-  failing: {
-    text: "failing",
-    color: "#e05d44",
-    title: "failing（" + AUDIT_STATE_COPY.failing.detail + "）",
-  },
-};
-
 const DEFAULT_LABEL = "ztheme";
 const MAX_LABEL = 32;
 const HEIGHT = 20;
@@ -67,14 +49,15 @@ export function renderAuditBadgeSvg(input: {
   style?: AuditBadgeStyle;
 }): string {
   const label = sanitizeBadgeLabel(input.label);
-  const meta = MESSAGES[input.state];
+  const meta = AUDIT_STATE_COPY[input.state];
   const leftWidth = widthOf(label);
   const rightWidth = widthOf(meta.text);
   const total = leftWidth + rightWidth;
   const leftMid = leftWidth / 2;
   const rightMid = leftWidth + rightWidth / 2;
-  const title = `${label}: ${meta.title}`;
-  const desc = `Ztheme 契约自检：${meta.title}`;
+  const stateTitle = `${meta.text}（${meta.detail}）`;
+  const title = `${label}: ${stateTitle}`;
+  const desc = `Ztheme 契约自检：${stateTitle}`;
   const base = input.style === "flat-square" ? "" : ` rx="3"`;
 
   return [
@@ -93,4 +76,4 @@ export function renderAuditBadgeSvg(input: {
   ].join("");
 }
 
-export const AUDIT_BADGE_STATES = Object.keys(MESSAGES) as AuditBadgeState[];
+export const AUDIT_BADGE_STATES = Object.keys(AUDIT_STATE_COPY) as AuditBadgeState[];

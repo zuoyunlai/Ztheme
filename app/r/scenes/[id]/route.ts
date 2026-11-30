@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 
 import { SITE_URL } from "@/lib/site";
 import { loadScenesConfig, toPublicScene } from "@/utils/scenes";
+import { loadGeneratedSceneRegistryItem } from "@/utils/scene-registry";
+import { registryBlockItemSchema } from "@/utils/registry/schema";
 
 /**
  * GET /r/scenes/<id>
@@ -34,7 +36,26 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     );
   }
 
-  return NextResponse.json(toPublicScene(scene, SITE_URL), {
-    headers: { "cache-control": "public, max-age=3600", "x-content-type-options": "nosniff" },
-  });
+  const headers = { "cache-control": "public, max-age=3600", "x-content-type-options": "nosniff" };
+  const summary = toPublicScene(scene, SITE_URL);
+  if (scene.distribution === "registry:block") {
+    const item = loadGeneratedSceneRegistryItem(scene.id);
+    if (!item) {
+      return NextResponse.json(
+        { error: "scene_registry_stale" },
+        { status: 500, headers: { "cache-control": "no-store" } }
+      );
+    }
+    const parsed = registryBlockItemSchema.safeParse(item);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "scene_registry_invalid" },
+        { status: 500, headers: { "cache-control": "no-store" } }
+      );
+    }
+    // M2 摘要字段保留给契约消费者；标准 registry 字段供 shadcn add 直接安装。
+    return NextResponse.json({ ...summary, ...parsed.data }, { headers });
+  }
+
+  return NextResponse.json(summary, { headers });
 }
