@@ -71,12 +71,37 @@ const counts = {
   matchCases: ((JSON.parse(readFileSync(join("data", "preset-match-cases.json"), "utf8")) as { cases?: unknown[] }).cases ?? []).length,
 };
 
+/**
+ * 每条为 true 的 promotionPolicy 都必须落在「有机器执行」或「明示只有人执行」的其中一边。
+ *
+ * 动机：promptChangeRequiresEvalReapproval 长期只是**声明**——2026-11-29 两次改了
+ * 提示词/工具定义的提交都没被拦住，直到一周后 verify 里冒出一条没人看的提示。
+ * 声明与执行之间不能只靠记性，所以把「谁在执行」写进数据，并由门禁校验它还在。
+ *
+ * 只登记**确实**有机器执行的条目；没有执行点的宁可显式列进 $humanOnly，
+ * 也不要随便填一个脚本假装它在管。
+ */
+const POLICY_ENFORCEMENT: Record<string, string> = {
+  promptChangeRequiresEvalReapproval: "check:ai-eval",
+};
+
+const DECLARED_POLICIES = [
+  "newAssertionAxisRequiresConsumer",
+  "apcaThresholdChangeRequiresParity",
+  "deprecatedPresetNeedsReplacedByOrReason",
+  "promptChangeRequiresEvalReapproval",
+];
+
 const promotionPolicy = {
   $comment: "改这些内容必须同时改消费方，否则不许合入",
   newAssertionAxisRequiresConsumer: true,
   apcaThresholdChangeRequiresParity: true,
   deprecatedPresetNeedsReplacedByOrReason: true,
   promptChangeRequiresEvalReapproval: true,
+  /** 策略 → 执行它的 npm script（必须接进 npm run verify）。 */
+  $enforcedBy: POLICY_ENFORCEMENT,
+  /** 没有机器执行、只能靠评审人盯着的策略。显式列出来，别让缺口隐形。 */
+  $humanOnly: DECLARED_POLICIES.filter((key) => !POLICY_ENFORCEMENT[key]),
 };
 
 let verifiedAt = new Date().toISOString().slice(0, 10);
@@ -101,6 +126,36 @@ const doc = { schemaVersion: 1, verifiedAt, counts, snapshots, promotionPolicy }
 const text = JSON.stringify(doc, null, 2) + "\n";
 
 if (checkOnly) {
+  // 策略 ↔ 执行点：声明为 true 的每条都必须有归属；登记的执行点必须真的存在且接进 verify。
+  // 这条检查防的是「策略写着 true，但没有任何东西在执行它」——2026-11-29 就是这么漏的。
+  const policies = Object.entries(promotionPolicy)
+    .filter(([key, value]) => !key.startsWith("$") && value === true)
+    .map(([key]) => key);
+  const owners = [...Object.keys(POLICY_ENFORCEMENT), ...promotionPolicy.$humanOnly];
+  const unowned = policies.filter((key) => !owners.includes(key));
+  if (unowned.length > 0) {
+    console.error(
+      "[check:catalog] 这些策略声明为 true，却没有登记执行方（$enforcedBy 或 $humanOnly）：" +
+        unowned.join("、")
+    );
+    process.exit(1);
+  }
+
+  const pkg = JSON.parse(readFileSync(join(process.cwd(), "package.json"), "utf8")) as {
+    scripts?: Record<string, string>;
+  };
+  const verifyChain = pkg.scripts?.verify ?? "";
+  for (const [policy, npmScript] of Object.entries(POLICY_ENFORCEMENT)) {
+    if (!pkg.scripts?.[npmScript]) {
+      console.error(`[check:catalog] ${policy} 登记的执行点 ${npmScript} 不存在于 package.json`);
+      process.exit(1);
+    }
+    if (!verifyChain.includes(`npm run ${npmScript}`)) {
+      console.error(`[check:catalog] ${policy} 的执行点 ${npmScript} 没有接进 npm run verify`);
+      process.exit(1);
+    }
+  }
+
   const current = existsSync(OUT) ? readFileSync(OUT, "utf8") : "";
   if (current !== text) {
     console.error("[check:catalog] data/catalog-summary.json 与源数据不一致：跑 npm run gen:catalog 后提交");

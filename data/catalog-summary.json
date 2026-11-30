@@ -30,6 +30,14 @@
     "newAssertionAxisRequiresConsumer": true,
     "apcaThresholdChangeRequiresParity": true,
     "deprecatedPresetNeedsReplacedByOrReason": true,
-    "promptChangeRequiresEvalReapproval": true
+    "promptChangeRequiresEvalReapproval": true,
+    "$enforcedBy": {
+      "promptChangeRequiresEvalReapproval": "check:ai-eval"
+    },
+    "$humanOnly": [
+      "newAssertionAxisRequiresConsumer",
+      "apcaThresholdChangeRequiresParity",
+      "deprecatedPresetNeedsReplacedByOrReason"
+    ]
   }
 }
