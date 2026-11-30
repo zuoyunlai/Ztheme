@@ -1,3 +1,5 @@
+"use client";
+
 import { BrainCircuit, Code, Contrast, FileCode, Layers, Paintbrush } from "lucide-react";
 import { motion } from "motion/react";
 
