@@ -4,6 +4,7 @@ import { cache } from "react";
 
 import { getViewableTheme, getPublicTheme } from "@/actions/themes";
 import { AuditView } from "@/components/audit/audit-view";
+import { PageViewBeacon } from "@/components/page-view-beacon";
 import { absoluteUrl } from "@/lib/site";
 import type { ThemeStyles } from "@/types/theme";
 import { resolveSlug } from "@/utils/preset-lifecycle";
@@ -117,6 +118,7 @@ export default async function ThemeAuditPage({ params }: PageProps) {
 
   return (
     <div className="flex flex-1 flex-col">
+      <PageViewBeacon event="AUDIT_VIEWED" properties={{ slug: loaded.audit.slug }} />
       <div className="container mx-auto px-4 py-8">
         <AuditView
           report={loaded.audit}

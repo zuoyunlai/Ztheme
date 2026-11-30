@@ -1,6 +1,7 @@
 import { getViewableTheme } from "@/actions/themes";
 import { notFound } from "next/navigation";
 import { getCommunityDataForTheme } from "@/actions/community-themes";
+import { PageViewBeacon } from "@/components/page-view-beacon";
 import ThemeView from "@/components/theme-view";
 import { verifyTheme } from "@/utils/theme-verified";
 import { Metadata } from "next";
@@ -75,6 +76,10 @@ export default async function ThemePage({ params }: ThemePageProps) {
 
   return (
     <div className="flex flex-1 flex-col">
+      <PageViewBeacon
+        event="THEME_VIEWED"
+        properties={{ themeId: theme.id, hasCommunityData: Boolean(communityData) }}
+      />
       <div className="container mx-auto px-4 py-8">
         <ThemeView theme={theme} communityData={communityData} verification={verification} />
       </div>

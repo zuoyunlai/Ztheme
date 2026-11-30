@@ -7,7 +7,8 @@ import {
 } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { AI_REQUEST_FREE_TIER_LIMIT } from "@/lib/constants";
+import { PageViewBeacon } from "@/components/page-view-beacon";
+import { AI_REQUEST_FREE_TIER_LIMIT, MAX_FREE_THEMES } from "@/lib/constants";
 import { SITE_CONTACT_EMAIL } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { FREE_SUB_FEATURES, PRO_SUB_FEATURES } from "@/utils/subscription";
@@ -23,6 +24,7 @@ export const metadata: Metadata = {
 export default function PricingPage() {
   return (
     <div className="from-background via-background to-muted/20 relative isolate min-h-screen bg-gradient-to-br">
+      <PageViewBeacon event="PRICING_VIEWED" />
       {/* Background decoration */}
       <div className="absolute inset-0 overflow-hidden">
         <div className="bg-primary/10 absolute top-0 right-0 size-80 translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl" />
@@ -36,7 +38,7 @@ export default function PricingPage() {
             选择适合你的套餐
           </h1>
           <p className="text-muted-foreground mx-auto max-w-3xl text-base text-balance md:text-lg">
-            免费版已经覆盖核心能力；专业版开放后会在这里说明。
+            免费版覆盖全部核心能力；专业版正在接入境内支付，开放后会在这里说明。
           </p>
         </section>
 
@@ -95,7 +97,7 @@ export default function PricingPage() {
                   <span className="text-4xl font-bold tracking-tight lg:text-5xl">¥8</span>
                   <span className="text-muted-foreground text-lg">/月</span>
                 </div>
-                <p className="text-muted-foreground text-sm">在线支付接入中，暂不可购买</p>
+                <p className="text-muted-foreground text-sm">正在接入境内支付（微信 / 支付宝），暂不可购买</p>
               </CardHeader>
               <CardContent className="flex-1 pt-6">
                 <p className="text-muted-foreground mb-4 text-sm font-medium">
@@ -133,7 +135,7 @@ export default function PricingPage() {
                   专业版即将开放
                 </Button>
                 <p className="text-muted-foreground text-xs">
-                  当前可免费使用免费版的全部功能
+                  当前免费额度用完后无法继续 AI 生成，已保存的主题不受影响
                 </p>
               </CardFooter>
             </div>
@@ -211,15 +213,15 @@ export default function PricingPage() {
 const PRICING_FAQS = [
   {
     question: "现在可以购买专业版吗？",
-    answer: `暂时不能。在线支付尚未接入，当前所有功能都可以在免费版里使用；专业版开放后会在本页说明。`,
+    answer: `暂时不能。支付通道正在接入（国内可用的微信 / 支付宝）。当前直接使用免费版：主题定制、保存与导出不限次数，AI 生成有免费额度上限。专业版开放后会在本页说明。`,
   },
   {
     question: "我还能免费使用 Ztheme 吗？",
-    answer: `可以。Ztheme 的免费版已经覆盖完整：主题定制、全部预设主题，以及最多 ${AI_REQUEST_FREE_TIER_LIMIT} 次免费 AI 生成。不付费也能做出主题并导出。`,
+    answer: `可以。免费版覆盖全部核心能力：主题定制与导出不限次数，最多保存 ${MAX_FREE_THEMES} 套主题，AI 生成最多 ${AI_REQUEST_FREE_TIER_LIMIT} 次。不付费也能做出主题并导出。`,
   },
   {
     question: "专业版提供免费试用吗？",
-    answer: `没有单独的专业版试用。但免费版本身就能用 AI 生成最多 ${AI_REQUEST_FREE_TIER_LIMIT} 套主题，手动调主题则不限次数。`,
+    answer: `没有单独的专业版试用。但免费版本身就能用 AI 生成最多 ${AI_REQUEST_FREE_TIER_LIMIT} 次，手动调主题则不限次数。`,
   },
   {
     question: "专业版开放后，已保存的主题会怎样？",
@@ -229,6 +231,6 @@ const PRICING_FAQS = [
   {
     question: "支付安全吗？",
     answer:
-      "目前暂不收取任何费用，也没有接入支付。开放支付时会使用境内可用的服务商，并在隐私政策里说明数据处理方式。",
+      "目前暂不收取任何费用，也没有接入支付。开放支付时会使用境内可用的微信 / 支付宝，并在隐私政策里说明数据处理方式。",
   },
 ];

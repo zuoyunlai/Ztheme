@@ -13,6 +13,7 @@ import {
 import { TagSelector } from "@/components/tag-selector";
 import { cn } from "@/lib/utils";
 import { Globe, Loader2 } from "lucide-react";
+import posthog from "posthog-js";
 import { useState } from "react";
 import { usePublishTheme } from "@/hooks/themes";
 
@@ -56,6 +57,15 @@ export function PublishButton({
         onSuccess: () => {
           setShowDialog(false);
           setSelectedTags([]);
+          // 发布是供给侧的起点：没有这条事件，「社区有多少主题是发出来的」无从度量
+          try {
+            posthog.capture("PUBLISH_THEME", {
+              themeId,
+              tagCount: selectedTags.length,
+            });
+          } catch (error) {
+            console.error("记录到 PostHog 失败：", error);
+          }
         },
       }
     );
@@ -107,7 +117,7 @@ export function PublishButton({
                   发布中…
                 </>
               ) : (
-                "Publish"
+                "发布"
               )}
             </Button>
           </DialogFooter>
