@@ -34,8 +34,9 @@ test("同一用户有多条 active 订阅时取最新一条", async (t) => {
     currency: "usd",
     recurringInterval: "month",
     status: "active",
+    // 周期必须在未来：判定层要求 currentPeriodEnd > now，过期的订阅按免费处理
     currentPeriodStart: now,
-    currentPeriodEnd: now,
+    currentPeriodEnd: new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000),
     startedAt: now,
     customerId: "customer_1",
     productId: "product_pro",
@@ -56,7 +57,7 @@ test("同一用户有多条 active 订阅时取最新一条", async (t) => {
     },
   ]);
 
-  const { getMyActiveSubscription } = await import("../lib/subscription");
-  const active = await getMyActiveSubscription("sub-user");
+  const { getActiveSubscription } = await import("../lib/entitlements");
+  const active = await getActiveSubscription("sub-user");
   assert.equal(active?.id, "sub-new");
 });

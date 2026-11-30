@@ -3,7 +3,7 @@ import { aiUsage } from "@/db/schema";
 import { auth } from "@/lib/auth";
 import { getUsageWindowStartDay } from "@/lib/ai-usage-core";
 import { AI_REQUEST_FREE_TIER_LIMIT } from "@/lib/constants";
-import { getMyActiveSubscription } from "@/lib/subscription";
+import { getActiveSubscription, getFreeAiRequestsUsed } from "@/lib/entitlements";
 import { formatDate } from "@/utils/format-date";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -29,8 +29,8 @@ export default async function SubscriptionPage() {
     );
   }
 
-  // 与订阅校验共用同一条「取最新 active」口径，避免这里和 API 判断不一致
-  const active = await getMyActiveSubscription(userId);
+  // 与订阅校验共用同一条判定口径（含到期回收），避免这里和 API 判断不一致
+  const active = await getActiveSubscription(userId);
 
   const [{ requests = 0 } = { requests: 0 }] = await db
     .select({ requests: count() })
@@ -51,14 +51,17 @@ export default async function SubscriptionPage() {
 
   const requestCount = Number(requests);
   const isPro = !!active;
-  const remaining = isPro ? null : Math.max(0, AI_REQUEST_FREE_TIER_LIMIT - requestCount);
+  // 剩余额度用免费额度计数器（只计免费期消耗），不用 ai_usage 行数：
+  // 后者含订阅期用量，降级用户会看到「已用 200 次」而被误判为额度耗尽。
+  const freeUsed = await getFreeAiRequestsUsed(userId);
+  const remaining = isPro ? null : Math.max(0, AI_REQUEST_FREE_TIER_LIMIT - freeUsed);
 
   return (
     <div className="space-y-6">
       <div className="space-y-1">
         <h1 className="text-2xl font-semibold">管理订阅</h1>
         <p className="text-muted-foreground text-sm">
-          这里显示你当前的套餐状态与使用量。在线支付暂未开放，当前只有免费版。
+          这里显示你当前的套餐状态与使用量。支付通道正在接入（微信 / 支付宝），当前按免费版额度使用。
         </p>
       </div>
 
@@ -71,7 +74,7 @@ export default async function SubscriptionPage() {
           <CardDescription>
             {isPro
               ? "AI 生成主题不限次数。"
-              : `AI 生成主题共 ${AI_REQUEST_FREE_TIER_LIMIT} 次免费额度，已用 ${requestCount} 次。`}
+              : `AI 生成主题共 ${AI_REQUEST_FREE_TIER_LIMIT} 次免费额度，已用 ${freeUsed} 次。`}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-2 text-sm">
@@ -85,7 +88,11 @@ export default async function SubscriptionPage() {
           </div>
           <div className="flex justify-between border-b py-2">
             <span className="text-muted-foreground">到期后</span>
-            <span>{isPro ? "自动续期" : "保持免费版"}</span>
+            <span>{isPro ? "到期后回到免费版额度" : "保持免费版"}</span>
+          </div>
+          <div className="flex justify-between border-b py-2">
+            <span className="text-muted-foreground">累计 AI 请求</span>
+            <span>{requestCount}</span>
           </div>
           <div className="flex justify-between py-2">
             <span className="text-muted-foreground">剩余 AI 次数</span>

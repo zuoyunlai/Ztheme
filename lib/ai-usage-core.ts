@@ -30,12 +30,24 @@ export const getDaysSinceEpoch = (daysAgo: number = 0) =>
 export const getUsageWindowStartDay = (days: number) =>
   getDaysSinceEpoch(Math.max(0, days - 1));
 
+/**
+ * 占用的是哪一档的额度。
+ *
+ * - `free`：计入 user.ai_requests_used（免费额度计数器），受 quota 限制
+ * - `pro` ：只写用量流水，**不**计入免费额度计数器，也不受 quota 限制
+ *
+ * 分档是必须的：免费额度计数器若把 Pro 期间的用量也累加，
+ * 用户订阅一段时间再降级，就会因为「已用次数」早已超过上限而被永久锁死。
+ */
+export type UsageTier = "free" | "pro";
+
 interface ConsumeAIUsageInput {
   userId: string;
   modelId: string;
   quota?: number;
   promptTokens?: number;
   completionTokens?: number;
+  tier?: UsageTier;
 }
 
 /**
@@ -51,6 +63,7 @@ async function consumeAIUsage({
   quota,
   promptTokens = 0,
   completionTokens = 0,
+  tier = "free",
 }: ConsumeAIUsageInput) {
   const id = cuid();
   const createdAt = new Date();
@@ -59,11 +72,16 @@ async function consumeAIUsage({
   const quotaUpdate = db.$with("quota_update").as(
     db
       .update(user)
-      .set({ aiRequestsUsed: sql`${user.aiRequestsUsed} + 1` })
+      .set(
+        // 只有 free 档动免费额度计数器；pro 档只碰一下用户行（保持行锁语义）。
+        tier === "free"
+          ? { aiRequestsUsed: sql`${user.aiRequestsUsed} + 1` }
+          : { updatedAt: createdAt }
+      )
       .where(
         and(
           eq(user.id, userId),
-          quota === undefined ? undefined : lt(user.aiRequestsUsed, quota)
+          tier === "free" && quota !== undefined ? lt(user.aiRequestsUsed, quota) : undefined
         )
       )
       .returning({ id: user.id })
@@ -73,7 +91,7 @@ async function consumeAIUsage({
     .with(quotaUpdate)
     .insert(aiUsage)
     .select(
-      sql`select ${id}, ${userId}, ${modelId}, ${promptTokens.toString()}, ${completionTokens.toString()}, ${daysSinceEpoch}, ${createdAt.toISOString()} from ${quotaUpdate}`
+      sql`select ${id}, ${userId}, ${modelId}, ${promptTokens.toString()}, ${completionTokens.toString()}, ${daysSinceEpoch}, ${createdAt.toISOString()}, ${tier} from ${quotaUpdate}`
     )
     .returning();
 
@@ -89,7 +107,8 @@ export async function recordAIUsageForUser(
     throw new ValidationError("Invalid usage data", validation.error.format());
   }
 
-  const insertedUsage = await consumeAIUsage({ userId, ...validation.data });
+  // 订阅期用量：只记流水，不占免费额度。
+  const insertedUsage = await consumeAIUsage({ userId, ...validation.data, tier: "pro" });
   if (!insertedUsage) {
     throw new Error("AI 用量写入失败：当前用户不存在");
   }
@@ -102,7 +121,7 @@ export async function tryConsumeFreeQuota(input: {
   quota: number;
   modelId: string;
 }) {
-  return consumeAIUsage(input);
+  return consumeAIUsage({ ...input, tier: "free" });
 }
 
 /**
@@ -134,6 +153,20 @@ export async function getAllTimeRequestCount(userId: string): Promise<number> {
     .select({ count: count() })
     .from(aiUsage)
     .where(eq(aiUsage.userId, userId));
+
+  return result[0]?.count ?? 0;
+}
+
+/**
+ * 只统计免费档的用量行数。
+ *
+ * 与 getAllTimeRequestCount 的差别就是 Pro 期用量——降级后要重算剩余额度时用它。
+ */
+export async function getFreeTierRequestCount(userId: string): Promise<number> {
+  const result = await db
+    .select({ count: count() })
+    .from(aiUsage)
+    .where(and(eq(aiUsage.userId, userId), eq(aiUsage.tier, "free")));
 
   return result[0]?.count ?? 0;
 }

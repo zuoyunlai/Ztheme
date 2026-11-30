@@ -44,6 +44,14 @@ test("主题配额在边界上拦截免费用户，但放过订阅用户", async
       createdAt: now,
       updatedAt: now,
     },
+    {
+      id: "expired-user",
+      name: "订阅已过期用户",
+      email: "expired@example.com",
+      emailVerified: false,
+      createdAt: now,
+      updatedAt: now,
+    },
   ]);
 
   const seedThemes = (userId: string, n: number) =>
@@ -60,21 +68,35 @@ test("主题配额在边界上拦截免费用户，但放过订阅用户", async
 
   await seedThemes("free-user", MAX_FREE_THEMES - 1);
   await seedThemes("pro-user", MAX_FREE_THEMES);
-  await database.insert(subscription).values({
-    id: "sub-pro",
-    amount: 1000,
-    currency: "usd",
-    recurringInterval: "month",
-    status: "active",
-    currentPeriodStart: now,
-    currentPeriodEnd: now,
-    startedAt: now,
-    customerId: "customer_1",
-    productId: "product_pro",
-    checkoutId: "checkout_1",
-    userId: "pro-user",
-    createdAt: now,
-  });
+  await seedThemes("expired-user", MAX_FREE_THEMES);
+  await database.insert(subscription).values([
+    {
+      id: "sub-pro",
+      amount: 1000,
+      currency: "usd",
+      recurringInterval: "month",
+      status: "active",
+      currentPeriodStart: now,
+      // 周期必须在未来：判定层要求 currentPeriodEnd > now，过期的订阅按免费处理
+      currentPeriodEnd: new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000),
+      startedAt: now,
+      customerId: "customer_1",
+      productId: "product_pro",
+      checkoutId: "checkout_1",
+      userId: "pro-user",
+      createdAt: now,
+    },
+    {
+      // 状态还是 active，但周期已过 → 必须按免费版拦截（到期即回收）
+      id: "sub-expired",
+      status: "active",
+      currentPeriodStart: new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000),
+      currentPeriodEnd: new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000),
+      startedAt: new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000),
+      userId: "expired-user",
+      createdAt: now,
+    },
+  ]);
 
   const { createThemeForUser } = await import("../lib/theme-service");
 
@@ -104,4 +126,14 @@ test("主题配额在边界上拦截免费用户，但放过订阅用户", async
     styles: defaultThemeState.styles,
   });
   assert.equal(proCreated.success, true);
+
+  // 订阅已过期（status 仍是 active）→ 必须按免费版拦截
+  const expiredCreated = await createThemeForUser("expired-user", {
+    name: "过期订阅用户的新主题",
+    styles: defaultThemeState.styles,
+  });
+  assert.equal(expiredCreated.success, false, "过期的订阅不得继续放开主题数上限");
+  if (!expiredCreated.success) {
+    assert.equal(expiredCreated.error.code, ErrorCode.THEME_LIMIT_REACHED);
+  }
 });

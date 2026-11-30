@@ -116,6 +116,12 @@ export const aiUsage = pgTable(
     completionTokens: text("completion_tokens").notNull().default("0"),
     daysSinceEpoch: text("days_since_epoch").notNull(),
     createdAt: timestamp("created_at").notNull(),
+    /**
+     * 这一行用量归属哪一档：free（占用免费额度）/ pro（订阅期，不占免费额度）。
+     * 免费额度计数器是 user.ai_requests_used，只在 free 档递增；
+     * 否则 Pro 期间的用量会把用户降级后的免费额度提前吃光。
+     */
+    tier: text("tier").notNull().default("free"),
   },
   (table) => [index("ai_usage_user_idx").on(table.userId)]
 );
@@ -126,9 +132,12 @@ export const subscription = pgTable(
     id: text("id").primaryKey(),
     createdAt: timestamp("createdAt").notNull(),
     modifiedAt: timestamp("modifiedAt"),
-    amount: integer("amount").notNull(),
-    currency: text("currency").notNull(),
-    recurringInterval: text("recurringInterval").notNull(),
+    // 以下字段来自 Polar 的订阅模型。支付通道已移除（见 ADR-0001），
+    // 微信/支付宝与手动开通都不产出这些值，因此一律可空——
+    // 保留列是为了不丢历史数据，不再是必填契约。
+    amount: integer("amount"),
+    currency: text("currency"),
+    recurringInterval: text("recurringInterval"),
     status: text("status").notNull(),
     currentPeriodStart: timestamp("currentPeriodStart").notNull(),
     currentPeriodEnd: timestamp("currentPeriodEnd").notNull(),
@@ -137,15 +146,26 @@ export const subscription = pgTable(
     startedAt: timestamp("startedAt").notNull(),
     endsAt: timestamp("endsAt"),
     endedAt: timestamp("endedAt"),
-    customerId: text("customerId").notNull(),
-    productId: text("productId").notNull(),
+    customerId: text("customerId"),
+    productId: text("productId"),
     discountId: text("discountId"),
-    checkoutId: text("checkoutId").notNull(),
+    checkoutId: text("checkoutId"),
     customerCancellationReason: text("customerCancellationReason"),
     customerCancellationComment: text("customerCancellationComment"),
     metadata: text("metadata"), // JSON string
     customFieldData: text("customFieldData"), // JSON string
     userId: text("userId").references(() => user.id),
+    /**
+     * 开通来源：manual（管理员手动开通）/ wechat / alipay / polar。
+     * 与支付服务商解耦——权益判定不关心来源，只看 status 与到期时间。
+     */
+    source: text("source").notNull().default("manual"),
+    /** 权益档位。目前只有 pro；留出扩展位以免将来改表。 */
+    plan: text("plan").notNull().default("pro"),
+    /** 手动开通时的操作者标识，便于事后审计。 */
+    grantedBy: text("granted_by"),
+    /** 备注：订单号、微信/支付宝流水号、开通原因等。 */
+    note: text("note"),
   },
   (table) => [index("subscription_user_idx").on(table.userId)]
 );

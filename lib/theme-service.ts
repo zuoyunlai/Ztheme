@@ -6,7 +6,7 @@ import { db } from "@/db";
 import type { DbExecutor } from "@/db";
 import { theme as themeTable } from "@/db/schema";
 import { MAX_FREE_THEMES } from "@/lib/constants";
-import { getMyActiveSubscription } from "@/lib/subscription";
+import { isProUser } from "@/lib/entitlements";
 import { recordThemeVersion } from "@/lib/theme-version-service";
 import {
   ErrorCode,
@@ -48,12 +48,12 @@ export async function lockUserAndCheckThemeQuota(
 
   if (themeCount < MAX_FREE_THEMES) return null;
 
-  const activeSubscription = await getMyActiveSubscription(userId, executor);
-  if (activeSubscription) return null;
+  // 权益判定统一走 entitlements：含「到期即回收」，不看订阅状态字段的残留值。
+  if (await isProUser(userId, executor)) return null;
 
   return actionError(
     ErrorCode.THEME_LIMIT_REACHED,
-    `You have reached the limit of ${MAX_FREE_THEMES} themes.`
+    `已达免费版主题数量上限（${MAX_FREE_THEMES} 套）。专业版开放后会在这里说明。`
   );
 }
 
