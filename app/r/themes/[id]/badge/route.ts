@@ -5,6 +5,7 @@ import { renderAuditBadgeSvg, type AuditBadgeStyle } from "@/utils/audit-badge";
 import { resolveSlug } from "@/utils/preset-lifecycle";
 import { assembleAudit, type AuditBadgeState } from "@/utils/theme-audit";
 import { defaultPresets } from "@/utils/theme-presets";
+import { CACHE_TAGS } from "@/utils/cache-tags";
 
 /**
  * GET /r/themes/<id>/badge
@@ -63,8 +64,8 @@ const loadBadgeData = unstable_cache(
     }
   },
   ["theme-audit-badge"],
-  // 下架/重新发布时 unpublishTheme 会 revalidateTag("community-themes")
-  { revalidate: 3600, tags: ["community-themes"] }
+  // 下架/重新发布时 unpublishTheme 会 revalidateTag(CACHE_TAGS.communityThemes)
+  { revalidate: 3600, tags: [CACHE_TAGS.communityThemes] }
 );
 
 function plain404() {
