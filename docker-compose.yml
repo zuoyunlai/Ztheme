@@ -11,7 +11,7 @@ services:
       - .env.local
     environment:
       # 覆盖 .env.local 里的 DATABASE_URL：容器内固定连 db 服务
-      DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:-postgres}@db:5432/tweakcn
+      DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:-postgres}@db:5432/ztheme
       ZTHEME_AUTO_MIGRATE: "1"
     depends_on:
       db:
@@ -32,12 +32,12 @@ services:
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
-      POSTGRES_DB: tweakcn
+      POSTGRES_DB: ztheme
     volumes:
       - pgdata:/var/lib/postgresql/data
     # 默认不把 5432 发布到宿主机；需要本机连库时自行加 ports
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d tweakcn"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ztheme"]
       interval: 5s
       timeout: 5s
       retries: 20
