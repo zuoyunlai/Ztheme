@@ -35,6 +35,9 @@ test("三态映射：通过 / 无法判定 / 失败", () => {
   assert.equal(badgeStateOf(true, 3), "verified");
   assert.equal(badgeStateOf(false, 1), "unverified");
   assert.equal(badgeStateOf(false, 0), "failing");
+  // 有已知失败时不能被 unknown 降级成「未验证」
+  assert.equal(badgeStateOf(false, 1, 2), "failing");
+  assert.equal(badgeStateOf(false, 0, 1), "failing");
 });
 
 test("对比度失败给出 failing，默认配对覆盖 light 与 dark", () => {

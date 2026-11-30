@@ -26,12 +26,18 @@ export function verifyTheme(slug: string, label: string, styles: StylesLike): Ve
   const contrast = summarizeThemeContrast(styles);
   const cjk = analyzeCjk(styles);
 
-  const contrastOk = contrast.fails.length === 0 && contrast.unknown.length === 0;
+  // 零配对兜底：一档什么配对都没声明时，「没有失败」不等于「验过」。
+  // 只在主题层做；项目侧 /r/check 允许只给 light，不受此约束。
+  const unknown = [...contrast.unknown];
+  if (contrast.judged.light === 0) unknown.push("light 没有任何可判定的配对");
+  if (contrast.judged.dark === 0) unknown.push("dark 没有任何可判定的配对");
+
+  const contrastOk = contrast.fails.length === 0 && unknown.length === 0;
   const rulesOk = results.every((result) => result.ok);
 
   return {
     ok: contrastOk && rulesOk && cjk.ok,
-    contrast: { ok: contrastOk, fails: contrast.fails, unknown: contrast.unknown },
+    contrast: { ok: contrastOk, fails: contrast.fails, unknown },
     rules: {
       ok: rulesOk,
       failed: results.filter((result) => !result.ok).map((result) => result.about),

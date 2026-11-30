@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { getViewableTheme } from "@/actions/themes";
+import { getViewableTheme, getPublicTheme } from "@/actions/themes";
 import { AuditView } from "@/components/audit/audit-view";
 import { absoluteUrl } from "@/lib/site";
 import type { ThemeStyles } from "@/types/theme";
@@ -22,7 +22,7 @@ type PageProps = {
   params: Promise<{ themeId: string }>;
 };
 
-type Loaded = { audit: AuditReport; styles: ThemeStyles; isPreset: boolean };
+type Loaded = { audit: AuditReport; styles: ThemeStyles; isPreset: boolean; isPublic: boolean };
 
 async function loadAudit(themeId: string): Promise<Loaded | null> {
   const slug = resolveSlug(themeId.replace(/\.json$/, ""));
@@ -31,6 +31,7 @@ async function loadAudit(themeId: string): Promise<Loaded | null> {
   if (preset) {
     return {
       isPreset: true,
+      isPublic: true,
       styles: preset.styles as ThemeStyles,
       audit: assembleAudit({
         slug,
@@ -42,10 +43,31 @@ async function loadAudit(themeId: string): Promise<Loaded | null> {
     };
   }
 
+  // 徽章端点只做公开读取：已发布主题可嵌入，私有草稿嵌出去一定是 404。
+  // 所以先按公开路径取，取不到再按「本人草稿」取，并把公开性传给视图。
+  try {
+    const published = await getPublicTheme(slug);
+    return {
+      isPreset: false,
+      isPublic: true,
+      styles: published.styles,
+      audit: assembleAudit({
+        slug,
+        label: published.name ?? slug,
+        origin: "用户/社区主题",
+        source: "derived",
+        styles: published.styles,
+      }),
+    };
+  } catch (error) {
+    if ((error as { name?: string })?.name !== "ThemeNotFoundError") throw error;
+  }
+
   try {
     const theme = await getViewableTheme(slug);
     return {
       isPreset: false,
+      isPublic: false,
       styles: theme.styles,
       audit: assembleAudit({
         slug,
@@ -100,6 +122,7 @@ export default async function ThemeAuditPage({ params }: PageProps) {
           styles={loaded.styles}
           themeId={themeId}
           isPreset={loaded.isPreset}
+          isPublic={loaded.isPublic}
           badgeUrl={badgeUrl}
           auditUrl={auditUrl}
         />

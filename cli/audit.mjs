@@ -4,8 +4,8 @@
  * 只做静态、高置信度的检查：Tailwind 任意值、行内颜色、裸色值（默认关闭）。
  * 不解析动态字符串、不做 AST、不复制对比度算法；对比度仍归 check / POST /r/check。
  */
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join, sep } from "node:path";
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { join, resolve, sep } from "node:path";
 
 import { deltaE, parseColor } from "./color.mjs";
 import { RULE_RADIUS, classifySize } from "./rules.mjs";
@@ -121,7 +121,13 @@ function isExcluded(relPath, exclude) {
   for (const pattern of exclude) {
     if (!/[*?]/.test(pattern)) {
       const trimmed = pattern.replace(/\/+$/, "");
-      if (relPath === trimmed || relPath.startsWith(trimmed + "/")) return true;
+      if (!trimmed) continue;
+      if (trimmed.includes("/")) {
+        if (relPath === trimmed || relPath.startsWith(trimmed + "/")) return true;
+      } else if (relPath.split("/").includes(trimmed)) {
+        // 单段目录名（node_modules、.git）在任意层级都排除，不只是根目录
+        return true;
+      }
     } else if (globToRegExp(pattern).test(relPath)) {
       return true;
     }
@@ -268,10 +274,16 @@ function isCommentLine(text, starts, index) {
  */
 export async function auditProject(options) {
   const root = options.root ?? process.cwd();
-  const include = (options.include ?? DEFAULT_INCLUDE).filter((entry) =>
-    existsSync(join(root, entry))
-  );
-  const effectiveInclude = include.length ? include : ["."];
+  const rootAbs = resolve(root);
+  // include 不许越出 root：`../` 会把扫描（以及 --fix --write）带到仓库外。
+  const include = (options.include ?? DEFAULT_INCLUDE).filter((entry) => {
+    const abs = resolve(rootAbs, entry);
+    if (abs !== rootAbs && !abs.startsWith(rootAbs + sep)) return false;
+    return existsSync(abs);
+  });
+  // 只有「没配 include」时才回退整仓；显式配置了却一个都不可用，应当什么都不扫，
+  // 否则一个笔误就会让 CI 扫描并修复整个仓库。
+  const effectiveInclude = include.length ? include : options.include ? [] : ["."];
   const exclude = [...DEFAULT_EXCLUDE, ...(options.exclude ?? [])];
   const severity = { ...DEFAULT_SEVERITY, ...(options.severity ?? {}) };
   const policy = options.rules ?? null;
@@ -460,6 +472,7 @@ export async function auditProject(options) {
     summaryIgnored += ignoredCount;
   };
 
+  const visitedDirs = new Set();
   const visit = (absolute, rel) => {
     let stat;
     try {
@@ -469,6 +482,15 @@ export async function auditProject(options) {
       return;
     }
     if (stat.isDirectory()) {
+      // 符号链接成环（a -> b -> a）会让递归停不下来：真实路径只走一遍
+      let real;
+      try {
+        real = realpathSync(absolute);
+      } catch {
+        real = absolute;
+      }
+      if (visitedDirs.has(real)) return;
+      visitedDirs.add(real);
       let entries;
       try {
         entries = readdirSync(absolute);
@@ -490,6 +512,10 @@ export async function auditProject(options) {
     }
     scanFile(absolute, rel);
   };
+
+  if (!effectiveInclude.length) {
+    errors.push({ file: ".", message: "include 的路径都不存在或越出 root，未扫描任何文件" });
+  }
 
   for (const entry of effectiveInclude) {
     const absolute = entry === "." ? root : join(root, entry);

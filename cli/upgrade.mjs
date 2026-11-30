@@ -68,11 +68,26 @@ export function localDrift(localVars, lockedTokens) {
 
 const listOf = (value) => (Array.isArray(value) ? value : []);
 
+/**
+ * 差分的身份键：scope + fg/bg。
+ * 判定字符串里带 ratio.toFixed(2) 和阈值，整串比较会把「仅比值变化」
+ * 误报成「新增 + 修复」，所以只按配对身份比较。
+ */
+const pairKeyOf = (item) => {
+  const match = /^(\S+)\s+(\S+?\/\S+?)/.exec(item);
+  return match ? match[1] + " " + match[2] : item;
+};
+
 /** 对比度判定的差分：新出现的问题与已修复的问题分开列，不许混成净变化数。 */
 export function contrastImpact(before = {}, after = {}) {
-  const added = (key) => listOf(after[key]).filter((item) => !listOf(before[key]).includes(item));
-  const resolved = (key) =>
-    listOf(before[key]).filter((item) => !listOf(after[key]).includes(item));
+  const added = (key) => {
+    const beforeKeys = new Set(listOf(before[key]).map(pairKeyOf));
+    return listOf(after[key]).filter((item) => !beforeKeys.has(pairKeyOf(item)));
+  };
+  const resolved = (key) => {
+    const afterKeys = new Set(listOf(after[key]).map(pairKeyOf));
+    return listOf(before[key]).filter((item) => !afterKeys.has(pairKeyOf(item)));
+  };
   return {
     newFails: added("fails"),
     resolvedFails: resolved("fails"),

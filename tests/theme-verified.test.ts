@@ -84,6 +84,21 @@ test("对比度出现 fail 时不算通过", () => {
   assert.equal(report.ok, false);
 });
 
+test("零配对时对比度腿不再默认通过（只声明字体令牌）", () => {
+  const fontOnly = {
+    "font-sans": 'Inter, "PingFang SC", sans-serif',
+    "font-serif": 'Lora, "Songti SC", serif',
+  };
+  const report = verifyTheme(
+    "modern-minimal",
+    "x",
+    { light: { ...fontOnly }, dark: { ...fontOnly } } as never
+  );
+  assert.equal(report.contrast.ok, false);
+  assert.ok(report.contrast.unknown.some((item) => item.includes("没有任何可判定")));
+  assert.equal(report.ok, false);
+});
+
 test("缺字体令牌时 CJK 不通过", () => {
   const styles = clone("modern-minimal");
   delete styles.light["font-sans"];

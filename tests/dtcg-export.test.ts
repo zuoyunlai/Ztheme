@@ -62,7 +62,8 @@ test("紧凑输入产出结构稳定的 DTCG 文档", () => {
         },
       },
     },
-    radius: { $type: "dimension", $value: "0.75rem" },
+    // 顶层 radius/fontFamily 代表默认模式：light 优先，dark 只补缺，不再覆盖
+    radius: { $type: "dimension", $value: "0.5rem" },
     fontFamily: {
       sans: { $type: "fontFamily", $value: ["Inter", "sans-serif"] },
       mono: { $type: "fontFamily", $value: ["monospace"] },

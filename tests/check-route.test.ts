@@ -38,6 +38,16 @@ test("/r/check 拒绝超大请求体与超量结构", async () => {
   );
 });
 
+test("/r/check 未知断言 kind 不再按默认分支判定", async () => {
+  const res = await check({
+    light: { primary: "#111111" },
+    assertions: [{ kind: "not-a-rule", expect: "normal" }],
+  });
+  assert.equal(res.status, 400);
+  const body = await res.json();
+  assert.equal(body.error, "invalid_assertions");
+});
+
 test("/r/check 按 IP 限流", async () => {
   const ip = "203.0.113.77";
   let lastStatus = 0;

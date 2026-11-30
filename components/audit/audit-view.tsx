@@ -9,17 +9,14 @@ import { Button } from "@/components/ui/button";
 import { CopyBadge } from "@/components/audit/copy-badge";
 import { useEditorStore } from "@/store/editor-store";
 import type { AuditBadgeState, AuditReport } from "@/utils/theme-audit";
+import { AUDIT_STATE_COPY } from "@/utils/audit-status";
 import type { ContrastItem } from "@/utils/contrast-check";
 import type { ThemeStyles } from "@/types/theme";
 
 const STATE_COPY: Record<AuditBadgeState, { label: string; detail: string; tone: string }> = {
-  verified: { label: "自检通过", detail: "对比度、规则、CJK 三项都通过", tone: "text-emerald-600 dark:text-emerald-400" },
-  unverified: {
-    label: "无法完全判定",
-    detail: "存在无法解析的配对，不计为通过",
-    tone: "text-amber-600 dark:text-amber-400",
-  },
-  failing: { label: "存在问题", detail: "对比度或规则未通过", tone: "text-destructive" },
+  verified: { ...AUDIT_STATE_COPY.verified, tone: "text-emerald-600 dark:text-emerald-400" },
+  unverified: { ...AUDIT_STATE_COPY.unverified, tone: "text-amber-600 dark:text-amber-400" },
+  failing: { ...AUDIT_STATE_COPY.failing, tone: "text-destructive" },
 };
 
 const OUTCOME_COPY: Record<ContrastItem["outcome"], string> = {
@@ -73,6 +70,7 @@ export function AuditView({
   styles,
   themeId,
   isPreset,
+  isPublic,
   badgeUrl,
   auditUrl,
 }: {
@@ -80,22 +78,23 @@ export function AuditView({
   styles: ThemeStyles;
   themeId: string;
   isPreset: boolean;
+  /** 私有草稿为 false：徽章端点只做公开读取，此时嵌入出去一定是 404 */
+  isPublic: boolean;
   badgeUrl: string;
   auditUrl: string;
 }) {
-  const { themeState, setThemeState, saveThemeCheckpoint, restoreThemeCheckpoint } = useEditorStore();
+  const { themeState, setThemeState, previewThemeStyles, clearPreviewStyles } = useEditorStore();
   const currentMode = themeState.currentMode;
 
   // 与主题详情页同一套做法：进入时套用被审计主题的样式，离开时还原，
   // 避免把审计页的主题带进用户正在编辑的草稿。
+  // 走预览专用动作：只是查看，不写 history、不清空 redo。
   useEffect(() => {
-    saveThemeCheckpoint();
-    setThemeState({ ...themeState, styles });
+    previewThemeStyles(styles);
     return () => {
-      restoreThemeCheckpoint();
+      clearPreviewStyles();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [styles, saveThemeCheckpoint, setThemeState, restoreThemeCheckpoint]);
+  }, [styles, previewThemeStyles, clearPreviewStyles]);
 
   const toggleMode = () => {
     setThemeState({
@@ -411,11 +410,17 @@ export function AuditView({
 
         <section id="embed" className="min-w-0 scroll-mt-20 space-y-3">
           <SectionTitle index="06" title="嵌入徽章" note="贴进 README，链接回到本页" />
-          <div className="space-y-3 rounded-lg border p-4">
-            {/* 徽章是外部 SVG，不走 next/image 的优化管线 */}
-            <img src={badgeUrl} alt={`Ztheme 契约自检：${state.label}`} height={20} />
-            <CopyBadge value={badgeMarkdown} />
-          </div>
+          {isPublic ? (
+            <div className="space-y-3 rounded-lg border p-4">
+              {/* 徽章是外部 SVG，不走 next/image 的优化管线 */}
+              <img src={badgeUrl} alt={`Ztheme 契约自检：${state.label}`} height={20} />
+              <CopyBadge value={badgeMarkdown} />
+            </div>
+          ) : (
+            <p className="rounded-lg border border-dashed p-4 text-muted-foreground text-sm">
+              当前是私有草稿：徽章只对内置预设与已发布主题开放，此时嵌入会得到 404。发布主题后即可复制徽章。
+            </p>
+          )}
         </section>
       </div>
     </div>

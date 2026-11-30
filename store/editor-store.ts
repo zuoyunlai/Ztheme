@@ -22,6 +22,9 @@ interface EditorStore {
   applyThemePreset: (preset: string) => void;
   saveThemeCheckpoint: () => void;
   restoreThemeCheckpoint: () => void;
+  /** 只读预览（主题详情页/审计页）：套用与还原都不写 history、不清 future */
+  previewThemeStyles: (styles: ThemeEditorState["styles"]) => void;
+  clearPreviewStyles: () => void;
   resetToCurrentPreset: () => void;
   hasThemeChangedFromCheckpoint: () => boolean;
   hasUnsavedChanges: () => boolean;
@@ -143,6 +146,22 @@ export const useEditorStore = create<EditorStore>()(
         } else {
           console.warn("No theme checkpoint available to restore to.");
         }
+      },
+      previewThemeStyles: (styles) => {
+        const { themeState, saveThemeCheckpoint } = get();
+        if (themeState.styles === styles) return;
+        saveThemeCheckpoint();
+        // 与 setThemeState 的区别：预览不是编辑，不进 undo 栈、也不清空 redo
+        set({ themeState: { ...get().themeState, styles } });
+      },
+      clearPreviewStyles: () => {
+        const { themeCheckpoint, themeState } = get();
+        if (!themeCheckpoint) return;
+        // 还原预览前的样式，保留预览期间切换的明暗模式；同样不写 history
+        set({
+          themeState: { ...themeCheckpoint, currentMode: themeState.currentMode },
+          themeCheckpoint: null,
+        });
       },
       hasThemeChangedFromCheckpoint: () => {
         const checkpoint = get().themeCheckpoint;

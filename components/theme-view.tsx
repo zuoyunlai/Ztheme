@@ -38,7 +38,7 @@ interface ThemeViewProps {
 }
 
 export default function ThemeView({ theme, communityData, verification }: ThemeViewProps) {
-  const { themeState, setThemeState, saveThemeCheckpoint, restoreThemeCheckpoint } =
+  const { themeState, setThemeState, saveThemeCheckpoint, previewThemeStyles, clearPreviewStyles } =
     useEditorStore();
   const router = useRouter();
   const currentMode = themeState.currentMode;
@@ -47,16 +47,12 @@ export default function ThemeView({ theme, communityData, verification }: ThemeV
   const { checkValidSession } = useSessionGuard();
 
   useEffect(() => {
-    saveThemeCheckpoint();
-    setThemeState({
-      ...themeState,
-      styles: theme.styles,
-    });
+    // 查看不是编辑：预览专用动作不写 history、不清空 redo
+    previewThemeStyles(theme.styles);
     return () => {
-      restoreThemeCheckpoint();
+      clearPreviewStyles();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [theme, saveThemeCheckpoint, setThemeState, restoreThemeCheckpoint]);
+  }, [theme, previewThemeStyles, clearPreviewStyles]);
 
   if (!theme) {
     notFound();

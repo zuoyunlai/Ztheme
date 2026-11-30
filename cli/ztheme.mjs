@@ -17,9 +17,10 @@
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join, resolve, sep } from "node:path";
 
 import { auditProject, formatHuman, formatJson } from "./audit.mjs";
+import { TOKENS, toCss } from "./css.mjs";
 import { applyFixes, diffLines } from "./fix.mjs";
 import { validateRules } from "./rules.mjs";
 import { contrastImpact, diffTokens, localDrift, summarizeChanges } from "./upgrade.mjs";
@@ -39,6 +40,45 @@ const die = (msg) => {
   console.error("[ztheme] " + msg);
   process.exit(1);
 };
+
+// 参数白名单：拼写错误的 flag 不能被静默忽略，否则 CI 里 --strcit 也能退出 0。
+const BOOL_FLAGS = new Set([
+  "help", "print", "dry-run", "strict", "check", "pr", "write", "force", "fix", "json", "quiet",
+]);
+// lock/rules 的值可省略（省略时取默认锁文件或位置参数），其余带值参数必须给值。
+const VALUE_FLAGS = new Set(["out", "patch", "dir", "file", "theme", "max-warnings"]);
+const OPTIONAL_VALUE_FLAGS = new Set(["lock", "rules"]);
+const COMMAND_FLAGS = {
+  add: ["out", "print", "patch", "dry-run"],
+  init: ["dir"],
+  check: ["strict", "file", "lock", "rules"],
+  upgrade: ["check", "pr", "lock", "strict", "write", "force", "file"],
+  audit: ["json", "quiet", "fix", "write", "theme", "max-warnings"],
+  list: [],
+  show: [],
+};
+
+const usageError = (msg) => {
+  console.error("[ztheme] " + msg);
+  process.exit(2);
+};
+
+for (let i = 0; i < argv.length; i += 1) {
+  const arg = argv[i];
+  if (!arg.startsWith("--")) continue;
+  const name = arg.slice(2);
+  if (name === "help") continue;
+  const takesValue = VALUE_FLAGS.has(name);
+  if (!takesValue && !BOOL_FLAGS.has(name) && !OPTIONAL_VALUE_FLAGS.has(name)) {
+    usageError("未知参数 --" + name);
+  }
+  const allowed = COMMAND_FLAGS[cmd];
+  if (allowed && !allowed.includes(name)) usageError("命令 " + cmd + " 不支持参数 --" + name);
+  if (takesValue) {
+    const next = argv[i + 1];
+    if (next === undefined || next.startsWith("--")) usageError("参数 --" + name + " 缺值");
+  }
+}
 
 /**
  * 网络抖动的有限重试：并行 CI / 本机端口刚就绪时，单次 fetch 失败不应
@@ -447,32 +487,6 @@ const formatFixHuman = (result, plan, options) => {
 };
 
 
-const TOKENS = [
-  "background", "foreground", "card", "card-foreground", "popover", "popover-foreground",
-  "primary", "primary-foreground", "secondary", "secondary-foreground",
-  "muted", "muted-foreground", "accent", "accent-foreground",
-  "destructive", "destructive-foreground", "border", "input", "ring",
-  "radius", "font-sans", "font-serif", "font-mono",
-];
-
-const block = (selector, vars) => {
-  const lines = TOKENS.filter((t) => vars[t] !== undefined && vars[t] !== "")
-    .map((t) => "  --" + t + ": " + String(vars[t]) + ";");
-  return selector + " {\n" + lines.join("\n") + "\n}";
-};
-
-const toCss = (slug, item) => {
-  const cssVars = item.cssVars ?? {};
-  return [
-    "/* ztheme: " + slug + " —— 由 " + BASE + "/r/themes/" + slug + " 生成，勿手改 */",
-    block(":root", cssVars.light ?? {}),
-    "",
-    block(".dark", cssVars.dark ?? {}),
-    "",
-  ].join("\n");
-};
-
-
 const main = async () => {
   if (!cmd || cmd === "help" || flags.has("help")) {
     console.log(`ztheme CLI（不依赖 shadcn）
@@ -527,7 +541,7 @@ const main = async () => {
   if (cmd === "add") {
     const slug = positionals[0] ?? die("缺少 slug");
     const item = await getJson("/r/themes/" + slug);
-    const css = toCss(slug, item);
+    const css = toCss(slug, item, BASE);
 
     // --patch：把主题包进标记块，幂等；--dry-run 只报不写
     const patchIdx = argv.indexOf("--patch");
@@ -595,7 +609,7 @@ const main = async () => {
     // 给用户看/写进 AGENTS.md 的路径一律相对项目根：--dir 常是绝对路径，
     // 而 globals.css 与 AGENTS.md 都在项目根，绝对路径贴进去既不可移植也难看
     const relCss = "ztheme/" + slug + ".css";
-    writeFileSync(cssFile, toCss(slug, item));
+    writeFileSync(cssFile, toCss(slug, item, BASE));
 
     const agentsFile = join(root, "AGENTS.md");
     const begin = "<!-- ztheme:begin -->";
@@ -838,7 +852,7 @@ const main = async () => {
         : {}),
     };
 
-    writeFileSync(cssFile, toCss(lock.slug, site));
+    writeFileSync(cssFile, toCss(lock.slug, site, BASE));
     writeFileSync(lockPath, JSON.stringify(nextLock, null, 2) + "\n");
     execFileSync("git", ["add", cssFile, lockPath], { encoding: "utf8" });
     execFileSync(
@@ -867,10 +881,11 @@ const main = async () => {
     const fileAt = argv.indexOf("--file");
     const isFile = fileAt >= 0;
     const target = isFile ? argv[fileAt + 1] : positionals[0];
-    if (!target) die("缺少参数：ztheme check <slug> 或 ztheme check --file globals.css [或目录]");
 
-    // --lock：本地 CSS 与锁文件 / 站点当前主题比对，报漂移
+    // --lock：本地 CSS 与锁文件 / 站点当前主题比对，报漂移。
+    // 无参数时只比对锁文件与站点当前主题，所以这里不要求 target。
     const lockAt = argv.indexOf("--lock");
+    if (!target && lockAt < 0) die("缺少参数：ztheme check <slug> 或 ztheme check --file globals.css [或目录]");
     if (lockAt >= 0) {
       const maybe = argv[lockAt + 1];
       const lockPath = maybe && !maybe.startsWith("--") ? maybe : LOCK_FILE;
@@ -1130,7 +1145,13 @@ const main = async () => {
       if (writeMode) {
         for (const entry of plan.files) {
           if (!entry.diff) continue;
-          writeFileSync(join(root, entry.file), entry.after, "utf8");
+          const target = resolve(root, entry.file);
+          // 写盘前再卡一道：扫描结果若经符号链接或异常路径指向 root 外，绝不写
+          if (target !== resolve(root) && !target.startsWith(resolve(root) + sep)) {
+            console.error("[ztheme] 跳过越出 root 的写入：" + entry.file);
+            continue;
+          }
+          writeFileSync(target, entry.after, "utf8");
         }
         // 写后重扫：报告的是「现在还剩什么」，不是「刚才修了什么」。
         result = await auditProject(scanOptions);

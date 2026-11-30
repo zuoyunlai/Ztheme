@@ -1,4 +1,5 @@
 import type { AuditBadgeState } from "./theme-audit";
+import { AUDIT_STATE_COPY } from "./audit-status";
 
 /**
  * 可嵌入徽章的 SVG 生成（纯函数，有单测）。
@@ -14,17 +15,17 @@ const MESSAGES: Record<AuditBadgeState, { text: string; color: string; title: st
   verified: {
     text: "verified",
     color: "#4c1",
-    title: "verified（对比度、规则、CJK 三项通过）",
+    title: "verified（" + AUDIT_STATE_COPY.verified.detail + "）",
   },
   unverified: {
     text: "unverified",
     color: "#dfb317",
-    title: "unverified（存在无法判定的配对，不计为通过）",
+    title: "unverified（" + AUDIT_STATE_COPY.unverified.detail + "）",
   },
   failing: {
     text: "failing",
     color: "#e05d44",
-    title: "failing（对比度或规则未通过）",
+    title: "failing（" + AUDIT_STATE_COPY.failing.detail + "）",
   },
 };
 

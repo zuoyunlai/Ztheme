@@ -63,12 +63,22 @@ export type AuditReport = {
 /**
  * 三态徽章：
  * - verified：三项都过
- * - unverified：未通过且存在「判不了」的配对，不能算作失败，也不能算通过
- * - failing：其余未通过
+ * - failing：存在已知失败（对比度 / 规则断言 / CJK），哪怕同时有判不了的配对
+ * - unverified：没有已知失败，但存在「判不了」的配对，不能算通过
  */
-export function badgeStateOf(verified: boolean, unknownCount: number): AuditBadgeState {
+export function badgeStateOf(verified: boolean, unknownCount: number, failureCount = 0): AuditBadgeState {
   if (verified) return "verified";
+  if (failureCount > 0) return "failing";
   return unknownCount > 0 ? "unverified" : "failing";
+}
+
+/** 已知失败数：对比度 + 规则断言 + CJK。有已知失败时不能被 unknown 降级成「未验证」。 */
+export function failureCountOf(verification: VerificationReport): number {
+  return (
+    verification.contrast.fails.length +
+    verification.rules.failed.length +
+    (verification.cjk.ok ? 0 : 1)
+  );
 }
 
 /** 稳定排序：light → dark → 品牌按 id 字典序（light 在 dark 前）→ 配对按契约顺序。 */
@@ -119,7 +129,11 @@ export function assembleAudit(input: {
     origin,
     source,
     verified: verification.ok,
-    badgeState: badgeStateOf(verification.ok, verification.contrast.unknown.length),
+    badgeState: badgeStateOf(
+      verification.ok,
+      verification.contrast.unknown.length,
+      failureCountOf(verification)
+    ),
     contrast: {
       ok: verification.contrast.ok,
       fails: detailed.report.fails,
