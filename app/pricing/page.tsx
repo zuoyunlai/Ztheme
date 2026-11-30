@@ -140,6 +140,25 @@ export default function PricingPage() {
           </Card>
         </section>
 
+        <section className="mx-auto max-w-4xl">
+          <div className="bg-card/50 flex flex-col gap-6 rounded-2xl border p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+            <div className="space-y-2">
+              <h2 className="text-xl font-semibold">免费版也带完整校验</h2>
+              <p className="text-muted-foreground text-sm">
+                对比度、规则与 CJK 三项判定随主题一起生成；公开主题可以打开审计报告、嵌入徽章，命令行与 CI 同样可用。
+              </p>
+            </div>
+            <div className="flex shrink-0 flex-wrap gap-2">
+              <Button asChild variant="outline">
+                <Link href="/themes/modern-minimal/audit">看示例报告</Link>
+              </Button>
+              <Button asChild>
+                <Link href="/cli">了解 CLI</Link>
+              </Button>
+            </div>
+          </div>
+        </section>
+
         {/* FAQs Section */}
         <section className="mx-auto max-w-3xl space-y-8">
           <div className="space-y-2 text-center">

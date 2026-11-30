@@ -5,17 +5,16 @@ import { ArrowRight, Heart } from "lucide-react";
 
 import { ThemePreview } from "@/components/theme-preview";
 import { useTheme } from "@/components/theme-provider";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCommunityThemes } from "@/hooks/themes";
 import { formatCompactNumber } from "@/utils/format";
 
-/** 真实社区主题，替代原先的虚构评价位；没有已发布主题时整段不出现。 */
+/** 真实社区主题，替代原先的虚构评价位。 */
 export function CommunityStrip() {
   const { theme: mode } = useTheme();
   const { data, isLoading } = useCommunityThemes("popular");
   const themes = data?.pages.flatMap((page) => page.themes).slice(0, 6) ?? [];
-
-  if (!isLoading && themes.length === 0) return null;
 
   return (
     <section id="community" className="w-full py-20 md:py-28">
@@ -37,14 +36,29 @@ export function CommunityStrip() {
         </div>
 
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {isLoading
-            ? Array.from({ length: 3 }, (_, index) => (
-                <div key={index} className="space-y-2">
-                  <Skeleton className="h-40 w-full rounded-xl" />
-                  <Skeleton className="h-4 w-1/2" />
-                </div>
-              ))
-            : themes.map((theme) => (
+          {isLoading ? (
+            Array.from({ length: 3 }, (_, index) => (
+              <div key={index} className="space-y-2">
+                <Skeleton className="h-40 w-full rounded-xl" />
+                <Skeleton className="h-4 w-1/2" />
+              </div>
+            ))
+          ) : themes.length === 0 ? (
+            <div className="col-span-full space-y-4 rounded-xl border border-dashed p-10 text-center">
+              <p className="text-muted-foreground text-sm">
+                社区还没有公开主题。发布你的第一套，或者先在编辑器里用内置预设。
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                <Button asChild size="sm">
+                  <Link href="/editor/theme">打开编辑器</Link>
+                </Button>
+                <Button asChild size="sm" variant="outline">
+                  <Link href="/community">看看社区</Link>
+                </Button>
+              </div>
+            </div>
+          ) : (
+            themes.map((theme) => (
                 <Link
                   key={theme.id}
                   href={`/themes/${theme.themeId}`}
@@ -68,7 +82,8 @@ export function CommunityStrip() {
                     {theme.author.name || "匿名用户"}
                   </p>
                 </Link>
-              ))}
+              ))
+          )}
         </div>
       </div>
     </section>

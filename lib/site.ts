@@ -20,7 +20,7 @@ export const SITE_CONTACT_EMAIL = "zuoyunlai@outlook.com";
 export const SITE_TITLE = `${SITE_NAME} — 可视化设计系统编辑器`;
 
 export const SITE_DESCRIPTION =
-  "用 Ztheme 的可视化编辑器定制配色、排版与细节，为任何 Tailwind + CSS 变量项目生成可直接落地的设计系统，实时预览并一键导出。shadcn/ui 是其最佳拍档之一。";
+  "用 Ztheme 的可视化编辑器定制配色、排版与细节，为任何 Tailwind + CSS 变量项目生成可落地、可验证的设计系统，对比度、规则与 CJK 判定同源。shadcn/ui 是其最佳拍档之一。";
 
 /**
  * 首页 OG 图文案，与首页 hero 大标题对齐。
@@ -29,6 +29,6 @@ export const SITE_DESCRIPTION =
 export const HOME_OG = {
   title: "定制你的",
   titleAccent: "专属风格",
-  subtitle: "可视化设计系统编辑器 · 为任何 Tailwind 项目生成可落地的主题",
+  subtitle: "可视化设计系统编辑器 · 生成可落地、可验证的主题",
   tag: "Design System Editor",
 } as const;

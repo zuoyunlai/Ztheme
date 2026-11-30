@@ -88,6 +88,12 @@ export function Header({ isScrolled, mobileMenuOpen, setMobileMenuOpen }: Header
           ))}
         </nav>
         <div className="hidden cursor-pointer items-center gap-4 md:flex">
+          <Link
+            href="/cli"
+            className="text-muted-foreground hover:text-foreground hidden text-sm font-medium transition-colors lg:inline"
+          >
+            CLI
+          </Link>
           <motion.div
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}

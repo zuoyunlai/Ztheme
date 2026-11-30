@@ -21,11 +21,18 @@ const softwareApplicationJsonLd = {
   applicationCategory: "DesignApplication",
   operatingSystem: "Web",
   inLanguage: "zh-CN",
+  featureList: [
+    "可视化编辑颜色、排版、圆角与阴影",
+    "对比度、规则与 CJK 三项主题校验",
+    "CSS 变量、Tailwind 配置与 shadcn registry 导出",
+    "命令行与 CI 设计漂移检查",
+    "公开审计报告与三态徽章",
+  ],
   offers: {
     "@type": "Offer",
     price: "0",
     priceCurrency: "CNY",
-    description: "免费版包含核心编辑与导出功能",
+    description: "免费版包含核心编辑、校验与导出功能",
   },
 };
 
