@@ -83,6 +83,8 @@ const counts = {
  */
 const POLICY_ENFORCEMENT: Record<string, string> = {
   promptChangeRequiresEvalReapproval: "check:ai-eval",
+  apcaThresholdChangeRequiresParity: "check:parity",
+  deprecatedPresetNeedsReplacedByOrReason: "check:lifecycle",
 };
 
 const DECLARED_POLICIES = [
@@ -100,6 +102,13 @@ const promotionPolicy = {
   promptChangeRequiresEvalReapproval: true,
   /** 策略 → 执行它的 npm script（必须接进 npm run verify）。 */
   $enforcedBy: POLICY_ENFORCEMENT,
+  /**
+   * 门禁的保证边界：只校验执行点「存在且接进 verify」，
+   * 不校验它「真的在管这条策略」——后者机器判不了，仍需人工核对。
+   * 对应关系与每条的判据位置见 docs/presets/RULES-AND-LIFECYCLE.md。
+   */
+  $enforcedByNote:
+    "check:catalog 只验证执行点存在且已接入 verify，不验证其语义；映射需人工复核。",
   /** 没有机器执行、只能靠评审人盯着的策略。显式列出来，别让缺口隐形。 */
   $humanOnly: DECLARED_POLICIES.filter((key) => !POLICY_ENFORCEMENT[key]),
 };

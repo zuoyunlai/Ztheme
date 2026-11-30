@@ -32,12 +32,13 @@
     "deprecatedPresetNeedsReplacedByOrReason": true,
     "promptChangeRequiresEvalReapproval": true,
     "$enforcedBy": {
-      "promptChangeRequiresEvalReapproval": "check:ai-eval"
+      "promptChangeRequiresEvalReapproval": "check:ai-eval",
+      "apcaThresholdChangeRequiresParity": "check:parity",
+      "deprecatedPresetNeedsReplacedByOrReason": "check:lifecycle"
     },
+    "$enforcedByNote": "check:catalog 只验证执行点存在且已接入 verify，不验证其语义；映射需人工复核。",
     "$humanOnly": [
-      "newAssertionAxisRequiresConsumer",
-      "apcaThresholdChangeRequiresParity",
-      "deprecatedPresetNeedsReplacedByOrReason"
+      "newAssertionAxisRequiresConsumer"
     ]
   }
 }
