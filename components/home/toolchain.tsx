@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowUpRight, Braces, Paintbrush, Terminal } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CLI_VERSION } from "@/lib/cli-version";
 
 const CHANNELS = [
   {
@@ -18,7 +19,7 @@ const CHANNELS = [
     title: "命令行",
     description:
       "在本地或 CI 检查设计漂移、扫描页面契约；判定与站点同一套，失败返回非零退出码。",
-    snippet: "npx ztheme-cli@0.0.12 check --file app/globals.css --strict",
+    snippet: `npx ztheme-cli@${CLI_VERSION} check --file app/globals.css --strict`,
     href: "/cli",
     linkLabel: "查看 CLI 用法",
   },

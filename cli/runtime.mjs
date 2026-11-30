@@ -2,7 +2,14 @@ import { createHash } from "node:crypto";
 import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-export const BASE = (process.env.ZTHEME_BASE ?? "http://localhost:3001").replace(/\/$/, "");
+/**
+ * 默认端点：本机开发服务器。
+ *
+ * Ztheme 站点尚未上线公网，所以默认指向本地；自托管部署后用 ZTHEME_BASE 覆盖。
+ */
+export const DEFAULT_BASE = "http://localhost:3001";
+
+export const BASE = (process.env.ZTHEME_BASE ?? DEFAULT_BASE).replace(/\/$/, "");
 
 export const argv = process.argv.slice(2);
 export const cmd = argv[0];
@@ -17,6 +24,19 @@ export const die = (msg) => {
   console.error("[ztheme] " + msg);
   process.exit(1);
 };
+
+/**
+ * 连不上站点时的提示。
+ *
+ * 裸的 "fetch failed" 对第一次用的人毫无信息量：他不知道站点在哪，
+ * 也不知道该改哪个环境变量。
+ */
+export const unreachableHint = () =>
+  "连不上 Ztheme 站点（" + BASE + "）。" +
+  (BASE === DEFAULT_BASE
+    ? "站点尚未上线公网：请先在本地跑起 Ztheme（npm run dev，默认 3001 端口），" +
+      "或用 ZTHEME_BASE 指向你的自托管实例。"
+    : "确认该地址可访问，或用 ZTHEME_BASE 指向别的实例。");
 
 export const failWith = (msg, code = 1) => {
   console.error("[ztheme] " + msg);
@@ -44,7 +64,12 @@ export const fetchWithRetry = async (url, init, attempts = 5) => {
 };
 
 export const getJson = async (path) => {
-  const res = await fetchWithRetry(BASE + path);
+  let res;
+  try {
+    res = await fetchWithRetry(BASE + path);
+  } catch {
+    die(unreachableHint());
+  }
   if (!res.ok) die("请求失败 " + res.status + "：" + BASE + path);
   return res.json();
 };
@@ -52,15 +77,19 @@ export const getJson = async (path) => {
 /**
  * 可选端点：旧站点没有该路由时返回 null，不阻断 init。
  * 场景契约属于增强信息，缺失只跳过对应小节。
+ *
+ * 注意区分两种失败：**端点不存在**（HTTP 非 2xx）只跳过小节；
+ * **网络不可达**要报错——否则 init 会在站点连不上的情况下静默生成一份缺小节的 AGENTS.md。
  */
 export const getJsonOptional = async (path) => {
+  let res;
   try {
-    const res = await fetchWithRetry(BASE + path);
-    if (!res.ok) return null;
-    return await res.json();
+    res = await fetchWithRetry(BASE + path);
   } catch {
-    return null;
+    die(unreachableHint());
   }
+  if (!res.ok) return null;
+  return await res.json();
 };
 
 /**

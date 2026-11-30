@@ -11,6 +11,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CLI_VERSION } from "@/lib/cli-version";
+import { PageViewBeacon } from "@/components/page-view-beacon";
 import { SITE_REPO } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
@@ -27,18 +29,17 @@ const STEPS = [
   {
     title: "首次接入",
     body: "拉取一套主题，生成 CSS、锁文件与 AGENTS.md；之后每次改动都能对照锁文件检查。",
-    command: "npx ztheme-cli@0.0.12 init modern-minimal --dir .",
+    command: `npx ztheme-cli@${CLI_VERSION} init modern-minimal --dir .`,
   },
   {
     title: "检查漂移",
     body: "把 globals.css 交给站点同一套判定；不达标与无法判定在 --strict 下都算失败。",
-    command:
-      "npx ztheme-cli@0.0.12 check --file app/globals.css --rules modern-minimal --strict",
+    command: `npx ztheme-cli@${CLI_VERSION} check --file app/globals.css --rules modern-minimal --strict`,
   },
   {
     title: "扫描页面",
     body: "检查组件里的硬编码颜色、缺失的语义 token 与场景契约，输出可进 CI 的 JSON。",
-    command: "npx ztheme-cli@0.0.12 audit --json",
+    command: `npx ztheme-cli@${CLI_VERSION} audit --json`,
   },
 ] as const;
 
@@ -94,8 +95,13 @@ const CI_SNIPPET = `- uses: actions/checkout@v4
 - uses: actions/setup-node@v4
   with:
     node-version: 24
-- run: npx --yes ztheme-cli@0.0.12 check --file app/globals.css --strict
-- run: npx --yes ztheme-cli@0.0.12 audit --json > ztheme-audit.json`;
+- run: npx --yes ztheme-cli@${CLI_VERSION} check --file app/globals.css --strict
+  env:
+    # 指向可访问的 Ztheme 实例（站点尚未上线公网，这里填你的部署地址）
+    ZTHEME_BASE: https://ztheme.example.com
+- run: npx --yes ztheme-cli@${CLI_VERSION} audit --json > ztheme-audit.json
+  env:
+    ZTHEME_BASE: https://ztheme.example.com`;
 
 function CodeBlock({ children, wrap = false }: { children: string; wrap?: boolean }) {
   return (
@@ -113,6 +119,7 @@ function CodeBlock({ children, wrap = false }: { children: string; wrap?: boolea
 export default function CliPage() {
   return (
     <div className="from-background via-background to-muted/20 relative isolate min-h-screen bg-gradient-to-br">
+      <PageViewBeacon event="CLI_PAGE_VIEWED" properties={{ cliVersion: CLI_VERSION }} />
       <div className="absolute inset-0 -z-10 overflow-hidden">
         <div className="bg-primary/10 absolute top-0 right-0 size-80 translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl" />
         <div className="bg-secondary/10 absolute bottom-0 left-0 size-80 -translate-x-1/2 translate-y-1/2 rounded-full blur-3xl" />
@@ -130,8 +137,12 @@ export default function CliPage() {
             从主题库拉取配色，检查令牌漂移，并把对比度、CJK 回退与场景契约接进 CI。
             判定统一在站点计算，本地和流水线得到同一个结论。
           </p>
+          <p className="text-muted-foreground mx-auto max-w-2xl text-sm text-balance">
+            站点尚未上线公网：CLI 的判定由站点计算，需要一个可访问的实例——
+            本地开发用默认的 http://localhost:3001，自托管部署后用 ZTHEME_BASE 指向它。
+          </p>
           <div className="mx-auto max-w-xl">
-            <CodeBlock>{`npx ztheme-cli@0.0.12 --help`}</CodeBlock>
+            <CodeBlock>{`npx ztheme-cli@${CLI_VERSION} --help`}</CodeBlock>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3">
             <Button asChild size="lg">
@@ -152,7 +163,8 @@ export default function CliPage() {
           <div className="space-y-2 text-center">
             <h2 className="text-3xl font-bold tracking-tight">三步上手</h2>
             <p className="text-muted-foreground text-sm">
-              第一次接入、日常检查、提交前扫描，各一条命令。
+              第一次接入、日常检查、提交前扫描，各一条命令。三条命令都要连上一个可访问的
+              Ztheme 实例：默认指向本机的 http://localhost:3001，用 ZTHEME_BASE 覆盖。
             </p>
           </div>
           <div className="grid gap-6 md:grid-cols-3">
