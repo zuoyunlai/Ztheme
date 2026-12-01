@@ -33,6 +33,7 @@
     "check:scenes": "node --import tsx scripts/scenes-check.ts --strict && node --import tsx scripts/gen-scenes.ts --check",
     "gen:scenes": "node --import tsx scripts/gen-scenes.ts",
     "theme:to-dsh": "node scripts/ztheme-to-dsh.mjs",
+    "audit:to-dsh": "node --import tsx scripts/audit-theme-to-dsh.ts",
     "check:rules": "node scripts/check-rules.mjs",
     "check:ai-eval": "node --import tsx scripts/eval-ai-themes.ts",
     "eval:ai-live": "node --conditions=react-server --import tsx scripts/eval-ai-live.ts",

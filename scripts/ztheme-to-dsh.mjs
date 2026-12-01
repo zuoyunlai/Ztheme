@@ -254,58 +254,74 @@ const LADDER_STEPS = {
  * 同向修补：一条面层链只允许一个方向。
  *
  * 方向不预设成「加深」，而是取自这套主题自己写过的面——深色里卡片必然更亮
- * （契约的 dark-sunken 会拦），浅色里亮与暗都合法。起算点也取作者写到的最外层：
- * 浮层一旦是作者写的，就从浮层继续，而不是把浮层拽回卡片那一侧。
+ * （契约的 dark-sunken 会拦），浅色里亮与暗都合法。
  *
- * 为什么：作者可能刻意让浮层落在另一侧（catppuccin 的灰浮层、starry-night 的米色浮层，
- * 契约里已声明成 accepted）。把派生层接在**作者的最后一个面**后面，才既不改他的设计、
- * 又消掉「派生层跟作者对台」这种转换器自己造出来的混合。
+ * 两条边界：
+ *  - 浅色下作者写过的面一律不动，派生层从它后面继续；深色相反——浮层沉到卡片之下是缺陷，
+ *    全部从底色重铺。catppuccin 的灰浮层、starry-night 的米色浮层因此能原样保留。
+ *  - 逐级按「前一个面」推进，而不是从卡片一次性加档：中间某层被作者写得很高时
+ *    （catppuccin 深色浮层比卡片高 0.15），从卡片算会把后面的层压到它下面。
  *
- * dark 例外：深色浮层沉到卡片之下是缺陷（契约的 open 项就是这么来的），一律从卡片重修。
- * light 只修「派生出来、没人写过」的层。
+ * 平铺主题（卡片与底同值）没有一级面，但作者可能写了浮层——先把一级面补在底色与浮层之间，
+ * 否则会出现「派生的一级面沉、浮层却浮着」。
  */
 function repairStack(out, scheme, bgHex, authored, rows, decisions) {
-  const l1 = out["--dsw-alias-bg-layer-1"];
-  const l2Hex = out["--dsw-alias-bg-layer-2"];
-  if (!l1 || !bgHex) {
-    // 卡片与底同值（平铺主题）时一级面不存在，但作者可能仍写了浮层——
-    // 那也要让后面的派生层跟着浮层走，否则会「浮层浮着、更深的层沉下去」。
-    if (!(scheme === "light" && authored.has("--dsw-alias-bg-layer-2") && l2Hex && bgHex)) return;
+  const L1 = "--dsw-alias-bg-layer-1";
+  const L2 = "--dsw-alias-bg-layer-2";
+  const bgH = bgHex ? hslOf(bgHex)[2] : null;
+  if (bgH === null) return;
+
+  const l1Hex = out[L1];
+  const l2Hex = out[L2];
+  const honored = scheme === "light" ? authored : new Set();
+  const order = LADDER_STEPS[scheme];
+  const step1 = scheme === "dark" ? DARK_LADDER[L1] : 0.03;
+  const HI = scheme === "dark" ? 0.62 : 0.985;
+  const LO = scheme === "dark" ? 0 : 0.5;
+
+  // 两个面都没有就是平铺主题（卡片与浮层都跟底同值），没有链可修
+  if (!l1Hex && !l2Hex) return;
+
+  const level = (hex) => (hex ? hslOf(hex)[2] : null);
+
+  // 方向：卡片优先，没有卡片就用浮层相对底色的朝向；深色恒定向上
+  let dir = 0;
+  for (const hex of [l1Hex, l2Hex]) {
+    const d = level(hex);
+    if (d === null || Math.abs(d - bgH) <= 0.005) continue;
+    dir = d > bgH ? 1 : -1;
+    break;
   }
-  const bgH = hslOf(bgHex)[2];
-
-  // 起算面：浅色若作者写了浮层，就从浮层继续；否则从卡片。
-  const fromLayer2 = scheme === "light" && authored.has("--dsw-alias-bg-layer-2") && !!l2Hex;
-  const startHex = fromLayer2 ? l2Hex : l1;
-  const [h1, s1, base1] = hslOf(startHex);
-
-  // 方向：有作者浮层时用它相对上一级（或底色）的朝向，否则用卡片相对底色的朝向。
-  let delta = base1 - bgH;
-  if (fromLayer2) delta = base1 - (l1 ? hslOf(l1)[2] : bgH);
-  if (Math.abs(delta) <= 0.005) {
-    decisions.push(scheme + "：面层与底色同值，按平铺保留，不做修补");
-    return;
+  if (!dir) {
+    if (scheme === "dark" && l2Hex) dir = 1;
+    else {
+      decisions.push(scheme + "：面层与底色同值，按平铺保留，不做修补");
+      return;
+    }
   }
-  const dir = delta > 0 ? 1 : -1;
-  const limit = scheme === "dark" ? 0.62 : dir > 0 ? 0.985 : 0.5;
 
-  for (const [anchor, step] of LADDER_STEPS[scheme]) {
-    if (scheme === "light" && authored.has(anchor)) continue;
-    const raw = base1 + dir * step;
-    const target =
-      dir > 0 ? Math.min(raw, Math.max(limit, base1)) : Math.max(raw, Math.min(limit, base1));
-    const curHex = out[anchor];
-    const cur = curHex ? hslOf(curHex)[2] : null;
-    const already = cur !== null && (cur - target) * dir >= 0;
-    if (already) continue;
-    const hex = hslHex(h1, s1, target);
-    if (hex === curHex) continue;
+  // 下一档：沿方向推进，但不许越过上一级（贴到上限/下限就持平，不能回头）
+  const nextLevel = (prev, step) =>
+    dir > 0
+      ? prev >= HI
+        ? prev
+        : Math.min(prev + step, HI)
+      : prev <= LO
+        ? prev
+        : Math.max(prev - step, LO);
+
+  let refHex = l1Hex ?? l2Hex;
+  let [rh, rs] = hslOf(refHex);
+
+  const write = (anchor, target, curHex, why) => {
+    const hex = hslHex(rh, rs, target);
+    if (hex === curHex) return false;
     out[anchor] = hex;
     rows.push({
       scheme,
       kind: "surface-fix",
       anchor,
-      label: "层序修补（沿卡片方向 " + (dir > 0 ? "提亮" : "压暗") + "）",
+      label: "层序修补（" + (dir > 0 ? "提亮" : "压暗") + "方向）",
       from: curHex ? "重算" : "派生值待顶替",
       raw: curHex || "",
       hex,
@@ -318,13 +334,47 @@ function repairStack(out, scheme, bgHex, authored, rows, decisions) {
         anchor +
         " 到 " +
         hex +
-        "（卡片 " +
-        l1 +
-        " 相对底色 " +
-        (delta >= 0 ? "+" : "") +
-        delta.toFixed(3) +
-        "，不同向就会对台）"
+        "（" +
+        why +
+        "）"
     );
+    return true;
+  };
+
+  let prev;
+  if (!l1Hex) {
+    // 没有一级面：深色下派生给的一级面本来就在底色之上，从底色起算即可；
+    // 浅色下派生的一级面往往比底还暗（插件按逐级压暗铺），得先补出来，
+    // 否则会「派生的一级面沉、作者写的浮层却浮着」。
+    prev = bgH;
+    if (scheme === "light" && honored.has(L2)) {
+      const target = nextLevel(prev, step1);
+      if (write(L1, target, undefined, "卡片与底色同值，先把一级面补在底色与浮层之间"))
+        prev = target;
+    }
+  } else {
+    prev = level(l1Hex);
+  }
+
+  for (const [anchor, step] of order) {
+    const curHex = out[anchor];
+    const cur = level(curHex);
+
+    // 浅色下作者写过的面：不动，但方向跟着它走（接住作者最后一段朝向）
+    if (cur !== null && honored.has(anchor)) {
+      const d = cur - prev;
+      if (Math.abs(d) > 0.005) dir = d > 0 ? 1 : -1;
+      prev = cur;
+      continue;
+    }
+
+    const target = nextLevel(prev, step);
+    if (cur !== null && (cur - target) * dir >= 0) {
+      prev = cur;
+      continue;
+    }
+    if (write(anchor, target, curHex, "上一级在 " + prev.toFixed(3) + "，不同向就会对台"))
+      prev = target;
   }
 }
 
