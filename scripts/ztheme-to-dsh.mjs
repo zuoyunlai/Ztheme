@@ -13,8 +13,12 @@
  *   --print          只打印，不落盘
  *   --no-verify      跳过插件派生引擎校验（没有装插件时用）
  *   --plugin <dir>   dsh-zhuoer-theme 仓库/安装目录（默认自动探测）
+ *   --apply          写进运行实例的偏好镜像（下次启动生效），打印回滚命令
+ *   --profile <name> 指定写哪个 profile（默认按 pref.json 最近修改时间猜，会打印候选）
  *
  * 用法：npm run theme:to-dsh -- <slug | URL | 本地 json> [选项]
+ *   尖括号是占位符，真跑要换成具体值（如 `soft-pop`）。PowerShell 把 < > 当保留符号，
+ *   写成 `npm run theme:to-dsh -- soft-pop --apply --profile desktop` 即可。
  *
  * 退出码：0 全部通过 / 1 校验有 FAIL / 2 参数或抓取失败
  *
@@ -44,7 +48,7 @@ const valueOf = (name) => {
   return i >= 0 ? argv[i + 1] : undefined;
 };
 // 更稳的位置参数解析：跳过所有 --x 及其值
-const VAL_FLAGS = new Set(["--base", "--id", "--label", "--out", "--plugin"]);
+const VAL_FLAGS = new Set(["--base", "--id", "--label", "--out", "--plugin", "--profile"]);
 const positionalArgs = [];
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i];
@@ -434,9 +438,67 @@ async function loadItem(src) {
   const url = /^https?:\/\//.test(src)
     ? src.replace(/\/themes\/([^/?#]+).*$/, "/r/themes/$1")
     : new URL("/r/themes/" + src, SITE).href;
-  const res = await fetch(url);
-  if (!res.ok) die("抓取失败 " + url + " → HTTP " + res.status, 2);
-  return { item: await res.json(), from: url };
+  let res = null;
+  try {
+    res = await fetch(url);
+  } catch {
+    res = null;
+  }
+  if (res && res.ok) return { item: await res.json(), from: url };
+
+  // 站点没起或抓不到时退回仓内预设：离线也能跑 `-- soft-pop`，不用先开 dev server
+  if (!/^https?:\/\//.test(src) && /^[a-z0-9-]+$/.test(src)) {
+    const local = localPreset(src);
+    if (local) {
+      console.error(
+        "[ztheme-to-dsh] 抓不到 " + url + "，改用仓内预设 " + src + "（utils/theme-presets.ts）"
+      );
+      return { item: local, from: "local:" + src };
+    }
+  }
+  die(
+    "抓取失败 " +
+      url +
+      " → HTTP " +
+      (res ? res.status : "连接失败") +
+      "；站点没起时可只给预设 slug 走仓内副本",
+    2
+  );
+}
+
+/**
+ * 从 utils/theme-presets.ts 里抠一套预设，形状与 /r/themes/<slug> 的 cssVars 一致。
+ * 刻意手写解析而不用 tsx 动态 import：本脚本要能被裸 node 直接跑，不额外挂 loader。
+ */
+function localPreset(slug) {
+  const file = join(here, "..", "utils", "theme-presets.ts");
+  if (!existsSync(file)) return null;
+  const src = readFileSync(file, "utf8");
+  const block = src.slice(
+    src.indexOf("const RAW_PRESETS"),
+    src.indexOf("export const defaultPresets")
+  );
+  const marks = [...block.matchAll(/^ {2}"?([a-z0-9-]+)"?: \{/gm)].map((m) => ({
+    slug: m[1],
+    at: m.index,
+  }));
+  const at = marks.findIndex((m) => m.slug === slug);
+  if (at < 0) return null;
+  const chunk = block.slice(marks[at].at, at + 1 < marks.length ? marks[at + 1].at : block.length);
+  const li = chunk.indexOf("light: {");
+  const di = chunk.indexOf("dark: {");
+  if (li < 0 || di < 0) return null;
+  const parse = (s) => {
+    const out = {};
+    const re = /^ {8}"?([a-z0-9-]+)"?: "([^"]+)",?$/gm;
+    let m;
+    while ((m = re.exec(s))) out[m[1]] = m[2];
+    return out;
+  };
+  return {
+    name: slug,
+    cssVars: { theme: {}, light: parse(chunk.slice(li, di)), dark: parse(chunk.slice(di)) },
+  };
 }
 
 // ---------- 主流程 ----------
@@ -783,30 +845,66 @@ if (!flag("--print")) console.error("[ztheme-to-dsh] 已写入 " + join(outDir, 
 // 插件启动时会 GET /dsh-zhuoer-theme/api/pref，只在 remote.savedAt > localSaved 时才采纳，
 // 所以写镜像的语义是「下次打开页面生效」，且不会覆盖用户本地更新的那份。
 if (flag("--apply")) {
-  const applied = applyToPref(spec, outDir);
-  console.error("\n[ztheme-to-dsh] 已写入实例偏好：" + applied.prefPath);
-  console.error("  主题：" + spec.id + "（" + spec.label + "）  备份：" + applied.backupPath);
-  console.error("  生效方式：刷新 DSH 页面。切回：" + applied.revert);
+  // 校验有 FAIL 就先别写进实例：写入等于让整套 UI 用上对比度不达标的文字色，
+  // 而且「写了才发现」比「没写」更难收拾。要看效果可以 --force。
+  const fails = verify ? verify.checks.filter((c) => !c.pass) : [];
+  if (fails.length && !flag("--force")) {
+    console.error("\n[ztheme-to-dsh] 派生校验有 " + fails.length + " 条 FAIL，没有写入实例偏好：");
+    for (const f of fails) console.error("  FAIL " + f.name + " → " + f.detail);
+    console.error("  要么修主题，要么加 --force 强制写入（文字对比不达标也照装）");
+    process.exitCode = 1;
+  } else {
+    const applied = applyToPref(spec, outDir);
+    console.error("\n[ztheme-to-dsh] 已写入实例偏好：" + applied.prefPath);
+    console.error("  主题：" + spec.id + "（" + spec.label + "）  备份：" + applied.backupPath);
+    console.error(
+      "  生效方式：**退出 DSH 再打开**（客户端只在启动时比对 savedAt，刷新页面不重读）。切回："
+    );
+    console.error("  " + applied.revert);
+  }
 }
 
 function applyToPref(specIn, dir) {
   const home = process.env.USERPROFILE || process.env.HOME || "";
-  const cands = [];
   const profiles = join(home, ".dsh", "profiles");
-  if (existsSync(profiles)) {
-    for (const name of readdirSync(profiles)) {
-      const p = join(profiles, name, "dsh-zhuoer-theme", "pref.json");
-      if (existsSync(p)) cands.push(p);
-    }
-  }
-  const glob = join(home, ".dsh", "dsh-zhuoer-theme", "pref.json");
-  if (existsSync(glob)) cands.push(glob);
-  if (!cands.length) die("找不到 zhuoer 的 pref.json（先启动一次 DSH）", 2);
-  const withTime = cands.map((p) => ({ p, t: statSync(p).mtimeMs }));
-  withTime.sort((a, b) => b.t - a.t);
-  const prefPath = withTime[0].p;
+  const wanted = valueOf("--profile");
 
-  const previous = JSON.parse(readFileSync(prefPath, "utf8"));
+  // 显式指定 profile：只认它，找不到就报错，不猜
+  let prefPath = "";
+  if (wanted) {
+    prefPath = join(profiles, wanted, "dsh-zhuoer-theme", "pref.json");
+    if (!existsSync(prefPath)) {
+      die(
+        "--profile " + wanted + " 下没有 pref.json（先启动一次该 profile 的 DSH）：" + prefPath,
+        2
+      );
+    }
+  } else {
+    // 没指定就按 mtime 取最新的那个——但这台机器上可能同时有 web / desktop / 测试 profile，
+    // 猜错就会写进没人用的那份、看着像「改了没生效」。所以把候选与选中项都打出来。
+    const cands = [];
+    if (existsSync(profiles)) {
+      for (const name of readdirSync(profiles)) {
+        const p = join(profiles, name, "dsh-zhuoer-theme", "pref.json");
+        if (existsSync(p)) cands.push({ p, name, t: statSync(p).mtimeMs });
+      }
+    }
+    const glob = join(home, ".dsh", "dsh-zhuoer-theme", "pref.json");
+    if (existsSync(glob)) cands.push({ p: glob, name: "(全局)", t: statSync(glob).mtimeMs });
+    if (!cands.length) die("找不到 zhuoer 的 pref.json（先启动一次 DSH）", 2);
+    cands.sort((a, b) => b.t - a.t);
+    prefPath = cands[0].p;
+    console.error(
+      "[ztheme-to-dsh] 没给 --profile，按最近修改时间选中 " +
+        cands[0].name +
+        " 的 pref；候选：" +
+        cands.map((c) => c.name).join(" / ") +
+        "。写错了就在重跑时加 --profile <name>"
+    );
+  }
+
+  // 容忍 BOM：别的编辑器/工具写过 pref.json 时会带上，JSON.parse 会当场炸
+  const previous = JSON.parse(readFileSync(prefPath, "utf8").replace(/^\uFEFF/, ""));
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   const backupPath = join(dir, "pref-backup-" + stamp + ".json");
   writeFileSync(backupPath, JSON.stringify(previous, null, 2) + "\n", "utf8");
