@@ -883,7 +883,12 @@ if (argv.includes("--aa-shift")) {
  */
 function tintPureWhiteScheme(table, scheme, decisions) {
   const bg = table["--dsw-alias-bg-base"];
-  if (typeof bg !== "string" || bg.toLowerCase() !== "#ffffff") return;
+  if (typeof bg !== "string" || !/^#[0-9a-f]{6}$/i.test(bg)) return;
+  // 纯白与近白（#fafafa 这一类）一起处理：它们同样没有品牌色相、同样贴着亮度顶端，
+  // 只认 #ffffff 会把 13 套浅色底里的一大半漏掉。
+  const n0 = parseInt(bg.slice(1), 16);
+  const ch0 = [(n0 >> 16) & 255, (n0 >> 8) & 255, n0 & 255];
+  if (Math.min(...ch0) < 250) return;
   const brand = table["--dsw-alias-brand-primary"];
   if (!/^#[0-9a-f]{6}$/i.test(brand || "")) return;
 
@@ -892,16 +897,17 @@ function tintPureWhiteScheme(table, scheme, decisions) {
   const mix = (a, b) => Math.round(a * 0.97 + b * 0.03);
   const n = parseInt(brand.slice(1), 16);
   const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  // 与「当前底色」混合，而不是与纯白混合：近白底色本来就比纯白暗，直接换成混白会把它提亮
   const tinted =
     "#" +
-    [mix(255, ch[0]), mix(255, ch[1]), mix(255, ch[2])]
+    [mix(ch0[0], ch[0]), mix(ch0[1], ch[1]), mix(ch0[2], ch[2])]
       .map((v) => v.toString(16).padStart(2, "0"))
       .join("");
-  if (tinted === "#ffffff") return;
+  if (tinted === bg.toLowerCase()) return;
 
   table["--dsw-alias-bg-base"] = tinted;
   decisions.push(
-    scheme + "：纯白底 " + bg + " → " + tinted + "（混入 3% 品牌色相，给白卡留出向上的空间）"
+    scheme + "：白底 " + bg + " → " + tinted + "（混入 3% 品牌色相，给白卡留出向上的空间）"
   );
 }
 

@@ -189,7 +189,7 @@ function fixtureOf(slug: string): { dir: string; file: string } {
   return { dir, file };
 }
 
-function convert(slug: string, file: string): Record<string, TokenTable> {
+function convert(slug: string, file: string, extra: string[] = []): Record<string, TokenTable> {
   const out = execFileSync(
     process.execPath,
     [
@@ -201,6 +201,7 @@ function convert(slug: string, file: string): Record<string, TokenTable> {
       "probe-" + slug,
       "--label",
       "probe-" + slug,
+      ...extra,
     ],
     { cwd: ROOT, encoding: "utf8", maxBuffer: 32 * 1024 * 1024 }
   );
@@ -208,6 +209,122 @@ function convert(slug: string, file: string): Record<string, TokenTable> {
 }
 
 type Row = { key: string; colors: string[]; deltas: number[]; source: "engine" | "spec" };
+
+/**
+ * 令牌级渲染对照（--render）：把几套主题转成 DSH 令牌，铺一页「侧栏 + 卡片 + 菜单 + 阶梯条」。
+ *
+ * 刻意说清边界：这不是 DSH 真机渲染，DOM 是这里画的、颜色是 DSH 实际会拿到的令牌值
+ * （插件自己的 buildCustomTokens 算出来的）。真机观感还得装进 DSH 看，但「面层关系是否成立、
+ * 卡片与菜单是不是同一族」这类判断，用它就能在不起实例的情况下看清。
+ */
+function renderHtml(
+  slugs: string[],
+  tables: { slug: string; light: TokenTable; dark: TokenTable }[]
+): string {
+  const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const panel = (slug: string, mode: string, t: TokenTable): string => {
+    const vars = Object.entries(t)
+      .filter(([k, val]) => k.startsWith("--dsw-") && typeof val === "string")
+      .map(([k, val]) => `${k}:${val}`)
+      .join(";");
+    const v = (k: string) => `var(${k})`;
+    const chips = [
+      "--dsw-alias-bg-base",
+      "--dsw-alias-bg-layer-1",
+      "--dsw-alias-bg-layer-2",
+      "--dsw-alias-bg-layer-3",
+      "--dsw-alias-bg-layer-4",
+    ]
+      .map((k) => `<div class="chip" style="background:${v(k)}"></div>`)
+      .join("");
+    // 色值单独一行写：色块本身深浅不一，压在上面的字要么看不见、要么靠混合模式反相后更糊
+    const legend = [
+      "--dsw-alias-bg-base",
+      "--dsw-alias-bg-layer-1",
+      "--dsw-alias-bg-layer-2",
+      "--dsw-alias-bg-layer-3",
+      "--dsw-alias-bg-layer-4",
+    ]
+      .map((k) => `${k.replace("--dsw-alias-bg-", "")} ${esc(String(t[k] ?? "-"))}`)
+      .join(" · ");
+    return `<section class="panel" data-mode="${mode}" style="${vars}">
+  <div class="side" style="background:${v("--dsw-specific-sidebar-fill")};border-right:1px solid ${v(
+    "--dsw-alias-border-l1"
+  )}">
+    <div class="brand" style="color:${v("--dsw-alias-label-primary")}">${esc(slug)}</div>
+    <div class="nav on" style="background:${v("--dsw-specific-sidebar-nav-item-active")};color:${v(
+      "--dsw-alias-label-primary"
+    )}">会话</div>
+    <div class="nav" style="color:${v("--dsw-alias-label-secondary")}">插件</div>
+    <div class="nav" style="color:${v("--dsw-alias-label-tertiary")}">记忆系统</div>
+  </div>
+  <div class="main" style="background:${v("--dsw-alias-bg-base")};color:${v("--dsw-alias-label-primary")}">
+    <div class="card" style="background:${v("--dsw-alias-card-fill")};border:1px solid ${v(
+      "--dsw-alias-border-l1"
+    )}">
+      <b>卡片</b> <span class="meta" style="color:${v("--dsw-alias-label-tertiary")}">card-fill ${
+        t["--dsw-alias-card-fill"] ?? ""
+      }</span>
+      <p style="color:${v("--dsw-alias-label-secondary")}">正文压在卡片上，看它和页面是不是两层。</p>
+      <code style="background:${v("--dsw-alias-markdown-code-block")};color:${v(
+        "--dsw-alias-label-primary"
+      )}">npm run audit:to-dsh</code>
+      <input value="输入框" style="background:${v("--dsw-specific-input-major")};border:1px solid ${v(
+        "--dsw-alias-border-l2"
+      )};color:${v("--dsw-alias-label-primary")}"/>
+      <button style="background:${v("--dsw-alias-button-primary-fill")};color:${v(
+        "--dsw-alias-label-primary-foreground"
+      )}">主按钮</button>
+    </div>
+    <div class="menu" style="background:${v("--dsw-alias-hovercard-bg")};border:1px solid ${v(
+      "--dsw-alias-border-l1"
+    )};color:${v("--dsw-alias-label-primary")}">
+      <div class="item">菜单项一</div>
+      <div class="item" style="background:${v("--dsw-alias-interactive-bg-hover")}">悬停项</div>
+    </div>
+    <div class="ladder">${chips}</div>
+    <div class="legend">${esc(legend)}</div>
+  </div>
+</section>`;
+  };
+
+  const body = tables
+    .map(
+      (t) =>
+        `<h2>${esc(t.slug)}</h2><div class="pair">${panel(t.slug, "light", t.light)}${panel(
+          t.slug,
+          "dark",
+          t.dark
+        )}</div>`
+    )
+    .join("\n");
+
+  return `<!doctype html><meta charset="utf-8"><title>ztheme → DSH 面层对照</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin:0; padding:24px; background:#0e0e10; font:14px/1.6 "Segoe UI",system-ui,sans-serif; }
+  h2 { color:#e8e8ea; font-size:16px; margin:26px 0 10px; font-weight:600; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .panel { display:flex; height:330px; border-radius:12px; overflow:hidden; box-shadow:0 1px 3px rgba(0,0,0,.5); }
+  .side { width:34%; padding:12px; display:flex; flex-direction:column; gap:6px; }
+  .brand { font-weight:600; font-size:15px; margin-bottom:6px; }
+  .nav { padding:6px 8px; border-radius:6px; font-size:13px; }
+  .main { flex:1; padding:14px; position:relative; display:flex; flex-direction:column; gap:10px; }
+  .card { padding:12px; border-radius:10px; display:flex; flex-direction:column; gap:8px; font-size:13px; }
+  .card p { margin:0; font-size:12.5px; }
+  .card code { padding:3px 6px; border-radius:5px; font-size:12px; }
+  .card input { padding:5px 8px; border-radius:6px; font-size:12px; }
+  .card button { align-self:flex-start; padding:5px 12px; border:0; border-radius:6px; font-size:12.5px; }
+  .meta { font-size:10.5px; }
+  .menu { position:absolute; right:16px; top:64px; width:150px; padding:4px; border-radius:8px; font-size:12.5px; box-shadow:0 8px 18px rgba(0,0,0,.35); }
+  .item { padding:6px 8px; border-radius:5px; }
+  .ladder { display:flex; gap:6px; margin-top:auto; }
+  .chip { flex:1; height:44px; border-radius:6px; }
+  .legend { font-size:10px; line-height:1.5; opacity:.55; color:currentColor; word-spacing:2px; }
+</style>
+${body}
+<!-- themes: ${slugs.join(", ")} -->`;
+}
 
 async function main(): Promise<void> {
   if (valueOf("--fixture")) {
@@ -236,6 +353,46 @@ async function main(): Promise<void> {
 
   const rows: Row[] = [];
   let skipped = 0;
+
+  // 令牌级渲染对照：给几套主题生成一页 HTML（不是 DSH 真机，颜色是插件算出的真实令牌值）
+  if (args.includes("--render")) {
+    if (!engine) {
+      console.error("[audit:to-dsh] --render 需要插件引擎（找不到 dsh-zhuoer-theme）");
+      process.exit(2);
+    }
+    const list = (valueOf("--themes") ?? "modern-minimal,catppuccin,mocha-mousse")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const unknown = list.filter((s) => !presets[s]);
+    if (unknown.length) {
+      console.error("[audit:to-dsh] 没有这些预设：" + unknown.join(", "));
+      process.exit(2);
+    }
+    const tables: { slug: string; light: TokenTable; dark: TokenTable }[] = [];
+    for (const slug of list) {
+      const { dir, file } = fixtureOf(slug);
+      try {
+        const spec = convert(slug, file, ["--tint-white", "--aa-shift"]);
+        const sane = engine.sanitizeCustomSpec(spec);
+        if (!sane) {
+          console.error("[audit:to-dsh] " + slug + " 的 spec 被 sanitize 拒绝，跳过");
+          continue;
+        }
+        tables.push({
+          slug,
+          light: engine.buildCustomTokens(sane, "light"),
+          dark: engine.buildCustomTokens(sane, "dark"),
+        });
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    }
+    const out = resolve(valueOf("--out") ?? join(ROOT, ".tmp", "render.html"));
+    writeFileSync(out, renderHtml(list, tables), "utf8");
+    console.log("[audit:to-dsh] 渲染对照已写入 " + out + "（" + tables.length + " 套）");
+    return;
+  }
 
   for (const slug of Object.keys(presets)) {
     const { dir, file } = fixtureOf(slug);
