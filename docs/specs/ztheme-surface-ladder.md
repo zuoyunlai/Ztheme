@@ -107,7 +107,8 @@ npm run check:surface -- --json   # 机器可读（含 contract / counts / findi
 | 浅色三层全同 | 9/41 套 | 同上 |
 | 倒置（本门禁，现状） | 2 条，均为 accepted（catppuccin、starry-night），open 0 | `npm run check:surface -- --list` |
 | 倒置（首次上线时） | 4 条：2 条 accepted、2 条 open（t3-chat、tangerine，已改数据） | 同上 |
-| 台阶不可见 | 3 条 | 同上 |
+| 台阶不可见（现状） | 0 条 | `npm run check:surface -- --list` |
+| 台阶不可见（首次上线时） | 3 条：violet-bloom 浅色浮层、darkmatter 深色两处；均已统一取值 | 同上 |
 | 绝对覆盖（改造前）vs 相对阶梯（插件真实引擎） | 深色 9/42 vs 1/42，浅色 30/42 vs 2/42 | 用插件 `buildCustomTokens` 做 A/B |
 
 ## 9. 风险与反方

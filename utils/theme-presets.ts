@@ -90,7 +90,7 @@ const RAW_PRESETS: Record<string, ThemePreset> = {
         foreground: "#000000",
         card: "#fdfdfd",
         "card-foreground": "#000000",
-        popover: "#fcfcfc",
+        popover: "#fdfdfd",
         "popover-foreground": "#000000",
         primary: "#7033ff",
         "primary-foreground": "#ffffff",
@@ -3295,7 +3295,7 @@ const RAW_PRESETS: Record<string, ThemePreset> = {
       dark: {
         background: "#121113",
         foreground: "#c1c1c1",
-        card: "#121212",
+        card: "#121113",
         "card-foreground": "#c1c1c1",
         popover: "#121113",
         "popover-foreground": "#c1c1c1",
