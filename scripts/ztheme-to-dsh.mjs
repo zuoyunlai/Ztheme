@@ -803,6 +803,28 @@ async function runVerify(specIn, dir, themes, themeIds) {
     !!spec,
     spec ? "id=" + spec.id + " base=" + spec.base : "被拒"
   );
+
+  // 阶梯漂移自校验：本文件的深色档位（4/8/12/16%）是插件 DEPTH_LADDER 的镜像。
+  // 插件一改而这里没跟，转换出来的层序就会静默偏离，所以每次派生校验都顺手对一遍。
+  const ladder = {};
+  for (const m of region.matchAll(/'(--dsw-alias-bg-layer-\d)',\s*([\d.]+)\]/g)) {
+    ladder[m[1]] = parseFloat(m[2]);
+  }
+  const wantLadder = {
+    "--dsw-alias-bg-layer-1": 0.04,
+    "--dsw-alias-bg-layer-2": 0.08,
+    "--dsw-alias-bg-layer-3": 0.12,
+    "--dsw-alias-bg-layer-4": 0.16,
+  };
+  const drift = Object.keys(wantLadder).filter((k) => ladder[k] !== wantLadder[k]);
+  ok(
+    "插件阶梯与转换器档位一致（4/8/12/16%）",
+    drift.length === 0,
+    drift.length
+      ? drift.map((k) => k.replace("--dsw-alias-", "") + " 插件 " + ladder[k]).join("；")
+      : "一致"
+  );
+
   if (!spec)
     return {
       checks,
