@@ -17,7 +17,7 @@
  *   --profile <name> 指定写哪个 profile（默认按 pref.json 最近修改时间猜，会打印候选）
  *   --on-color=safe  彩底文字交给插件按对比度挑黑白；默认跟作者的 primary-foreground
  *   --aa-shift       作者的白字压不住底色时，把品牌色挪到刚好 4.5:1（保住白字、挪底色）
- *   --tint-white     纯白底混入 2% 品牌色相（只动底色，卡片保持原样，白卡才有向上的空间）
+ *   --tint-white     纯白底混入 3% 品牌色相（只动底色，卡片保持原样，白卡才有向上的空间）
  *
  * 用法：npm run theme:to-dsh -- <slug | URL | 本地 json> [选项]
  *   尖括号是占位符，真跑要换成具体值（如 `soft-pop`）。PowerShell 把 < > 当保留符号，
@@ -877,7 +877,7 @@ if (argv.includes("--aa-shift")) {
  * 纯白底染色（--tint-white）：只动底色，不动卡片。
  *
  * 为什么只染色底色：纯白在亮度顶端，卡片再白也没有向上的空间，于是「卡片浮起来」只能
- * 靠边框（modern-minimal 浅色就是这样）。把底色压到 98.5% 明度、带上 2% 品牌色相后，
+ * 靠边框（modern-minimal 浅色就是这样）。把底色压到 98.5% 明度、带上 3% 品牌色相后，
  * 白卡自然比页面亮一档，既保住作者的卡片色，又多出一点层次。
  * 门禁不管这件事——「不许纯白」在仓里只是 AI 生成提示，不是可判条件。
  */
@@ -887,9 +887,9 @@ function tintPureWhiteScheme(table, scheme, decisions) {
   const brand = table["--dsw-alias-brand-primary"];
   if (!/^#[0-9a-f]{6}$/i.test(brand || "")) return;
 
-  // 直接按通道混 2% 品牌色：HSL 在明度 0.985 处给的饱和度会被 8 位取整吃掉（算出 #fbfbfb，
-  // 看不出色相）；线性混合才能得到 #fbfdff 这种「带一丝蓝的白」。
-  const mix = (a, b) => Math.round(a * 0.98 + b * 0.02);
+  // 直接按通道混 3% 品牌色：HSL 在明度 0.985 处给的饱和度会被 8 位取整吃掉（算出 #fbfbfb，
+  // 看不出色相）；线性混合才能得到 #f9fbff 这种「带一丝蓝的白」。
+  const mix = (a, b) => Math.round(a * 0.97 + b * 0.03);
   const n = parseInt(brand.slice(1), 16);
   const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
   const tinted =
@@ -901,7 +901,7 @@ function tintPureWhiteScheme(table, scheme, decisions) {
 
   table["--dsw-alias-bg-base"] = tinted;
   decisions.push(
-    scheme + "：纯白底 " + bg + " → " + tinted + "（混入 2% 品牌色相，给白卡留出向上的空间）"
+    scheme + "：纯白底 " + bg + " → " + tinted + "（混入 3% 品牌色相，给白卡留出向上的空间）"
   );
 }
 
