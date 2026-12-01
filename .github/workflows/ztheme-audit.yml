@@ -43,7 +43,7 @@ jobs:
           ZTHEME_MAX_WARNINGS: ${{ inputs.max-warnings }}
         run: |
           set +e
-          npx --yes ztheme-cli@0.0.14 audit "$SCAN_PATH" --json > ztheme-audit.json
+          npx --yes ztheme-cli@0.0.15 audit "$SCAN_PATH" --json > ztheme-audit.json
           echo "status=$?" >> "$GITHUB_OUTPUT"
 
       - if: always()

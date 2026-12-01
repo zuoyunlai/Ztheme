@@ -4,7 +4,7 @@
 > CLI 是本仓原创代码，与 upstream tweakcn 无关。
 
 不依赖 shadcn 的主题 CLI。只走 HTTP，不需要 shadcn CLI、不需要 MCP、不需要登录。
-当前版本 **0.0.14**（`npm i -g ztheme-cli` 或 `npx ztheme-cli@0.0.14` 都行，下文统一写 `ztheme`）。
+当前版本 **0.0.15**（`npm i -g ztheme-cli` 或 `npx ztheme-cli@0.0.15` 都行，下文统一写 `ztheme`）。
 
 ## 前提：告诉它站点在哪
 
@@ -135,7 +135,7 @@ ztheme upgrade --pr --write    # 建分支 ztheme/upgrade-<slug>、重写 ztheme
 ## 7. CI 里最小接入
 
 ```yaml
-- run: npx ztheme-cli@0.0.14 check --file app/globals.css --rules 你的主题 --strict
+- run: npx ztheme-cli@0.0.15 check --file app/globals.css --rules 你的主题 --strict
   env:
     ZTHEME_BASE: https://你的生产站点
 ```
@@ -286,6 +286,15 @@ error / 超过 `--max-warnings`；`2` audit 的参数、配置或扫描错误，
 - **数据面与站点同一套**：`/r/themes/<slug>` 的 `cssVars` 就是站点门禁校验过的产物
 
 ## 变更记录
+
+### 0.0.15
+
+- CSS 变量提取改用 `postcss` 解析 AST，不再用 `indexOf` 切块：注释里的花括号、
+  `@layer` / `@media` 嵌套、值里的 `}` 或 `;`（如 data URI）、同名选择器重复出现，
+  都不会再取错块或取空；同名选择器按源码顺序合并，后者覆盖前者。
+- 语法错误按「没有变量」处理，不再让 `check` / `audit` 整次崩溃。
+- 新增运行时依赖 `postcss`（此前零依赖）。判定仍全部交给站点 `/r/check` 与
+  `/r/themes/<slug>/rules`，CLI 不自带任何色学实现。
 
 ### 0.0.14
 
