@@ -1,0 +1,22 @@
+{
+  "$comment": "面层关系契约唯一真源：scripts/check-surface-ladder.ts（门禁）与 ztheme→DSH 转换器共用同一份口径。这里写的是「关系」，不是颜色：值仍以绝对色留在 utils/theme-presets.ts，因为导出、审计、截图、DTCG 都按字面颜色算。tolerance 是 oklab L 差，0.008 约等于肉眼刚可辨。deviations 是已声明偏离：accepted＝设计意图，长期保留；open＝已确认缺陷，待改数据。声明必须持续命中，改好了要删掉，否则门禁会报 stale-declaration。",
+  "version": 1,
+  "tolerance": 0.008,
+  "layers": ["background", "card", "popover"],
+  "deviations": [
+    {
+      "slug": "catppuccin",
+      "mode": "light",
+      "pair": "card:popover",
+      "status": "accepted",
+      "reason": "浮层取 Catppuccin Latte 的 surface0 灰面板（#ccd0da），与 secondary、input 同色，是调色板角色而不是明度失误；白卡与灰浮层刻意形成两级对比。"
+    },
+    {
+      "slug": "starry-night",
+      "mode": "light",
+      "pair": "card:popover",
+      "status": "accepted",
+      "reason": "浮层用主题签名米色 #fffbe6（同时是 primary-foreground、accent-foreground 等处的压色），比页面更暖更亮，是这套主题的识别特征。"
+    }
+  ]
+}

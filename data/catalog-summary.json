@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "verifiedAt": "2026-11-29",
+  "verifiedAt": "2026-12-01",
   "counts": {
     "presets": 42,
     "curatedRules": 3,
@@ -15,7 +15,7 @@
     "matchCases": 9
   },
   "snapshots": {
-    "utils/theme-presets.ts": "47514e9e97998bd6652d87785e7601864348b6ab58b8c3a044c1642bda605d50",
+    "utils/theme-presets.ts": "b01d18c1eeb4d7c5d79d5c7e5e84e68af75a98004c523628d6acb7f81f7f38a4",
     "data/preset-rules.json": "706aea6c5f0ea178e15dfe03cf9945fd954cf00af18efe896284f9122f94a5f7",
     "data/preset-checks.json": "a47ae22b4f771647dcab28cfe2e3e59ca154052f2a779361273b10f00a0160e5",
     "data/preset-index.json": "eceefab1c30a37a778ecdded94fb929a09947657ed77e07355b7a92496451b34",
