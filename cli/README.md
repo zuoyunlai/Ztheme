@@ -278,7 +278,8 @@ error / 超过 `--max-warnings`；`2` audit 的参数、配置或扫描错误，
 
 ## 为什么这么小
 
-- **零依赖**：只用 Node 内置 `fetch`、`node:fs`、`node:crypto`
+- **只多一个依赖**：CSS 变量用 `postcss` 走 AST 解析（旧版是 `indexOf` 切块，遇注释花括号、
+  `@layer` / `@media` 嵌套、同名选择器会取错块），其余只用 Node 内置 `fetch`、`node:fs`、`node:crypto`
 - **算法只有一份，在服务端**：CLI 不自带亮度计算。多一份实现就多一个漂移源——
   实测 0.0.2 的 CLI 认 hex / oklch 但不认 rgb / hsl / 命名色，于是把不达标配色判成「全部达标」
 - **改文件只改自己那块**：默认只生成新文件；`--patch` 只动标记块内

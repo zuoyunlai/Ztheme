@@ -22,6 +22,9 @@
   "engines": {
     "node": ">=18"
   },
+  "dependencies": {
+    "postcss": "^8.5.34"
+  },
   "publishConfig": {
     "registry": "https://registry.npmjs.org"
   },

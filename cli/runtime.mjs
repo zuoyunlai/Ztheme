@@ -2,6 +2,8 @@ import { createHash } from "node:crypto";
 import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
+import postcss from "postcss";
+
 /**
  * 默认端点：本机开发服务器。
  *
@@ -112,28 +114,45 @@ export const getChecks = async () => {
   return checksPromise;
 };
 
+const modeOfSelector = (selector) => {
+  const normalized = selector.trim().replace(/\s+/g, " ");
+  if (normalized === ":root") return "light";
+  // 兼容 html.dark / :root.dark：取最后一个复合选择器判断，避免把 `.dark .card` 当成主题块
+  const lastCompound = normalized.split(/[\s>+~]+/).pop() ?? "";
+  return lastCompound.endsWith(".dark") ? "dark" : null;
+};
+
 /**
  * 从一份 CSS 里抠出 :root 与 .dark 的变量。
  *
- * 旧实现用正则要求每个声明以分号结尾，于是 globals.css 里最后一行的变量会被静默丢掉
- * （实测：缺分号时不报错、也不提示，只是少验一对）。现在按 ";" 切分再逐段匹配，
- * 最后一段没有分号同样认得。
+ * 用 postcss 走 AST，而不是 indexOf 找块：旧实现只按第一个 ":root" / ".dark"
+ * 字符串定位，再用 indexOf("{") / indexOf("}") 截块，于是
+ * 「选择器在 @media / @layer 里」「注释里有花括号」「同名选择器出现多次」
+ * 都会取错块或取空。AST 遍历天然处理这些结构，且末行缺分号照样能读。
+ *
+ * 只取规则块的**直接**声明（不递归子规则）；同名选择器按源码顺序合并，
+ * 后者覆盖前者，与 CSS 层叠一致。语法错误按「没有变量」处理，
+ * 交给调用方当成无主题 CSS 跳过，而不是让整次检查崩溃。
  */
 export const parseCssVars = (text) => {
-  const blockOf = (selector) => {
-    const at = text.indexOf(selector);
-    if (at < 0) return {};
-    const open = text.indexOf("{", at);
-    const close = text.indexOf("}", open);
-    if (open < 0 || close < 0) return {};
-    const vars = {};
-    for (const decl of text.slice(open + 1, close).split(";")) {
-      const m = decl.match(/^\s*--([a-zA-Z0-9-]+)\s*:\s*([\s\S]+?)\s*$/);
-      if (m) vars[m[1]] = m[2].replace(/\s+/g, " ").trim();
+  const modes = { light: {}, dark: {} };
+  let root;
+  try {
+    root = postcss.parse(text);
+  } catch {
+    return modes;
+  }
+  root.walkRules((rule) => {
+    for (const selector of rule.selector.split(",")) {
+      const mode = modeOfSelector(selector);
+      if (!mode) continue;
+      for (const node of rule.nodes ?? []) {
+        if (node.type !== "decl" || !node.prop.startsWith("--") || node.prop.length <= 2) continue;
+        modes[mode][node.prop.slice(2)] = node.value.replace(/\s+/g, " ").trim();
+      }
     }
-    return vars;
-  };
-  return { light: blockOf(":root"), dark: blockOf(".dark") };
+  });
+  return modes;
 };
 
 /** 把 --file 的参数展开成文件列表：目录则递归收 .css。 */
