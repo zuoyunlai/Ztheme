@@ -1,4 +1,5 @@
 import { NoiseEffect } from "@/components/effects/noise-effect";
+import { BuyProButton } from "@/components/buy-pro-button";
 import {
   Accordion,
   AccordionContent,
@@ -8,7 +9,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageViewBeacon } from "@/components/page-view-beacon";
-import { AI_REQUEST_FREE_TIER_LIMIT, MAX_FREE_THEMES } from "@/lib/constants";
+import { isAlipayConfigured } from "@/lib/alipay";
+import {
+  AI_REQUEST_FREE_TIER_LIMIT,
+  MAX_FREE_THEMES,
+  PRO_PACK_DAYS,
+  PRO_PACK_PRICE_CENTS,
+} from "@/lib/constants";
 import { SITE_CONTACT_EMAIL } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { FREE_SUB_FEATURES, PRO_SUB_FEATURES } from "@/utils/subscription";
@@ -21,7 +28,14 @@ export const metadata: Metadata = {
   robots: "index, follow",
 };
 
+// 购买入口是否开放取决于运行时是否配置好支付宝密钥；不能在构建期固化
+export const dynamic = "force-dynamic";
+
 export default function PricingPage() {
+  const paymentConfigured = isAlipayConfigured();
+  const faqs = pricingFaqs(paymentConfigured);
+  const price = PRO_PACK_PRICE_CENTS / 100;
+
   return (
     <div className="from-background via-background to-muted/20 relative isolate min-h-screen bg-gradient-to-br">
       <PageViewBeacon event="PRICING_VIEWED" />
@@ -38,7 +52,7 @@ export default function PricingPage() {
             选择适合你的套餐
           </h1>
           <p className="text-muted-foreground mx-auto max-w-3xl text-base text-balance md:text-lg">
-            免费版覆盖全部核心能力；专业版正在接入境内支付，开放后会在这里说明。
+            免费版覆盖全部核心能力；专业版为 30 天时长包，一次购买，不自动续费。
           </p>
         </section>
 
@@ -94,10 +108,14 @@ export default function PricingPage() {
                   <CardTitle className="text-4xl font-medium">专业版</CardTitle>
                 </div>
                 <div className="flex items-baseline">
-                  <span className="text-4xl font-bold tracking-tight lg:text-5xl">¥8</span>
-                  <span className="text-muted-foreground text-lg">/月</span>
+                  <span className="text-4xl font-bold tracking-tight lg:text-5xl">¥{price}</span>
+                  <span className="text-muted-foreground text-lg">/{PRO_PACK_DAYS} 天</span>
                 </div>
-                <p className="text-muted-foreground text-sm">正在接入境内支付（微信 / 支付宝），暂不可购买</p>
+                <p className="text-muted-foreground text-sm">
+                  {paymentConfigured
+                    ? "支付宝支付 · 一次购买，30 天有效，不自动续费"
+                    : "支付宝独立开发者接入审核中，暂不可购买"}
+                </p>
               </CardHeader>
               <CardContent className="flex-1 pt-6">
                 <p className="text-muted-foreground mb-4 text-sm font-medium">
@@ -131,11 +149,17 @@ export default function PricingPage() {
                 </ul>
               </CardContent>
               <CardFooter className="flex-col gap-2">
-                <Button size="lg" className="h-12 w-full text-base font-medium" disabled>
-                  专业版即将开放
-                </Button>
+                {paymentConfigured ? (
+                  <BuyProButton className="h-12 w-full text-base font-medium" />
+                ) : (
+                  <Button size="lg" className="h-12 w-full text-base font-medium" disabled>
+                    支付接入中
+                  </Button>
+                )}
                 <p className="text-muted-foreground text-xs">
-                  当前免费额度用完后无法继续 AI 生成，已保存的主题不受影响
+                  {paymentConfigured
+                    ? "购买后立即生效；可在账号设置里查看到期时间"
+                    : "当前免费额度用完后无法继续 AI 生成，已保存的主题不受影响"}
                 </p>
               </CardFooter>
             </div>
@@ -177,7 +201,7 @@ export default function PricingPage() {
           </div>
 
           <Accordion type="single" collapsible className="w-full">
-            {PRICING_FAQS.map((faq, i) => (
+            {faqs.map((faq, i) => (
               <AccordionItem
                 key={i}
                 value={`item-${i}`}
@@ -210,27 +234,32 @@ export default function PricingPage() {
   );
 }
 
-const PRICING_FAQS = [
-  {
-    question: "现在可以购买专业版吗？",
-    answer: `暂时不能。支付通道正在接入（国内可用的微信 / 支付宝）。当前直接使用免费版：主题定制、保存与导出不限次数，AI 生成有免费额度上限。专业版开放后会在本页说明。`,
-  },
-  {
-    question: "我还能免费使用 Ztheme 吗？",
-    answer: `可以。免费版覆盖全部核心能力：主题定制与导出不限次数，最多保存 ${MAX_FREE_THEMES} 套主题，AI 生成最多 ${AI_REQUEST_FREE_TIER_LIMIT} 次。不付费也能做出主题并导出。`,
-  },
-  {
-    question: "专业版提供免费试用吗？",
-    answer: `没有单独的专业版试用。但免费版本身就能用 AI 生成最多 ${AI_REQUEST_FREE_TIER_LIMIT} 次，手动调主题则不限次数。`,
-  },
-  {
-    question: "专业版开放后，已保存的主题会怎样？",
-    answer:
-      "你创建的所有主题永远归你所有。无论是否订阅，都可以完整访问自己创建的主题。",
-  },
-  {
-    question: "支付安全吗？",
-    answer:
-      "目前暂不收取任何费用，也没有接入支付。开放支付时会使用境内可用的微信 / 支付宝，并在隐私政策里说明数据处理方式。",
-  },
-];
+function pricingFaqs(paymentConfigured: boolean) {
+  return [
+    {
+      question: "现在可以购买专业版吗？",
+      answer: paymentConfigured
+        ? `可以。支付宝支付，一次购买 ${PRO_PACK_DAYS} 天专业版（¥${PRO_PACK_PRICE_CENTS / 100}），不自动续费。`
+        : "暂时不能。支付宝独立开发者接入还在审核，开放后会在本页说明。当前可以直接使用免费版：主题定制、保存与导出不限次数，AI 生成有免费额度上限。",
+    },
+    {
+      question: "我还能免费使用 Ztheme 吗？",
+      answer: `可以。免费版覆盖全部核心能力：主题定制与导出不限次数，最多保存 ${MAX_FREE_THEMES} 套主题，AI 生成最多 ${AI_REQUEST_FREE_TIER_LIMIT} 次。不付费也能做出主题并导出。`,
+    },
+    {
+      question: "专业版提供免费试用吗？",
+      answer: `没有单独的专业版试用。但免费版本身就能用 AI 生成最多 ${AI_REQUEST_FREE_TIER_LIMIT} 次，手动调主题则不限次数。`,
+    },
+    {
+      question: "专业版到期后，已保存的主题会怎样？",
+      answer:
+        "你创建的所有主题永远归你所有。到期后只是回到免费版额度，已保存的主题仍然可以完整访问。",
+    },
+    {
+      question: "支付安全吗？",
+      answer: paymentConfigured
+        ? "支付由支付宝处理，我们不接触银行卡号、支付密码或验证码，只保存订单号、金额与支付结果。"
+        : "目前暂不收取任何费用，也没有接入在线支付。开放时会通过支付宝处理，并在隐私政策里说明数据处理方式。",
+    },
+  ];
+}

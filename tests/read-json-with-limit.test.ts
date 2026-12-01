@@ -52,3 +52,19 @@ test("合法 JSON 正常返回，非法 JSON 有独立错误", async () => {
     (error: unknown) => (error as Error).name === "RequestBodyInvalidJsonError"
   );
 });
+
+test("文本读取保留原始内容，同样按字节上限拦截", async () => {
+  const { readTextWithLimit } = await import("../lib/read-json-with-limit");
+
+  const ok = {
+    headers: new Headers(),
+    body: streamedBody("app_id=1&out_trade_no=ZT1"),
+  } as RequestBody;
+  assert.equal(await readTextWithLimit(ok, 1024), "app_id=1&out_trade_no=ZT1");
+
+  const tooLarge = { headers: new Headers(), body: streamedBody("x".repeat(64)) } as RequestBody;
+  await assert.rejects(
+    () => readTextWithLimit(tooLarge, 16),
+    (error: unknown) => (error as Error).name === "RequestBodyTooLargeError"
+  );
+});

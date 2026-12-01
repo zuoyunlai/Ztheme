@@ -170,6 +170,41 @@ export const subscription = pgTable(
   (table) => [index("subscription_user_idx").on(table.userId)]
 );
 
+/**
+ * 支付宝时长包订单。
+ *
+ * `id` 就是商户订单号 out_trade_no；金额只由服务端价格表写入，
+ * 回调侧按 `tradeNo` 唯一约束保证一笔支付宝交易只能被一行订单认领。
+ */
+export const paymentOrder = pgTable(
+  "payment_order",
+  {
+    id: text("id").primaryKey(),
+    userId: text("userId")
+      .notNull()
+      .references(() => user.id),
+    provider: text("provider").notNull().default("alipay"),
+    plan: text("plan").notNull().default("pro"),
+    days: integer("days").notNull(),
+    amountCents: integer("amountCents").notNull(),
+    /** created | paid | closed | failed */
+    status: text("status").notNull().default("created"),
+    /** 支付宝交易号；同一笔交易只能对应一行订单。 */
+    tradeNo: text("tradeNo").unique(),
+    paidAt: timestamp("paidAt"),
+    /** 订单未支付的有效期，过期后应关单。 */
+    expiresAt: timestamp("expiresAt").notNull(),
+    /** 验签通过的原始通知，JSON 字符串，用于审计与对账。 */
+    rawNotify: text("rawNotify"),
+    createdAt: timestamp("createdAt").notNull(),
+    updatedAt: timestamp("updatedAt").notNull(),
+  },
+  (table) => [
+    index("payment_order_user_idx").on(table.userId),
+    index("payment_order_status_idx").on(table.status),
+  ]
+);
+
 /** 签名有效但处理失败的 webhook；只死信已验证事件，避免公开端点被用来灌库。 */
 export const webhookDeadLetter = pgTable("webhook_dead_letter", {
   id: text("id").primaryKey(),

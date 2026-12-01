@@ -72,6 +72,16 @@ export function inspectEnv(env: EnvLike): EnvInspection {
     add("warn", "GOOGLE_API_KEY", "未配置 AI 密钥：主题生成与提示词润色不可用");
   }
 
+  const alipayKeys = ["ALIPAY_APP_ID", "ALIPAY_PRIVATE_KEY", "ALIPAY_PUBLIC_KEY"] as const;
+  const alipayConfigured = alipayKeys.filter((key) => Boolean(env[key]));
+  if (alipayConfigured.length > 0 && alipayConfigured.length < alipayKeys.length) {
+    add(
+      "warn",
+      alipayKeys.find((key) => !env[key]) ?? "ALIPAY_APP_ID",
+      "支付宝配置不完整：缺少应用 ID / 私钥 / 支付宝公钥时，专业版购买入口保持关闭"
+    );
+  }
+
   if (env.NEXT_PUBLIC_POSTHOG_KEY && !env.NEXT_PUBLIC_POSTHOG_HOST) {
     add("warn", "NEXT_PUBLIC_POSTHOG_HOST", "配置了 PostHog key 但缺少 host");
   }

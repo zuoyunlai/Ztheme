@@ -16,7 +16,12 @@ export const metadata = {
   title: "管理订阅",
 };
 
-export default async function SubscriptionPage() {
+export default async function SubscriptionPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ order?: string }>;
+}) {
+  const { order } = await searchParams;
   const session = await auth.api.getSession({ headers: await headers() });
   const userId = session?.user.id;
 
@@ -61,9 +66,15 @@ export default async function SubscriptionPage() {
       <div className="space-y-1">
         <h1 className="text-2xl font-semibold">管理订阅</h1>
         <p className="text-muted-foreground text-sm">
-          这里显示你当前的套餐状态与使用量。支付通道正在接入（微信 / 支付宝），当前按免费版额度使用。
+          这里显示你当前的套餐状态与使用量。专业版为 30 天时长包，一次购买、不自动续费。
         </p>
       </div>
+
+      {order && !isPro && (
+        <div className="bg-muted/30 text-muted-foreground rounded-lg border px-4 py-3 text-sm">
+          订单 {order}：支付结果以支付宝异步通知为准，到账后刷新本页即可看到专业版。
+        </div>
+      )}
 
       <Card>
         <CardHeader>

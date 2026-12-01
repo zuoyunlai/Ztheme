@@ -81,6 +81,8 @@ const eslintConfig = [
       ".next/**",
       ".next-*/**",
       "node_modules/**",
+      // 临时脚本目录（.gitignore 已忽略），不应参与源码 lint
+      ".tmp/**",
       // 站点静态产物与 Next 生成文件不属于手写源码
       "public/**",
       "next-env.d.ts",

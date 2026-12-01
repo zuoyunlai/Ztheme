@@ -12,25 +12,22 @@ export class RequestBodyInvalidJsonError extends Error {
   }
 }
 
+type BodyRequest = Pick<Request, "headers" | "body">;
+
 /**
- * 带字节上限的 JSON 读取。
+ * 带字节上限的文本读取。
  *
- * `req.json()` 会先把整个请求体读完再交给我们，事后再查大小已经没有意义：
+ * `req.text()` 会先把整个请求体读完再交给我们，事后再查大小已经没有意义：
  * chunked 请求没有 content-length，几十 MB 的负载在检查前就已经进内存。
  * 这里按块读取，越过上限立即取消流。
  */
-export async function readJsonWithLimit(
-  req: Pick<Request, "headers" | "body">,
-  maxBytes: number
-): Promise<unknown> {
+export async function readTextWithLimit(req: BodyRequest, maxBytes: number): Promise<string> {
   const contentLength = Number(req.headers.get("content-length") ?? 0);
   if (contentLength > maxBytes) {
     throw new RequestBodyTooLargeError(maxBytes);
   }
 
-  if (!req.body) {
-    throw new RequestBodyInvalidJsonError();
-  }
+  if (!req.body) return "";
 
   const reader = req.body.getReader();
   const chunks: Uint8Array[] = [];
@@ -58,8 +55,14 @@ export async function readJsonWithLimit(
     offset += chunk.byteLength;
   }
 
+  return new TextDecoder().decode(bytes);
+}
+
+/** 带字节上限的 JSON 读取。 */
+export async function readJsonWithLimit(req: BodyRequest, maxBytes: number): Promise<unknown> {
+  const text = await readTextWithLimit(req, maxBytes);
   try {
-    return JSON.parse(new TextDecoder().decode(bytes));
+    return JSON.parse(text);
   } catch {
     throw new RequestBodyInvalidJsonError();
   }

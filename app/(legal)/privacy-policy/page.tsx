@@ -61,7 +61,7 @@ export default function PrivacyPolicyPage() {
             <strong>AI 用量：</strong>所使用的模型、消耗的输入与输出 token 数、发生日期，用于配额统计与用量展示。
           </li>
           <li>
-            <strong>订阅与支付：</strong>目前暂不提供在线支付，也不会收集任何支付信息。后续接入支付服务时会更新本节。
+            <strong>订阅与支付：</strong>购买专业版时，支付由支付宝处理。我们只保存订单号、金额与支付结果，不接触银行卡号、支付密码或验证码；未接入支付时不会产生任何支付数据。
           </li>
           <li>
             <strong>匿名统计：</strong>仅当站点部署方配置了统计服务时才启用（PostHog），用于页面访问量等匿名指标。开发环境不启用。
@@ -96,6 +96,9 @@ export default function PrivacyPolicyPage() {
             <strong>Google 与 GitHub：</strong>第三方登录时返回你的账号标识、昵称与头像。
           </li>
           <li>
+            <strong>支付宝：</strong>处理专业版时长包的支付与退款，并向我们返回订单号、金额与支付结果。
+          </li>
+          <li>
             <strong>AI 模型服务商：</strong>可能是 DeepSeek、通义千问、Kimi、智谱、豆包，或站点部署方配置的其他兼容接口。你提交的提示词与图片会发送给他们，用于生成主题。
           </li>
           <li>
@@ -106,7 +109,7 @@ export default function PrivacyPolicyPage() {
           </li>
         </ul>
         <p className="text-muted-foreground">
-          其中 AI 模型服务商与支付服务商可能位于中华人民共和国境外，相应数据会传输至其所在地区。
+          其中 AI 模型服务商可能位于中华人民共和国境外，相应数据会传输至其所在地区；支付宝支付由境内主体处理。
         </p>
       </section>
 

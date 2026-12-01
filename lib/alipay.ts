@@ -1,0 +1,112 @@
+import { AlipaySdk } from "alipay-sdk";
+
+/**
+ * 支付宝 Vibe Pay「AI 网页应用收款」适配层。
+ *
+ * 只负责签名与页面支付 URL，不碰订单与权益——那些在 lib/payment-service.ts。
+ * 私钥只从环境变量读取，绝不下发到客户端。
+ */
+
+type AlipayConfig = {
+  appId: string;
+  privateKey: string;
+  alipayPublicKey: string;
+  gateway?: string;
+  sellerId?: string;
+};
+
+const envValue = (name: string): string => process.env[name]?.trim() ?? "";
+
+/** 环境变量里的换行常被写成 \n 字面量；统一还原成真实换行。 */
+const normalizeKey = (value: string): string => value.replace(/\\n/g, "\n");
+
+const detectKeyType = (privateKey: string): "PKCS1" | "PKCS8" =>
+  privateKey.includes("BEGIN RSA PRIVATE KEY") ? "PKCS1" : "PKCS8";
+
+export function getAlipayConfig(): AlipayConfig | null {
+  const appId = envValue("ALIPAY_APP_ID");
+  const privateKey = normalizeKey(envValue("ALIPAY_PRIVATE_KEY"));
+  const alipayPublicKey = normalizeKey(envValue("ALIPAY_PUBLIC_KEY"));
+
+  if (!appId || !privateKey || !alipayPublicKey) return null;
+
+  return {
+    appId,
+    privateKey,
+    alipayPublicKey,
+    gateway: envValue("ALIPAY_GATEWAY") || undefined,
+    sellerId: envValue("ALIPAY_SELLER_ID") || undefined,
+  };
+}
+
+export function isAlipayConfigured(): boolean {
+  return getAlipayConfig() !== null;
+}
+
+export function getAlipayAppId(): string | null {
+  return getAlipayConfig()?.appId ?? null;
+}
+
+export function getAlipaySellerId(): string | null {
+  return getAlipayConfig()?.sellerId ?? null;
+}
+
+let cachedSdk: AlipaySdk | null = null;
+let cachedFingerprint = "";
+
+function sdkFingerprint(config: AlipayConfig): string {
+  return [
+    config.appId,
+    config.gateway ?? "",
+    config.privateKey.length,
+    config.alipayPublicKey.length,
+  ].join("|");
+}
+
+export function getAlipaySdk(): AlipaySdk {
+  const config = getAlipayConfig();
+  if (!config) throw new Error("支付宝未配置：缺少 ALIPAY_APP_ID / 私钥 / 支付宝公钥");
+
+  const fingerprint = sdkFingerprint(config);
+  if (!cachedSdk || cachedFingerprint !== fingerprint) {
+    cachedSdk = new AlipaySdk({
+      appId: config.appId,
+      privateKey: config.privateKey,
+      alipayPublicKey: config.alipayPublicKey,
+      gateway: config.gateway ?? "https://openapi.alipay.com/gateway.do",
+      signType: "RSA2",
+      keyType: detectKeyType(config.privateKey),
+    });
+    cachedFingerprint = fingerprint;
+  }
+  return cachedSdk;
+}
+
+/** 生成让浏览器跳转到支付宝收银台的 URL。 */
+export function buildPagePayUrl(input: {
+  outTradeNo: string;
+  amountCents: number;
+  subject: string;
+  notifyUrl: string;
+  returnUrl: string;
+}): string {
+  const totalAmount = (input.amountCents / 100).toFixed(2);
+
+  return getAlipaySdk().pageExec("alipay.trade.page.pay", {
+    method: "GET",
+    notify_url: input.notifyUrl,
+    return_url: input.returnUrl,
+    bizContent: {
+      out_trade_no: input.outTradeNo,
+      total_amount: totalAmount,
+      subject: input.subject,
+      product_code: "FAST_INSTANT_TRADE_PAY",
+      timeout_express: "30m",
+    },
+  });
+}
+
+/** 异步通知验签：只认支付宝公钥能验证通过的参数。 */
+export function verifyNotifySignature(params: Record<string, string>): boolean {
+  return getAlipaySdk().checkNotifySign(params);
+}

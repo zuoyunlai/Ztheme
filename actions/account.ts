@@ -5,6 +5,7 @@ import {
   account as accountTable,
   session as sessionTable,
   user as userTable,
+  paymentOrder,
   subscription,
 } from "@/db/schema";
 import { and, eq, ne } from "drizzle-orm";
@@ -48,6 +49,9 @@ export async function getHasCredentialPassword(): Promise<boolean> {
 export async function deleteAccount(): Promise<ActionResult<boolean>> {
   try {
     const userId = await getCurrentUserId();
+
+    // 支付订单没有级联外键，删用户前必须先清掉
+    await db.delete(paymentOrder).where(eq(paymentOrder.userId, userId));
 
     // Delete subscription records (no CASCADE on this table)
     await db.delete(subscription).where(eq(subscription.userId, userId));

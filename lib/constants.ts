@@ -75,6 +75,12 @@ export const COMMUNITY_THEME_TAGS = [
 
 export const MAX_TAGS_PER_THEME = 5;
 
+/** 专业版时长包：一次购买 30 天，¥30；不自动续费。 */
+export const PRO_PACK_DAYS = 30;
+export const PRO_PACK_PRICE_CENTS = 3000;
+/** 订单未支付的有效期：过期后关单，避免长期挂起的订单被重复支付。 */
+export const PAYMENT_ORDER_TTL_MINUTES = 30;
+
 // OAuth 2.0 Token Expiry
 export const OAUTH_ACCESS_TOKEN_EXPIRY_SECONDS = 60 * 60; // 1 hour
 export const OAUTH_REFRESH_TOKEN_EXPIRY_SECONDS = 60 * 60 * 24 * 30; // 30 days
