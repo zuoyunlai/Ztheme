@@ -99,7 +99,8 @@ npm run check:surface -- --json   # 机器可读（含 contract / counts / findi
    （`ladder` / `flat` / `reversed` / `unparsable`）/ 一句话 `note`；内置预设附带该模式
    命中的声明（`declared`，含 `status` 与理由），用户主题只给实测、不伪造声明。
    与门禁共用同一段 `analyzeMode`，端点上看到的关系就是 `check:surface` 判的那件事。
-4. **ztheme → DSH 转换器**：面层覆盖从「无条件覆盖」改成「深色下与阶梯目标
+4. **ztheme → DSH 转换器**（`scripts/ztheme-to-dsh.mjs`，`npm run theme:to-dsh -- <slug|URL|json>`）：
+   面层覆盖从「无条件覆盖」改成「深色下与阶梯目标
    （base + 4/8/12/16% HSL）差在 2 个百分点内就不覆盖，交给派生」；覆盖之后做**同向修补**，
    把派生层接在作者写过的面后面（深色从卡片、浅色从浮层），写进 `rows` 与 `decisions`。
    同一套规则在两边以不同明度单位表述：仓库里用 oklab（视觉均匀），插件阶梯用 HSL 加法，
