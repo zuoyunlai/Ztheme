@@ -94,7 +94,12 @@ npm run check:surface -- --json   # 机器可读（含 contract / counts / findi
 1. **门禁**：`scripts/check-surface-ladder.ts`，判定全在 `utils/surface-ladder.ts`（纯函数）。
 2. **单测**：`tests/surface-ladder.test.ts`，含负向用例（倒置必红、平面豁免不误报、
    声明分档、unparsable 不算通过、真实现状无未声明破坏）。
-3. **ztheme → DSH 转换器**：面层覆盖从「无条件覆盖」改成「深色下与阶梯目标
+3. **对外**：`GET /r/themes/<slug>/rules` 新增 `surfaces` 字段（`describeThemeSurfaces`），
+   每模式给出 `tokens` / `steps`（`pair`、`deltaL`、`level`）/ `verdict`
+   （`ladder` / `flat` / `reversed` / `unparsable`）/ 一句话 `note`；内置预设附带该模式
+   命中的声明（`declared`，含 `status` 与理由），用户主题只给实测、不伪造声明。
+   与门禁共用同一段 `analyzeMode`，端点上看到的关系就是 `check:surface` 判的那件事。
+4. **ztheme → DSH 转换器**：面层覆盖从「无条件覆盖」改成「深色下与阶梯目标
    （base + 4/8/12/16% HSL）差在 2 个百分点内就不覆盖，交给派生」；覆盖值高出其后阶梯时把
    后面几层一起抬上去，写进 `decisions`。同一套规则在两边以不同明度单位表述：
    仓库里用 oklab（视觉均匀），插件阶梯用 HSL 加法，**判据必须与被判对象同单位**。

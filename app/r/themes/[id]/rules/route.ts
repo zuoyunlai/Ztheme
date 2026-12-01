@@ -1,12 +1,23 @@
 import { NextResponse } from "next/server";
 
+import surfaceLadderJson from "@/data/surface-ladder.json";
 import { getViewableTheme } from "@/actions/themes";
-import { PRESET_CHECKS, assertionsFor, deriveRules, evaluateAssertions, getPresetRules } from "@/utils/preset-rules";
+import {
+  PRESET_CHECKS,
+  assertionsFor,
+  deriveRules,
+  evaluateAssertions,
+  getPresetRules,
+} from "@/utils/preset-rules";
 import { ruleConstraints } from "@/utils/preset-constraints";
 import { lifecycleOf, resolveSlug } from "@/utils/preset-lifecycle";
 import { summarizeThemeContrastApca } from "@/utils/contrast-apca-config";
+import { describeThemeSurfaces, type SurfaceLadderContract } from "@/utils/surface-ladder";
 import { defaultPresets } from "@/utils/theme-presets";
 import { verifyTheme } from "@/utils/theme-verified";
+
+/** 面层关系契约（data/surface-ladder.json）与 check:surface 共用一份，不在这里另立阈值。 */
+const SURFACE_LADDER = surfaceLadderJson as unknown as SurfaceLadderContract;
 
 /**
  * GET /r/themes/<slug>/rules
@@ -44,9 +55,12 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         lifecycle,
         source,
         coverage: source === "curated" ? "curated" : "derived",
+        // 第一道门：WCAG 对比度（checks 里的配对）
         checks,
         // 第二道门：WCAG 已放行但 APCA 不达标的配对（角色阈值见 checks.apca）
         apca: summarizeThemeContrastApca(preset.styles),
+        // 面层关系：每模式的台阶、明度差与判定；内置预设带上已声明偏离及其理由
+        surfaces: describeThemeSurfaces(preset.styles, SURFACE_LADDER, slug),
         // 第三道门：对比度 + 规则 + CJK 三项都过才 verified；依据随响应返回，不只给布尔
         cjk: verification.cjk,
         verified: verification,
@@ -74,6 +88,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         coverage: "derived",
         checks,
         apca: summarizeThemeContrastApca(theme.styles),
+        // 用户主题没有声明可言：只给实测关系，不伪造 accepted/open
+        surfaces: describeThemeSurfaces(theme.styles, SURFACE_LADDER),
         cjk: verification.cjk,
         verified: verification,
       },

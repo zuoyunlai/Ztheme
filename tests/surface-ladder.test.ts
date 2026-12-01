@@ -3,6 +3,7 @@ import test from "node:test";
 
 import contract from "../data/surface-ladder.json";
 import {
+  describeThemeSurfaces,
   evaluateSurfaceLadder,
   oklabLightness,
   summarize,
@@ -184,4 +185,74 @@ test("真实现状：42 套里没有未声明的关系破坏，也没有待修�
     "starry-night[light]",
   ]);
   assert.equal(stats.stale.length, 0);
+});
+
+test("对外描述：三层同值判 flat，并说明靠边框分层", () => {
+  const report = describeThemeSurfaces(
+    {
+      light: { background: "#ffffff", card: "#ffffff", popover: "#ffffff" },
+      dark: { background: "#121113", card: "#121113", popover: "#121113" },
+    },
+    baseContract
+  );
+  const light = report.modes.find((m) => m.mode === "light");
+  assert.ok(light);
+  assert.equal(light.verdict, "flat");
+  assert.equal(light.steps.length, 2);
+  assert.equal(light.steps[0].level, "flat");
+  assert.equal(light.tokens.background, "#ffffff");
+  assert.match(light.note, /边框与阴影/);
+});
+
+test("对外描述：方向一致的台阶判 ladder，并给出两级明度差", () => {
+  const report = describeThemeSurfaces(
+    { dark: { background: "#202020", card: "#303030", popover: "#3a3a3a" } },
+    baseContract
+  );
+  const dark = report.modes[0];
+  assert.equal(dark.verdict, "ladder");
+  assert.ok((dark.steps[0].deltaL as number) > 0.008);
+  assert.ok((dark.steps[1].deltaL as number) > 0.008);
+  assert.match(dark.note, /由深到浅/);
+});
+
+test("对外描述：两段方向相反判 reversed，并带上具体差值", () => {
+  const report = describeThemeSurfaces(
+    { dark: { background: "#202020", card: "#303030", popover: "#101010" } },
+    baseContract
+  );
+  const dark = report.modes[0];
+  assert.equal(dark.verdict, "reversed");
+  assert.match(dark.note, /方向相反/);
+  assert.equal(dark.declared.length, 0);
+});
+
+test("对外描述：读不出明度判 unparsable，不冒充通过", () => {
+  const report = describeThemeSurfaces(
+    { light: { background: "#ffffff", card: "var(--card)", popover: "#fafafa" } },
+    baseContract
+  );
+  assert.equal(report.modes[0].verdict, "unparsable");
+  assert.match(report.modes[0].note, /读不出明度/);
+  assert.equal(report.modes[0].tokens.card, "var(--card)");
+});
+
+test("对外描述：内置预设带声明，用户主题不带", () => {
+  const withSlug = describeThemeSurfaces(
+    defaultPresets.catppuccin.styles,
+    contract as SurfaceLadderContract,
+    "catppuccin"
+  );
+  const light = withSlug.modes.find((m) => m.mode === "light");
+  assert.equal(withSlug.slug, "catppuccin");
+  assert.equal(light?.verdict, "reversed");
+  assert.equal(light?.declared.length, 1);
+  assert.equal(light?.declared[0].status, "accepted");
+
+  const withoutSlug = describeThemeSurfaces(
+    defaultPresets.catppuccin.styles,
+    contract as SurfaceLadderContract
+  );
+  assert.equal(withoutSlug.slug, null);
+  assert.equal(withoutSlug.modes.find((m) => m.mode === "light")?.declared.length, 0);
 });

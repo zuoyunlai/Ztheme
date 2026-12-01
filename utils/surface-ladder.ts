@@ -65,6 +65,43 @@ export type SurfaceCheckResult = {
   cases: number;
 };
 
+/** 一级台阶的判定：ok＝正常台阶，invisible＝两个值差在容差内，flat＝两边完全同值。 */
+export type SurfaceStepLevel = "ok" | "invisible" | "flat" | "unknown";
+
+export type SurfaceStep = {
+  pair: string;
+  from: string;
+  to: string;
+  /** oklab L 差；读不出明度时为 null。 */
+  deltaL: number | null;
+  level: SurfaceStepLevel;
+};
+
+/**
+ * 单个模式的对外描述（`/r/themes/<slug>/rules` 的 surfaces 字段用它）。
+ * 只讲「这套主题的面层现在是什么关系」，不做判定门禁。
+ */
+export type SurfaceModeReport = {
+  mode: SurfaceMode;
+  tokens: Record<string, string | null>;
+  steps: SurfaceStep[];
+  /**
+   * ladder＝有可见台阶且方向一致；flat＝三层同值（靠边框/阴影分层）；
+   * reversed＝两段台阶方向相反；unparsable＝有令牌读不出明度。
+   */
+  verdict: "ladder" | "flat" | "reversed" | "unparsable";
+  note: string;
+  /** 这个模式命中的声明（accepted / open），没有就是空数组。 */
+  declared: SurfaceDeviation[];
+};
+
+export type ThemeSurfaceReport = {
+  slug: string | null;
+  layers: string[];
+  tolerance: number;
+  modes: SurfaceModeReport[];
+};
+
 type StylesLike = { light?: Record<string, unknown>; dark?: Record<string, unknown> };
 type PresetsLike = Record<string, { styles?: StylesLike }>;
 
@@ -110,15 +147,162 @@ export function oklabLightness(value: unknown): number | null {
 
 const fmt = (n: number) => (n >= 0 ? "+" : "") + n.toFixed(3);
 const keyOf = (slug: string, mode: SurfaceMode, pair: string) => slug + "/" + mode + "/" + pair;
+const same = (a: unknown, b: unknown) =>
+  String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
+
+type ModeAnalysis = {
+  values: (string | null)[];
+  levels: (number | null)[];
+  steps: SurfaceStep[];
+  findings: { rule: SurfaceRule; pair: string; detail: string }[];
+  verdict: SurfaceModeReport["verdict"];
+  note: string;
+};
 
 /**
- * 逐预设 × 逐模式判定面层关系。
+ * 单模式分析：门禁与对外描述共用这一段，避免「门禁一套口径、端点另一套」。
  *
  * 三条关系规则：
  *  - reversal：相邻两段台阶方向相反（且都超过容差）。这条最要命——
  *    在深色主题里它意味着浮层比卡片更暗，视觉上等于浮层沉到页面下面。
+ *    浮层回到页面平面（与底色同值或差在容差内）不算倒置：shadcn 默认就是
+ *    `popover == background`，靠边框/阴影分层。
  *  - dark-sunken：深色模式下卡片比底色更暗。深色主题的抬升只能靠提亮，压暗即倒置。
  *  - invisible-step：两个色值不同，但明度差落在容差内，等于白写一个令牌。
+ */
+function analyzeMode(
+  tokens: Record<string, unknown>,
+  layers: string[],
+  tol: number,
+  mode: SurfaceMode
+): ModeAnalysis {
+  const values = layers.map((key) => (tokens[key] === undefined ? null : String(tokens[key])));
+  const levels = values.map((v) => oklabLightness(v));
+  const steps: SurfaceStep[] = [];
+  const findings: ModeAnalysis["findings"] = [];
+
+  const missing = layers.filter((_, i) => levels[i] === null);
+  if (missing.length) {
+    return {
+      values,
+      levels,
+      steps,
+      findings: [
+        {
+          rule: "unparsable",
+          pair: missing.join(":"),
+          detail: "读不出明度：" + missing.map((k) => k + "=" + String(tokens[k])).join("，"),
+        },
+      ],
+      verdict: "unparsable",
+      note: "有令牌读不出明度，面层关系判不了：" + missing.join("、"),
+    };
+  }
+
+  for (let i = 1; i < layers.length; i++) {
+    const prev = values[i - 1] as string;
+    const cur = values[i] as string;
+    const delta = (levels[i] as number) - (levels[i - 1] as number);
+    const pair = layers[i - 1] + ":" + layers[i];
+    const identical = same(prev, cur);
+    steps.push({
+      pair,
+      from: prev,
+      to: cur,
+      deltaL: Number(delta.toFixed(4)),
+      level: identical ? "flat" : Math.abs(delta) <= tol ? "invisible" : "ok",
+    });
+
+    if (!identical && Math.abs(delta) <= tol) {
+      findings.push({
+        rule: "invisible-step",
+        pair,
+        detail:
+          prev +
+          " 与 " +
+          cur +
+          " 写了两个值，明度差只有 " +
+          fmt(delta) +
+          "，落在容差 " +
+          tol +
+          " 内，等于同一层",
+      });
+    }
+
+    if (mode === "dark" && i === 1 && delta < -tol) {
+      findings.push({
+        rule: "dark-sunken",
+        pair,
+        detail:
+          "深色模式下 " +
+          cur +
+          " 比底色 " +
+          prev +
+          " 更暗（ΔL " +
+          fmt(delta) +
+          "）。深色主题的面层只能提亮，压暗就是把卡片沉到底下",
+      });
+    }
+
+    if (i === 2) {
+      const d1 = (levels[1] as number) - (levels[0] as number);
+      const d2 = delta;
+      const backToPage = Math.abs((levels[2] as number) - (levels[0] as number)) <= tol;
+      if (
+        !backToPage &&
+        Math.abs(d1) > tol &&
+        Math.abs(d2) > tol &&
+        Math.sign(d1) !== Math.sign(d2)
+      ) {
+        findings.push({
+          rule: "reversal",
+          pair,
+          detail:
+            "底色 → 卡片 " +
+            fmt(d1) +
+            "，卡片 → 浮层 " +
+            fmt(d2) +
+            "：两段台阶方向相反，" +
+            String(values[2]) +
+            " 跑到了卡片另一侧",
+        });
+      }
+    }
+  }
+
+  const reversed = findings.find((f) => f.rule === "reversal");
+  const allFlat = steps.every((s) => s.level === "flat" || s.level === "invisible");
+
+  if (reversed) {
+    return { values, levels, steps, findings, verdict: "reversed", note: reversed.detail };
+  }
+  if (allFlat) {
+    const identicalAll = steps.every((s) => s.level === "flat");
+    return {
+      values,
+      levels,
+      steps,
+      findings,
+      verdict: "flat",
+      note: identicalAll
+        ? "三层同值，靠边框与阴影分层"
+        : "三层明度差都在容差内（" + tol + "），屏幕上等于同一层",
+    };
+  }
+  const first = steps.find((s) => s.level === "ok");
+  const direction = first && (first.deltaL as number) > 0 ? "由深到浅" : "由浅到深";
+  return {
+    values,
+    levels,
+    steps,
+    findings,
+    verdict: "ladder",
+    note: "层序成立，" + direction + "逐级过渡",
+  };
+}
+
+/**
+ * 逐预设 × 逐模式判定面层关系。
  *
  * 声明按 `slug + mode + pair` 精确命中，并在第二遍统一套用：
  * 命中后 level 改由声明状态决定；声明了却没再命中，记 stale-declaration，
@@ -128,8 +312,6 @@ export function evaluateSurfaceLadder(
   presets: PresetsLike,
   contract: SurfaceLadderContract
 ): SurfaceCheckResult {
-  const tol = contract.tolerance;
-  const layers = contract.layers;
   const raw: SurfaceFinding[] = [];
   let cases = 0;
 
@@ -139,96 +321,16 @@ export function evaluateSurfaceLadder(
       if (!tokens) continue;
       cases += 1;
 
-      const values = layers.map((key) => tokens[key]);
-      const levels = values.map((v) => oklabLightness(v));
-
-      const missing = layers.filter((_, i) => levels[i] === null);
-      if (missing.length) {
+      const analysis = analyzeMode(tokens, contract.layers, contract.tolerance, mode);
+      for (const f of analysis.findings) {
         raw.push({
-          rule: "unparsable",
-          level: "warn",
+          rule: f.rule,
+          level: f.rule === "reversal" || f.rule === "dark-sunken" ? "error" : "warn",
           slug,
           mode,
-          pair: missing.join(":"),
-          detail: "读不出明度：" + missing.map((k) => k + "=" + String(tokens[k])).join("，"),
+          pair: f.pair,
+          detail: f.detail,
         });
-        continue;
-      }
-
-      for (let i = 1; i < layers.length; i++) {
-        const pair = layers[i - 1] + ":" + layers[i];
-        const prev = values[i - 1];
-        const cur = values[i];
-        const delta = (levels[i] as number) - (levels[i - 1] as number);
-        const distinct = String(prev).trim().toLowerCase() !== String(cur).trim().toLowerCase();
-
-        if (distinct && Math.abs(delta) <= tol) {
-          raw.push({
-            rule: "invisible-step",
-            level: "warn",
-            slug,
-            mode,
-            pair,
-            detail:
-              String(prev) +
-              " 与 " +
-              String(cur) +
-              " 写了两个值，明度差只有 " +
-              fmt(delta) +
-              "，落在容差 " +
-              tol +
-              " 内，等于同一层",
-          });
-        }
-
-        if (mode === "dark" && i === 1 && delta < -tol) {
-          raw.push({
-            rule: "dark-sunken",
-            level: "error",
-            slug,
-            mode,
-            pair,
-            detail:
-              "深色模式下 " +
-              String(cur) +
-              " 比底色 " +
-              String(prev) +
-              " 更暗（ΔL " +
-              fmt(delta) +
-              "）。深色主题的面层只能提亮，压暗就是把卡片沉到底下",
-          });
-        }
-
-        if (i === 2) {
-          const d1 = (levels[1] as number) - (levels[0] as number);
-          const d2 = delta;
-          // 「浮层回到页面平面」不算倒置：浮层与底色同值（或差在容差内）是边框/阴影分层的
-          // 常见做法（shadcn 默认就是 popover == background）。倒置指的是浮层跑到**卡片另一侧**，
-          // 而不是回到页面本身。
-          const backToPage = Math.abs((levels[2] as number) - (levels[0] as number)) <= tol;
-          if (
-            !backToPage &&
-            Math.abs(d1) > tol &&
-            Math.abs(d2) > tol &&
-            Math.sign(d1) !== Math.sign(d2)
-          ) {
-            raw.push({
-              rule: "reversal",
-              level: "error",
-              slug,
-              mode,
-              pair,
-              detail:
-                "底色 → 卡片 " +
-                fmt(d1) +
-                "，卡片 → 浮层 " +
-                fmt(d2) +
-                "：两段台阶方向相反，" +
-                String(values[2]) +
-                " 跑到了卡片另一侧",
-            });
-          }
-        }
       }
     }
   }
@@ -261,6 +363,48 @@ export function evaluateSurfaceLadder(
   }
 
   return { findings, presets: Object.keys(presets).length, cases };
+}
+
+/**
+ * 单套主题的对外描述：每个模式给出两级台阶、明度差、判定与一句话说明。
+ *
+ * 与门禁共用 `analyzeMode`，所以端点上看到的关系和 `check:surface` 判的是同一件事；
+ * 区别只在端点不做声明校验（没有 stale 概念），把声明原样附上供 agent 引用。
+ * 传 slug 时附上该主题的已声明偏离；用户主题没有声明，传空即可。
+ */
+export function describeThemeSurfaces(
+  styles: StylesLike | undefined,
+  contract: SurfaceLadderContract,
+  slug?: string | null
+): ThemeSurfaceReport {
+  const modes: SurfaceModeReport[] = [];
+
+  for (const mode of ["light", "dark"] as const) {
+    const tokens = styles?.[mode] as Record<string, unknown> | undefined;
+    if (!tokens) continue;
+
+    const analysis = analyzeMode(tokens, contract.layers, contract.tolerance, mode);
+    const declared = (contract.deviations ?? []).filter(
+      (d) => d.slug === (slug ?? "") && d.mode === mode
+    );
+    modes.push({
+      mode,
+      tokens: Object.fromEntries(
+        contract.layers.map((key, i) => [key, analysis.values[i] ?? null])
+      ),
+      steps: analysis.steps,
+      verdict: analysis.verdict,
+      note: analysis.note,
+      declared,
+    });
+  }
+
+  return {
+    slug: slug ?? null,
+    layers: contract.layers,
+    tolerance: contract.tolerance,
+    modes,
+  };
 }
 
 /** 归并计数。门禁与报告共用同一套口径，避免两边各算一遍。 */
