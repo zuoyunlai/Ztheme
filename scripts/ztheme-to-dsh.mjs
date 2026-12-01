@@ -15,6 +15,7 @@
  *   --plugin <dir>   dsh-zhuoer-theme 仓库/安装目录（默认自动探测）
  *   --apply          写进运行实例的偏好镜像（下次启动生效），打印回滚命令
  *   --profile <name> 指定写哪个 profile（默认按 pref.json 最近修改时间猜，会打印候选）
+ *   --on-color=safe  彩底文字交给插件按对比度挑黑白；默认跟作者的 primary-foreground
  *
  * 用法：npm run theme:to-dsh -- <slug | URL | 本地 json> [选项]
  *   尖括号是占位符，真跑要换成具体值（如 `soft-pop`）。PowerShell 把 < > 当保留符号，
@@ -48,7 +49,15 @@ const valueOf = (name) => {
   return i >= 0 ? argv[i + 1] : undefined;
 };
 // 更稳的位置参数解析：跳过所有 --x 及其值
-const VAL_FLAGS = new Set(["--base", "--id", "--label", "--out", "--plugin", "--profile"]);
+const VAL_FLAGS = new Set([
+  "--base",
+  "--id",
+  "--label",
+  "--out",
+  "--plugin",
+  "--profile",
+  "--on-color",
+]);
 const positionalArgs = [];
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i];
@@ -139,6 +148,10 @@ const DIRECT_MAP = [
   ["--dsw-alias-border-l1", "border", "边框"],
   ["--dsw-alias-brand-primary", "primary", "品牌主色"],
   ["--dsw-alias-state-error-primary", "destructive", "危险"],
+  // 彩底文字：插件会用 ensureReadableOn 按对比度在黑白里二选一，而它的写入发生在我们
+  // 的覆盖之前——不写这一档，作者要的白字会被换成黑字（现代极简的蓝按钮就是这么变黑的）。
+  ["--dsw-alias-label-primary-foreground", "primary-foreground", "彩底文字"],
+  ["--dsw-alias-label-on-color", "primary-foreground", "彩底文字（通用）"],
 ];
 const SURFACE_MAP = [
   ["--dsw-alias-bg-layer-1", "card"],
@@ -552,7 +565,12 @@ function buildScheme(scheme, withSurfaces) {
   const decisions = [];
   const used = new Set();
 
+  // 彩底文字默认跟作者；要 AA 优先就 --on-color=safe（也认 --on-color safe），让插件自己挑黑白
+  const onColorArg =
+    argv.find((a) => a.startsWith("--on-color="))?.split("=")[1] ?? valueOf("--on-color");
+  const onColorAuthor = onColorArg !== "safe";
   for (const [anchor, key, label] of DIRECT_MAP) {
+    if (!onColorAuthor && key === "primary-foreground") continue;
     const raw = table[key];
     if (!raw) continue;
     out[anchor] = oklchToHex(raw);
@@ -837,6 +855,7 @@ if (verify) {
       "）"
   );
   for (const f of fails) console.error("  FAIL " + f.name + " → " + f.detail);
+  for (const w of verify.warns ?? []) console.error("  WARN " + w.name + " → " + w.detail);
   if (fails.length) process.exitCode = 1;
 }
 if (!flag("--print")) console.error("[ztheme-to-dsh] 已写入 " + join(outDir, spec.id + ".json"));
@@ -994,6 +1013,8 @@ async function runVerify(specIn, dir, themes, themeIds) {
   const api = make(themes, themeIds);
   const spec = api.sanitizeCustomSpec(specIn);
   const checks = [];
+  /** 不阻断、但要如实报的项（例如作者自己的彩底文字没到 AA）。 */
+  const warns = [];
   const ok = (name, pass, detail) => checks.push({ name, pass: !!pass, detail });
   ok(
     "spec 通过 sanitizeCustomSpec",
@@ -1057,6 +1078,27 @@ async function runVerify(specIn, dir, themes, themeIds) {
       rows.every((r) => r.ratio >= 4.5),
       "最差 " + worst.token + " = " + worst.ratio + ":1"
     );
+
+    // 彩底文字：我们按作者的 primary-foreground 写死了这一档，插件的 ensureReadableOn
+    // 不会再兜底（它的写入在覆盖之前）。作者自己就可能是白字压浅蓝（不到 4.5），
+    // 这时**不拦**——跟随作者是这套转换的口径——但要报出来，别让人以为达标了。
+    const fill = tokens["--dsw-alias-button-primary-fill"] || tokens["--dsw-alias-brand-primary"];
+    const onColor = tokens["--dsw-alias-label-primary-foreground"];
+    if (fill && onColor) {
+      const ratio = api.zrContrast(fill, onColor);
+      if (ratio !== null && ratio < 4.5) {
+        warns.push({
+          name: scheme + ": 主按钮字色低于 AA",
+          detail:
+            String(onColor) +
+            " on " +
+            String(fill) +
+            " = " +
+            ratio.toFixed(2) +
+            ":1（作者原样，未改）",
+        });
+      }
+    }
     for (const g of api.ANCHOR_GROUPS) {
       const want = spec[scheme][g.anchor];
       if (want)
@@ -1068,5 +1110,5 @@ async function runVerify(specIn, dir, themes, themeIds) {
     }
     out[scheme] = { tokens: Object.keys(tokens).length, worst, bg: tokens["--dsw-alias-bg-base"] };
   }
-  return { checks, ...out };
+  return { checks, warns, ...out };
 }
