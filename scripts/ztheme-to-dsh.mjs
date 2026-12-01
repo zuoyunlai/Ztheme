@@ -310,8 +310,13 @@ function repairStack(out, scheme, bgHex, authored, rows, decisions) {
         ? prev
         : Math.max(prev - step, LO);
 
-  let refHex = l1Hex ?? l2Hex;
-  let [rh, rs] = hslOf(refHex);
+  // 参考色取「作者写过的面里饱和度最高的那个」：白卡的 s 接近 0，拿它调色会把
+  // 修补层做成中性灰，把主题的色相丢掉（catppuccin 的蓝灰浮层就是这么变灰的）。
+  const satOf = (hex) => (hex ? hslOf(hex)[1] : -1);
+  const refHex = [l1Hex, l2Hex, bgHex]
+    .filter(Boolean)
+    .sort((a, b) => satOf(b) - satOf(a))[0];
+  const [rh, rs] = hslOf(refHex);
 
   const write = (anchor, target, curHex, why) => {
     const hex = hslHex(rh, rs, target);
