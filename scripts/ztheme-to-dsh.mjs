@@ -141,6 +141,18 @@ const SURFACE_MAP = [
   ["--dsw-alias-bg-layer-2", "popover"],
   ["--dsw-alias-bg-overlay", "popover"],
 ];
+/**
+ * DSH 的卡片画的是 card-fill 这一族，不是 bg-layer-1。只映射 layer 的话，
+ * 转过来的主题卡片会退回 base 主题的卡片色（soft-pop 深色 card-fill #0e0e0e，
+ * 而 layer-1 是 #1a212b），菜单对了、卡片却是别人的。
+ * 这几档统一跟作者的 card 走；hover 按内置主题的惯例比卡片亮一档。
+ */
+const CARD_FILL_ANCHORS = [
+  "--dsw-alias-card-fill",
+  "--dsw-alias-card-tile-fill",
+  "--dsw-alias-settings-card-fill",
+  "--dsw-alias-onboarding-card-fill",
+];
 // 次色/警告/成功：候选按优先级，先看语义位，再看 chart 色阶
 const ACCENT_CANDIDATES = [
   "secondary",
@@ -313,9 +325,7 @@ function repairStack(out, scheme, bgHex, authored, rows, decisions) {
   // 参考色取「作者写过的面里饱和度最高的那个」：白卡的 s 接近 0，拿它调色会把
   // 修补层做成中性灰，把主题的色相丢掉（catppuccin 的蓝灰浮层就是这么变灰的）。
   const satOf = (hex) => (hex ? hslOf(hex)[1] : -1);
-  const refHex = [l1Hex, l2Hex, bgHex]
-    .filter(Boolean)
-    .sort((a, b) => satOf(b) - satOf(a))[0];
+  const refHex = [l1Hex, l2Hex, bgHex].filter(Boolean).sort((a, b) => satOf(b) - satOf(a))[0];
   const [rh, rs] = hslOf(refHex);
 
   const write = (anchor, target, curHex, why) => {
@@ -619,6 +629,40 @@ function buildScheme(scheme, withSurfaces) {
     }
 
     repairStack(out, scheme, bgHex, authored, rows, decisions);
+
+    // 卡片族：跟作者的 card 走（不是 layer-1——平铺主题会补出一级面，卡片却应该保持平铺）
+    const cardHex = table.card ? oklchToHex(table.card) : null;
+    if (cardHex) {
+      for (const anchor of CARD_FILL_ANCHORS) {
+        if (out[anchor] === cardHex) continue;
+        out[anchor] = cardHex;
+        rows.push({
+          scheme,
+          kind: "card",
+          anchor,
+          label: "卡片族（跟随 card）",
+          from: "card",
+          raw: table.card,
+          hex: cardHex,
+        });
+      }
+      // hover：内置主题里恒比卡片亮一档，深色也是（卡片越靠近底色，悬停越要浮起来）
+      const [ch, cs, cl] = hslOf(cardHex);
+      const hover = hslHex(ch, cs, Math.min(0.9, cl + 0.05));
+      if (out["--dsw-alias-card-fill-hover"] !== hover) {
+        out["--dsw-alias-card-fill-hover"] = hover;
+        rows.push({
+          scheme,
+          kind: "card",
+          anchor: "--dsw-alias-card-fill-hover",
+          label: "卡片悬停（卡片 +5%）",
+          from: "card",
+          raw: table.card,
+          hex: hover,
+        });
+      }
+      decisions.push(scheme + "：卡片族对齐作者 card " + cardHex + "（含 hover " + hover + "）");
+    }
   }
 
   return { table: out, rows, decisions, used };
