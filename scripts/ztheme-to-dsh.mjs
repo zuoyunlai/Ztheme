@@ -16,6 +16,7 @@
  *   --apply          写进运行实例的偏好镜像（下次启动生效），打印回滚命令
  *   --profile <name> 指定写哪个 profile（默认按 pref.json 最近修改时间猜，会打印候选）
  *   --on-color=safe  彩底文字交给插件按对比度挑黑白；默认跟作者的 primary-foreground
+ *   --aa-shift       作者的白字压不住底色时，把品牌色挪到刚好 4.5:1（保住白字、挪底色）
  *
  * 用法：npm run theme:to-dsh -- <slug | URL | 本地 json> [选项]
  *   尖括号是占位符，真跑要换成具体值（如 `soft-pop`）。PowerShell 把 < > 当保留符号，
@@ -224,6 +225,25 @@ const isChromatic = (hex, minSat = 0.35) => {
   const [, s, l] = hslOf(hex);
   return s >= minSat && l >= 0.2 && l <= 0.9;
 };
+
+/** 相对亮度（WCAG）：对比度计算与「字亮还是暗」的判断都用它。 */
+function luminance(hex) {
+  if (!/^#[0-9a-f]{6}$/i.test(hex)) return null;
+  const n = parseInt(hex.slice(1), 16);
+  const lin = (v) => {
+    const c = v / 255;
+    return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+}
+
+/** WCAG 对比度；任一颜色非法返回 null（不当作 0，也不当作达标）。 */
+function contrastHex(a, b) {
+  const [la, lb] = [luminance(a), luminance(b)];
+  if (la === null || lb === null) return null;
+  const [hi, lo] = la > lb ? [la, lb] : [lb, la];
+  return (hi + 0.05) / (lo + 0.05);
+}
 
 /** hsl → #rrggbb。层序修补要用它：阶梯按 HSL 明度加法，往返必须同单位。 */
 function hslHex(h, s, l) {
@@ -788,6 +808,70 @@ const spec = {
 const usedKeys = new Set([...light.used, ...dark.used]);
 const dropped = Object.keys(vars.light || {}).filter((k) => !usedKeys.has(k));
 
+/**
+ * 彩底文字的 AA 位移（--aa-shift）：插件的 applyTokens 最后会跑一次 ensureReadableOn，
+ * 只要彩底上的字低于 4.5:1 就把它换成黑白里更稳的一侧——所以「白字压浅蓝」这种作者原样
+ * 在 DSH 里留不住。想保住作者的彩底文字，只能反过来把底色挪到够 4.5 的位置。
+ * 这里沿 HSL 明度二分，找到刚好达标的底色；改不动（到端点还不够）就原样保留并记录。
+ */
+function aaShiftScheme(table, scheme, decisions) {
+  const onHex =
+    table["--dsw-alias-label-primary-foreground"] || table["--dsw-alias-label-on-color"];
+  const brandHex = table["--dsw-alias-brand-primary"];
+  if (!onHex || !brandHex) return;
+  const ratio = contrastHex(brandHex, onHex);
+  if (ratio === null || ratio >= 4.5) return;
+
+  const [h, s, l] = hslOf(brandHex);
+  const darken = luminance(onHex) > 0.35; // 字亮就压暗底色，字暗就提亮
+  let best = null;
+  for (let i = 1; i <= 60; i++) {
+    const step = i / 100;
+    const cand = hslHex(h, s, Math.max(0, Math.min(1, l + (darken ? -step : step))));
+    const r = contrastHex(cand, onHex);
+    if (r !== null && r >= 4.5) {
+      best = { hex: cand, ratio: r };
+      break;
+    }
+  }
+  if (!best) {
+    decisions.push(
+      scheme +
+        "：底色挪不到 4.5（" +
+        brandHex +
+        " 对 " +
+        onHex +
+        " " +
+        ratio.toFixed(2) +
+        ":1），保留原样"
+    );
+    return;
+  }
+  table["--dsw-alias-brand-primary"] = best.hex;
+  table["--dsw-alias-brand-primary-invert"] = best.hex;
+  table["--dsw-alias-brand-text"] = best.hex;
+  table["--dsw-alias-link"] = best.hex;
+  decisions.push(
+    scheme +
+      "：品牌色 " +
+      brandHex +
+      " → " +
+      best.hex +
+      "（" +
+      onHex +
+      " 的对比 " +
+      ratio.toFixed(2) +
+      " → " +
+      best.ratio.toFixed(2) +
+      ":1，为了保住作者的彩底文字）"
+  );
+}
+
+if (argv.includes("--aa-shift")) {
+  aaShiftScheme(spec.light, "light", decisions);
+  aaShiftScheme(spec.dark, "dark", decisions);
+}
+
 // ---------- 用插件自己的派生引擎校验 ----------
 let verify = null;
 if (pluginDir) {
@@ -1095,7 +1179,7 @@ async function runVerify(specIn, dir, themes, themeIds) {
             String(fill) +
             " = " +
             ratio.toFixed(2) +
-            ":1（作者原样，未改）",
+            ":1（插件应用时会换成黑白；要保住作者字色就加 --aa-shift 挪底色）",
         });
       }
     }
