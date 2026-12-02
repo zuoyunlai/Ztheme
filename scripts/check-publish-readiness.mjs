@@ -170,15 +170,25 @@ if (existsSync("README.md")) {
   }
 }
 
-// ---- 4. 上游赞助入口要说明清楚 ----
+// ---- 4. 赞助入口不能指向他人 ----
+//
+// 原先的规则是「指向上游作者但没写说明就报红」，后来维护者决定直接删掉那个
+// 赞助入口（上游作者与本仓维护者不是同一人，把收款入口留在 fork 里会让人
+// 误以为在给本仓赞助）。规则随之收紧成：**存在 FUNDING.yml 就不许指向
+// 别人**——不写就别写这个文件。
 if (existsSync(".github/FUNDING.yml")) {
   const funding = readFileSync(".github/FUNDING.yml", "utf8");
-  if (/jnsahaj/.test(funding) && !funding.includes("上游")) {
-    findings.push({
-      rule: "FUNDING 指向他人却无说明",
-      file: ".github/FUNDING.yml",
-      text: "指向上游作者的赞助入口需要注释说明，避免被误认为本仓收款",
-    });
+  const targets = [...funding.matchAll(/^\s*([a-z_]+):\s*\[?([^\]\n]*)\]?/gm)]
+    .filter((m) => m[1] !== "github" || m[2].trim().length > 0)
+    .filter((m) => !/^\s*#/.test(m[0]));
+  for (const [, platform, value] of targets) {
+    if (value.trim() && /jnsahaj/i.test(value)) {
+      findings.push({
+        rule: "赞助入口不得指向他人",
+        file: ".github/FUNDING.yml",
+        text: `${platform} 指向了上游作者；本仓维护者与上游不是同一人，不要在 fork 里留别人的收款入口`,
+      });
+    }
   }
 }
 
