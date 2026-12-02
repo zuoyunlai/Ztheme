@@ -62,6 +62,19 @@ export class RateLimitError extends Error {
   }
 }
 
+/**
+ * 限流后端不可用（配置了 KV 但调用失败），且调用方要求 fail-closed。
+ *
+ * 与 RateLimitError 的区别：429 表示「你太频繁了」，503 表示
+ * 「我们暂时没法判断」——客户端应该稍后重试，而不是立刻换 IP 再试。
+ */
+export class RateLimitUnavailableError extends Error {
+  constructor(message = "限流服务暂时不可用，请稍后重试") {
+    super(message);
+    this.name = "RateLimitUnavailableError";
+  }
+}
+
 export class ThemeNotFoundError extends Error {
   constructor(message = "Theme not found") {
     super(message);

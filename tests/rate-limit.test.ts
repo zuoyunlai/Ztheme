@@ -37,16 +37,57 @@ test("未配置 KV 时 rateLimit 退化为进程内限流而不是抛错", async
   assert.equal(second.limit, 1);
 });
 
-test("限流 IP 不信任 X-Forwarded-For 最左段（客户端可伪造）", () => {
-  // 代理把真实地址追加在最右；左侧是客户端自己填的，不能拿来分桶
-  assert.equal(
-    clientIp(new Headers({ "x-forwarded-for": "1.2.3.4, 203.0.113.9" })),
-    "203.0.113.9"
-  );
-  // 有代理写入的 x-real-ip 时优先
-  assert.equal(
-    clientIp(new Headers({ "x-real-ip": "198.51.100.7", "x-forwarded-for": "1.2.3.4" })),
-    "198.51.100.7"
-  );
-  assert.equal(clientIp(new Headers()), "anonymous");
+/**
+ * R-05：限流的 IP 来源必须可信。
+ *
+ * 改动前 clientIp 无条件信任 x-real-ip、否则取 XFF 最右段。
+ * 客户端直连时这两个头完全由自己控制——轮换 header 就能每次拿到新额度，
+ * 所有 IP 限流形同虚设。
+ *
+ * 能不能采信代理头**无法从请求本身判断**，只能由部署方声明反代层数：
+ * TRUSTED_PROXY_HOPS=0（默认）表示直连、不信任任何代理头。
+ */
+test("默认不信任代理头：直连部署下伪造 XFF / x-real-ip 都拿不到 IP", () => {
+  delete process.env.TRUSTED_PROXY_HOPS;
+
+  // 客户端自己填的 XFF —— 直连场景下这就是伪造
+  assert.equal(clientIp(new Headers({ "x-forwarded-for": "1.2.3.4" })), null);
+  // 客户端自己填的 x-real-ip
+  assert.equal(clientIp(new Headers({ "x-real-ip": "198.51.100.7" })), null);
+  // 什么都没有
+  assert.equal(clientIp(new Headers()), null);
+});
+
+test("声明反代层数后才采信代理头，且从右侧数", () => {
+  const previous = process.env.TRUSTED_PROXY_HOPS;
+  try {
+    // 一层反代：最右段是反代看到的真实地址，左侧是客户端自己填的
+    process.env.TRUSTED_PROXY_HOPS = "1";
+    assert.equal(
+      clientIp(new Headers({ "x-forwarded-for": "1.2.3.4, 203.0.113.9" })),
+      "203.0.113.9"
+    );
+    // 有反代写入的 x-real-ip 时优先
+    assert.equal(
+      clientIp(new Headers({ "x-real-ip": "198.51.100.7", "x-forwarded-for": "1.2.3.4" })),
+      "198.51.100.7"
+    );
+
+    // 两层反代：从右侧数第二段
+    process.env.TRUSTED_PROXY_HOPS = "2";
+    assert.equal(
+      clientIp(new Headers({ "x-forwarded-for": "1.2.3.4, 203.0.113.9, 198.51.100.7" })),
+      "203.0.113.9"
+    );
+
+    // 跳数不够：请求没经过预期的反代层数，来源不可信 → null
+    process.env.TRUSTED_PROXY_HOPS = "3";
+    assert.equal(
+      clientIp(new Headers({ "x-forwarded-for": "1.2.3.4, 203.0.113.9" })),
+      null
+    );
+  } finally {
+    if (previous === undefined) delete process.env.TRUSTED_PROXY_HOPS;
+    else process.env.TRUSTED_PROXY_HOPS = previous;
+  }
 });

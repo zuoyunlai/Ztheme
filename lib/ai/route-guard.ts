@@ -9,6 +9,7 @@ import {
 } from "@/lib/ai-usage-core";
 import { AI_REQUEST_FREE_TIER_LIMIT } from "@/lib/constants";
 import { resolvePrivateAccess } from "@/lib/private-access";
+import { themeTokenHasScope } from "@/lib/theme-access-token";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { getCurrentUserId, logError } from "@/lib/shared";
 import { validateSubscriptionAndUsage } from "@/lib/subscription";
@@ -32,8 +33,11 @@ export async function resolveAiUserId(req: NextRequest): Promise<string> {
     if ((error as Error)?.name !== "UnauthorizedError") throw error;
   }
 
+  // R-02：只有带 `ai` scope 的令牌能当 AI 身份。
+  // 「1 小时只读链接令牌」放进 Authorization 头就能消耗额度、调模型、
+  // 写库——那是改动前的漏洞：凭据的读写语义没落在令牌格式层。
   const access = await resolvePrivateAccess(req);
-  if (access) return access.userId;
+  if (access && themeTokenHasScope(access.scope, "ai")) return access.userId;
 
   throw new UnauthorizedError();
 }
@@ -48,22 +52,28 @@ export async function startAiRequest(
   // （那两个端点原来就是 `process.env.NODE_ENV !== "development"` 才限流）。
   // 限流是防线上滥用与控成本的闸门，开发期反复调 AI 是正常调试动作。
   if (process.env.NODE_ENV !== "development") {
-    // 用户维度：防止单个账号高频调用。
-    const limited = await rateLimit(`${options.bucket}:${userId}`, {
-      limit: options.limit ?? 10,
-      windowSeconds: 60,
-    });
+    // 用户维度：防止单个账号高频调用。这是主闸门。
+    const limited = await rateLimit(
+      `${options.bucket}:${userId}`,
+      { limit: options.limit ?? 10, windowSeconds: 60 },
+      { failClosed: true }
+    );
     if (!limited.success) throw new RateLimitError(limited.reset);
 
     // IP 维度（可选）：用户维度挡不住「一个账号多出口 IP」，
-    // 也给同账号多端并发留一道闸。IP 可能被伪造，所以它只能是辅键。
+    // 也给同账号多端并发留一道闸。
+    // R-05：取不到**可信** IP 时直接跳过这一维——把所有请求塞进一个
+    // 共享桶会误伤所有正常用户，而用户维度仍然在生效。
     if (options.ipLimit) {
       const ip = clientIp(await headers());
-      const ipLimited = await rateLimit(`${options.bucket}:ip:${ip}`, {
-        limit: options.ipLimit,
-        windowSeconds: 60,
-      });
-      if (!ipLimited.success) throw new RateLimitError(ipLimited.reset);
+      if (ip) {
+        const ipLimited = await rateLimit(
+          `${options.bucket}:ip:${ip}`,
+          { limit: options.ipLimit, windowSeconds: 60 },
+          { failClosed: true }
+        );
+        if (!ipLimited.success) throw new RateLimitError(ipLimited.reset);
+      }
     }
   }
 

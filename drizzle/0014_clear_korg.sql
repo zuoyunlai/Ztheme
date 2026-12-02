@@ -1,0 +1,1 @@
+ALTER TABLE "theme_access_token" ADD COLUMN "scope" text DEFAULT 'read,ai' NOT NULL;

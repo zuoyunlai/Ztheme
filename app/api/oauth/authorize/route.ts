@@ -131,7 +131,9 @@ function isTrustedOrigin(origin: string, req: NextRequest): boolean {
  * 在用户毫无交互的情况下拿到授权（顶层 GET 会携带 SameSite=Lax 的会话 Cookie）。
  */
 export async function GET(req: NextRequest) {
-  const limited = await oauthRateLimit(req, "oauth-authorize-get", 120);
+  const limited = await oauthRateLimit(req, "oauth-authorize-get", 120, {
+    clientId: req.nextUrl.searchParams.get("client_id") ?? undefined,
+  });
   if (limited) return limited;
 
   const params = toAuthorizeParams(req.nextUrl.searchParams);

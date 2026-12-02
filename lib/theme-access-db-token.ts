@@ -2,7 +2,11 @@ import { and, desc, eq, isNull } from "drizzle-orm";
 
 import { db } from "@/db";
 import { themeAccessToken } from "@/db/schema";
-import { generateDbToken, hashToken } from "@/lib/theme-access-token";
+import {
+  DEFAULT_DB_TOKEN_SCOPE,
+  generateDbToken,
+  hashToken,
+} from "@/lib/theme-access-token";
 
 /**
  * 入库式长期令牌（PAT）：可逐个吊销。
@@ -13,7 +17,11 @@ import { generateDbToken, hashToken } from "@/lib/theme-access-token";
 /** 每个用户同时有效的入库令牌上限：签发接口不能变成无限写入入口 */
 export const MAX_DB_TOKENS_PER_USER = 20;
 
-export async function createDbToken(userId: string, label?: string) {
+export async function createDbToken(
+  userId: string,
+  label?: string,
+  scope: string = DEFAULT_DB_TOKEN_SCOPE
+) {
   const { token, hash } = generateDbToken();
 
   await db.insert(themeAccessToken).values({
@@ -21,6 +29,7 @@ export async function createDbToken(userId: string, label?: string) {
     userId,
     tokenHash: hash,
     label: label?.trim().slice(0, 60) || null,
+    scope,
     createdAt: new Date(),
   });
 
@@ -32,6 +41,7 @@ export async function listDbTokens(userId: string) {
     .select({
       id: themeAccessToken.id,
       label: themeAccessToken.label,
+      scope: themeAccessToken.scope,
       createdAt: themeAccessToken.createdAt,
       lastUsedAt: themeAccessToken.lastUsedAt,
       revokedAt: themeAccessToken.revokedAt,
@@ -52,11 +62,17 @@ export async function revokeDbToken(userId: string, id: string) {
 }
 
 /** 校验明文令牌；命中就顺手更新 lastUsedAt（失败不影响鉴权结果）。 */
-export async function verifyDbToken(token: string): Promise<{ userId: string } | null> {
+export async function verifyDbToken(
+  token: string
+): Promise<{ userId: string; scope: string } | null> {
   if (!token.startsWith("zpat_")) return null;
 
   const [row] = await db
-    .select({ id: themeAccessToken.id, userId: themeAccessToken.userId })
+    .select({
+      id: themeAccessToken.id,
+      userId: themeAccessToken.userId,
+      scope: themeAccessToken.scope,
+    })
     .from(themeAccessToken)
     .where(and(eq(themeAccessToken.tokenHash, hashToken(token)), isNull(themeAccessToken.revokedAt)))
     .limit(1);
@@ -69,5 +85,5 @@ export async function verifyDbToken(token: string): Promise<{ userId: string } |
     .where(eq(themeAccessToken.id, row.id))
     .catch(() => undefined);
 
-  return { userId: row.userId };
+  return { userId: row.userId, scope: row.scope as string };
 }

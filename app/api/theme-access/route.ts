@@ -3,7 +3,10 @@ import { headers } from "next/headers";
 
 import { auth } from "@/lib/auth";
 import { rateLimit } from "@/lib/rate-limit";
-import { createThemeAccessToken } from "@/lib/theme-access-token";
+import {
+  DEFAULT_TTL_SECONDS,
+  createThemeAccessToken,
+} from "@/lib/theme-access-token";
 import {
   createDbToken,
   listDbTokens,
@@ -65,7 +68,12 @@ export async function GET(request: Request) {
     );
   }
 
-  const { token, expiresAt } = createThemeAccessToken(session.user.id);
+  // R-02：短时链接令牌显式声明 scope=read——它只是「给你自己的 AI 看一眼
+  // 我的私有主题」，不该具备消耗额度、调模型、写库的能力。
+  const { token, expiresAt } = createThemeAccessToken(session.user.id, {
+    ttlSeconds: DEFAULT_TTL_SECONDS,
+    scope: "read",
+  });
   const origin = (process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin).replace(/\/$/, "");
 
   return NextResponse.json(

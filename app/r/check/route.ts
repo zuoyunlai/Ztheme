@@ -72,21 +72,31 @@ function tokenSetIssue(value: unknown, label: string): string | null {
 }
 
 export async function POST(req: Request) {
+  // R-05：取不到**可信** IP 时跳过 IP 维度限流。
+  //
+  // 为什么不是「退化成共享桶」：共享桶意味着一个来源的滥用会把
+  // **所有**正常用户一起限掉——误伤代价远大于滥用代价。这个端点是
+  // 纯静态计算（不调模型、不写库、没有外部成本），滥用它最多是浪费 CPU，
+  // 所以宁可不限流也不误伤。
+  //
+  // 部署方配了 TRUSTED_PROXY_HOPS 时，这条限流照常生效。
   const ip = clientIp(req.headers);
-  const limited = await rateLimit(`rcheck:${ip}`, {
-    limit: RATE_LIMIT_PER_MINUTE,
-    windowSeconds: 60,
-  });
-  if (!limited.success) {
-    return NextResponse.json(
-      { error: "rate_limited" },
-      {
-        status: 429,
-        headers: {
-          "Retry-After": String(Math.max(1, Math.ceil((limited.reset - Date.now()) / 1000))),
-        },
-      }
-    );
+  if (ip) {
+    const limited = await rateLimit(`rcheck:${ip}`, {
+      limit: RATE_LIMIT_PER_MINUTE,
+      windowSeconds: 60,
+    });
+    if (!limited.success) {
+      return NextResponse.json(
+        { error: "rate_limited" },
+        {
+          status: 429,
+          headers: {
+            "Retry-After": String(Math.max(1, Math.ceil((limited.reset - Date.now()) / 1000))),
+          },
+        }
+      );
+    }
   }
 
   let body: unknown;
@@ -124,12 +134,10 @@ export async function POST(req: Request) {
   const tokenSets: [string, TokenSet | undefined][] = [
     ["light", light],
     ["dark", dark],
-    ...Object.entries(brands).flatMap(
-      ([id, sets]): [string, TokenSet | undefined][] => [
-        [`brand:${id}.light`, sets.light],
-        [`brand:${id}.dark`, sets.dark],
-      ]
-    ),
+    ...Object.entries(brands).flatMap(([id, sets]): [string, TokenSet | undefined][] => [
+      [`brand:${id}.light`, sets.light],
+      [`brand:${id}.dark`, sets.dark],
+    ]),
   ];
 
   for (const [label, value] of tokenSets) {

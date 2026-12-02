@@ -1,6 +1,8 @@
 import { db } from "@/db";
+import { clientIp } from "@/lib/rate-limit";
 import { oauthAuthorizationCode, oauthToken } from "@/db/schema";
-import {
+import {  oauthAuthFailureLimit,
+
   authenticateClient,
   claimRefreshToken,
   createTokenPair,
@@ -14,6 +16,8 @@ import { eq, and, isNull } from "drizzle-orm";
 import { NextRequest } from "next/server";
 
 export async function POST(req: NextRequest) {
+  // client_id 维度放在**认证失败**那条路径上（oauthAuthFailureLimit）——
+  // 那时 body 已解析，不必在这里提前读表单。
   const limited = await oauthRateLimit(req, "oauth-token", 120);
   if (limited) return limited;
 
@@ -25,17 +29,17 @@ export async function POST(req: NextRequest) {
   const grantType = body.get("grant_type") as string | null;
 
   if (grantType === "authorization_code") {
-    return handleAuthorizationCode(body);
+    return handleAuthorizationCode(body, req);
   }
 
   if (grantType === "refresh_token") {
-    return handleRefreshToken(body);
+    return handleRefreshToken(body, req);
   }
 
   return oauthError("unsupported_grant_type", "Supported: authorization_code, refresh_token");
 }
 
-async function handleAuthorizationCode(body: FormData) {
+async function handleAuthorizationCode(body: FormData, req: Request) {
   const clientId = body.get("client_id") as string | null;
   const clientSecret = body.get("client_secret") as string | null;
   const code = body.get("code") as string | null;
@@ -52,6 +56,10 @@ async function handleAuthorizationCode(body: FormData) {
   // Authenticate the client
   const app = await authenticateClient(clientId, clientSecret);
   if (!app) {
+    // R-04：认证失败要走**失败专用限流**。放大器的本质是拿半公开的 client_id
+    // 反复提交错误 secret，让服务端每次都跑一遍 cost=10 的 bcrypt。
+    const limited = await oauthAuthFailureLimit(clientId, clientIp(req.headers));
+    if (limited) return limited;
     return oauthError("invalid_client", "Invalid client credentials", 401);
   }
 
@@ -135,7 +143,7 @@ async function handleAuthorizationCode(body: FormData) {
   return Response.json(tokenResponse);
 }
 
-async function handleRefreshToken(body: FormData) {
+async function handleRefreshToken(body: FormData, req: Request) {
   const clientId = body.get("client_id") as string | null;
   const clientSecret = body.get("client_secret") as string | null;
   const refreshToken = body.get("refresh_token") as string | null;
@@ -149,6 +157,10 @@ async function handleRefreshToken(body: FormData) {
 
   const app = await authenticateClient(clientId, clientSecret);
   if (!app) {
+    // R-04：认证失败要走**失败专用限流**。放大器的本质是拿半公开的 client_id
+    // 反复提交错误 secret，让服务端每次都跑一遍 cost=10 的 bcrypt。
+    const limited = await oauthAuthFailureLimit(clientId, clientIp(req.headers));
+    if (limited) return limited;
     return oauthError("invalid_client", "Invalid client credentials", 401);
   }
 

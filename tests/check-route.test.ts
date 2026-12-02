@@ -63,14 +63,24 @@ test("/r/check 未知断言 kind 不再按默认分支判定", async () => {
   assert.equal(body.error, "invalid_assertions");
 });
 
-test("/r/check 按 IP 限流", async () => {
-  const ip = "203.0.113.77";
-  let lastStatus = 0;
-  for (let i = 0; i < 301; i += 1) {
-    const res = await check({ light: { primary: "#111111" }, dark: {} }, ip);
-    lastStatus = res.status;
+test("/r/check 按 IP 限流（部署方声明了可信反代层数时）", async () => {
+  // R-05：IP 维度限流只在「部署方声明了 TRUSTED_PROXY_HOPS」时才生效——
+  // 直连部署下客户端能伪造代理头，取不到可信 IP 就无法按来源分桶。
+  // 这里显式声明一层反代，模拟生产的有反代形态。
+  const previousHops = process.env.TRUSTED_PROXY_HOPS;
+  process.env.TRUSTED_PROXY_HOPS = "1";
+  try {
+    const ip = "203.0.113.77";
+    let lastStatus = 0;
+    for (let i = 0; i < 301; i += 1) {
+      const res = await check({ light: { primary: "#111111" }, dark: {} }, ip);
+      lastStatus = res.status;
+    }
+    assert.equal(lastStatus, 429);
+  } finally {
+    if (previousHops === undefined) delete process.env.TRUSTED_PROXY_HOPS;
+    else process.env.TRUSTED_PROXY_HOPS = previousHops;
   }
-  assert.equal(lastStatus, 429);
 });
 
 test("/r/check 返回项目侧 CJK 判定：只判声明了的令牌", async () => {

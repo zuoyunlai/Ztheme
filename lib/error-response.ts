@@ -1,6 +1,7 @@
 import {
   MyErrorResponseType,
   RateLimitError,
+  RateLimitUnavailableError,
   SubscriptionRequiredError,
   ThemeNotFoundError,
   UnauthorizedError,
@@ -44,6 +45,14 @@ export function handleError(error: unknown, context: Record<string, unknown> = {
       "Retry-After",
       String(Math.max(1, Math.ceil((error.reset - Date.now()) / 1000)))
     );
+    return response;
+  }
+
+  // 限流后端不可用：503 + Retry-After。客户端应稍后重试，
+  // 而不是立刻换 IP 再试（换了也会撞同一道闸）。
+  if (error instanceof RateLimitUnavailableError) {
+    const response = jsonError("RATE_LIMITED", error.message, undefined, 503);
+    response.headers.set("Retry-After", "5");
     return response;
   }
 

@@ -306,6 +306,11 @@ export const themeAccessToken = pgTable(
       .references(() => user.id, { onDelete: "cascade" }),
     tokenHash: text("token_hash").notNull().unique(),
     label: text("label"),
+    /**
+     * 这条令牌能做什么：read（读私有主题）/ ai（作为 AI 身份消耗额度）。
+     * 逗号分隔。短时链接令牌不在库里，scope 直接写在签名载荷里。
+     */
+    scope: text("scope").notNull().default("read,ai"),
     createdAt: timestamp("created_at").notNull(),
     lastUsedAt: timestamp("last_used_at"),
     revokedAt: timestamp("revoked_at"),

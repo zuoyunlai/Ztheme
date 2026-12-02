@@ -248,28 +248,86 @@ export function oauthError(
  *
  * token 端点每次都会做一次 bcrypt 校验，authorize 每次查库；没有限流时，
  * client_id 半公开（出现在授权链接里）就足以被拿来做 CPU/DB 放大。
+ *
+ * R-05：闸门不再只靠 IP。IP 可能取不到可信值（直连部署、伪造代理头），
+ * 所以这里加一道 **client_id 维度**：换 IP 刷同一个 client_id 一样会被挡。
+ * IP 维度取不到可信值时**跳过**，而不是把所有请求塞进一个共享桶误伤正常用户。
  */
 export async function oauthRateLimit(
   req: Request,
   bucket: string,
-  limit: number
+  limit: number,
+  options: { clientId?: string } = {}
 ): Promise<Response | null> {
+  const keys: string[] = [];
   const ip = clientIp(req.headers);
-  const result = await rateLimit(`${bucket}:${ip}`, {
-    limit,
-    windowSeconds: 60,
-  });
-  if (result.success) return null;
+  if (ip) keys.push(`${bucket}:ip:${ip}`);
+  if (options.clientId) keys.push(`${bucket}:client:${options.clientId}`);
 
-  return Response.json(
-    { error: "rate_limited", error_description: "Too many requests" },
-    {
-      status: 429,
-      headers: {
-        "Retry-After": String(
-          Math.max(1, Math.ceil((result.reset - Date.now()) / 1000))
-        ),
-      },
+  // 兜底：一个可信维度都没有时退回共享桶。
+  // 直连部署（TRUSTED_PROXY_HOPS=0）就是这个形态——改动前所有请求也落在
+  // 同一个 "anonymous" 桶里。不限流等于没有闸门，宁可粗一点也不能没有。
+  if (keys.length === 0) keys.push(`${bucket}:shared`);
+
+  for (const key of keys) {
+    const result = await rateLimit(key, { limit, windowSeconds: 60 }, { failClosed: true });
+    if (!result.success) {
+      return Response.json(
+        { error: "rate_limited", error_description: "Too many requests" },
+        {
+          status: 429,
+          headers: {
+            "Retry-After": String(
+              Math.max(1, Math.ceil((result.reset - Date.now()) / 1000))
+            ),
+          },
+        }
+      );
     }
-  );
+  }
+  return null;
+}
+
+/**
+ * OAuth **认证失败** 专用限流。
+ *
+ * 与 oauthRateLimit 的区别：那个对所有请求计数，成功的兑换也占额度；
+ * 这个只在**认证失败**时计数。放大器的本质是「拿一个半公开的 client_id
+ * 反复提交错误 secret，让服务端每次都跑一遍 cost=10 的 bcrypt」，
+ * 所以失败才是要拦的东西——成功兑换不该被自己的防护措施卡住。
+ *
+ * 双维度：client_id 挡住「一个 client_id 换 IP 刷」，IP 挡住「换 client_id 刷」。
+ * 取不到可信 IP 时只留 client_id 维度。
+ */
+export async function oauthAuthFailureLimit(
+  clientId: string,
+  ip: string | null,
+  options: { max?: number; windowSeconds?: number } = {}
+): Promise<Response | null> {
+  const max = options.max ?? 10;
+  const windowSeconds = options.windowSeconds ?? 300;
+
+  const keys = [`oauth-auth-fail:client:${clientId}`];
+  if (ip) keys.push(`oauth-auth-fail:ip:${ip}`);
+
+  for (const key of keys) {
+    const result = await rateLimit(key, { limit: max, windowSeconds }, { failClosed: true });
+    if (!result.success) {
+      return Response.json(
+        {
+          error: "rate_limited",
+          error_description: "Too many failed authentication attempts",
+        },
+        {
+          status: 429,
+          headers: {
+            "Retry-After": String(
+              Math.max(1, Math.ceil((result.reset - Date.now()) / 1000))
+            ),
+          },
+        }
+      );
+    }
+  }
+  return null;
 }
