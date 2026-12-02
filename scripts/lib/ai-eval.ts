@@ -178,10 +178,24 @@ export function loadCases(path: string): EvalCase[] {
  *
  * 未跟踪文件（临时目录里的测试文件、还没 git add 的新样本）没有 blob，退回哈希内容。
  */
+/**
+ * 统一成正斜杠。
+ *
+ * Windows 上 `join()` 产出的是反斜杠，而 `git ls-tree` 的 pathspec 只认正斜杠。
+ * 不做这一步的话，凡是经 join() 拼出来的路径（data/ai-eval-cases.json、
+ * tests/fixtures/*.json）都会匹配 0 个文件，**静默退回内容哈希**——
+ * 那正是 blob 哈希本要避免的跨平台差异（CRLF/BOM）。
+ * 2026-12-02 实测：11 个输入文件里只有 4 个真拿到了 blob，其余 7 个一直在走内容哈希。
+ */
+function toPosix(relativePath: string): string {
+  return relativePath.split("\\").join("/");
+}
+
 function blobHashes(files: string[]): Map<string, string> {
   const map = new Map<string, string>();
+  const posixFiles = files.map(toPosix);
   try {
-    const out = execFileSync("git", ["ls-tree", "HEAD", "--", ...files], {
+    const out = execFileSync("git", ["ls-tree", "HEAD", "--", ...posixFiles], {
       cwd: process.cwd(),
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"],
@@ -191,7 +205,7 @@ function blobHashes(files: string[]): Map<string, string> {
       const tab = line.indexOf("\t");
       if (tab < 0) continue;
       const blob = line.slice(0, tab).split(/\s+/)[2];
-      if (blob) map.set(line.slice(tab + 1), blob);
+      if (blob) map.set(toPosix(line.slice(tab + 1)), blob);
     }
   } catch {
     // 不是 git 仓库：全部走内容哈希
@@ -204,8 +218,8 @@ export function fingerprint(files: string[]): string {
   const digest = createHash("sha256");
   const blobs = blobHashes(files);
   for (const rel of [...files].sort()) {
-    digest.update(rel + "\0");
-    const blob = blobs.get(rel);
+    digest.update(toPosix(rel) + "\0");
+    const blob = blobs.get(toPosix(rel));
     if (blob) {
       digest.update("blob:" + blob);
     } else {

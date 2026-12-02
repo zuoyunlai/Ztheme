@@ -10,8 +10,12 @@ async function main() {
   }
   const { openPglite, pgliteDataDir } = await import("../db/pglite");
   const { migrate } = await import("drizzle-orm/pglite/migrator");
-  // create: true —— 初始化脚本就是负责把目录建出来的那条路径
-  const { client, db } = openPglite(url, { create: true });
+  // 初始化脚本就是负责把目录建出来的那条路径
+  const { existsSync, mkdirSync } = await import("node:fs");
+  const dir = pgliteDataDir(url);
+  if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+
+  const { client, db } = openPglite(url);
   try {
     await migrate(db as never, { migrationsFolder: "./drizzle" });
     const res = await (

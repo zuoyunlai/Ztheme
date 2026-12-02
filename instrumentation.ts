@@ -116,6 +116,29 @@ async function bootstrapDatabase(url: string) {
   const { openPglite, pgliteDataDir } = await import("./db/pglite");
   const { migrate } = await import("drizzle-orm/pglite/migrator");
 
+  // 目录检查。
+  //
+  // ⚠️ 这里**不能**写 `import("node:fs")`：instrumentation.ts 会被编进
+  // Edge 变体，而 Turbopack 对那个变体里的任何 node:fs 引用都是零容忍的
+  // （动态 import 也算，构建期报 "Ecmascript file had an error"）。
+  // `process.getBuiltinModule("fs")` 是运行期取模块，参数只是普通字符串，
+  // 打包器不会把它当成模块引用——这是绕过该限制的标准做法。
+  const dataDir = pgliteDataDir(url);
+  const getBuiltin = (
+    process as unknown as { getBuiltinModule?: (id: string) => unknown }
+  ).getBuiltinModule;
+  if (getBuiltin) {
+    const fs = getBuiltin("fs") as { existsSync: (p: string) => boolean };
+    if (!fs.existsSync(dataDir)) {
+      throw new Error(
+        "PGlite 数据目录不存在：" +
+          dataDir +
+          "\n这通常意味着启动目录变了、或库还没初始化。" +
+          "先跑 `npm run db:migrate:pglite`，或把 DATABASE_URL 指向已存在的目录。"
+      );
+    }
+  }
+
   const { client, db } = openPglite(url);
   await migrate(db as never, { migrationsFolder: "./drizzle" });
 
