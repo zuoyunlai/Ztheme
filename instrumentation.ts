@@ -30,6 +30,15 @@ export async function register() {
     reportEnv();
   }
 
+  // 构建阶段不连库。
+  //
+  // R-11：构建只需要「能通过类型与渲染的值」，不需要真实数据库连接。
+  // 改动前构建期仍会跑 bootstrapDatabase，于是
+  //   - CI 用 pglite:./.pglite → 构建期真的开库跑迁移（副作用，且依赖目录存在）
+  //   - Docker 用假 postgres 连接串 → 两边语义不一致
+  // 跳过之后，两边都能用同一个惰性占位值，构建期不再碰库。
+  if (process.env.NEXT_PHASE === "phase-production-build") return;
+
   const url = process.env.DATABASE_URL;
   if (!url) return;
 
@@ -96,7 +105,9 @@ async function bootstrapDatabase(url: string) {
     } catch {
       userCount = "未迁移";
     }
-    console.log("[db] Postgres 已连上：" + describePostgresUrl(url) + "，账号 " + userCount + " 个");
+    console.log(
+      "[db] Postgres 已连上：" + describePostgresUrl(url) + "，账号 " + userCount + " 个"
+    );
     return;
   }
 
@@ -114,9 +125,9 @@ async function bootstrapDatabase(url: string) {
   // 换启动目录会静默得到一个空库，账号「消失」时这一行是最快的判据
   let userCount = "?";
   try {
-    const res = await (client as unknown as { query: (q: string) => Promise<{ rows: { c: number }[] }> }).query(
-      'select count(*)::int as c from "user"'
-    );
+    const res = await (
+      client as unknown as { query: (q: string) => Promise<{ rows: { c: number }[] }> }
+    ).query('select count(*)::int as c from "user"');
     userCount = String(res.rows[0]?.c ?? "?");
   } catch {
     userCount = "未迁移";

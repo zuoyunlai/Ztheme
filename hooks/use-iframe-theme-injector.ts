@@ -57,29 +57,64 @@ export const useIframeThemeInjector = ({
         const raw = modeStyles[key];
         if (typeof raw === "string") expected[key] = formatThemeColorForElement(raw);
       }
-      const next = probeInjectedTheme(
-        (key) => cs.getPropertyValue("--" + key),
-        expected
-      );
+      const next = probeInjectedTheme((key) => cs.getPropertyValue("--" + key), expected);
       setThemeProbe((prev) =>
-        prev && prev.ok === next.ok && prev.mismatches.join("|") === next.mismatches.join("|") ? prev : next
+        prev && prev.ok === next.ok && prev.mismatches.join("|") === next.mismatches.join("|")
+          ? prev
+          : next
       );
     }
   }, [allowCrossOrigin, ref, themeState, activeBrand]);
 
+  /**
+   * iframe 当前所在的 origin。
+   *
+   * R-10：postMessage 的目标源原来写死 "*"——iframe 一旦导航到另一域，
+   * 主题数据仍然会被投递过去。现在能精确就精确。
+   *
+   * 跨域时读不到 contentWindow.location（会抛），退回到 src 的 origin；
+   * 两者都拿不到就不发——宁可不发，也不把主题数据丢给未知的目标。
+   */
+  const targetOrigin = useCallback((): string | null => {
+    const iframe = ref.current;
+    if (!iframe) return null;
+
+    try {
+      const location = iframe.contentWindow?.location;
+      if (location?.origin && location.origin !== "null") return location.origin;
+    } catch {
+      // 跨域：读不到 location 是预期行为，走下面的 src 兜底
+    }
+
+    try {
+      const src = iframe.getAttribute("src");
+      if (!src) return null;
+      const url = new URL(src, window.location.href);
+      return url.origin === "null" ? null : url.origin;
+    } catch {
+      return null;
+    }
+  }, [ref]);
+
   const postMessage = useCallback(
     (msg: EmbedMessage) => {
       const iframe = ref.current;
-      if (iframe?.contentWindow) {
-        try {
-          iframe.contentWindow.postMessage(msg, "*");
-        } catch (error) {
-          console.warn("Failed to send message to iframe:", error);
-          setThemeInjectionError("Failed to establish the connection.");
-        }
+      if (!iframe?.contentWindow) return;
+
+      const origin = targetOrigin();
+      if (!origin) {
+        // 目标源不可知：不投递。"*" 会把主题数据送到任何被导航到的域。
+        return;
+      }
+
+      try {
+        iframe.contentWindow.postMessage(msg, origin);
+      } catch (error) {
+        console.warn("Failed to send message to iframe:", error);
+        setThemeInjectionError("Failed to establish the connection.");
       }
     },
-    [ref]
+    [ref, targetOrigin]
   );
 
   const startCrossOriginValidation = useCallback(() => {
@@ -132,6 +167,12 @@ export const useIframeThemeInjector = ({
       const iframe = ref.current;
       if (!iframe || event.source !== iframe.contentWindow) return;
 
+      // R-10：只认 iframe 自己那个域发来的消息。source 校验挡的是
+      // 「别的窗口假冒」，origin 校验挡的是「iframe 导航到了别处、
+      // 那边的页面发消息来干扰预览状态」。两道都要。
+      const expectedOrigin = targetOrigin();
+      if (expectedOrigin && event.origin !== expectedOrigin) return;
+
       const message = event.data;
       clearTimeout(validationTimeoutRef.current!);
 
@@ -171,7 +212,7 @@ export const useIframeThemeInjector = ({
 
     window.addEventListener("message", handleMessage);
     return () => window.removeEventListener("message", handleMessage);
-  }, [allowCrossOrigin, ref, postMessage]);
+  }, [allowCrossOrigin, ref, postMessage, targetOrigin]);
 
   // Handle theme updates
   useEffect(() => {
@@ -181,9 +222,30 @@ export const useIframeThemeInjector = ({
         clearTimeout(themeUpdateTimeoutRef.current!);
         themeUpdateTimeoutRef.current = setTimeout(() => {
           postMessage({
-          type: MESSAGE.THEME_UPDATE,
-          payload: { themeState: { ...themeState, styles: composeBrandStyles(themeState.styles, activeBrand) } },
-        });
+            type: MESSAGE.THEME_UPDATE,
+            payload: {
+              themeState: {
+                ...themeState,
+                styles: composeBrandStyles(themeState.styles, activeBrand),
+              },
+            },
+          });
+        }, THEME_UPDATE_DEBOUNCE_MS);
+      } else if (status === "missing") {
+        // R-10：脚本迟到加载时补推一次全量。原先只在 supported 时才推，
+        // 于是「脚本 3 秒后才就绪」会让编辑器与预览静默分叉——
+        // 用户看到的预览是旧主题，界面却没有任何提示说它没同步。
+        clearTimeout(themeUpdateTimeoutRef.current!);
+        themeUpdateTimeoutRef.current = setTimeout(() => {
+          postMessage({
+            type: MESSAGE.THEME_UPDATE,
+            payload: {
+              themeState: {
+                ...themeState,
+                styles: composeBrandStyles(themeState.styles, activeBrand),
+              },
+            },
+          });
         }, THEME_UPDATE_DEBOUNCE_MS);
       }
     } else {

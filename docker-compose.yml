@@ -11,7 +11,9 @@ services:
       - .env.local
     environment:
       # 覆盖 .env.local 里的 DATABASE_URL：容器内固定连 db 服务
-      DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:-postgres}@db:5432/ztheme
+      # 应用连的是**非超级用户**（ztheme_app），不是 db 的初始超级用户。
+      # 应用一旦被拿下，攻击者拿到的也只是业务库权限，不是整台 Postgres。
+      DATABASE_URL: postgres://ztheme_app:${APP_DB_PASSWORD:?APP_DB_PASSWORD must be set}@db:5432/ztheme
       ZTHEME_AUTO_MIGRATE: "1"
     depends_on:
       db:
@@ -31,10 +33,17 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      # 没有默认值：口令必须由部署方显式提供。
+      # 原来的 ${POSTGRES_PASSWORD:-postgres} 等于「忘了设就用 postgres」——
+      # 这是最容易被扫到的默认口令。
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
       POSTGRES_DB: ztheme
+      # 供 init 脚本创建应用用的非超级用户
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?APP_DB_PASSWORD must be set}
     volumes:
       - pgdata:/var/lib/postgresql/data
+      # 首次初始化时建出 ztheme_app（非超级用户）并授权
+      - ./scripts/init-app-role.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro
     # 默认不把 5432 发布到宿主机；需要本机连库时自行加 ports
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d ztheme"]

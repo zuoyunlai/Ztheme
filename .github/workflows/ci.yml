@@ -88,9 +88,11 @@ jobs:
   build:
     name: 生产构建
     runs-on: ubuntu-latest
-    # 构建只需要能跑通的值：数据库用本地 PGlite（构建完即弃）。
+    # 构建只需要能跑通的值：数据库用惰性占位连接串（构建期不连库，见
+    # instrumentation.ts 的 NEXT_PHASE 守卫）。与 Dockerfile 用同一个值，
+    # 两边构建语义一致。
     env:
-      DATABASE_URL: pglite:./.pglite
+      DATABASE_URL: postgres://build:build@127.0.0.1:5432/build
       BETTER_AUTH_SECRET: ci-dummy-secret-not-used-in-production
       BETTER_AUTH_URL: http://localhost:3000
       BASE_URL: http://localhost:3000

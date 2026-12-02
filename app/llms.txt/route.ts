@@ -28,24 +28,42 @@ export async function GET() {
     const light = preset.styles.light as Record<string, string>;
     const parts = KEY_TOKENS.map((k) => k + "=" + String(light[k] ?? "-"));
     return (
-      "- 【" + preset.label + "】" + slug + "｜" + parts.join("｜") +
-      "｜JSON " + SITE + "/r/themes/" + slug +
-      "｜规则 " + SITE + "/r/themes/" + slug + "/rules"
+      "- 【" +
+      preset.label +
+      "】" +
+      slug +
+      "｜" +
+      parts.join("｜") +
+      "｜JSON " +
+      SITE +
+      "/r/themes/" +
+      slug +
+      "｜规则 " +
+      SITE +
+      "/r/themes/" +
+      slug +
+      "/rules"
     );
   });
 
   const body = [
     "# Ztheme 主题库",
     "",
-    "> " + Object.keys(defaultPresets).length + " 套 shadcn/ui 兼容主题。纯 HTTP 可读，不需要安装任何命令行工具，也不依赖 shadcn 的 MCP。",
+    "> " +
+      Object.keys(defaultPresets).length +
+      " 套 shadcn/ui 兼容主题。纯 HTTP 可读，不需要安装任何命令行工具，也不依赖 shadcn 的 MCP。",
     "",
     "## 怎么用",
     "",
-    // 轻量入口放第一条：registry.json 是 294KB（约 9.2 万 token），只为挑一套主题不值得
-    "- 轻量主题索引（先看这个，< 8KB）：" + SITE + "/r/themes/index.json",
-    "- 完整索引（含全部 cssVars，体积大）：" + SITE + "/r/themes/registry.json",
-    "- 单个主题：" + SITE + "/r/themes/<slug>",
-    "- 完整清单与令牌：" + SITE + "/llms-full.txt",
+    // R-12：完整索引（registry.json）约 300KB、≈9 万 token，agent 直抓会撑爆上下文。
+    // 因此按「体积从小到大」把入口排好，并在每一层写清什么时候该用它。
+    "- 轻量主题索引（**先看这个**，< 8KB，含主色与圆角）：" + SITE + "/r/themes/index.json",
+    "- 单个主题（挑定一套后取它的完整令牌）：" + SITE + "/r/themes/<slug>",
+    "- 全部主题的令牌清单（约 11KB）：" + SITE + "/llms-full.txt",
+    "- 完整注册表（含每套的全部 cssVars，**约 300KB、≈9 万 token，通常不需要**）：" +
+      SITE +
+      "/r/themes/registry.json",
+    "- 只要一套主题的令牌就别抓 registry.json——按上面的单主题地址取，体积差三个数量级。",
     "- 变量形态：CSS 变量（--background、--foreground、--primary …），亮暗各一套",
     "- 用法规则：/r/themes/<slug>/rules（constraints[].level=hard 是脚本可复算的断言，advisory 是建议，别混）",
     "- 一页规格卡（定位 + 令牌 + 两级约束 + 用法）：" + SITE + "/r/themes/<slug>/card",

@@ -10,13 +10,18 @@ async function main() {
   }
   const { openPglite, pgliteDataDir } = await import("../db/pglite");
   const { migrate } = await import("drizzle-orm/pglite/migrator");
-  const { client, db } = openPglite(url);
+  // create: true —— 初始化脚本就是负责把目录建出来的那条路径
+  const { client, db } = openPglite(url, { create: true });
   try {
     await migrate(db as never, { migrationsFolder: "./drizzle" });
-    const res = await (client as unknown as {
-      query: (q: string) => Promise<{ rows: unknown[] }>;
-    }).query("select count(*)::int as c from information_schema.tables where table_schema='public'");
-    console.log("[db] pglite 迁移完成：" + pgliteDataDir(url) + "，public 表数 " + JSON.stringify(res.rows));
+    const res = await (
+      client as unknown as {
+        query: (q: string) => Promise<{ rows: unknown[] }>;
+      }
+    ).query("select count(*)::int as c from information_schema.tables where table_schema='public'");
+    console.log(
+      "[db] pglite 迁移完成：" + pgliteDataDir(url) + "，public 表数 " + JSON.stringify(res.rows)
+    );
   } finally {
     await (client as unknown as { close: () => Promise<void> }).close();
   }
