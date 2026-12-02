@@ -186,7 +186,11 @@
       same "printed page" as the copyright notice for easier
       identification within third-party archives.
 
-   Copyright [yyyy] [name of copyright owner]
+   Copyright 2026 Ztheme contributors
+
+   This product is a modified version of tweakcn (https://github.com/jnsahaj/tweakcn),
+   which was itself distributed under the Apache License, Version 2.0.
+   See the NOTICE file at the root of this repository for the list of changes.
 
    Licensed under the Apache License, Version 2.0 (the "License");
    you may not use this file except in compliance with the License.

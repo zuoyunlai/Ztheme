@@ -1,0 +1,34 @@
+Ztheme
+Copyright 2026 Ztheme contributors
+
+This product includes software originally developed as:
+  tweakcn — https://github.com/jnsahaj/tweakcn — Copyright its original authors
+  Licensed under the Apache License, Version 2.0.
+
+Ztheme is a modified and rebranded version of that project. It is distributed
+under the same Apache License, Version 2.0. A copy of the license is in the
+LICENSE file at the root of this repository.
+
+Significant changes made in this fork include, but are not limited to:
+
+  * Full localization into Simplified Chinese, including CJK font handling,
+    typography conventions and locale-aware date and number formatting.
+  * Renaming and rebranding from "tweakcn" to "Ztheme".
+  * A design rule layer: per-preset usage constraints, a rules endpoint and a
+    one-page specification card per theme.
+  * A surface-ladder contract that defines how background, card, popover and
+    sidebar surfaces relate to each other in each color mode.
+  * A scene contract that states which tokens a scene requires and which
+    hard-coded colors it forbids.
+  * A public audit report per theme with a tri-state badge, served over HTTP.
+  * A verification pipeline shared by the CLI, the HTTP check endpoint and the
+    editor, so all three agree on the same verdict.
+  * A standalone CLI (ztheme) for installing, auditing and upgrading themes.
+  * An agent-facing HTTP surface (llms.txt, llms-full.txt, /r/*) that needs no
+    CLI and no MCP server.
+  * OAuth 2.0 (authorization code + PKCE), personal access tokens with
+    per-token revocation, and AI quota accounting with refunds on failure.
+  * Chinese payment integration (Alipay) with a time-boxed paid tier.
+
+The original project remains the work of its original authors, who are not
+responsible for the modifications made here.
