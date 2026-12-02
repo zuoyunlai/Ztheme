@@ -54,6 +54,14 @@ export class SubscriptionRequiredError extends Error {
   }
 }
 
+/** 限流命中；路由据此返回 429 与 Retry-After。 */
+export class RateLimitError extends Error {
+  constructor(public reset: number) {
+    super("请求过于频繁");
+    this.name = "RateLimitError";
+  }
+}
+
 export class ThemeNotFoundError extends Error {
   constructor(message = "Theme not found") {
     super(message);

@@ -47,6 +47,14 @@ export function Footer() {
               </li>
               <li>
                 <Link
+                  href="/extract"
+                  className="text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  从网页提取
+                </Link>
+              </li>
+              <li>
+                <Link
                   href="/#roadmap"
                   className="text-muted-foreground hover:text-foreground transition-colors"
                 >

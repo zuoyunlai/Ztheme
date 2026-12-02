@@ -4,6 +4,7 @@ import { cache } from "react";
 
 import { getViewableTheme, getPublicTheme } from "@/actions/themes";
 import { AuditView } from "@/components/audit/audit-view";
+import { AuditExplainPanel } from "@/components/audit/audit-explain";
 import { PageViewBeacon } from "@/components/page-view-beacon";
 import { absoluteUrl } from "@/lib/site";
 import type { ThemeStyles } from "@/types/theme";
@@ -129,6 +130,7 @@ export default async function ThemeAuditPage({ params }: PageProps) {
           badgeUrl={badgeUrl}
           auditUrl={auditUrl}
         />
+        <AuditExplainPanel themeId={themeId} />
       </div>
     </div>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Link2, Plus, Settings2, Trash2 } from "lucide-react";
+import { Link2, Loader2, Plus, Settings2, Sparkles, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,8 +24,8 @@ import { useToast } from "@/components/ui/use-toast";
 import { useBrandFromUrl } from "@/hooks/use-brand-from-url";
 import { useBrandStore } from "@/store/brand-store";
 import { useEditorStore } from "@/store/editor-store";
-import type { ThemeStyles } from "@/types/theme";
-import { createBrandFromBase } from "@/utils/brand-compose";
+import type { ThemeStyleProps, ThemeStyles } from "@/types/theme";
+import { composeBrandStyles, createBrandFromBase } from "@/utils/brand-compose";
 
 const BASE = "__base__";
 const ID_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -45,6 +45,9 @@ export function BrandBar() {
   const setActiveBrand = useBrandStore((state) => state.setActiveBrand);
   const [draft, setDraft] = useState("");
   const [open, setOpen] = useState(false);
+  const [aiId, setAiId] = useState("");
+  const [aiGoal, setAiGoal] = useState("");
+  const [deriving, setDeriving] = useState(false);
 
   useBrandFromUrl();
 
@@ -108,6 +111,66 @@ export function BrandBar() {
     delete next[id];
     writeBrands(next);
     if (activeBrand === id) setActiveBrand(null);
+  };
+
+  const handleDerive = async () => {
+    const id = aiId.trim();
+    if (!ID_PATTERN.test(id)) {
+      toast({ title: "品牌 id 不合法", description: "先填一个 id，如 acme-warm。" });
+      return;
+    }
+    if (brands?.[id]) {
+      toast({ title: "该品牌已存在", description: id });
+      return;
+    }
+    if (!aiGoal.trim()) {
+      toast({ title: "先写一句目标", description: "例如「更暖的橙色」或「同色系更深的蓝」。" });
+      return;
+    }
+
+    setDeriving(true);
+    try {
+      const styles = useEditorStore.getState().themeState.styles;
+      const base = composeBrandStyles(styles, activeBrand);
+      const res = await fetch("/api/ai/derive-brand", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          goal: aiGoal.trim(),
+          base: { light: base.light, dark: base.dark },
+        }),
+      });
+      const data = (await res.json().catch(() => null)) as
+        | { light?: Partial<ThemeStyleProps>; dark?: Partial<ThemeStyleProps>; message?: string }
+        | null;
+
+      if (!res.ok) {
+        throw new Error(
+          res.status === 401
+            ? "请先登录后再使用 AI 推导。"
+            : res.status === 402
+              ? "免费额度已用完。"
+              : data?.message ?? "推导失败，请稍后再试。"
+        );
+      }
+
+      const light = data?.light ?? {};
+      const dark = data?.dark ?? {};
+      if (Object.keys(light).length === 0 && Object.keys(dark).length === 0) {
+        throw new Error("模型没有给出可用颜色，请换个描述再试。");
+      }
+
+      writeBrands({ ...(brands ?? {}), [id]: { light, dark } });
+      setActiveBrand(id);
+      setAiId("");
+      setAiGoal("");
+      setOpen(false);
+      toast({ title: "已生成品牌 " + id, description: "颜色只存在本地，保存主题后才会落库。" });
+    } catch (error) {
+      toast({ title: "AI 推导失败", description: (error as Error).message });
+    } finally {
+      setDeriving(false);
+    }
   };
 
   return (
@@ -192,6 +255,44 @@ export function BrandBar() {
                 </div>
               ))
             )}
+          </div>
+          <div className="space-y-2 rounded-md border p-3">
+            <div>
+              <p className="flex items-center gap-1.5 text-sm font-medium">
+                <Sparkles className="size-3.5" />
+                AI 推导品牌
+              </p>
+              <p className="text-muted-foreground mt-1 text-xs">
+                从「{activeBrand ?? "默认"}」的颜色出发，按一句描述生成新品牌；只写本地品牌集。
+              </p>
+            </div>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Input
+                value={aiId}
+                onChange={(event) => setAiId(event.target.value)}
+                placeholder="新品牌 id，如 acme-warm"
+                className="h-8 sm:w-40"
+              />
+              <Input
+                value={aiGoal}
+                onChange={(event) => setAiGoal(event.target.value)}
+                placeholder="目标，如「更暖的橙色」"
+                className="h-8 flex-1"
+              />
+              <Button
+                size="sm"
+                className="h-8 gap-1"
+                onClick={handleDerive}
+                disabled={deriving}
+              >
+                {deriving ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <Sparkles className="size-4" />
+                )}
+                {deriving ? "推导中" : "推导"}
+              </Button>
+            </div>
           </div>
         </DialogContent>
       </Dialog>

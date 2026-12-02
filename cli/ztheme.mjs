@@ -24,16 +24,17 @@ import { BASE, argv, cmd, die, flags } from "./runtime.mjs";
 // 参数白名单：拼写错误的 flag 不能被静默忽略，否则 CI 里 --strcit 也能退出 0。
 const BOOL_FLAGS = new Set([
   "help", "print", "dry-run", "strict", "check", "pr", "write", "force", "fix", "json", "quiet",
+  "explain",
 ]);
 // lock/rules 的值可省略（省略时取默认锁文件或位置参数），其余带值参数必须给值。
-const VALUE_FLAGS = new Set(["out", "patch", "dir", "file", "theme", "max-warnings"]);
+const VALUE_FLAGS = new Set(["out", "patch", "dir", "file", "theme", "max-warnings", "token"]);
 const OPTIONAL_VALUE_FLAGS = new Set(["lock", "rules"]);
 const COMMAND_FLAGS = {
   add: ["out", "print", "patch", "dry-run"],
   init: ["dir"],
   check: ["strict", "file", "lock", "rules"],
   upgrade: ["check", "pr", "lock", "strict", "write", "force", "file"],
-  audit: ["json", "quiet", "fix", "write", "theme", "max-warnings"],
+  audit: ["json", "quiet", "fix", "write", "theme", "max-warnings", "explain", "token"],
   list: [],
   show: [],
 };
@@ -97,11 +98,13 @@ const main = async () => {
                                     按站点当前版本生成本地升级分支（默认 dry-run；不 push、不合入）
   ztheme audit [path] [--json] [--theme <slug>] [--max-warnings <n>] [--quiet]
   ztheme audit [path] --fix [--write]    打印可审阅的 patch；--write 才落盘
+  ztheme audit [path] --explain [--token <PAT>]  让站点 AI 解释发现（只读，不写盘）
                                     扫描 TSX/JSX/TS/JS 里的硬编码颜色与任意值；
                                     --json 只输出 JSON；默认只告警，不阻断
 环境变量：
   ZTHEME_BASE            站点地址，默认 ${BASE}
   ZTHEME_THEME           audit 的对照主题（等价 --theme）
+  ZTHEME_TOKEN           audit --explain 的站点令牌（等价 --token）
   ZTHEME_MAX_WARNINGS    audit 的告警阈值（等价 --max-warnings）`);
     return;
   }

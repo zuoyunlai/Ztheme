@@ -233,6 +233,18 @@ ztheme audit . --fix --json      # fixes 数组 + diff，仍然不写盘
 diff 是逐行的（`--- a/` / `+++ b/`），所有替换都不增删换行，所以行号与原文一一对应。
 `--write` 只改命中的那几个字符，文件其余字节（包括 CRLF）不动。
 
+### AI 解释：`--explain`
+
+```bash
+export ZTHEME_TOKEN=zpat_...       # 或个人设置里创建的访问令牌
+ztheme audit . --explain           # 先打印审计结果，再附上每条发现的解释与修改建议
+ztheme audit . --explain --token zpat_...
+```
+
+`--explain` 只把规则、消息、文件与行号发给 `/api/audit/explain`，不上传源码；
+输出是建议，不替代判定，也不会写盘。没有令牌会直接以退出码 2 结束；401 / 402 / 429
+分别提示令牌无效、额度不足与请求过频。`--explain` 不能与 `--json` 同时使用。
+
 在 PR 里自动评论（复用 workflow，不单独装 App）：
 
 
@@ -271,6 +283,7 @@ workflow 按 `<!-- ztheme-audit -->` 更新同一条评论，不刷屏；完整 
 | `upgrade --pr [--write]` | 生成本地升级分支：重写主题 CSS、更新锁并提交（默认 dry-run） |
 | `audit [path] [--json] [--theme <slug>] [--max-warnings n]` | 扫组件源码里的硬编码颜色与任意值 |
 | `audit [path] --fix [--write]` | 打印可审阅的 patch；`--write` 才落盘 |
+| `audit [path] --explain [--token <PAT>]` | 让站点 AI 解释发现（只读，不写盘） |
 | `--help` | 打印用法 |
 
 退出码：`0` 通过；`1` `--strict` 下出现「建议修」或「无法判定」，或有漂移，或 audit 有

@@ -5,22 +5,25 @@ import { auditProject, formatHuman, formatJson } from "../audit.mjs";
 import { applyFixes, diffLines } from "../fix.mjs";
 import { validateRules } from "../rules.mjs";
 import {
+  BASE,
   LOCK_DIR,
   LOCK_FILE,
   argv,
   failWith,
+  fetchWithRetry,
   flags,
   getJsonOptional,
   parseCssVars,
+  unreachableHint,
   valueOf,
 } from "../runtime.mjs";
 
-/** audit 的位置参数：跳过 --theme / --max-warnings 的取值 */
+/** audit 的位置参数：跳过 --theme / --max-warnings / --token 的取值 */
 const auditTargetOf = () => {
   const rest = argv.slice(1);
   for (let index = 0; index < rest.length; index++) {
     const arg = rest[index];
-    if (arg === "--theme" || arg === "--max-warnings") {
+    if (arg === "--theme" || arg === "--max-warnings" || arg === "--token") {
       index += 1;
       continue;
     }
@@ -248,6 +251,66 @@ const formatFixHuman = (result, plan, options) => {
   return lines.join("\n");
 };
 
+const explainFindings = async (result) => {
+  if (flags.has("json")) failWith("--explain 与 --json 不能同时使用", 2);
+
+  const findings = result.findings.slice(0, 40).map((finding) => ({
+    rule: finding.rule.slice(0, 80),
+    message: finding.evidence.slice(0, 600),
+    file: finding.file.slice(0, 200),
+    line: finding.line,
+  }));
+  if (findings.length === 0) {
+    console.log("\n[ztheme] 没有可解释的发现。");
+    return;
+  }
+
+  const token = (valueOf("token") ?? process.env.ZTHEME_TOKEN ?? "").trim();
+  if (!token) {
+    failWith("--explain 需要站点令牌：设置 ZTHEME_TOKEN 或传 --token <PAT>。", 2);
+  }
+
+  let res;
+  try {
+    res = await fetchWithRetry(BASE + "/api/audit/explain", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: "Bearer " + token,
+      },
+      body: JSON.stringify({ findings }),
+    });
+  } catch {
+    failWith(unreachableHint());
+  }
+
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    const reason =
+      res.status === 401
+        ? "令牌无效或已过期"
+        : res.status === 402 || res.status === 429
+          ? "额度不足或请求过于频繁"
+          : data?.message;
+    failWith("解释请求失败 " + res.status + (reason ? "：" + reason : ""));
+  }
+
+  const explanation = data?.result;
+  console.log("");
+  console.log("AI 解释（建议，不替代判定）");
+  if (explanation?.summary) console.log(explanation.summary);
+  for (const item of explanation?.items ?? []) {
+    console.log("");
+    console.log("· " + item.rule + "（置信度 " + item.confidence + "）");
+    console.log("  " + item.explanation);
+    if (item.suggestion) console.log("  建议：" + item.suggestion);
+  }
+  if (result.findings.length > findings.length) {
+    console.log("");
+    console.log("只解释了前 " + findings.length + " 条；其余请先用 --json 查看。");
+  }
+};
+
 export const auditTheme = async () => {
   const target = auditTargetOf();
   const root = resolve(target);
@@ -322,6 +385,8 @@ export const auditTheme = async () => {
   } else {
     console.log(formatHuman(result, { quiet: flags.has("quiet") }));
   }
+
+  if (flags.has("explain")) await explainFindings(result);
 
   if (result.errors.length > 0) {
     process.exitCode = 2;

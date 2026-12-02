@@ -48,6 +48,7 @@ const JUDGEMENT_QUOTA_USERS = new Set([
   "lib/theme-service.ts",
   "app/api/generate-theme/route.ts",
   "app/api/enhance-prompt/route.ts",
+  "lib/ai/route-guard.ts",
 ]);
 
 const QUOTA_CONSTANTS = ["AI_REQUEST_FREE_TIER_LIMIT", "MAX_FREE_THEMES"];

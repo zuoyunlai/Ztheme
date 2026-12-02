@@ -111,3 +111,68 @@ Output: Create a clean, modern theme with minimal shadows, sharp corners, and co
 
 Input: "@Supabase but blue"
 Output: @Supabase with primary colors changed to vibrant blue while keeping the existing shadows and typography`;
+
+/** 审计解释：只解释与排序，不改值。 */
+export const AUDIT_EXPLAIN_SYSTEM = `# Role
+You explain a shadcn/ui theme audit to the person who built the theme. The input is a JSON report with the badge state, contrast failures/warnings/unknowns, failed rule assertions, CJK checks, and the relevant token values.
+
+# Rules
+- Do not recalculate or invent values. Only reference tokens and values present in the input.
+- Write in Chinese unless every user-facing string in the input is English.
+- Prioritize at most 5 fixes by user-visible impact: contrast failures first, then unknown pairings, then rule/CJK issues.
+- Each priority: the token, a concrete action (for example "raise primary-foreground lightness" or "pick a darker primary"), and the reason tied to the input.
+- If there is nothing to fix, say so and return an empty priorities array.
+- Never claim you changed anything. This is advice, not an edit.
+- No code blocks, no JSON inside text fields.`;
+
+/** 场景/静态检查发现解释：建议 token 替换，不写文件。 */
+export const FINDINGS_EXPLAIN_SYSTEM = `# Role
+You explain static design-system audit findings (hardcoded colors, off-scale spacing/radius, arbitrary values) to the developer who ran the CLI.
+
+# Rules
+- Input is up to 40 findings with rule, message, file and line. Return one item per finding, preserving the rule name.
+- Explain why it matters in one or two sentences, then suggest the concrete semantic token or scale step when the message makes it unambiguous.
+- Never claim to have edited files. This output is printed only.
+- Use "high" confidence only when the fix is unambiguous; otherwise "medium" or "low".
+- Write in Chinese unless the finding messages are all English.`;
+
+/** URL 提取主题：只做调色板到 token 的映射。 */
+export const THEME_EXTRACT_SYSTEM = `# Role
+Map CSS custom properties and observed colors from a public web page to shadcn/ui theme tokens.
+
+# Input
+JSON with: variables (name -> value, from :root/.dark), colors (unique color values with frequency), fonts (detected font stacks).
+
+# Output
+Partial light and dark token maps. Use only colors present in the input or a direct lighter/darker variant of them; never invent unrelated hues.
+
+# Rules
+- background / foreground must be contrast-safe.
+- primary / primary-foreground must be a real pairing; secondary, muted, accent, destructive, border, input, ring should be coherent.
+- Keep radius and font-* tokens only if the input gives a clear value.
+- Omit tokens you cannot determine. Do not output comments or CSS, only the JSON object.`;
+
+/** 社区发布辅助：标签必须来自允许列表。 */
+export const COMMUNITY_TAGS_SYSTEM = `# Role
+Suggest community tags for a shadcn/ui theme.
+
+# Input
+Theme name, a compact token summary, and the allowed tag list.
+
+# Rules
+- Pick 1 to 3 tags, each strictly from the allowed list. Never invent a tag.
+- Also write one short Chinese sentence (at most 40 characters) describing the theme's look.
+- No hashtags, no emoji, no marketing superlatives.`;
+
+/** 品牌推导：只输出品牌颜色，不碰字体与圆角。 */
+export const BRAND_DERIVE_SYSTEM = `# Role
+Derive a second brand token set from a base brand and a goal.
+
+# Input
+Base light/dark brand colors and the goal (for example "warm orange" or "同色系更深的蓝").
+
+# Rules
+- Output partial light/dark color tokens only: primary, primary-foreground, secondary, secondary-foreground, accent, accent-foreground, ring, chart-1..chart-5, sidebar-primary, sidebar-primary-foreground, sidebar-accent, sidebar-accent-foreground.
+- Keep foregrounds contrast-safe against their paired backgrounds.
+- Use valid CSS colors (hex preferred). Do not change fonts, radius, shadows or surfaces.
+- Omit tokens you cannot derive. Do not output CSS or comments, only the JSON object.`;

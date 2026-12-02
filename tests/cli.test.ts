@@ -89,11 +89,11 @@ async function withFakeSite(
 
 type RunResult = { code: number | null; stdout: string };
 
-function runCli(base: string, args: string[]): Promise<RunResult> {
+function runCli(base: string, args: string[], env: Record<string, string> = {}): Promise<RunResult> {
   return new Promise((resolve) => {
     const child = spawn(process.execPath, ["cli/ztheme.mjs", ...args], {
       cwd: process.cwd(),
-      env: { ...process.env, ZTHEME_BASE: base },
+      env: { ...process.env, ...env, ZTHEME_BASE: base },
     });
     let stdout = "";
     child.stdout.on("data", (c) => (stdout += c));
@@ -509,4 +509,71 @@ test("init 在旧站点跳过场景契约小节", async () => {
     const agents = readFileSync(join(root, "AGENTS.md"), "utf8");
     assert.ok(!agents.includes("### 场景契约"), "旧站点不应写场景小节");
   });
+});
+test("audit --explain 没有令牌时明确提示", async () => {
+  const root = mkdtempSync(join(tmpdir(), "ztheme-explain-"));
+  writeFileSync(
+    join(root, "x.tsx"),
+    'export const X = () => <div className="bg-[#3b82f6]" />;\n',
+    "utf8"
+  );
+
+  const res = await runCli("http://127.0.0.1:1", ["audit", root, "--explain"], {
+    ZTHEME_TOKEN: "",
+  });
+  assert.equal(res.code, 2, res.stdout);
+  assert.ok(res.stdout.includes("ZTHEME_TOKEN"), res.stdout);
+});
+
+test("audit --explain 带令牌把发现发给站点并打印解释", async () => {
+  const root = mkdtempSync(join(tmpdir(), "ztheme-explain-ok-"));
+  writeFileSync(
+    join(root, "x.tsx"),
+    'export const X = () => <div className="bg-[#3b82f6]" />;\n',
+    "utf8"
+  );
+
+  let seen: { auth?: string; body?: { findings?: unknown[] } } = {};
+  const server = createServer((req, res) => {
+    if (req.url === "/api/audit/explain" && req.method === "POST") {
+      let raw = "";
+      req.on("data", (chunk) => (raw += chunk));
+      req.on("end", () => {
+        seen = { auth: req.headers.authorization, body: JSON.parse(raw || "{}") };
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(
+          JSON.stringify({
+            mode: "findings",
+            result: {
+              summary: "命中 1 条漂移",
+              items: [
+                {
+                  rule: "no-hardcoded-color",
+                  explanation: "硬编码颜色绕过了主题 token。",
+                  suggestion: "换成 bg-primary。",
+                  confidence: "high",
+                },
+              ],
+            },
+          })
+        );
+      });
+      return;
+    }
+    res.writeHead(404).end();
+  });
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", () => r()));
+  const address = server.address();
+  const port = typeof address === "object" && address ? address.port : 0;
+  const base = "http://127.0.0.1:" + port;
+
+  try {
+    const res = await runCli(base, ["audit", root, "--explain", "--token", "zpat_test"]);
+    assert.equal(seen.auth, "Bearer zpat_test", res.stdout);
+    assert.ok(Array.isArray(seen.body?.findings), res.stdout);
+    assert.ok(res.stdout.includes("命中 1 条漂移"), res.stdout);
+    assert.ok(res.stdout.includes("换成 bg-primary"), res.stdout);
+  } finally {
+    await new Promise<void>((r) => server.close(() => r()));
+  }
 });
