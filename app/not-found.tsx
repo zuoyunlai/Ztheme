@@ -11,7 +11,8 @@ import Link from "next/link";
 
 export default function NotFound() {
   const { theme, toggleTheme } = useTheme();
-  const { themeState, applyThemePreset } = useEditorStore();
+  const themeState = useEditorStore((state) => state.themeState);
+  const applyThemePreset = useEditorStore((state) => state.applyThemePreset);
   const mode = themeState.currentMode;
   const presetNames = Object.keys(defaultPresets);
   return (

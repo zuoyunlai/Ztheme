@@ -34,7 +34,7 @@ interface ThemeControlPanelProps {
 }
 
 const ThemeControlPanel = ({ styles, currentMode, onChange }: ThemeControlPanelProps) => {
-  const { themeState } = useEditorStore();
+  const themeState = useEditorStore((state) => state.themeState);
   const { tab, handleSetTab } = useControlsTabFromUrl();
   const { isGeneratingTheme } = useAIThemeGenerationCore();
 

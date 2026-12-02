@@ -17,7 +17,7 @@ interface MoreOptionsProps extends React.ComponentProps<typeof DropdownMenuTrigg
 export function MoreOptions({ ...props }: MoreOptionsProps) {
   const [mcpDialogOpen, setMcpDialogOpen] = useState(false);
   const [contrastDialogOpen, setContrastDialogOpen] = useState(false);
-  const { themeState } = useEditorStore();
+  const themeState = useEditorStore((state) => state.themeState);
 
   return (
     <>

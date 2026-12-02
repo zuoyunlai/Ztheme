@@ -85,7 +85,8 @@ export function ThemeCard({
   verification: initialVerification,
   className,
 }: ThemeCardProps) {
-  const { themeState, setThemeState } = useEditorStore();
+  const themeState = useEditorStore((state) => state.themeState);
+  const setThemeState = useEditorStore((state) => state.setThemeState);
   const deleteThemeMutation = useDeleteTheme();
   const publishMutation = usePublishTheme();
   const unpublishMutation = useUnpublishTheme();

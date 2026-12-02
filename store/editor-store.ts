@@ -37,6 +37,40 @@ interface EditorStore {
   setSuggestedThemeName: (name: string | null) => void;
 }
 
+/**
+ * R-09：派生状态判定导出为**纯函数**，store 内部与组件共用同一份实现。
+ *
+ * 为什么需要导出：`canUndo` / `canRedo` / `hasUnsavedChanges` 这些判定
+ * 原本是 store 里的方法（`() => boolean`）。方法引用是稳定的，
+ * `useEditorStore((state) => state.canUndo)` 拿到的永远是同一个函数，
+ * **不会在 history/future 变化时触发重渲染**——于是点一次撤销之后，
+ * 「重做」按钮不会重新启用（功能回归）。
+ *
+ * 改成组件订阅「派生布尔值」后，history/future 变化 → 布尔值变化 →
+ * 组件重渲染。但判定逻辑不能因此复制到组件里——那就是「两处真相」，
+ * 正是这个仓库一直在消除的分叉。纯函数导出让两边共用一份实现：
+ * store 内部 `canUndo: () => canUndoState(get())`，
+ * 组件 `useEditorStore(canUndoState)`。
+ */
+export const canUndoState = (state: EditorStore): boolean => state.history.length > 0;
+
+export const canRedoState = (state: EditorStore): boolean => state.future.length > 0;
+
+export const hasUnsavedChangesState = (state: EditorStore): boolean => {
+  const presetThemeStyles = getPresetThemeStyles(state.themeState.preset ?? "default");
+  const stylesChanged = !isDeepEqual(state.themeState.styles, presetThemeStyles);
+  const hslChanged = !isDeepEqual(
+    state.themeState.hslAdjustments,
+    defaultThemeState.hslAdjustments
+  );
+  return stylesChanged || hslChanged;
+};
+
+export const hasThemeChangedFromCheckpointState = (state: EditorStore): boolean => {
+  const checkpoint = state.themeCheckpoint;
+  return !isDeepEqual(state.themeState, checkpoint);
+};
+
 export const useEditorStore = create<EditorStore>()(
   persist(
     (set, get) => ({
@@ -163,20 +197,8 @@ export const useEditorStore = create<EditorStore>()(
           themeCheckpoint: null,
         });
       },
-      hasThemeChangedFromCheckpoint: () => {
-        const checkpoint = get().themeCheckpoint;
-        return !isDeepEqual(get().themeState, checkpoint);
-      },
-      hasUnsavedChanges: () => {
-        const themeState = get().themeState;
-        const presetThemeStyles = getPresetThemeStyles(themeState.preset ?? "default");
-        const stylesChanged = !isDeepEqual(themeState.styles, presetThemeStyles);
-        const hslChanged = !isDeepEqual(
-          themeState.hslAdjustments,
-          defaultThemeState.hslAdjustments
-        );
-        return stylesChanged || hslChanged;
-      },
+      hasThemeChangedFromCheckpoint: () => hasThemeChangedFromCheckpointState(get()),
+      hasUnsavedChanges: () => hasUnsavedChangesState(get()),
       resetToCurrentPreset: () => {
         const currentThemeState = get().themeState;
 
@@ -247,11 +269,27 @@ export const useEditorStore = create<EditorStore>()(
           future: newFuture,
         });
       },
-      canUndo: () => get().history.length > 0,
-      canRedo: () => get().future.length > 0,
+      canUndo: () => canUndoState(get()),
+      canRedo: () => canRedoState(get()),
     }),
     {
       name: "editor-storage",
+      /**
+       * R-09：只把**当前主题状态**落盘，不落撤销栈。
+       *
+       * 改动前 persist 默认序列化整个 state——包括 history 与 future，
+       * 最多 60 份完整的 ThemeEditorState 快照。于是每次改动都要同步写
+       * 几十 KB JSON（主线程 I/O，拖色块时可见卡顿），还把撤销栈
+       * 长期留在磁盘上，且逼近 localStorage 的 5MB 配额。
+       *
+       * history/future 是**会话内**的状态：刷新页面后重置是合理语义，
+       * 磁盘上留着几十份历史快照没有价值。
+       */
+      partialize: (state) => ({
+        themeState: state.themeState,
+        themeCheckpoint: state.themeCheckpoint,
+        suggestedThemeName: state.suggestedThemeName,
+      }),
     }
   )
 );

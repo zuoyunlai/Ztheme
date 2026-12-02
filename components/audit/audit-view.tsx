@@ -85,7 +85,10 @@ export function AuditView({
   badgeUrl: string;
   auditUrl: string;
 }) {
-  const { themeState, setThemeState, previewThemeStyles, clearPreviewStyles } = useEditorStore();
+  const themeState = useEditorStore((state) => state.themeState);
+  const setThemeState = useEditorStore((state) => state.setThemeState);
+  const previewThemeStyles = useEditorStore((state) => state.previewThemeStyles);
+  const clearPreviewStyles = useEditorStore((state) => state.clearPreviewStyles);
   const currentMode = themeState.currentMode;
 
   // 与主题详情页同一套做法：进入时套用被审计主题的样式，离开时还原，

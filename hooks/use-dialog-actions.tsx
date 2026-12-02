@@ -8,7 +8,7 @@ import { useAIThemeGenerationCore } from "@/hooks/use-ai-theme-generation-core";
 import { usePostLoginAction } from "@/hooks/use-post-login-action";
 import { authClient } from "@/lib/auth-client";
 import { useAuthStore } from "@/store/auth-store";
-import { useEditorStore } from "@/store/editor-store";
+import { hasUnsavedChangesState, useEditorStore } from "@/store/editor-store";
 import { useThemePresetStore } from "@/store/theme-preset-store";
 import { useBrandStore } from "@/store/brand-store";
 import { parseCssInput } from "@/utils/parse-css-input";
@@ -52,15 +52,12 @@ function useDialogActionsStore(): DialogActionsContextType {
   const [shareUrl, setShareUrl] = useState("");
   const [dialogKey, _setDialogKey] = useState(0);
 
-  const {
-    themeState,
-    setThemeState,
-    applyThemePreset,
-    hasThemeChangedFromCheckpoint,
-    hasUnsavedChanges,
-    suggestedThemeName,
-    setSuggestedThemeName,
-  } = useEditorStore();
+  const themeState = useEditorStore((state) => state.themeState);
+  const setThemeState = useEditorStore((state) => state.setThemeState);
+  const applyThemePreset = useEditorStore((state) => state.applyThemePreset);
+  const hasUnsavedChanges = useEditorStore(hasUnsavedChangesState);
+  const suggestedThemeName = useEditorStore((state) => state.suggestedThemeName);
+  const setSuggestedThemeName = useEditorStore((state) => state.setSuggestedThemeName);
   const { getPreset } = useThemePresetStore();
   const { data: session } = authClient.useSession();
   const { openAuthDialog } = useAuthStore();
@@ -70,7 +67,7 @@ function useDialogActionsStore(): DialogActionsContextType {
   const posthog = usePostHog();
 
   const currentPreset = themeState?.preset ? getPreset(themeState.preset) : undefined;
-  const isOnSavedPreset = !!currentPreset && currentPreset.source === "SAVED" && hasUnsavedChanges();
+  const isOnSavedPreset = !!currentPreset && currentPreset.source === "SAVED" && hasUnsavedChanges;
   const existingThemeName = isOnSavedPreset ? currentPreset.label : undefined;
 
   usePostLoginAction("SAVE_THEME", () => {
@@ -159,7 +156,7 @@ function useDialogActionsStore(): DialogActionsContextType {
   };
 
   const handleShareClick = async (id?: string) => {
-    if (hasThemeChangedFromCheckpoint()) {
+    if (useEditorStore.getState().hasThemeChangedFromCheckpoint()) {
       handleSaveClick({ shareAfterSave: true });
       return;
     }
@@ -219,7 +216,7 @@ function useDialogActionsStore(): DialogActionsContextType {
       return;
     }
 
-    if (hasThemeChangedFromCheckpoint()) {
+    if (useEditorStore.getState().hasThemeChangedFromCheckpoint()) {
       handleSaveClick({ openInV0AfterSave: true });
       return;
     }
@@ -277,7 +274,7 @@ function useDialogActionsStore(): DialogActionsContextType {
 }
 
 export function DialogActionsProvider({ children }: { children: ReactNode }) {
-  const { themeState } = useEditorStore();
+  const themeState = useEditorStore((state) => state.themeState);
   const store = useDialogActionsStore();
 
   return (

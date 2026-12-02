@@ -26,7 +26,7 @@ const swatchDefinitions: SwatchDefinition[] = [
 ];
 
 export function CommunityThemeCard({ themePreset }: { themePreset: ThemePreset }) {
-  const { themeState } = useEditorStore();
+  const themeState = useEditorStore((state) => state.themeState);
   const mode = themeState.currentMode;
 
   return (

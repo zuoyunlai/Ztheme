@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo } from "react";
 import { useEditorStore } from "../store/editor-store";
 import { useBrandStore } from "@/store/brand-store";
 import { applyThemeToElement } from "@/utils/apply-theme";
@@ -30,7 +30,8 @@ const initialState: ThemeProviderState = {
 const ThemeProviderContext = createContext<ThemeProviderState>(initialState);
 
 export function ThemeProvider({ children, ...props }: ThemeProviderProps) {
-  const { themeState, setThemeState } = useEditorStore();
+  const themeState = useEditorStore((state) => state.themeState);
+  const setThemeState = useEditorStore((state) => state.setThemeState);
   const activeBrand = useBrandStore((state) => state.activeBrand);
 
   useEffect(() => {
@@ -44,38 +45,48 @@ export function ThemeProvider({ children, ...props }: ThemeProviderProps) {
     );
   }, [themeState, activeBrand]);
 
-  const handleThemeChange = (newMode: Theme) => {
-    setThemeState({ ...themeState, currentMode: newMode });
-  };
+  const handleThemeChange = useCallback(
+    (newMode: Theme) => {
+      setThemeState({ ...themeState, currentMode: newMode });
+    },
+    [themeState, setThemeState]
+  );
 
-  const handleThemeToggle = (coords?: Coords) => {
-    const root = document.documentElement;
-    const newMode = themeState.currentMode === "light" ? "dark" : "light";
+  const handleThemeToggle = useCallback(
+    (coords?: Coords) => {
+      const root = document.documentElement;
+      const newMode = themeState.currentMode === "light" ? "dark" : "light";
 
-    const prefersReducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches;
+      const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    if (!document.startViewTransition || prefersReducedMotion) {
-      handleThemeChange(newMode);
-      return;
-    }
+      if (!document.startViewTransition || prefersReducedMotion) {
+        handleThemeChange(newMode);
+        return;
+      }
 
-    if (coords) {
-      root.style.setProperty("--x", `${(coords.x / window.innerWidth) * 100}%`);
-      root.style.setProperty("--y", `${(coords.y / window.innerHeight) * 100}%`);
-    }
+      if (coords) {
+        root.style.setProperty("--x", `${(coords.x / window.innerWidth) * 100}%`);
+        root.style.setProperty("--y", `${(coords.y / window.innerHeight) * 100}%`);
+      }
 
-    document.startViewTransition(() => {
-      handleThemeChange(newMode);
-    });
-  };
+      document.startViewTransition(() => {
+        handleThemeChange(newMode);
+      });
+    },
+    [themeState, handleThemeChange]
+  );
 
-  const value: ThemeProviderState = {
-    theme: themeState.currentMode,
-    setTheme: handleThemeChange,
-    toggleTheme: handleThemeToggle,
-  };
+  // R-09：context value 用 useMemo 固定。
+  // 改动前每次渲染都新建一个对象 → 所有 useTheme() 消费者（10 处）跟着重渲染，
+  // 而其中大多数与主题模式无关。
+  const value = useMemo<ThemeProviderState>(
+    () => ({
+      theme: themeState.currentMode,
+      setTheme: handleThemeChange,
+      toggleTheme: handleThemeToggle,
+    }),
+    [themeState.currentMode, handleThemeChange, handleThemeToggle]
+  );
 
   return (
     <ThemeProviderContext.Provider {...props} value={value}>

@@ -11,7 +11,8 @@ import { ThemePresetButtons } from "@/components/home/theme-preset-buttons";
 const presetNames = Object.keys(defaultPresets);
 
 export function Hero() {
-  const { themeState, applyThemePreset } = useEditorStore();
+  const themeState = useEditorStore((state) => state.themeState);
+  const applyThemePreset = useEditorStore((state) => state.applyThemePreset);
   const mode = themeState.currentMode;
 
   return (

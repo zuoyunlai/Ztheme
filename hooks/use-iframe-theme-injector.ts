@@ -25,7 +25,7 @@ export const useIframeThemeInjector = ({
   const internalRef = useRef<HTMLIFrameElement | null>(null);
   const ref = iframeRef ?? internalRef;
 
-  const { themeState } = useEditorStore();
+  const themeState = useEditorStore((state) => state.themeState);
   const activeBrand = useBrandStore((state) => state.activeBrand);
   const [status, setStatus] = useState<IframeStatus>("unknown");
   const [themeInjectionError, setThemeInjectionError] = useState<string | null>(null);

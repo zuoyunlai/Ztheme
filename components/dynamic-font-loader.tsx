@@ -7,7 +7,7 @@ import { loadGoogleFont } from "@/utils/fonts/google-fonts";
 import { useEffect, useMemo } from "react";
 
 export function DynamicFontLoader() {
-  const { themeState } = useEditorStore();
+  const themeState = useEditorStore((state) => state.themeState);
   const isMounted = useMounted();
 
   const fontSans = themeState.styles.light["font-sans"];

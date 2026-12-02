@@ -13,7 +13,18 @@ import type { Theme } from "@/types/theme";
 import type { VerificationReport } from "@/utils/theme-verified";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
-import { BadgeCheck, Calendar, Copy, Edit, FileText, Heart, Loader2, Moon, Share2, Sun } from "lucide-react";
+import {
+  BadgeCheck,
+  Calendar,
+  Copy,
+  Edit,
+  FileText,
+  Heart,
+  Loader2,
+  Moon,
+  Share2,
+  Sun,
+} from "lucide-react";
 import { notFound, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CodeButton } from "./editor/action-bar/components/code-button";
@@ -38,8 +49,11 @@ interface ThemeViewProps {
 }
 
 export default function ThemeView({ theme, communityData, verification }: ThemeViewProps) {
-  const { themeState, setThemeState, saveThemeCheckpoint, previewThemeStyles, clearPreviewStyles } =
-    useEditorStore();
+  const themeState = useEditorStore((state) => state.themeState);
+  const setThemeState = useEditorStore((state) => state.setThemeState);
+  const saveThemeCheckpoint = useEditorStore((state) => state.saveThemeCheckpoint);
+  const previewThemeStyles = useEditorStore((state) => state.previewThemeStyles);
+  const clearPreviewStyles = useEditorStore((state) => state.clearPreviewStyles);
   const router = useRouter();
   const currentMode = themeState.currentMode;
   const [codePanelOpen, setCodePanelOpen] = useState(false);
@@ -127,7 +141,7 @@ export default function ThemeView({ theme, communityData, verification }: ThemeV
             </div>
             {communityData && (
               <>
-                <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
+                <div className="text-muted-foreground flex flex-wrap items-center gap-4 text-sm">
                   <CommunityAuthorInfo communityData={communityData} />
                   <div className="flex items-center gap-1.5">
                     <Calendar className="size-3.5" />
@@ -136,8 +150,7 @@ export default function ThemeView({ theme, communityData, verification }: ThemeV
                   <div className="flex items-center gap-1.5">
                     <Heart className="size-3.5" />
                     <span>
-                      {communityData.likeCount}{" "}
-                      {communityData.likeCount === 1 ? "like" : "likes"}
+                      {communityData.likeCount} {communityData.likeCount === 1 ? "like" : "likes"}
                     </span>
                   </div>
                 </div>
@@ -156,17 +169,9 @@ export default function ThemeView({ theme, communityData, verification }: ThemeV
           <div className="flex shrink-0 flex-wrap items-center gap-2">
             {communityData && <LikeButton communityData={communityData} />}
             <Button variant="outline" size="icon" onClick={toggleTheme}>
-              {currentMode === "dark" ? (
-                <Sun className="size-4" />
-              ) : (
-                <Moon className="size-4" />
-              )}
+              {currentMode === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
             </Button>
-            <CodeButton
-              variant="outline"
-              size="default"
-              onClick={() => setCodePanelOpen(true)}
-            />
+            <CodeButton variant="outline" size="default" onClick={() => setCodePanelOpen(true)} />
             <Button variant="outline" size="default" asChild>
               <Link href={`/themes/${theme.id}/audit`}>
                 <FileText className="size-4" />
@@ -200,7 +205,12 @@ export default function ThemeView({ theme, communityData, verification }: ThemeV
 
       <DialogActionsProvider>
         <div className="-m-4 mt-6 flex h-[min(80svh,900px)] flex-col">
-          <ThemePreviewPanel styles={theme.styles} currentMode={currentMode} themeId={theme.id} themeName={theme.name} />
+          <ThemePreviewPanel
+            styles={theme.styles}
+            currentMode={currentMode}
+            themeId={theme.id}
+            themeName={theme.name}
+          />
         </div>
 
         <CodePanelDialog
@@ -214,11 +224,7 @@ export default function ThemeView({ theme, communityData, verification }: ThemeV
   );
 }
 
-function CommunityAuthorInfo({
-  communityData,
-}: {
-  communityData: CommunityData;
-}) {
+function CommunityAuthorInfo({ communityData }: { communityData: CommunityData }) {
   const authorInitials = communityData.author.name
     ?.split(" ")
     .map((n) => n[0])
@@ -230,16 +236,11 @@ function CommunityAuthorInfo({
     <div className="flex items-center gap-1.5">
       <Avatar className="h-5 w-5">
         {communityData.author.image && (
-          <AvatarImage
-            src={communityData.author.image}
-            alt={communityData.author.name}
-          />
+          <AvatarImage src={communityData.author.image} alt={communityData.author.name} />
         )}
         <AvatarFallback className="text-[9px]">{authorInitials}</AvatarFallback>
       </Avatar>
-      <span className="font-medium text-foreground">
-        {communityData.author.name}
-      </span>
+      <span className="text-foreground font-medium">{communityData.author.name}</span>
     </div>
   );
 }

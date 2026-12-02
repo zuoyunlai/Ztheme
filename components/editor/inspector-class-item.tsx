@@ -13,7 +13,7 @@ interface InspectorClassItemProps {
 
 const InspectorClassItem = memo(({ className }: InspectorClassItemProps) => {
   const { focusColor } = useColorControlFocus();
-  const { themeState } = useEditorStore();
+  const themeState = useEditorStore((state) => state.themeState);
   const styles = themeState.styles[themeState.currentMode];
   const segments = useMemo(() => segmentClassName(className), [className]);
 

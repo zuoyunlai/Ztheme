@@ -1,7 +1,7 @@
 import { Separator } from "@/components/ui/separator";
 import { useAIThemeGenerationCore } from "@/hooks/use-ai-theme-generation-core";
 import { useMounted } from "@/hooks/use-mounted";
-import { useEditorStore } from "@/store/editor-store";
+import { hasUnsavedChangesState, useEditorStore } from "@/store/editor-store";
 import { useThemePresetStore } from "@/store/theme-preset-store";
 import { useThemesData } from "@/hooks/themes";
 import { CodeButton } from "./code-button";
@@ -30,7 +30,11 @@ export function ActionBarButtons({
   onShareClick,
   isSaving,
 }: ActionBarButtonsProps) {
-  const { themeState, resetToCurrentPreset, hasUnsavedChanges } = useEditorStore();
+  const themeState = useEditorStore((state) => state.themeState);
+  const resetToCurrentPreset = useEditorStore((state) => state.resetToCurrentPreset);
+  // R-09：订阅派生布尔值而不是方法引用——方法引用稳定，不会触发重渲染。
+  // 判定实现仍只有一份：纯函数从 store 导出，这里直接复用。
+  const hasUnsavedChanges = useEditorStore(hasUnsavedChangesState);
   // hasUnsavedChanges() 读持久化 store：服务端恒为 false、客户端可能为 true。
   // 直接把它接到 disabled 上会让 SSR 输出 disabled=""、客户端输出 enabled，
   // 触发 React 属性水合不匹配（且不会被修补）。挂载后再放开。
@@ -59,13 +63,16 @@ export function ActionBarButtons({
       <Separator orientation="vertical" className="mx-1 h-8" />
       <UndoRedoButtons disabled={isGeneratingTheme} />
       <Separator orientation="vertical" className="mx-1 h-8" />
-      <ResetButton onClick={handleReset} disabled={!mounted || !hasUnsavedChanges() || isGeneratingTheme} />
+      <ResetButton
+        onClick={handleReset}
+        disabled={!mounted || !hasUnsavedChanges || isGeneratingTheme}
+      />
       <div className="hidden items-center gap-1 md:flex">
         <ImportButton onClick={onImportClick} disabled={isGeneratingTheme} />
       </div>
       <Separator orientation="vertical" className="mx-1 h-8" />
       <ShareButton onClick={() => onShareClick(themeState.preset)} disabled={isGeneratingTheme} />
-      {isSavedPreset && !hasUnsavedChanges() ? (
+      {isSavedPreset && !hasUnsavedChanges ? (
         <PublishButton
           themeId={themeState.preset as string}
           isPublished={isPublished}

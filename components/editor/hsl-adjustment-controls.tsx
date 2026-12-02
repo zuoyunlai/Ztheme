@@ -42,7 +42,10 @@ const HSL_PRESETS = [
 ];
 
 const HslAdjustmentControls = () => {
-  const { themeState, setThemeState, saveThemeCheckpoint, themeCheckpoint } = useEditorStore();
+  const themeState = useEditorStore((state) => state.themeState);
+  const setThemeState = useEditorStore((state) => state.setThemeState);
+  const saveThemeCheckpoint = useEditorStore((state) => state.saveThemeCheckpoint);
+  const themeCheckpoint = useEditorStore((state) => state.themeCheckpoint);
   const debouncedUpdateRef = useRef<
     | ((
         hslAdjustments: ThemeEditorState["hslAdjustments"]

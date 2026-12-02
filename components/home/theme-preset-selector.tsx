@@ -14,7 +14,8 @@ import { Loading } from "../loading";
 const DemoMail = lazy(() => import("@/components/examples/mail"));
 
 export function ThemePresetSelector() {
-  const { themeState, applyThemePreset } = useEditorStore();
+  const themeState = useEditorStore((state) => state.themeState);
+  const applyThemePreset = useEditorStore((state) => state.applyThemePreset);
   const mode = themeState.currentMode;
   const presetNames = Object.keys(defaultPresets);
 

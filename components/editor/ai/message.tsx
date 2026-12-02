@@ -89,7 +89,7 @@ interface AssistantMessageProps {
 }
 
 function AssistantMessage({ message, isLastMessageStreaming }: AssistantMessageProps) {
-  const { themeState } = useEditorStore();
+  const themeState = useEditorStore((state) => state.themeState);
   // 正常路径的卡片由 tool-generateTheme 渲染；只有模型没走工具时才启用文字里抠 JSON 的兜底
   const hasThemeToolPart = message.parts.some((part) => part.type === "tool-generateTheme");
   // 检索前置的候选（可能为空：无信号或用户显式给了颜色时就不检索）

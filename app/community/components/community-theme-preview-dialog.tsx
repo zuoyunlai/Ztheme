@@ -39,7 +39,8 @@ export function CommunityThemePreviewDialog({
   onNavigate,
 }: CommunityThemePreviewDialogProps) {
   const router = useRouter();
-  const { themeState, setThemeState } = useEditorStore();
+  const themeState = useEditorStore((state) => state.themeState);
+  const setThemeState = useEditorStore((state) => state.setThemeState);
   const toggleLike = useToggleLike();
   const { checkValidSession } = useSessionGuard();
 
