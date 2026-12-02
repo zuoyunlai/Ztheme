@@ -1,3 +1,4 @@
+import { resetDbForTests } from "../db";
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -12,10 +13,9 @@ test("同一用户有多条 active 订阅时取最新一条", async (t) => {
   const database = drizzle({ client });
   await migrate(database, { migrationsFolder: "drizzle" });
 
-  const globalRef = globalThis as typeof globalThis & { __zthemeDb?: unknown };
-  globalRef.__zthemeDb = database;
+  resetDbForTests(database);
   t.after(async () => {
-    delete globalRef.__zthemeDb;
+    resetDbForTests(null);
     await client.close();
   });
 

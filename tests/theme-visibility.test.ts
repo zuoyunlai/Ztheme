@@ -1,3 +1,4 @@
+import { resetDbForTests } from "../db";
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -14,10 +15,9 @@ test("未发布主题不可匿名读取，公开主题仍可读取", async (t) =
   const database = drizzle({ client });
   await migrate(database, { migrationsFolder: "drizzle" });
 
-  const globalRef = globalThis as typeof globalThis & { __zthemeDb?: unknown };
-  globalRef.__zthemeDb = database;
+  resetDbForTests(database);
   t.after(async () => {
-    delete globalRef.__zthemeDb;
+    resetDbForTests(null);
     await client.close();
   });
 

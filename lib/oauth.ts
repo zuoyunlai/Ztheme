@@ -21,10 +21,7 @@ export async function hashSecret(secret: string): Promise<string> {
   return bcrypt.hash(secret, 10);
 }
 
-export async function verifySecret(
-  secret: string,
-  hash: string
-): Promise<boolean> {
+export async function verifySecret(secret: string, hash: string): Promise<boolean> {
   return bcrypt.compare(secret, hash);
 }
 
@@ -35,8 +32,36 @@ export function hashToken(token: string): string {
 
 // --- Scopes ---
 
-const VALID_SCOPES = ["themes:read", "themes:write", "profile:read"] as const;
+/**
+ * OAuth 作用域。
+ *
+ * `ai:use` 是独立的一项，不与 themes:read / themes:write 捆绑：
+ * 一个只读应用不该能烧用户额度，能写主题的应用也不一定需要调模型。
+ * 「能消耗额度」必须是用户单独授予的权限。
+ */
+const VALID_SCOPES = ["themes:read", "themes:write", "profile:read", "ai:use"] as const;
 export type OAuthScope = (typeof VALID_SCOPES)[number];
+
+/**
+ * OAuth 作用域 → theme-access 语义的「能力」。
+ *
+ * theme-access 那套令牌用的是 read / ai 两个能力（见 lib/theme-access-token.ts）。
+ * OAuth 令牌要能当 AI 身份用，就得能映射到同一套语义，否则两套体系
+ * 各判各的，AI 端点会既不接受 PAT 也不接受 OAuth。
+ *
+ * 映射规则：
+ * - themes:read / themes:write → read（能读主题）
+ * - ai:use → ai（能消耗额度调模型）
+ * - profile:read → 不涉及主题访问，不产生能力
+ */
+export function oauthScopesToCapabilities(scopes: readonly string[]): string[] {
+  const capabilities = new Set<string>();
+  for (const scope of scopes) {
+    if (scope === "themes:read" || scope === "themes:write") capabilities.add("read");
+    if (scope === "ai:use") capabilities.add("ai");
+  }
+  return [...capabilities];
+}
 
 export function validateScopes(scopes: string[]): scopes is OAuthScope[] {
   return scopes.every((s) => VALID_SCOPES.includes(s as OAuthScope));
@@ -64,10 +89,7 @@ export function parseScopes(scopeString: string): string[] {
 
 // --- Redirect URI validation ---
 
-export function validateRedirectUri(
-  uri: string,
-  registeredUris: string[]
-): boolean {
+export function validateRedirectUri(uri: string, registeredUris: string[]): boolean {
   return registeredUris.includes(uri);
 }
 
@@ -105,21 +127,13 @@ export async function claimRefreshToken(tokenId: string): Promise<boolean> {
   return Boolean(claimed);
 }
 
-export async function createTokenPair(
-  appId: string,
-  userId: string,
-  scopes: string[]
-) {
+export async function createTokenPair(appId: string, userId: string, scopes: string[]) {
   const accessToken = generateSecureToken();
   const refreshToken = generateSecureToken();
   const now = new Date();
 
-  const accessTokenExpiresAt = new Date(
-    now.getTime() + OAUTH_ACCESS_TOKEN_EXPIRY_SECONDS * 1000
-  );
-  const refreshTokenExpiresAt = new Date(
-    now.getTime() + OAUTH_REFRESH_TOKEN_EXPIRY_SECONDS * 1000
-  );
+  const accessTokenExpiresAt = new Date(now.getTime() + OAUTH_ACCESS_TOKEN_EXPIRY_SECONDS * 1000);
+  const refreshTokenExpiresAt = new Date(now.getTime() + OAUTH_REFRESH_TOKEN_EXPIRY_SECONDS * 1000);
 
   await db.insert(oauthToken).values({
     id: cuid(),
@@ -188,9 +202,7 @@ export async function requireAuth(
   | { tokenData: { userId: string; scopes: string[] }; error: null }
   | { tokenData: null; error: Response }
 > {
-  const tokenData = await resolveUserFromBearerToken(
-    req.headers.get("authorization")
-  );
+  const tokenData = await resolveUserFromBearerToken(req.headers.get("authorization"));
 
   if (!tokenData) {
     return {
@@ -211,10 +223,7 @@ export async function requireAuth(
 
 // --- Client authentication ---
 
-export async function authenticateClient(
-  clientId: string,
-  clientSecret: string
-) {
+export async function authenticateClient(clientId: string, clientSecret: string) {
   const [app] = await db
     .select({
       id: oauthApp.id,
@@ -235,11 +244,7 @@ export async function authenticateClient(
 
 // --- JSON error responses ---
 
-export function oauthError(
-  error: string,
-  description: string,
-  status: number = 400
-) {
+export function oauthError(error: string, description: string, status: number = 400) {
   return Response.json({ error, error_description: description }, { status });
 }
 
@@ -277,9 +282,7 @@ export async function oauthRateLimit(
         {
           status: 429,
           headers: {
-            "Retry-After": String(
-              Math.max(1, Math.ceil((result.reset - Date.now()) / 1000))
-            ),
+            "Retry-After": String(Math.max(1, Math.ceil((result.reset - Date.now()) / 1000))),
           },
         }
       );
@@ -321,9 +324,7 @@ export async function oauthAuthFailureLimit(
         {
           status: 429,
           headers: {
-            "Retry-After": String(
-              Math.max(1, Math.ceil((result.reset - Date.now()) / 1000))
-            ),
+            "Retry-After": String(Math.max(1, Math.ceil((result.reset - Date.now()) / 1000))),
           },
         }
       );

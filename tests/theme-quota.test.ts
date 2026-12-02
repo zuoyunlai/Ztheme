@@ -1,3 +1,4 @@
+import { resetDbForTests } from "../db";
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -11,7 +12,6 @@ import { theme, user, subscription } from "../db/schema";
 import { MAX_FREE_THEMES } from "../lib/constants";
 import { ErrorCode } from "../types/errors";
 
-const globalRef = globalThis as typeof globalThis & { __zthemeDb?: unknown };
 
 // 为什么只用一个测试：db/index 的 Proxy 会把第一次连上的库缓存在模块作用域里，
 // 同一个文件里再换库会拿到已经 close 的实例。两条场景共用同一个 PGlite 即可。
@@ -19,10 +19,10 @@ test("主题配额在边界上拦截免费用户，但放过订阅用户", async
   const client = new PGlite();
   const database = drizzle({ client });
   await migrate(database, { migrationsFolder: "drizzle" });
-  globalRef.__zthemeDb = database;
+  resetDbForTests(database);
 
   t.after(async () => {
-    delete globalRef.__zthemeDb;
+    resetDbForTests(null);
     await client.close();
   });
 

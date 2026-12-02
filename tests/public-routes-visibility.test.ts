@@ -1,3 +1,4 @@
+import { resetDbForTests } from "../db";
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -18,12 +19,11 @@ test("匿名访问：私有草稿各公开端点 404，已发布主题 200", asy
   const database = drizzle({ client });
   await migrate(database, { migrationsFolder: "drizzle" });
 
-  const globalRef = globalThis as typeof globalThis & { __zthemeDb?: unknown };
-  globalRef.__zthemeDb = database;
+  resetDbForTests(database);
   process.env.AUTH_SECRET = "public-routes-test-secret-with-enough-length";
 
   t.after(async () => {
-    delete globalRef.__zthemeDb;
+    resetDbForTests(null);
     await client.close();
   });
 

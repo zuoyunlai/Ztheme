@@ -1,3 +1,4 @@
+import { resetDbForTests } from "../db";
 import assert from "node:assert/strict";
 import * as nodeModule from "node:module";
 import test from "node:test";
@@ -9,10 +10,6 @@ import { migrate } from "drizzle-orm/pglite/migrator";
 
 import { defaultThemeState } from "../config/theme";
 import { theme, user } from "../db/schema";
-
-const globalRef = globalThis as typeof globalThis & {
-  __zthemeDb?: unknown;
-};
 
 const moduleWithHooks = nodeModule as typeof nodeModule & {
   registerHooks(hooks: {
@@ -53,11 +50,11 @@ test("主题相关 Server Action 不得接受客户端传入的 actingUserId", a
   const client = new PGlite();
   const database = drizzle({ client });
   await migrate(database, { migrationsFolder: "drizzle" });
-  globalRef.__zthemeDb = database;
+  resetDbForTests(database);
   process.env.BETTER_AUTH_SECRET = "server-action-authz-test-secret-with-enough-length";
 
   t.after(async () => {
-    delete globalRef.__zthemeDb;
+    resetDbForTests(null);
     hooks.deregister();
     await client.close();
   });

@@ -1,3 +1,4 @@
+import { resetDbForTests } from "../db";
 import assert from "node:assert/strict";
 import * as nodeModule from "node:module";
 import test from "node:test";
@@ -55,12 +56,12 @@ test("fork 只看可见性：公开可复制、他人草稿按不存在处理、
   const client = new PGlite();
   const database = drizzle({ client });
   await migrate(database, { migrationsFolder: "drizzle" });
-  globalRef.__zthemeDb = database;
+  resetDbForTests(database);
   process.env.BETTER_AUTH_SECRET = "theme-fork-test-secret-with-enough-length";
 
   t.after(async () => {
     delete globalRef.__testHeaders;
-    delete globalRef.__zthemeDb;
+    resetDbForTests(null);
     hooks.deregister();
     await client.close();
   });

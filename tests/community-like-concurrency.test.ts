@@ -1,3 +1,4 @@
+import { resetDbForTests } from "../db";
 import assert from "node:assert/strict";
 import * as nodeModule from "node:module";
 import test from "node:test";
@@ -67,12 +68,12 @@ test("并发点赞与取消后，缓存计数和真实点赞行保持一致", as
   const client = new PGlite();
   const database = drizzle({ client });
   await migrate(database, { migrationsFolder: "drizzle" });
-  globalRef.__zthemeDb = database;
+  resetDbForTests(database);
   process.env.BETTER_AUTH_SECRET = "community-like-test-secret-with-enough-length";
 
   t.after(async () => {
     delete globalRef.__testHeaders;
-    delete globalRef.__zthemeDb;
+    resetDbForTests(null);
     hooks.deregister();
     await client.close();
   });

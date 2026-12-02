@@ -132,3 +132,26 @@ jobs:
 
       - name: CLI 冒烟
         run: node cli/ztheme.mjs --help >/dev/null
+
+  real-pg:
+    name: 真实 PostgreSQL（迁移 + 并发）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: 安装依赖
+        run: npm ci
+
+      # 仓库里绝大多数数据库测试跑在 PGlite（wasm 嵌入式）上，
+      # 而生产跑的是真实 Postgres。两者的**并发语义不一样**：
+      # PGlite 走串行事务队列，生产 PG 靠 select ... for update 的行锁
+      # 做并发串行——「本地复现不出线上的锁竞争与并发写行为」。
+      # 这个 job 用 embedded-postgres 起一个真实的 PG 进程来补上这一块：
+      # 迁移链（含 0014/0015）、额度占用的并发封顶、退款的幂等。
+      - name: 真实 PostgreSQL 验证
+        run: npm run verify:real-pg

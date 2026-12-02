@@ -24,6 +24,7 @@
     "lint": "eslint .",
     "verify": "tsc --noEmit && npm run lint && npm run test && npm run check:text && npm run i18n:scan:strict && npm run check:presets && npm run check:surface && npm run check:scenes && npm run check:parity && npm run check:aesthetics && npm run check:rules && npm run check:ai-eval && npm run check:catalog && npm run check:lifecycle && npm run check:entitlements && npm run check:ai-endpoints && npm run check:cli-version && npm run check:fonts && npm run check:eol",
     "verify:full": "node scripts/verify-full.mjs",
+    "verify:real-pg": "node --import tsx scripts/verify-on-real-postgres.ts",
     "check:eol": "node scripts/check-eol.mjs",
     "test": "node --import tsx --test \"tests/**/*.test.ts\"",
     "check:aesthetics": "node scripts/check-aesthetics.mjs",

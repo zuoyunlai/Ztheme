@@ -1,3 +1,4 @@
+import { resetDbForTests } from "../db";
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -9,7 +10,6 @@ import { desc, eq } from "drizzle-orm";
 import { user, subscription } from "../db/schema";
 import { PRO_PACK_DAYS, PRO_PACK_PRICE_CENTS } from "../lib/constants";
 
-const globalRef = globalThis as typeof globalThis & { __zthemeDb?: unknown };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -18,10 +18,10 @@ test("支付宝时长包：开通、幂等与续期", async (t) => {
   const client = new PGlite();
   const database = drizzle({ client });
   await migrate(database, { migrationsFolder: "drizzle" });
-  globalRef.__zthemeDb = database;
+  resetDbForTests(database);
 
   t.after(async () => {
-    delete globalRef.__zthemeDb;
+    resetDbForTests(null);
     await client.close();
   });
 

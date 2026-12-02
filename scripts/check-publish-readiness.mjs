@@ -192,7 +192,70 @@ if (existsSync(".github/FUNDING.yml")) {
   }
 }
 
-// ---- 5. 已跟踪的大文件 ----
+// ---- 5. 环境变量清单完整性 ----
+//
+// 上线前最容易漏的一步：代码里 `process.env.XXX` 用了一个变量，
+// 而 .env.example 从来没写过它。部署方照着 example 配，运行到那条
+// 路径才炸，而且往往炸在很晚的地方（OAuth 回调、支付通知）。
+//
+// 这里只做**单向**检查：代码里读的变量必须在 example 里有条目。
+// 反过来不检查——example 里列一些「可选但有说明」的变量是正常的。
+if (existsSync(".env.example")) {
+  const example = readFileSync(".env.example", "utf8");
+  const documented = new Set(
+    [...example.matchAll(/^\s*#?\s*([A-Z][A-Z0-9_]*)\s*=/gm)].map((m) => m[1])
+  );
+
+  // 只在服务端代码里找；测试文件不算（测试自己会设环境变量）
+  const SCAN_DIRS = ["app", "lib", "actions", "db", "utils", "store"];
+  const ENV_RE = /process\.env\.([A-Z][A-Z0-9_]*)/g;
+  const missing = new Map();
+
+  function scanEnv(dir) {
+    let entries;
+    try {
+      entries = readdirSync(dir);
+    } catch {
+      return;
+    }
+    for (const name of entries) {
+      if (SKIP_DIRS.has(name)) continue;
+      const path = join(dir, name);
+      let st;
+      try {
+        st = statSync(path);
+      } catch {
+        continue;
+      }
+      if (st.isDirectory()) {
+        scanEnv(path);
+        continue;
+      }
+      if (!/\.(tsx?|jsx?)$/.test(name)) continue;
+      const src = readFileSync(path, "utf8");
+      for (const m of src.matchAll(ENV_RE)) {
+        const key = m[1];
+        // 只关心「看起来是配置项」的：跳过 NODE_ENV 这类运行时/平台注入的
+        if (/^(NODE_ENV|NEXT_RUNTIME|NEXT_PHASE|INIT_CWD|PWD|PORT|HOSTNAME)$/.test(key)) continue;
+        if (documented.has(key)) continue;
+        if (!missing.has(key)) missing.set(key, []);
+        missing.get(key).push(relative(process.cwd(), path).split("\\").join("/"));
+      }
+    }
+  }
+
+  for (const dir of SCAN_DIRS) scanEnv(dir);
+
+  for (const [key, where] of missing) {
+    findings.push({
+      rule: "环境变量没有在 .env.example 里说明",
+      file: where[0],
+      text: `${key}（在 ${where.length} 处被读取）——部署方照着 example 配会漏掉它`,
+    });
+  }
+}
+
+// ---- 6. 已跟踪的大文件 ----
 for (const path of tracked) {
   let size;
   try {

@@ -9,7 +9,8 @@ import {
 } from "@/lib/ai-usage-core";
 import { AI_REQUEST_FREE_TIER_LIMIT } from "@/lib/constants";
 import { resolvePrivateAccess } from "@/lib/private-access";
-import { themeTokenHasScope } from "@/lib/theme-access-token";
+import { oauthScopesToCapabilities, resolveUserFromBearerToken } from "@/lib/oauth";
+import { looksLikeDbToken, themeTokenHasScope } from "@/lib/theme-access-token";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { getCurrentUserId, logError } from "@/lib/shared";
 import { validateSubscriptionAndUsage } from "@/lib/subscription";
@@ -26,6 +27,36 @@ import { RateLimitError, SubscriptionRequiredError, UnauthorizedError } from "@/
  * 扣费就判失败。
  */
 
+/** 取出 Bearer 令牌本体。 */
+function readBearerToken(header: string | null): string | null {
+  if (!header) return null;
+  const [scheme, raw] = header.split(" ");
+  if (!scheme || scheme.toLowerCase() !== "bearer" || !raw) return null;
+  const token = raw.trim();
+  return token || null;
+}
+
+/** 是不是 theme-access 的签名令牌（v1./v2. 开头）。 */
+function looksLikeSignedToken(token: string): boolean {
+  return token.startsWith("v1.") || token.startsWith("v2.");
+}
+
+/**
+ * 解析「能当 AI 身份」的凭据。
+ *
+ * 三套凭据体系，各判各的，但在这里汇合成同一个能力语义：
+ *
+ * 1. **浏览器会话** —— 用户在页面上直接用 AI 生成。
+ * 2. **theme-access 令牌**（PAT / 短时链接）—— 需带 `ai` 能力。
+ *    R-02 修的就是这一类：「1 小时只读链接令牌」放进 Authorization 头
+ *    就能消耗额度、调模型、写库——凭据的读写语义没落在令牌格式层。
+ * 3. **OAuth 访问令牌** —— 需带 `ai:use` 作用域。
+ *    OAuth 与 theme-access 是两套体系，作用域名字也不同；
+ *    不做映射的话，AI 端点会既不接受 PAT 也不接受 OAuth，
+ *    第三方应用就彻底用不了 AI 能力。
+ *
+ * 判定只看「能力」，不看凭据来自哪套体系——这是让两套体系能互通的关键。
+ */
 export async function resolveAiUserId(req: NextRequest): Promise<string> {
   try {
     return await getCurrentUserId(req);
@@ -33,11 +64,22 @@ export async function resolveAiUserId(req: NextRequest): Promise<string> {
     if ((error as Error)?.name !== "UnauthorizedError") throw error;
   }
 
-  // R-02：只有带 `ai` scope 的令牌能当 AI 身份。
-  // 「1 小时只读链接令牌」放进 Authorization 头就能消耗额度、调模型、
-  // 写库——那是改动前的漏洞：凭据的读写语义没落在令牌格式层。
-  const access = await resolvePrivateAccess(req);
-  if (access && themeTokenHasScope(access.scope, "ai")) return access.userId;
+  // Bearer 凭据按**格式**分流，避免拿 OAuth 令牌去查 theme_access_token 表
+  // （那种查库必然落空，还会让 OAuth 的可用性依赖另一张表的健康）。
+  const bearer = readBearerToken(req.headers.get("authorization"));
+  if (bearer) {
+    if (looksLikeDbToken(bearer) || looksLikeSignedToken(bearer)) {
+      // theme-access 体系：PAT（zpat_ 前缀）或签名令牌（v1./v2. 开头）
+      const access = await resolvePrivateAccess(req);
+      if (access && themeTokenHasScope(access.scope, "ai")) return access.userId;
+    } else {
+      // OAuth 体系：需要 ai:use 作用域
+      const oauthToken = await resolveUserFromBearerToken(req.headers.get("authorization"));
+      if (oauthToken && oauthScopesToCapabilities(oauthToken.scopes).includes("ai")) {
+        return oauthToken.userId;
+      }
+    }
+  }
 
   throw new UnauthorizedError();
 }

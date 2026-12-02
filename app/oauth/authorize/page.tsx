@@ -12,6 +12,7 @@ const SCOPE_LABELS: Record<string, string> = {
   "themes:read": "读取你保存的主题",
   "themes:write": "创建与修改你账号下的主题（写入前会做对比度校验）",
   "profile:read": "读取你的资料（名称、邮箱）",
+  "ai:use": "消耗你的 AI 额度生成主题（会计入你的免费次数）",
 };
 
 const HIDDEN_PARAM_KEYS = [
@@ -28,8 +29,8 @@ export default function OAuthAuthorizePage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-svh items-center justify-center bg-background">
-          <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+        <div className="bg-background flex min-h-svh items-center justify-center">
+          <Loader2 className="text-muted-foreground h-5 w-5 animate-spin" />
         </div>
       }
     >
@@ -86,9 +87,9 @@ function AuthorizeContent() {
 
   if (error) {
     return (
-      <div className="flex min-h-svh items-center justify-center bg-background px-4">
+      <div className="bg-background flex min-h-svh items-center justify-center px-4">
         <div className="w-full max-w-sm">
-          <div className="rounded-md border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+          <div className="border-destructive/20 bg-destructive/5 text-destructive rounded-md border px-4 py-3 text-sm">
             {error}
           </div>
         </div>
@@ -98,18 +99,18 @@ function AuthorizeContent() {
 
   if (isPending || !appName) {
     return (
-      <div className="flex min-h-svh items-center justify-center bg-background">
-        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+      <div className="bg-background flex min-h-svh items-center justify-center">
+        <Loader2 className="text-muted-foreground h-5 w-5 animate-spin" />
       </div>
     );
   }
 
   const scopeList = scopes.length > 0 && (
     <div className="mt-6 border-t pt-4">
-      <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+      <p className="text-muted-foreground mb-2 text-xs font-medium tracking-wide uppercase">
         请求的权限
       </p>
-      <ul className="space-y-1.5 text-sm text-muted-foreground">
+      <ul className="text-muted-foreground space-y-1.5 text-sm">
         {scopes.map((scope) => (
           <li key={scope}>{SCOPE_LABELS[scope] ?? scope}</li>
         ))}
@@ -120,11 +121,11 @@ function AuthorizeContent() {
   // 未登录：先登录，登录成功回到本页再展示同意按钮
   if (!session) {
     return (
-      <div className="flex min-h-svh items-center justify-center bg-background px-4">
+      <div className="bg-background flex min-h-svh items-center justify-center px-4">
         <div className="w-full max-w-sm">
           <div className="mb-8 text-center">
-            <p className="text-sm text-muted-foreground">登录以授权</p>
-            <h1 className="mt-1 text-lg font-semibold text-foreground">{appName}</h1>
+            <p className="text-muted-foreground text-sm">登录以授权</p>
+            <h1 className="text-foreground mt-1 text-lg font-semibold">{appName}</h1>
           </div>
 
           <div className="space-y-3">
@@ -159,31 +160,27 @@ function AuthorizeContent() {
 
   // 已登录：必须显式点「授权」才会签发 code；服务端 POST 校验会话与同源
   return (
-    <div className="flex min-h-svh items-center justify-center bg-background px-4">
+    <div className="bg-background flex min-h-svh items-center justify-center px-4">
       <div className="w-full max-w-sm">
         <div className="mb-8 text-center">
-          <p className="text-sm text-muted-foreground">授权</p>
-          <h1 className="mt-1 text-lg font-semibold text-foreground">{appName}</h1>
+          <p className="text-muted-foreground text-sm">授权</p>
+          <h1 className="text-foreground mt-1 text-lg font-semibold">{appName}</h1>
         </div>
 
-        <p className="text-sm text-muted-foreground">
-          授权后，{appName} 将获得以下权限：
-        </p>
+        <p className="text-muted-foreground text-sm">授权后，{appName} 将获得以下权限：</p>
         {scopeList}
 
         <form method="POST" action="/api/oauth/authorize" className="mt-8 space-y-3">
           {HIDDEN_PARAM_KEYS.map((key) => {
             const value = searchParams.get(key);
-            return value ? (
-              <input key={key} type="hidden" name={key} value={value} />
-            ) : null;
+            return value ? <input key={key} type="hidden" name={key} value={value} /> : null;
           })}
 
           <button
             type="submit"
             name="decision"
             value="approve"
-            className="inline-flex h-10 w-full items-center justify-center rounded-md bg-primary text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-10 w-full items-center justify-center rounded-md text-sm font-medium transition-colors"
           >
             授权
           </button>
@@ -191,13 +188,13 @@ function AuthorizeContent() {
             type="submit"
             name="decision"
             value="deny"
-            className="inline-flex h-10 w-full items-center justify-center rounded-md border border-input bg-background text-sm font-medium text-foreground transition-colors hover:bg-accent"
+            className="border-input bg-background text-foreground hover:bg-accent inline-flex h-10 w-full items-center justify-center rounded-md border text-sm font-medium transition-colors"
           >
             拒绝
           </button>
         </form>
 
-        <p className="mt-6 text-center text-xs text-muted-foreground/60">
+        <p className="text-muted-foreground/60 mt-6 text-center text-xs">
           你可以随时在账号设置中撤销授权。
         </p>
       </div>

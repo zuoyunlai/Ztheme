@@ -77,27 +77,57 @@ function walk(dir, out) {
 const files = [];
 for (const root of ROOTS) walk(root, files);
 
+/**
+ * 提取「代码部分」：去掉注释与字符串字面量。
+ *
+ * 为什么需要：下面两条规则本来是拿整个源文件做文本匹配，于是
+ * **注释里提到常量名也会被判红**——本轮就踩过一次：
+ * 一段解释「免费额度只有几次」的注释里写了额度常量的全名，
+ * 门禁立刻报「判定路径里用了未登记的额度常量」。
+ *
+ * 判定要看的从来不是文档，而是**真的用了这个标识符**。
+ * 去掉注释与字符串之后，剩下的才是可执行的代码。
+ *
+ * 顺序有讲究：先去掉字符串，再去注释——否则字符串里的 "//" 会被
+ * 当成行注释起点，把后面整行吃掉。
+ */
+function codeOnly(src) {
+  return (
+    src
+      // 字符串字面量（单引号 / 双引号 / 模板字符串）
+      .replace(/`(?:[^`\\]|\\.)*`/g, '""')
+      .replace(/"(?:[^"\\\n]|\\.)*"/g, '""')
+      .replace(/'(?:[^'\\\n]|\\.)*'/g, "''")
+      // 块注释
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      // 行注释
+      .replace(/(^|[^:])\/\/[^\n]*/g, "$1")
+  );
+}
+
 const findings = { reader: [], legacy: [], bypass: [], counter: [] };
 
 for (const file of files) {
   // 统一成正斜杠：Windows 下 relative() 返回的是反斜杠，白名单比对会全部落空。
   const rel = relative(process.cwd(), file).split("\\").join("/");
   const src = readFileSync(file, "utf8");
+  // 判定只看代码，不看注释与文案
+  const code = codeOnly(src);
 
   // 1. 直接查 subscription 表
-  if (/\.from\(\s*subscription(Table)?\s*\)/.test(src) && !SUBSCRIPTION_READERS.has(rel)) {
+  if (/\.from\(\s*subscription(Table)?\s*\)/.test(code) && !SUBSCRIPTION_READERS.has(rel)) {
     findings.reader.push({ file: rel, line: 0, text: "直接查询 subscription 表" });
   }
 
   // 2. 旧的散落判定入口
-  if (src.includes("getMyActiveSubscription")) {
+  if (code.includes("getMyActiveSubscription")) {
     findings.legacy.push({ file: rel, line: 0, text: "复活了 getMyActiveSubscription" });
   }
 
   // 3. 判定路径里的额度常量必须登记
   const isJudgementPath = rel.startsWith("lib/") || rel.startsWith("app/api/");
   if (isJudgementPath && !JUDGEMENT_QUOTA_USERS.has(rel)) {
-    const used = QUOTA_CONSTANTS.filter((name) => src.includes(name));
+    const used = QUOTA_CONSTANTS.filter((name) => code.includes(name));
     if (used.length > 0) {
       findings.bypass.push({
         file: rel,
@@ -108,10 +138,10 @@ for (const file of files) {
   }
 
   // 4. 免费额度计数器被别处写
-  if (/aiRequestsUsed\s*[:=]\s*(sql|executor|db\.)/.test(src) && !QUOTA_COUNTER_WRITERS.has(rel)) {
+  if (/aiRequestsUsed\s*[:=]\s*(sql|executor|db\.)/.test(code) && !QUOTA_COUNTER_WRITERS.has(rel)) {
     findings.counter.push({
       file: rel,
-      line: 0,
+        line: 0,
       text: "在 entitlements 之外写免费额度计数器",
     });
   }

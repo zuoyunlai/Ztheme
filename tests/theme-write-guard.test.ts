@@ -1,3 +1,4 @@
+import { resetDbForTests } from "../db";
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -15,10 +16,9 @@ test("创建主题时拒绝不安全的令牌值且不落库", async (t) => {
   const database = drizzle({ client });
   await migrate(database, { migrationsFolder: "drizzle" });
 
-  const globalRef = globalThis as typeof globalThis & { __zthemeDb?: unknown };
-  globalRef.__zthemeDb = database;
+  resetDbForTests(database);
   t.after(async () => {
-    delete globalRef.__zthemeDb;
+    resetDbForTests(null);
     await client.close();
   });
 

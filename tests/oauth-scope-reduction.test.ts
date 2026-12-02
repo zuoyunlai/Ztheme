@@ -1,3 +1,4 @@
+import { resetDbForTests } from "../db";
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -13,10 +14,9 @@ test("授权码里的 scope 超出应用当前注册范围时不能兑换", asyn
   const database = drizzle({ client });
   await migrate(database, { migrationsFolder: "drizzle" });
 
-  const globalRef = globalThis as typeof globalThis & { __zthemeDb?: unknown };
-  globalRef.__zthemeDb = database;
+  resetDbForTests(database);
   t.after(async () => {
-    delete globalRef.__zthemeDb;
+    resetDbForTests(null);
     await client.close();
   });
 

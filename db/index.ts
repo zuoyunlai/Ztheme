@@ -48,16 +48,45 @@ export const db = new Proxy({} as AppDatabase, {
         // 走到这里说明是 Edge 运行时或者 instrumentation 没跑起来。
         if (/^postgres(ql)?:\/\//.test(url)) {
           throw new Error(
-            "Postgres 连接尚未建立：真实 Postgres 走 TCP，只在 Node 运行时可用（由 instrumentation.ts 启动时注册）。Edge 运行时（middleware.ts）不应访问数据库。"
+            "Postgres 连接尚未建立：真实 Postgres 走 TCP，只在 Node 运行时可用（由 instrumentation.ts 启动时注册），Edge 运行时（middleware.ts）不应访问数据库。"
           );
         }
         throw new Error(
           "不支持的 DATABASE_URL：" +
             url.split(":")[0] +
-            "。只支持 pglite: 与 postgres://，且必须由 instrumentation.ts 在 Node 启动时建立连接。"
+            "。只支持 pglite: 与 postgres://，且必须由 instrumentation.ts 在 Node 运行时建立连接。"
         );
       }
     }
     return (_db as unknown as Record<PropertyKey, unknown>)[prop];
   },
 });
+
+/**
+ * 重置已缓存的数据库句柄。
+ *
+ * **仅供测试使用。**
+ *
+ * 为什么需要它：上面的 Proxy 一旦解析过，就把第一个访问到的实例**永久**
+ * 缓存进模块级 `_db`。同一进程内换实例（比如第一个用例用 PGlite、第二个
+ * 想用真实 Postgres）会让后续查询继续打到已关闭的连接上，报
+ * "PGlite is closed" —— 看起来像业务 bug，其实是测试基础设施的问题。
+ *
+ * 生产路径永远不需要它：进程启动时注册一次，之后不变。
+ *
+ * 用法：
+ *   const { resetDbForTests } = await import("../db");
+ *   resetDbForTests(database);
+ */
+export function resetDbForTests(next?: unknown): void {
+  // 参数故意放宽成 unknown：这个函数**仅供测试使用**，而测试里会轮流用
+  // PGlite 的 drizzle 实例与 node-postgres 的 drizzle 实例——两者的类型不同
+  // （PgliteDatabase vs NodePgDatabase），收窄成 AppDatabase 会让
+  // 「用 PGlite 的测试」根本编译不过。
+  _db = (next as AppDatabase | undefined) ?? null;
+  if (next) {
+    globalRef.__zthemeDb = next as AppDatabase;
+  } else {
+    delete globalRef.__zthemeDb;
+  }
+}

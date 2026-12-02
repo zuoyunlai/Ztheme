@@ -1,3 +1,4 @@
+import { resetDbForTests } from "../db";
 import assert from "node:assert/strict";
 import test, { after, before } from "node:test";
 
@@ -28,14 +29,12 @@ before(async () => {
   database = drizzle({ client });
   await migrate(database, { migrationsFolder: "drizzle" });
 
-  const globalRef = globalThis as typeof globalThis & { __zthemeDb?: unknown };
-  globalRef.__zthemeDb = database;
+  resetDbForTests(database);
   process.env.AUTH_SECRET = "theme-token-scope-test-secret-with-enough-length";
 });
 
 after(async () => {
-  const globalRef = globalThis as typeof globalThis & { __zthemeDb?: unknown };
-  delete globalRef.__zthemeDb;
+  resetDbForTests(null);
   await client.close();
 });
 
