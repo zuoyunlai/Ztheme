@@ -1,10 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import {
-  enhancePromptRequestSchema,
-  generateThemeRequestSchema,
-} from "../lib/ai/request-schema";
+import { enhancePromptRequestSchema, generateThemeRequestSchema } from "../lib/ai/request-schema";
 
 const validMessage = {
   id: "m1",
@@ -51,19 +48,13 @@ test("超量图片与超长文本被拒绝", () => {
       },
     },
   };
-  assert.equal(
-    generateThemeRequestSchema.safeParse({ messages: [tooManyImages] }).success,
-    false
-  );
+  assert.equal(generateThemeRequestSchema.safeParse({ messages: [tooManyImages] }).success, false);
 
   const tooLongText = {
     ...validMessage,
     parts: [{ type: "text", text: "x".repeat(20_001) }],
   };
-  assert.equal(
-    generateThemeRequestSchema.safeParse({ messages: [tooLongText] }).success,
-    false
-  );
+  assert.equal(generateThemeRequestSchema.safeParse({ messages: [tooLongText] }).success, false);
 });
 
 test("润色请求必须带合法的 promptData", () => {

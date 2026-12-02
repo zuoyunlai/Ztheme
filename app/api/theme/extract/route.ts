@@ -45,6 +45,7 @@ export async function POST(req: NextRequest) {
   try {
     const { userId, subscriptionCheck } = await startAiRequest(req, {
       bucket: "ai-theme-extract",
+      feature: "theme-extract",
       limit: 5,
     });
 
@@ -84,7 +85,12 @@ export async function POST(req: NextRequest) {
     }
 
     const model = myProvider.languageModel("prompt-enhancement");
-    const usage = await chargeAiRequest(userId, subscriptionCheck.isSubscribed, model.modelId);
+    const usage = await chargeAiRequest(
+      userId,
+      subscriptionCheck.isSubscribed,
+      model.modelId,
+      "theme-extract"
+    );
 
     const generated = await runAiCall(userId, usage, () =>
       generateObject({

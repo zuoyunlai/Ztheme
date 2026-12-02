@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { defaultPresets } from "../utils/theme-presets";
-import { buildThemeCardMarkdown, downloadTextFile, themeCardFilename } from "../utils/theme-card-download";
+import {
+  buildThemeCardMarkdown,
+  downloadTextFile,
+  themeCardFilename,
+} from "../utils/theme-card-download";
 
 const presets = defaultPresets as unknown as Record<string, { label?: string; styles: never }>;
 
@@ -24,7 +28,11 @@ test("导出的 Markdown 含定位、两级约束与来源标注（derived）", 
 });
 
 test("未保存的草稿也能导出：未知 slug 不崩，标题用 label", () => {
-  const md = buildThemeCardMarkdown({ slug: "my-draft", label: "我的草稿", styles: { light: { primary: "#123456" }, dark: {} } as never });
+  const md = buildThemeCardMarkdown({
+    slug: "my-draft",
+    label: "我的草稿",
+    styles: { light: { primary: "#123456" }, dark: {} } as never,
+  });
   assert.ok(md.startsWith("# 我的草稿（my-draft）"));
   assert.ok(md.includes("primary"));
 });

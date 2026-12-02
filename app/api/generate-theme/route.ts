@@ -34,6 +34,7 @@ export async function POST(req: NextRequest) {
     // 这个端点不再自己实现一遍——改动前它绕过统一入口，CLI/agent 调不到。
     const { userId, subscriptionCheck } = await startAiRequest(req, {
       bucket: "generate-theme",
+      feature: "generate-theme",
       limit: 10,
       ipLimit: 5,
     });
@@ -71,7 +72,12 @@ export async function POST(req: NextRequest) {
     // R-01：服务端失败（provider 5xx / 流中断）会把这次额度原样退回，
     // 客户端主动中断不退——那是「先占后调」要防的刷流场景。
     const model = myProvider.languageModel("base");
-    const usage = await chargeAiRequest(userId, subscriptionCheck.isSubscribed, model.modelId);
+    const usage = await chargeAiRequest(
+      userId,
+      subscriptionCheck.isSubscribed,
+      model.modelId,
+      "generate-theme"
+    );
 
     const stream = createUIMessageStream<ChatMessage>({
       execute: ({ writer }) => {

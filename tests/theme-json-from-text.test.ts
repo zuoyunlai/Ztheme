@@ -52,7 +52,8 @@ test("没有 JSON 时原样返回", () => {
 });
 
 test("形状不像主题（缺 dark 或核心令牌）时不冒充卡片", () => {
-  const raw = '前缀。{"light":{"background":"#fff","foreground":"#000","primary":"#000","card":"#fff","muted":"#eee"},"radius":"0"}';
+  const raw =
+    '前缀。{"light":{"background":"#fff","foreground":"#000","primary":"#000","card":"#fff","muted":"#eee"},"radius":"0"}';
   const result = extractThemeJson(raw);
   assert.equal(result.text, "前缀。");
   assert.equal(result.themeStyles, null);

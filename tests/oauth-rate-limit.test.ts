@@ -124,8 +124,5 @@ test("连续错误 secret 触发失败限流 429", async () => {
 
   // 前几次是「凭据无效」(401)，超过失败预算后转为 429
   assert.equal(statuses[0], 401);
-  assert.ok(
-    statuses.includes(429),
-    `期望出现 429，实际序列: ${statuses.join(",")}`
-  );
+  assert.ok(statuses.includes(429), `期望出现 429，实际序列: ${statuses.join(",")}`);
 });

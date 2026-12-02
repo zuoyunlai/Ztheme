@@ -128,7 +128,7 @@ test("同一行多个命中各自有区间，一起应用全部命中", async ()
 
 test("修复不碰注释和文档字符串，二次扫描与应用保持幂等", async () => {
   const source = [
-    '// bg-[#3b82f6] p-[13px]',
+    "// bg-[#3b82f6] p-[13px]",
     "/* text-[#123456] rounded-[20px] */",
     'const help = "Use bg-[#fff] p-[13px]";',
     '<div className="bg-[#3b82f6] p-[13px]" /> // gap-x-[13px]',
@@ -147,7 +147,7 @@ test("修复不碰注释和文档字符串，二次扫描与应用保持幂等",
   assert.equal(
     fixed,
     [
-      '// bg-[#3b82f6] p-[13px]',
+      "// bg-[#3b82f6] p-[13px]",
       "/* text-[#123456] rounded-[20px] */",
       'const help = "Use bg-[#fff] p-[13px]";',
       '<div className="bg-primary p-3" /> // gap-x-[13px]',

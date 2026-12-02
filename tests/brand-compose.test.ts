@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import type { ThemeStyles } from "../types/theme";
-import { applyBrandAwareChange, composeBrandStyles, createBrandFromBase } from "../utils/brand-compose";
+import {
+  applyBrandAwareChange,
+  composeBrandStyles,
+  createBrandFromBase,
+} from "../utils/brand-compose";
 import { defaultPresets } from "../utils/theme-presets";
 
 const base = (defaultPresets as Record<string, { styles: ThemeStyles }>)["soft-pop"].styles;
@@ -15,14 +19,20 @@ test("新建品牌只复制颜色，不含字体与圆角", () => {
 });
 
 test("合成视图用品牌颜色覆盖默认集", () => {
-  const withBrand = { ...base, brands: { acme: { light: { primary: "#111111" }, dark: {} } } } as ThemeStyles;
+  const withBrand = {
+    ...base,
+    brands: { acme: { light: { primary: "#111111" }, dark: {} } },
+  } as ThemeStyles;
   const view = composeBrandStyles(withBrand, "acme");
   assert.equal(view.light.primary, "#111111");
   assert.equal(composeBrandStyles(withBrand, null).light.primary, base.light.primary);
 });
 
 test("颜色改动写品牌、排版改动写默认集", () => {
-  const withBrand = { ...base, brands: { acme: { light: { primary: "#111111" }, dark: {} } } } as ThemeStyles;
+  const withBrand = {
+    ...base,
+    brands: { acme: { light: { primary: "#111111" }, dark: {} } },
+  } as ThemeStyles;
   const view = composeBrandStyles(withBrand, "acme");
   const nextView = { ...view, light: { ...view.light, primary: "#222222", "font-sans": "Inter" } };
   const applied = applyBrandAwareChange(withBrand, view, nextView, "acme");
@@ -48,16 +58,27 @@ test("品牌 id 不存在时也原样采用，不凭空造一个品牌", () => {
 });
 
 test("品牌只覆盖深色时，浅色仍回落到默认集", () => {
-  const withBrand = { ...base, brands: { acme: { light: {}, dark: { primary: "#121212" } } } } as ThemeStyles;
+  const withBrand = {
+    ...base,
+    brands: { acme: { light: {}, dark: { primary: "#121212" } } },
+  } as ThemeStyles;
   const view = composeBrandStyles(withBrand, "acme");
   assert.equal(view.light.primary, base.light.primary);
   assert.equal(view.dark.primary, "#121212");
 });
 
 test("合成与拆分都不修改入参（纯函数）", () => {
-  const withBrand = { ...base, brands: { acme: { light: { primary: "#111111" }, dark: {} } } } as ThemeStyles;
+  const withBrand = {
+    ...base,
+    brands: { acme: { light: { primary: "#111111" }, dark: {} } },
+  } as ThemeStyles;
   const snapshot = JSON.stringify(withBrand);
   const view = composeBrandStyles(withBrand, "acme");
-  applyBrandAwareChange(withBrand, view, { ...view, light: { ...view.light, primary: "#555555" } }, "acme");
+  applyBrandAwareChange(
+    withBrand,
+    view,
+    { ...view, light: { ...view.light, primary: "#555555" } },
+    "acme"
+  );
   assert.equal(JSON.stringify(withBrand), snapshot);
 });

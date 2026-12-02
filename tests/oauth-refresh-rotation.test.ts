@@ -31,9 +31,8 @@ test("刷新令牌只能轮换一次，并发重放只放行一个请求", async
     updatedAt: now,
   });
 
-  const { hashSecret, hashToken, claimRefreshToken, createTokenPair } = await import(
-    "../lib/oauth"
-  );
+  const { hashSecret, hashToken, claimRefreshToken, createTokenPair } =
+    await import("../lib/oauth");
   const clientId = "refresh-client";
   const clientSecret = "refresh-client-secret";
   await database.insert(oauthApp).values({
@@ -56,9 +55,7 @@ test("刷新令牌只能轮换一次，并发重放只放行一个请求", async
     body.set("client_id", clientId);
     body.set("client_secret", clientSecret);
     body.set("refresh_token", issued.refresh_token);
-    return POST(
-      new NextRequest("http://localhost/api/oauth/token", { method: "POST", body })
-    );
+    return POST(new NextRequest("http://localhost/api/oauth/token", { method: "POST", body }));
   };
 
   // 同一刷新令牌并发提交：轮换必须只有一个成功者

@@ -138,10 +138,7 @@ test("fork 只看可见性：公开可复制、他人草稿按不存在处理、
   assert.equal(versions.length, 1);
   assert.equal(versions[0].version, 1);
 
-  const [source] = await database
-    .select()
-    .from(theme)
-    .where(eq(theme.id, "fork-public-source"));
+  const [source] = await database.select().from(theme).where(eq(theme.id, "fork-public-source"));
   assert.equal(source.userId, owner.userId);
   assert.equal(source.name, "公开源主题");
 

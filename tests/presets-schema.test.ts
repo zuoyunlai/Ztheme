@@ -9,7 +9,10 @@ test("所有内置预设补完默认值后都能通过主题 schema", () => {
   for (const [id, preset] of Object.entries(defaultPresets)) {
     const merged = mergeThemeStylesWithDefaults(preset.styles);
     const result = themeStylesSchema.safeParse(merged);
-    assert.ok(result.success, id + " 未通过：" + (result.success ? "" : JSON.stringify(result.error.issues.slice(0, 3))));
+    assert.ok(
+      result.success,
+      id + " 未通过：" + (result.success ? "" : JSON.stringify(result.error.issues.slice(0, 3)))
+    );
   }
 });
 

@@ -9,13 +9,27 @@ import {
 } from "../lib/theme-extract-signals";
 
 test("SSRF 防护识别私网地址与本机域名", () => {
-  for (const ip of ["127.0.0.1", "10.1.2.3", "192.168.1.1", "172.16.0.1", "169.254.169.254", "::1", "fd00::1"]) {
+  for (const ip of [
+    "127.0.0.1",
+    "10.1.2.3",
+    "192.168.1.1",
+    "172.16.0.1",
+    "169.254.169.254",
+    "::1",
+    "fd00::1",
+  ]) {
     assert.equal(isPrivateIp(ip), true, ip);
   }
   assert.equal(isPrivateIp("8.8.8.8"), false);
   assert.equal(isPrivateIp("2606:4700:4700::1111"), false);
 
-  for (const host of ["localhost", "foo.localhost", "intranet.local", "metadata.google.internal", "127.0.0.1"]) {
+  for (const host of [
+    "localhost",
+    "foo.localhost",
+    "intranet.local",
+    "metadata.google.internal",
+    "127.0.0.1",
+  ]) {
     assert.equal(isBlockedHostname(host), true, host);
   }
   assert.equal(isBlockedHostname("example.com"), false);
@@ -61,7 +75,13 @@ test("SSRF 网段表覆盖云元数据、保留段与 IPv6 特殊地址", () => 
   }
 
   // 公网地址不能被误伤
-  for (const ip of ["8.8.8.8", "1.1.1.1", "93.184.216.34", "2606:4700:4700::1111", "2001:4860:4860::8888"]) {
+  for (const ip of [
+    "8.8.8.8",
+    "1.1.1.1",
+    "93.184.216.34",
+    "2606:4700:4700::1111",
+    "2001:4860:4860::8888",
+  ]) {
     assert.equal(isPrivateIp(ip), false, ip);
   }
 });

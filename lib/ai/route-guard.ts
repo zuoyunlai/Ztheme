@@ -4,10 +4,10 @@ import { headers } from "next/headers";
 import {
   recordAIUsageForUser,
   refundAiUsage,
-  tryConsumeFreeQuota,
+  tryConsumeFeatureQuota,
   updateAIUsageTokensForUser,
 } from "@/lib/ai-usage-core";
-import { AI_REQUEST_FREE_TIER_LIMIT } from "@/lib/constants";
+import { describeAiQuota, type AiFeature } from "@/lib/ai/features";
 import { resolvePrivateAccess } from "@/lib/private-access";
 import { oauthScopesToCapabilities, resolveUserFromBearerToken } from "@/lib/oauth";
 import { looksLikeDbToken, themeTokenHasScope } from "@/lib/theme-access-token";
@@ -86,7 +86,7 @@ export async function resolveAiUserId(req: NextRequest): Promise<string> {
 
 export async function startAiRequest(
   req: NextRequest,
-  options: { bucket: string; limit?: number; ipLimit?: number }
+  options: { bucket: string; feature: AiFeature; limit?: number; ipLimit?: number }
 ) {
   const userId = await resolveAiUserId(req);
 
@@ -119,7 +119,7 @@ export async function startAiRequest(
     }
   }
 
-  const subscriptionCheck = await validateSubscriptionAndUsage(userId);
+  const subscriptionCheck = await validateSubscriptionAndUsage(userId, options.feature);
   if (!subscriptionCheck.canProceed) {
     throw new SubscriptionRequiredError(subscriptionCheck.error, {
       requestsRemaining: subscriptionCheck.requestsRemaining,
@@ -129,20 +129,29 @@ export async function startAiRequest(
   return { userId, subscriptionCheck };
 }
 
-export async function chargeAiRequest(userId: string, isSubscribed: boolean, modelId: string) {
+/**
+ * 占用一次 AI 额度。
+ *
+ * 免费额度**按功能分档**：生成主题给 AI_GENERATE_FREE_LIMIT 次，
+ * 其余辅助功能各给 AI_HELPER_FREE_LIMIT 次。订阅用户不占额度，
+ * 只记用量流水。
+ *
+ * `feature` 必须由调用方显式传入——不传就无法分档。
+ */
+export async function chargeAiRequest(
+  userId: string,
+  isSubscribed: boolean,
+  modelId: string,
+  feature: AiFeature
+) {
   const usage = isSubscribed
     ? await recordAIUsageForUser(userId, { modelId })
-    : await tryConsumeFreeQuota({
-        userId,
-        quota: AI_REQUEST_FREE_TIER_LIMIT,
-        modelId,
-      });
+    : await tryConsumeFeatureQuota({ userId, feature, modelId });
 
   if (!usage) {
-    throw new SubscriptionRequiredError(
-      `免费额度已用完（${AI_REQUEST_FREE_TIER_LIMIT} 次）。专业版开放后会在这里说明。`,
-      { requestsRemaining: 0 }
-    );
+    throw new SubscriptionRequiredError(describeAiQuota(feature), {
+      requestsRemaining: 0,
+    });
   }
 
   return usage;

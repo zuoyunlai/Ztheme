@@ -6,10 +6,7 @@ import { NextRequest } from "next/server";
  * GET /api/v1/themes/<id>/diff?from=1&to=2 —— 令牌级差异（`themes:read`）。
  * 复用 getThemeVersionDiff（含归属校验与稳定的 scope×token 排序）。
  */
-export async function GET(
-  req: NextRequest,
-  { params }: { params: Promise<{ themeId: string }> }
-) {
+export async function GET(req: NextRequest, { params }: { params: Promise<{ themeId: string }> }) {
   const auth = await requireAuth(req, "themes:read");
   if (auth.error) return auth.error;
 
@@ -18,12 +15,7 @@ export async function GET(
   const from = Number(url.searchParams.get("from"));
   const to = Number(url.searchParams.get("to"));
 
-  const result = await getThemeVersionDiffForUser(
-    auth.tokenData.userId,
-    themeId,
-    from,
-    to
-  );
+  const result = await getThemeVersionDiffForUser(auth.tokenData.userId, themeId, from, to);
   if (!result.success) {
     const message = result.error?.message ?? "Theme not found";
     const status = /无效的版本号|缺少主题 ID/.test(message) ? 400 : 404;

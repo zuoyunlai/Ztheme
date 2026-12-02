@@ -91,7 +91,10 @@ test("项目侧 CJK：两项都声明时与主题层判定一致", () => {
 
 test("dark 覆盖成无中文回退的栈时不通过（不能只看 light）", () => {
   const report = analyzeCjk({
-    light: { "font-sans": 'Inter, "PingFang SC", sans-serif', "font-serif": 'Lora, "Songti SC", serif' },
+    light: {
+      "font-sans": 'Inter, "PingFang SC", sans-serif',
+      "font-serif": 'Lora, "Songti SC", serif',
+    },
     dark: { "font-sans": "Inter, sans-serif" },
   });
   assert.equal(report.ok, false);
@@ -102,8 +105,14 @@ test("dark 覆盖成无中文回退的栈时不通过（不能只看 light）", 
 
 test("light/dark 各自带中文回退时通过", () => {
   const report = analyzeCjk({
-    light: { "font-sans": 'Inter, "PingFang SC", sans-serif', "font-serif": 'Lora, "Songti SC", serif' },
-    dark: { "font-sans": 'Inter, "Noto Sans SC", sans-serif', "font-serif": 'Lora, "Songti SC", serif' },
+    light: {
+      "font-sans": 'Inter, "PingFang SC", sans-serif',
+      "font-serif": 'Lora, "Songti SC", serif',
+    },
+    dark: {
+      "font-sans": 'Inter, "Noto Sans SC", sans-serif',
+      "font-serif": 'Lora, "Songti SC", serif',
+    },
   });
   assert.equal(report.ok, true, JSON.stringify(report.checks));
 });

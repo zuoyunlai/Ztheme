@@ -13,12 +13,19 @@ test("品牌集按同一组参数调整，且非颜色键保持原样", () => {
   const brands = {
     acme: { light: { primary: "#4f46e5", radius: "0.5rem" }, dark: { primary: "#111111" } },
   };
-  const out = adjustBrandsByHsl(brands as never, { hueShift: 30, saturationScale: 1, lightnessScale: 1 });
+  const out = adjustBrandsByHsl(brands as never, {
+    hueShift: 30,
+    saturationScale: 1,
+    lightnessScale: 1,
+  });
   assert.ok(out?.acme, "品牌集不能丢");
   assert.match(out!.acme.light.primary as string, /^#[0-9a-f]{6}$/i);
   assert.equal(out!.acme.light.radius, "0.5rem");
 });
 
 test("没有品牌集时原样返回", () => {
-  assert.equal(adjustBrandsByHsl(undefined, { hueShift: 1, saturationScale: 1, lightnessScale: 1 }), undefined);
+  assert.equal(
+    adjustBrandsByHsl(undefined, { hueShift: 1, saturationScale: 1, lightnessScale: 1 }),
+    undefined
+  );
 });

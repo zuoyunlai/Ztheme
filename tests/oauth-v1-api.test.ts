@@ -98,10 +98,10 @@ test("v1 接口只返回本人主题，并严格区分缺 scope、无令牌与�
   const listResponse = await listRoute.GET(request("/api/v1/themes", themesToken.access_token));
   assert.equal(listResponse.status, 200);
   const listBody = await listResponse.json();
-  assert.deepEqual(
-    (listBody.data as Array<{ id: string }>).map((row) => row.id).sort(),
-    ["v1-owner-theme-1", "v1-owner-theme-2"]
-  );
+  assert.deepEqual((listBody.data as Array<{ id: string }>).map((row) => row.id).sort(), [
+    "v1-owner-theme-1",
+    "v1-owner-theme-2",
+  ]);
   assert.equal(listBody.pagination.total, 2);
 
   // 分页：limit/offset 生效，非法参数返回 400
@@ -114,9 +114,7 @@ test("v1 接口只返回本人主题，并严格区分缺 scope、无令牌与�
   assert.deepEqual(pageBody.pagination, { limit: 1, offset: 1, total: 2 });
 
   for (const query of ["limit=0", "limit=101", "offset=-1", "limit=abc"]) {
-    const bad = await listRoute.GET(
-      request("/api/v1/themes?" + query, themesToken.access_token)
-    );
+    const bad = await listRoute.GET(request("/api/v1/themes?" + query, themesToken.access_token));
     assert.equal(bad.status, 400, query);
   }
 

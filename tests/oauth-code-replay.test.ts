@@ -71,9 +71,7 @@ test("OAuth 授权码只能兑换一次，重放返回 invalid_grant", async (t)
     body.set("code", "single-use-code");
     body.set("redirect_uri", redirectUri);
     body.set("code_verifier", codeVerifier);
-    return POST(
-      new NextRequest("http://localhost/api/oauth/token", { method: "POST", body })
-    );
+    return POST(new NextRequest("http://localhost/api/oauth/token", { method: "POST", body }));
   };
 
   const firstResponse = await redeem();

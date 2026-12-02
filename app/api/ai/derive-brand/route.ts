@@ -37,6 +37,7 @@ export async function POST(req: NextRequest) {
   try {
     const { userId, subscriptionCheck } = await startAiRequest(req, {
       bucket: "ai-derive-brand",
+      feature: "derive-brand",
       limit: 8,
     });
 
@@ -55,7 +56,12 @@ export async function POST(req: NextRequest) {
     if (!parsed.success) throw new ValidationError("品牌推导参数无效");
 
     const model = myProvider.languageModel("prompt-enhancement");
-    const usage = await chargeAiRequest(userId, subscriptionCheck.isSubscribed, model.modelId);
+    const usage = await chargeAiRequest(
+      userId,
+      subscriptionCheck.isSubscribed,
+      model.modelId,
+      "derive-brand"
+    );
 
     const generated = await runAiCall(userId, usage, () =>
       generateObject({

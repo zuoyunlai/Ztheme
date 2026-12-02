@@ -69,11 +69,7 @@ test("sanitizeThemeValues 用回退值替换非法项并报告", () => {
 
 test("内置预设全部通过写入门槛（避免保存预设时被误杀）", () => {
   for (const [slug, preset] of Object.entries(defaultPresets)) {
-    assert.deepEqual(
-      findUnsafeThemeValues(preset.styles as unknown as ThemeStyles),
-      [],
-      slug
-    );
+    assert.deepEqual(findUnsafeThemeValues(preset.styles as unknown as ThemeStyles), [], slug);
   }
 });
 
@@ -82,6 +78,9 @@ test("assertThemeValuesSafe 对非法值抛 ValidationError", () => {
   styles.light["font-sans"] = "Arial;position:fixed";
 
   assert.ok(findUnsafeThemeValues(styles).length > 0);
-  assert.throws(() => assertThemeValuesSafe(styles), (error) => error instanceof ValidationError);
+  assert.throws(
+    () => assertThemeValuesSafe(styles),
+    (error) => error instanceof ValidationError
+  );
   assert.doesNotThrow(() => assertThemeValuesSafe(defaultThemeState.styles));
 });

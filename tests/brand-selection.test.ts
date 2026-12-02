@@ -6,10 +6,10 @@ import { resolveActiveBrand, setPersistedBrand } from "../utils/brand-selection"
 const brands = { acme: {}, globex: {} };
 
 test("URL 里写着存在的品牌时优先用它（分享链接必须压过本机记忆）", () => {
-  assert.deepEqual(
-    resolveActiveBrand({ urlBrand: "acme", persistedBrand: "globex", brands }),
-    { brand: "acme", source: "url" }
-  );
+  assert.deepEqual(resolveActiveBrand({ urlBrand: "acme", persistedBrand: "globex", brands }), {
+    brand: "acme",
+    source: "url",
+  });
 });
 
 test("没有 URL 品牌时用这台机器上次选的", () => {
@@ -40,10 +40,10 @@ test("手动切到一个存在的品牌后保持住，不被回落成默认集",
     source: "current",
   });
   // URL 和记忆仍然优先；当前选择只做兜底
-  assert.deepEqual(
-    resolveActiveBrand({ urlBrand: "acme", currentBrand: "globex", brands }),
-    { brand: "acme", source: "url" }
-  );
+  assert.deepEqual(resolveActiveBrand({ urlBrand: "acme", currentBrand: "globex", brands }), {
+    brand: "acme",
+    source: "url",
+  });
   // 当前选择已从品牌集里删掉时不保留
   assert.deepEqual(resolveActiveBrand({ currentBrand: "gone", brands }), {
     brand: null,

@@ -122,11 +122,46 @@ export const aiUsage = pgTable(
      * 否则 Pro 期间的用量会把用户降级后的免费额度提前吃光。
      */
     tier: text("tier").notNull().default("free"),
+    /**
+     * 这次调用属于哪个 AI 功能（AiFeature）。退款时用它把额度还回
+     * ai_feature_quota 的对应行，统计时也能按功能拆开看成本。
+     */
+    feature: text("feature"),
   },
   (table) => [
     index("ai_usage_user_idx").on(table.userId),
+    index("ai_usage_feature_idx").on(table.userId, table.feature),
     // R-08：过期清理按 createdAt 滚动删除，没有索引就是全表扫
     index("ai_usage_created_at_idx").on(table.createdAt),
+  ]
+);
+
+/**
+ * 按功能分档的免费额度占用。
+ *
+ * 为什么不能继续只用 user.ai_requests_used：
+ * 那是**一个**计数器，所有 AI 功能共用。按功能分档必须能分别回答
+ * 「这个人用了几次生成」和「用了几次润色」——一个总计数器回答不了。
+ *
+ * 复合主键 (user_id, feature) 让「占用」可以写成一条原子的
+ * INSERT ... ON CONFLICT DO UPDATE ... WHERE used < quota，
+ * 由数据库行锁串行化同一用户同一功能的并发请求。
+ */
+export const aiFeatureQuota = pgTable(
+  "ai_feature_quota",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** AiFeature 的字符串值。用 text 而不是枚举，加功能不必改表。 */
+    feature: text("feature").notNull(),
+    /** 已占用的免费次数。 */
+    used: integer("used").notNull().default(0),
+    updatedAt: timestamp("updated_at").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.feature] }),
+    index("ai_feature_quota_user_idx").on(table.userId),
   ]
 );
 
@@ -191,7 +226,7 @@ export const paymentOrder = pgTable(
     plan: text("plan").notNull().default("pro"),
     days: integer("days").notNull(),
     amountCents: integer("amountCents").notNull(),
-    /** created | paid | closed | failed */
+    /** created | paid | closed | failed | refunded */
     status: text("status").notNull().default("created"),
     /** 支付宝交易号；同一笔交易只能对应一行订单。 */
     tradeNo: text("tradeNo").unique(),
@@ -200,6 +235,11 @@ export const paymentOrder = pgTable(
     expiresAt: timestamp("expiresAt").notNull(),
     /** 验签通过的原始通知，JSON 字符串，用于审计与对账。 */
     rawNotify: text("rawNotify"),
+    /** 实际退给用户的金额（分）。退款按未使用天数比例计算，见 lib/refund-policy.ts。 */
+    refundCents: integer("refundCents"),
+    /** 支付宝退款请求号。部分退款必须唯一，用于防止重复退款。 */
+    refundOutRequestNo: text("refundOutRequestNo"),
+    refundedAt: timestamp("refundedAt"),
     createdAt: timestamp("createdAt").notNull(),
     updatedAt: timestamp("updatedAt").notNull(),
   },

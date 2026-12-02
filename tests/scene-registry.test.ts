@@ -18,7 +18,9 @@ test("marketing 分发收集完整 import 闭包并生成可移植 registry:bloc
   registryBlockItemSchema.parse(item);
   assert.equal(item.files.length, 13);
   assert.ok(item.files.some((file) => file.path === "components/examples/marketing/index.tsx"));
-  assert.ok(item.files.some((file) => file.path === "components/examples/marketing/logo-strip.tsx"));
+  assert.ok(
+    item.files.some((file) => file.path === "components/examples/marketing/logo-strip.tsx")
+  );
 
   for (const file of item.files) {
     assert.ok(file.target.startsWith("components/ztheme/marketing/"), file.target);
@@ -31,13 +33,26 @@ test("marketing 分发收集完整 import 闭包并生成可移植 registry:bloc
   assert.match(entry.content, /from "\.\/benefits"/);
   assert.match(entry.content, /from "\.\/testimonials"/);
   const hero = item.files.find((file) => file.path === "components/examples/marketing/hero.tsx");
-  const logos = item.files.find((file) => file.path === "components/examples/marketing/logo-strip.tsx");
+  const logos = item.files.find(
+    (file) => file.path === "components/examples/marketing/logo-strip.tsx"
+  );
   assert.match(hero?.content ?? "", /from "@\/components\/ui\/button"/);
   assert.match(logos?.content ?? "", /from "@\/lib\/utils"/);
 
-  assert.deepEqual(item.registryDependencies, ["avatar", "badge", "button", "card", "input", "separator", "tabs"]);
+  assert.deepEqual(item.registryDependencies, [
+    "avatar",
+    "badge",
+    "button",
+    "card",
+    "input",
+    "separator",
+    "tabs",
+  ]);
   assert.ok(item.dependencies.some((dependency) => dependency.startsWith("lucide-react@")));
-  assert.equal(item.dependencies.some((dependency) => dependency.startsWith("react@")), false);
+  assert.equal(
+    item.dependencies.some((dependency) => dependency.startsWith("react@")),
+    false
+  );
   assert.ok(item.cssVars.light.background);
   assert.ok(item.cssVars.dark.background);
   assert.ok(item.css["@layer base"]);
@@ -47,7 +62,8 @@ test("分发拒绝跨场景内部依赖，避免不可预测的覆盖", () => {
   const root = mkdtempSync(join(tmpdir(), "ztheme-scene-registry-"));
   const files = {
     "package.json": "{}\n",
-    "components/examples/demo/index.tsx": 'import "@/components/examples/other";\nexport default function Demo() { return null; }\n',
+    "components/examples/demo/index.tsx":
+      'import "@/components/examples/other";\nexport default function Demo() { return null; }\n',
     "components/examples/other.tsx": "export default function Other() { return null; }\n",
   };
   try {

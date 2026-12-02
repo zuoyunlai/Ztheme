@@ -2,7 +2,25 @@ export const AI_PROMPT_CHARACTER_LIMIT = 1000;
 
 export const DEBOUNCE_DELAY = 50;
 
-export const AI_REQUEST_FREE_TIER_LIMIT = 5;
+/**
+ * 免费额度按功能分档。
+ *
+ * 为什么不是「所有 AI 功能共用 5 次」：
+ * - 「生成主题」是产品的核心价值，用户必须有足够次数判断它好不好用；
+ * - 其余都是辅助功能（润色、解释、提取、标签、品牌推导），一次性调用，
+ *   成本比生成低一个量级；
+ * - 如果辅助功能完全不给试，免费用户根本不知道它们存在，也就不会为它们付费。
+ */
+export const AI_GENERATE_FREE_LIMIT = 3;
+
+/** 每个辅助 AI 功能的免费体验次数（各 1 次）。 */
+export const AI_HELPER_FREE_LIMIT = 1;
+
+/**
+ * @deprecated 旧版单一额度。仅为兼容尚未迁移的调用点保留，
+ * 新代码请用 AI_GENERATE_FREE_LIMIT / AI_HELPER_FREE_LIMIT 或 AI_FEATURE_QUOTA。
+ */
+export const AI_REQUEST_FREE_TIER_LIMIT = AI_GENERATE_FREE_LIMIT;
 
 export const MAX_IMAGE_FILES = 5;
 export const MAX_IMAGE_FILE_SIZE = 4 * 1024 * 1024; // 4MB

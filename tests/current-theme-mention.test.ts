@@ -15,8 +15,11 @@ test("变体提示里的当前主题提及必须与 content 中的 @ 引用同�
 });
 
 test("变体提示在编辑器里往返一次后仍保留当前主题提及", async () => {
-  const { createCurrentThemePrompt, convertPromptDataToJSONContent, convertJSONContentToPromptData } =
-    await import("../utils/ai/ai-prompt");
+  const {
+    createCurrentThemePrompt,
+    convertPromptDataToJSONContent,
+    convertJSONContentToPromptData,
+  } = await import("../utils/ai/ai-prompt");
 
   const data = createCurrentThemePrompt({ prompt: "改成极简风" });
   const json = convertPromptDataToJSONContent(data);

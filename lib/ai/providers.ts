@@ -68,11 +68,10 @@ const PRESETS: Record<Exclude<DomesticProvider, "custom">, Preset> = {
 const RAW_PROVIDER = (process.env.AI_PROVIDER ?? "google").toLowerCase();
 const IS_GOOGLE = RAW_PROVIDER === "google";
 /** providerOptions 的键必须与 createOpenAICompatible 的 name 一致 */
-const PRESET_NAME = PRESETS[RAW_PROVIDER as Exclude<DomesticProvider, "custom">]?.name ?? RAW_PROVIDER;
+const PRESET_NAME =
+  PRESETS[RAW_PROVIDER as Exclude<DomesticProvider, "custom">]?.name ?? RAW_PROVIDER;
 
-const google = IS_GOOGLE
-  ? createGoogleGenerativeAI({ apiKey: process.env.GOOGLE_API_KEY })
-  : null;
+const google = IS_GOOGLE ? createGoogleGenerativeAI({ apiKey: process.env.GOOGLE_API_KEY }) : null;
 
 type ProviderOptions = Record<string, Record<string, JSONValue>>;
 
@@ -120,9 +119,7 @@ function buildDomesticModels() {
   const textModel = process.env.AI_MODEL ?? preset?.model ?? "";
   const visionModel = process.env.AI_VISION_MODEL ?? preset?.visionModel ?? textModel;
   if (!textModel) {
-    throw new Error(
-      `AI_PROVIDER="${RAW_PROVIDER}" 缺少模型名：请设置 AI_MODEL（如 ep-xxxxxxxx）`
-    );
+    throw new Error(`AI_PROVIDER="${RAW_PROVIDER}" 缺少模型名：请设置 AI_MODEL（如 ep-xxxxxxxx）`);
   }
 
   return {
@@ -134,15 +131,16 @@ function buildDomesticModels() {
   };
 }
 
-export const myProvider = IS_GOOGLE && google
-  ? customProvider({
-      languageModels: {
-        base: google("gemini-2.5-flash"),
-        "theme-generation": google("gemini-3-flash-preview"),
-        "prompt-enhancement": google("gemini-2.5-flash"),
-      },
-    })
-  : customProvider({ languageModels: buildDomesticModels() });
+export const myProvider =
+  IS_GOOGLE && google
+    ? customProvider({
+        languageModels: {
+          base: google("gemini-2.5-flash"),
+          "theme-generation": google("gemini-3-flash-preview"),
+          "prompt-enhancement": google("gemini-2.5-flash"),
+        },
+      })
+    : customProvider({ languageModels: buildDomesticModels() });
 
 /** 是否需要给结构化输出补一句「请用 JSON」——DeepSeek 的 json_object 模式硬性要求 prompt 里出现 json。 */
 export const needsJsonHint = !IS_GOOGLE;
@@ -150,12 +148,20 @@ export const needsJsonHint = !IS_GOOGLE;
 /** 当前生效的服务商与模型，供诊断/日志使用（不含密钥）。 */
 export const aiRuntimeInfo = {
   provider: RAW_PROVIDER,
-  baseURL: process.env.AI_BASE_URL ?? (IS_GOOGLE ? "—" : PRESETS[RAW_PROVIDER as Exclude<DomesticProvider, "custom">]?.baseURL ?? ""),
-  textModel: IS_GOOGLE ? "gemini-2.5-flash" : process.env.AI_MODEL ?? PRESETS[RAW_PROVIDER as Exclude<DomesticProvider, "custom">]?.model ?? "",
+  baseURL:
+    process.env.AI_BASE_URL ??
+    (IS_GOOGLE
+      ? "—"
+      : (PRESETS[RAW_PROVIDER as Exclude<DomesticProvider, "custom">]?.baseURL ?? "")),
+  textModel: IS_GOOGLE
+    ? "gemini-2.5-flash"
+    : (process.env.AI_MODEL ??
+      PRESETS[RAW_PROVIDER as Exclude<DomesticProvider, "custom">]?.model ??
+      ""),
   visionModel: IS_GOOGLE
     ? "gemini-2.5-flash"
-    : process.env.AI_VISION_MODEL ??
+    : (process.env.AI_VISION_MODEL ??
       PRESETS[RAW_PROVIDER as Exclude<DomesticProvider, "custom">]?.visionModel ??
       process.env.AI_MODEL ??
-      "",
+      ""),
 };

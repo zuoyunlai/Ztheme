@@ -12,7 +12,6 @@ import { theme, user, subscription } from "../db/schema";
 import { MAX_FREE_THEMES } from "../lib/constants";
 import { ErrorCode } from "../types/errors";
 
-
 // 为什么只用一个测试：db/index 的 Proxy 会把第一次连上的库缓存在模块作用域里，
 // 同一个文件里再换库会拿到已经 close 的实例。两条场景共用同一个 PGlite 即可。
 test("主题配额在边界上拦截免费用户，但放过订阅用户", async (t) => {

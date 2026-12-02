@@ -3,7 +3,12 @@ import test from "node:test";
 
 import * as culori from "culori";
 
-import { contrastRatio, evaluateThemeContrast, luminance, unknownReason } from "../utils/contrast-check";
+import {
+  contrastRatio,
+  evaluateThemeContrast,
+  luminance,
+  unknownReason,
+} from "../utils/contrast-check";
 
 // 这组断言的目的：锁住「同一份判定，四种颜色写法给同一个数」。
 // 2026-11-27 之前 CLI 只认 hex/oklch，rgb/hsl/命名色全部被静默跳过并报「全部达标」。

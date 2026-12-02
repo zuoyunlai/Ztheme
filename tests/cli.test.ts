@@ -58,8 +58,13 @@ async function withFakeSite(
     if (options.scenes && url === "/r/scenes")
       return json({ version: 1, scenes: [{ id: "marketing" }, { id: "cards" }] });
     if (url === "/r/themes/registry.json") return json({ items: [{ name: "fake" }] });
-    if (url === "/r/themes/fake/rules") return json({ checks: { boundary: BOUNDARY, pairs: PAIRS }, assertions: ASSERTIONS });
-    if (url === "/r/themes/fake") return json({ name: "Fake", cssVars: { theme: { label: "Fake" }, light: FAKE_LIGHT, dark: FAKE_DARK } });
+    if (url === "/r/themes/fake/rules")
+      return json({ checks: { boundary: BOUNDARY, pairs: PAIRS }, assertions: ASSERTIONS });
+    if (url === "/r/themes/fake")
+      return json({
+        name: "Fake",
+        cssVars: { theme: { label: "Fake" }, light: FAKE_LIGHT, dark: FAKE_DARK },
+      });
     if (url === "/r/check" && req.method === "POST") {
       let raw = "";
       req.on("data", (c) => (raw += c));
@@ -89,7 +94,11 @@ async function withFakeSite(
 
 type RunResult = { code: number | null; stdout: string };
 
-function runCli(base: string, args: string[], env: Record<string, string> = {}): Promise<RunResult> {
+function runCli(
+  base: string,
+  args: string[],
+  env: Record<string, string> = {}
+): Promise<RunResult> {
   return new Promise((resolve) => {
     const child = spawn(process.execPath, ["cli/ztheme.mjs", ...args], {
       cwd: process.cwd(),
@@ -466,19 +475,35 @@ test("init 生成 CSS / AGENTS.md / 锁文件，check --lock 能判漂移", asyn
     assert.ok(agents.includes("ztheme/fake.css"), "验收命令应是相对项目根的路径");
 
     const lockPath = join(root, ".ztheme", "theme-lock.json");
-    const lock = JSON.parse(readFileSync(lockPath, "utf8")) as { themeDigest: string; assertions: unknown[] };
+    const lock = JSON.parse(readFileSync(lockPath, "utf8")) as {
+      themeDigest: string;
+      assertions: unknown[];
+    };
     assert.ok(lock.themeDigest.length > 8, "digest 太短");
     assert.ok(lock.assertions.length >= 2, "锁文件应记录断言");
 
     // 无漂移
-    const clean = await runCli(base, ["check", "--lock", lockPath, "--file", join(root, "ztheme", "fake.css")]);
+    const clean = await runCli(base, [
+      "check",
+      "--lock",
+      lockPath,
+      "--file",
+      join(root, "ztheme", "fake.css"),
+    ]);
     assert.equal(clean.code, 0, clean.stdout);
     assert.ok(clean.stdout.includes("无漂移"), clean.stdout);
 
     // 站点主题变了（伪造 digest）→ 报漂移，--strict 判失败
     lock.themeDigest = "deadbeefdeadbeef";
     writeFileSync(lockPath, JSON.stringify(lock), "utf8");
-    const drift = await runCli(base, ["check", "--lock", lockPath, "--file", join(root, "ztheme", "fake.css"), "--strict"]);
+    const drift = await runCli(base, [
+      "check",
+      "--lock",
+      lockPath,
+      "--file",
+      join(root, "ztheme", "fake.css"),
+      "--strict",
+    ]);
     assert.equal(drift.code, 1, drift.stdout);
     assert.ok(drift.stdout.includes("漂移"), drift.stdout);
   });

@@ -39,9 +39,7 @@ after(async () => {
 });
 
 test("短时链接令牌是只读的，不能当 AI 身份", async () => {
-  const { createThemeAccessToken, themeTokenHasScope } = await import(
-    "../lib/theme-access-token"
-  );
+  const { createThemeAccessToken, themeTokenHasScope } = await import("../lib/theme-access-token");
   const { resolveAiUserId } = await import("../lib/ai/route-guard");
 
   const { token } = createThemeAccessToken("owner-1", {

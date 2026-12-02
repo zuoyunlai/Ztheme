@@ -1,8 +1,8 @@
 import { db } from "@/db";
 import { clientIp } from "@/lib/rate-limit";
 import { oauthAuthorizationCode, oauthToken } from "@/db/schema";
-import {  oauthAuthFailureLimit,
-
+import {
+  oauthAuthFailureLimit,
   authenticateClient,
   claimRefreshToken,
   createTokenPair,
@@ -124,9 +124,7 @@ async function handleAuthorizationCode(body: FormData, req: Request) {
   const [claimed] = await db
     .update(oauthAuthorizationCode)
     .set({ usedAt: new Date() })
-    .where(
-      and(eq(oauthAuthorizationCode.id, authCode.id), isNull(oauthAuthorizationCode.usedAt))
-    )
+    .where(and(eq(oauthAuthorizationCode.id, authCode.id), isNull(oauthAuthorizationCode.usedAt)))
     .returning({ id: oauthAuthorizationCode.id });
 
   if (!claimed) {
@@ -134,11 +132,7 @@ async function handleAuthorizationCode(body: FormData, req: Request) {
   }
 
   // Create tokens
-  const tokenResponse = await createTokenPair(
-    app.id,
-    authCode.userId,
-    authCode.scopes
-  );
+  const tokenResponse = await createTokenPair(app.id, authCode.userId, authCode.scopes);
 
   return Response.json(tokenResponse);
 }
@@ -192,10 +186,7 @@ async function handleRefreshToken(body: FormData, req: Request) {
     return oauthError("invalid_grant", "Authorization scope is no longer allowed");
   }
 
-  if (
-    tokenRecord.refreshTokenExpiresAt &&
-    new Date() > tokenRecord.refreshTokenExpiresAt
-  ) {
+  if (tokenRecord.refreshTokenExpiresAt && new Date() > tokenRecord.refreshTokenExpiresAt) {
     return oauthError("invalid_grant", "Refresh token expired");
   }
 
@@ -206,11 +197,7 @@ async function handleRefreshToken(body: FormData, req: Request) {
   }
 
   // Issue new token pair
-  const tokenResponse = await createTokenPair(
-    app.id,
-    tokenRecord.userId,
-    tokenRecord.scopes
-  );
+  const tokenResponse = await createTokenPair(app.id, tokenRecord.userId, tokenRecord.scopes);
 
   return Response.json(tokenResponse);
 }

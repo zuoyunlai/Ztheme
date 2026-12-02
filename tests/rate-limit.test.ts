@@ -5,10 +5,7 @@ import { clientIp, createMemoryRateLimiter, rateLimit } from "../lib/rate-limit"
 
 test("进程内限流在窗口内封顶，并在窗口结束后重置", () => {
   let now = 1_000_000;
-  const limiter = createMemoryRateLimiter(
-    { limit: 2, windowSeconds: 60 },
-    () => now
-  );
+  const limiter = createMemoryRateLimiter({ limit: 2, windowSeconds: 60 }, () => now);
 
   assert.equal(limiter.consume("user-a").success, true);
   assert.equal(limiter.consume("user-a").success, true);
@@ -82,10 +79,7 @@ test("声明反代层数后才采信代理头，且从右侧数", () => {
 
     // 跳数不够：请求没经过预期的反代层数，来源不可信 → null
     process.env.TRUSTED_PROXY_HOPS = "3";
-    assert.equal(
-      clientIp(new Headers({ "x-forwarded-for": "1.2.3.4, 203.0.113.9" })),
-      null
-    );
+    assert.equal(clientIp(new Headers({ "x-forwarded-for": "1.2.3.4, 203.0.113.9" })), null);
   } finally {
     if (previous === undefined) delete process.env.TRUSTED_PROXY_HOPS;
     else process.env.TRUSTED_PROXY_HOPS = previous;

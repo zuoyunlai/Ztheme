@@ -106,6 +106,45 @@ export function buildPagePayUrl(input: {
   });
 }
 
+/**
+ * 交易退款（支持部分退款）。
+ *
+ * 两个必须注意的点：
+ * 1. **部分退款一定要传唯一的 out_request_no**。不传会被当成整单退款，
+ *    金额对不上时报 ACQ.REFUND_AMT_NOT_EQUAL_TOTAL。
+ * 2. **原订单金额不能改**。退款是单独提交一个金额，扣掉的部分留在商户侧，
+ *    不要在系统里把 order.amountCents 改小。
+ *
+ * 结果不确定时（超时 / 网络异常）应调 alipay.trade.fastpay.refund.query 复查，
+ * 而不是重试退款——重试可能造成重复退款。
+ */
+export async function refundTrade(input: {
+  outTradeNo: string;
+  refundCents: number;
+  outRequestNo: string;
+  reason?: string;
+}): Promise<{ success: boolean; tradeNo?: string; raw: unknown }> {
+  const refundAmount = (input.refundCents / 100).toFixed(2);
+
+  const result = (await getAlipaySdk().exec("alipay.trade.refund", {
+    bizContent: {
+      out_trade_no: input.outTradeNo,
+      refund_amount: refundAmount,
+      out_request_no: input.outRequestNo,
+      ...(input.reason ? { refund_reason: input.reason.slice(0, 256) } : {}),
+    },
+  })) as {
+    code?: string;
+    subCode?: string;
+    tradeNo?: string;
+    fundChange?: string;
+  };
+
+  // 支付宝的成功判定：code=10000 且 fundChange=Y（资金实际发生变动）
+  const success = result?.code === "10000" && result?.fundChange === "Y";
+  return { success, tradeNo: result?.tradeNo, raw: result };
+}
+
 /** 异步通知验签：只认支付宝公钥能验证通过的参数。 */
 export function verifyNotifySignature(params: Record<string, string>): boolean {
   return getAlipaySdk().checkNotifySign(params);

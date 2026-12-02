@@ -11,7 +11,11 @@ test("全部达标时给一条肯定句，并带上配对数量", () => {
 });
 
 test("有失败项时给 warn，并附上第一条明细", () => {
-  const c = formatContrastCaption({ fails: ["light primary/primary-foreground=2.95 < 2.6"], warns: [], unknown: [] });
+  const c = formatContrastCaption({
+    fails: ["light primary/primary-foreground=2.95 < 2.6"],
+    warns: [],
+    unknown: [],
+  });
   assert.ok(c);
   assert.equal(c.tone, "warn");
   assert.ok(c.text.includes("1 项建议修"), c.text);

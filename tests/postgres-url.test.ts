@@ -12,7 +12,9 @@ test("postgres URL 识别：postgres:// 与 postgresql:// 都算", () => {
 });
 
 test("启动日志脱敏：只留 host/port/db，不带密码", () => {
-  const shown = describePostgresUrl("postgres://alice:sup3rsecret@db.example.com:6543/ztheme?sslmode=require");
+  const shown = describePostgresUrl(
+    "postgres://alice:sup3rsecret@db.example.com:6543/ztheme?sslmode=require"
+  );
   assert.equal(shown, "db.example.com:6543/ztheme");
   assert.equal(shown.includes("sup3rsecret"), false);
 });

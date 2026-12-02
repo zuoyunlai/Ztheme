@@ -10,7 +10,10 @@ test("没有候选时返回 null（无信号或用户显式给颜色时不显示
 });
 
 test("单个与多个候选都拼成中文顿号列表", () => {
-  assert.equal(formatBasedOn([{ slug: "vintage-paper", label: "Vintage Paper" }]), "参考起点：Vintage Paper");
+  assert.equal(
+    formatBasedOn([{ slug: "vintage-paper", label: "Vintage Paper" }]),
+    "参考起点：Vintage Paper"
+  );
   assert.equal(
     formatBasedOn([
       { slug: "solar-dusk", label: "Solar Dusk" },

@@ -3,15 +3,8 @@ import { headers } from "next/headers";
 
 import { auth } from "@/lib/auth";
 import { rateLimit } from "@/lib/rate-limit";
-import {
-  DEFAULT_TTL_SECONDS,
-  createThemeAccessToken,
-} from "@/lib/theme-access-token";
-import {
-  createDbToken,
-  listDbTokens,
-  MAX_DB_TOKENS_PER_USER,
-} from "@/lib/theme-access-db-token";
+import { DEFAULT_TTL_SECONDS, createThemeAccessToken } from "@/lib/theme-access-token";
+import { createDbToken, listDbTokens, MAX_DB_TOKENS_PER_USER } from "@/lib/theme-access-db-token";
 
 /**
  * 给「AI 接入」面板签发一条短时私有链接。
@@ -36,9 +29,7 @@ export async function GET(request: Request) {
       {
         status: 429,
         headers: {
-          "Retry-After": String(
-            Math.max(1, Math.ceil((limited.reset - Date.now()) / 1000))
-          ),
+          "Retry-After": String(Math.max(1, Math.ceil((limited.reset - Date.now()) / 1000))),
         },
       }
     );
@@ -74,7 +65,10 @@ export async function GET(request: Request) {
     ttlSeconds: DEFAULT_TTL_SECONDS,
     scope: "read",
   });
-  const origin = (process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin).replace(/\/$/, "");
+  const origin = (process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin).replace(
+    /\/$/,
+    ""
+  );
 
   return NextResponse.json(
     {

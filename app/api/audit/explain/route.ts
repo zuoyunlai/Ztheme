@@ -55,6 +55,7 @@ export async function POST(req: NextRequest) {
   try {
     const { userId, subscriptionCheck } = await startAiRequest(req, {
       bucket: "ai-audit-explain",
+      feature: "audit-explain",
       limit: 10,
     });
 
@@ -77,7 +78,12 @@ export async function POST(req: NextRequest) {
     }
 
     const model = myProvider.languageModel("prompt-enhancement");
-    const usage = await chargeAiRequest(userId, subscriptionCheck.isSubscribed, model.modelId);
+    const usage = await chargeAiRequest(
+      userId,
+      subscriptionCheck.isSubscribed,
+      model.modelId,
+      "audit-explain"
+    );
 
     if (parsed.data.themeId) {
       const theme = await getViewableTheme(parsed.data.themeId);

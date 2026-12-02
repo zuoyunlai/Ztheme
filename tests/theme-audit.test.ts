@@ -79,7 +79,9 @@ test("对比度失败给出 failing，默认配对覆盖 light 与 dark", () => 
   });
   assert.equal(report.verified, false);
   assert.equal(report.badgeState, "failing");
-  assert.ok(report.contrast.fails.some((item) => item.startsWith("light primary/primary-foreground")));
+  assert.ok(
+    report.contrast.fails.some((item) => item.startsWith("light primary/primary-foreground"))
+  );
   assert.ok(report.contrast.items.some((item) => item.scope === "dark"));
 });
 
@@ -105,7 +107,11 @@ test("品牌按 id 字典序排在 light / dark 之后", () => {
   };
   const report = assembleAudit({ slug: SLUG, origin: "测试", source: "derived", styles });
   const brandScopes = Array.from(
-    new Set(report.contrast.items.filter((item) => item.scope.startsWith("brand:")).map((item) => item.scope))
+    new Set(
+      report.contrast.items
+        .filter((item) => item.scope.startsWith("brand:"))
+        .map((item) => item.scope)
+    )
   );
   assert.deepEqual(brandScopes, [
     "brand:acme light",
@@ -116,7 +122,12 @@ test("品牌按 id 字典序排在 light / dark 之后", () => {
 });
 
 test("报告带契约来源与计算时间", () => {
-  const report = assembleAudit({ slug: SLUG, origin: "测试", source: "curated", styles: withLight({}) });
+  const report = assembleAudit({
+    slug: SLUG,
+    origin: "测试",
+    source: "curated",
+    styles: withLight({}),
+  });
   assert.ok(report.inputs.pairCount > 0);
   assert.ok(report.inputs.boundary > 0);
   assert.ok(Date.parse(report.inputs.computedAt) > 0);
@@ -125,9 +136,10 @@ test("报告带契约来源与计算时间", () => {
 
 test("审计页装饰图形隐藏，按钮与指标保留等价文本", () => {
   const html = renderAudit(withLight({}));
-  const modeButton = /<button\b[^>]*aria-label="(?:切换到深色模式|切换到浅色模式)"[^>]*>[\s\S]*?<\/button>/.exec(
-    html
-  )?.[0];
+  const modeButton =
+    /<button\b[^>]*aria-label="(?:切换到深色模式|切换到浅色模式)"[^>]*>[\s\S]*?<\/button>/.exec(
+      html
+    )?.[0];
   assert.ok(modeButton, "明暗按钮应保留可访问名");
   assert.match(modeButton, /<svg\b[^>]*aria-hidden="true"/);
 
@@ -147,8 +159,6 @@ test("审计页装饰图形隐藏，按钮与指标保留等价文本", () => {
 });
 
 test("失败指标的屏幕阅读器文本随结论变化", () => {
-  const html = renderAudit(
-    withLight({ primary: "#ffffff", "primary-foreground": "#ffffff" })
-  );
+  const html = renderAudit(withLight({ primary: "#ffffff", "primary-foreground": "#ffffff" }));
   assert.deepEqual(metricStatuses(html), ["未通过", "通过", "通过", "参考"]);
 });

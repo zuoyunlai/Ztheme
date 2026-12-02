@@ -22,6 +22,9 @@ test("不是名字的东西一律丢弃，不编", () => {
 });
 
 test("长度上限是硬的（超长不截断，直接丢弃）", () => {
-  assert.equal(sanitizeSuggestedName("a".repeat(SUGGESTED_NAME_MAX)), "a".repeat(SUGGESTED_NAME_MAX));
+  assert.equal(
+    sanitizeSuggestedName("a".repeat(SUGGESTED_NAME_MAX)),
+    "a".repeat(SUGGESTED_NAME_MAX)
+  );
   assert.equal(sanitizeSuggestedName("a".repeat(SUGGESTED_NAME_MAX + 1)), undefined);
 });

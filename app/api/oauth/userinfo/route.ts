@@ -10,9 +10,7 @@ import { NextRequest } from "next/server";
  * (e.g. Better Auth's genericOAuth plugin).
  */
 export async function GET(req: NextRequest) {
-  const tokenData = await resolveUserFromBearerToken(
-    req.headers.get("authorization")
-  );
+  const tokenData = await resolveUserFromBearerToken(req.headers.get("authorization"));
 
   if (!tokenData) {
     return oauthError("invalid_token", "Invalid or expired access token", 401);

@@ -96,11 +96,7 @@ async function validateAuthorizeRequest(
     return oauthError("invalid_scope", "Invalid or unsupported scope");
   }
   if (!validateRequestedScopes(app.scopes, scopes)) {
-    return oauthError(
-      "invalid_scope",
-      "Requested scope is not allowed for this client",
-      403
-    );
+    return oauthError("invalid_scope", "Requested scope is not allowed for this client", 403);
   }
 
   // 只支持 S256；plain 等于把 verifier 明文放进授权请求，起不到拦截作用

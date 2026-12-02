@@ -3,7 +3,8 @@ import { and, count, eq, inArray, lt, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/db";
-import { aiUsage, user } from "@/db/schema";
+import { aiFeatureQuota, aiUsage, user } from "@/db/schema";
+import { AI_FEATURE_QUOTA, type AiFeature } from "@/lib/ai/features";
 import { ValidationError } from "@/types/errors";
 
 /**
@@ -56,6 +57,8 @@ interface ConsumeAIUsageInput {
   promptTokens?: number;
   completionTokens?: number;
   tier?: UsageTier;
+  /** 这条用量属于哪个 AI 功能；旧调用路径可以不传。 */
+  feature?: string | null;
 }
 
 /**
@@ -72,6 +75,7 @@ async function consumeAIUsage({
   promptTokens = 0,
   completionTokens = 0,
   tier = "free",
+  feature = null,
 }: ConsumeAIUsageInput) {
   const id = cuid();
   const createdAt = new Date();
@@ -99,7 +103,7 @@ async function consumeAIUsage({
     .with(quotaUpdate)
     .insert(aiUsage)
     .select(
-      sql`select ${id}, ${userId}, ${modelId}, ${promptTokens.toString()}, ${completionTokens.toString()}, ${daysSinceEpoch}, ${createdAt.toISOString()}, ${tier} from ${quotaUpdate}`
+      sql`select ${id}, ${userId}, ${modelId}, ${promptTokens.toString()}, ${completionTokens.toString()}, ${daysSinceEpoch}, ${createdAt.toISOString()}, ${tier}, ${feature} from ${quotaUpdate}`
     )
     .returning();
 
@@ -157,6 +161,73 @@ export async function updateAIUsageTokensForUser(
 }
 
 /**
+ * 按功能占用免费额度。
+ *
+ * 与旧的「单一计数器」不同：这是**每个功能一份**额度，所以不能再靠
+ * `user.ai_requests_used` 那一列的 `+ 1` 来串行化。
+ *
+ * 用一条 `INSERT ... ON CONFLICT DO UPDATE ... WHERE used < quota` 完成：
+ * - 行不存在 → 插入 used=1（首次调用总是放行）
+ * - 行存在 → 冲突走 DO UPDATE，只有 `used < quota` 时才真的 +1
+ * - 不满足 WHERE 时不更新、RETURNING 为空 → 判定为超额
+ *
+ * 这条语句是原子的：ON CONFLICT 的 DO UPDATE 会锁住该行，同一用户
+ * 同一功能的并发请求被数据库串行化，不会出现「两个请求都读到 4 < 5」。
+ * 不能改成「先 count 再 insert」——并发语句会读到同一快照，仍然超额。
+ */
+export async function tryConsumeFeatureQuota(input: {
+  userId: string;
+  feature: AiFeature;
+  /** 不传则用 AI_FEATURE_QUOTA 里的默认值 */
+  quota?: number;
+  modelId: string;
+}) {
+  const quota = input.quota ?? AI_FEATURE_QUOTA[input.feature];
+  const id = cuid();
+  const createdAt = new Date();
+  const daysSinceEpoch = getDaysSinceEpoch(0).toString();
+
+  const [quotaRow] = await db
+    .insert(aiFeatureQuota)
+    .values({
+      userId: input.userId,
+      feature: input.feature,
+      used: 1,
+      updatedAt: createdAt,
+    })
+    .onConflictDoUpdate({
+      target: [aiFeatureQuota.userId, aiFeatureQuota.feature],
+      set: {
+        used: sql`${aiFeatureQuota.used} + 1`,
+        updatedAt: createdAt,
+      },
+      // 关键：超额时这条 UPDATE 不执行，RETURNING 为空
+      setWhere: sql`${aiFeatureQuota.used} < ${quota}`,
+    })
+    .returning({ used: aiFeatureQuota.used });
+
+  if (!quotaRow) return null;
+
+  // 记账：写一条 free 档用量行，便于统计与退款定位
+  const [insertedUsage] = await db
+    .insert(aiUsage)
+    .values({
+      id,
+      userId: input.userId,
+      modelId: input.modelId,
+      promptTokens: "0",
+      completionTokens: "0",
+      daysSinceEpoch,
+      createdAt,
+      tier: "free",
+      feature: input.feature,
+    })
+    .returning();
+
+  return insertedUsage ?? null;
+}
+
+/**
  * 退还一次失败的 AI 调用所占用的额度。
  *
  * 存在的理由：额度是**先占后调**的（见 consumeAIUsage 的注释），
@@ -205,7 +276,22 @@ export async function refundAiUsage(userId: string, usageId: string): Promise<bo
     .update(aiUsage)
     .set({ tier: "refunded" })
     .where(inArray(aiUsage.id, db.select({ id: target.id }).from(target)))
-    .returning({ id: aiUsage.id });
+    .returning({ id: aiUsage.id, feature: aiUsage.feature });
+
+  // 按功能分档之后，退款还要把 ai_feature_quota 里对应功能的计数减回去，
+  // 否则「失败一次」会永久吃掉这个功能的一次免费机会。
+  const feature = marked[0]?.feature;
+  if (marked.length > 0 && feature) {
+    await db
+      .update(aiFeatureQuota)
+      .set({
+        used: sql`GREATEST(0, ${aiFeatureQuota.used} - 1)`,
+        updatedAt: new Date(),
+      })
+      .where(
+        and(eq(aiFeatureQuota.userId, userId), eq(aiFeatureQuota.feature, feature))
+      );
+  }
 
   return marked.length > 0;
 }

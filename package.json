@@ -19,6 +19,7 @@
     "diag:auth": "tsx scripts/diag-auth.ts",
     "db:studio": "drizzle-kit studio",
     "db:cleanup": "tsx scripts/cleanup-expired.ts",
+    "refund:order": "tsx scripts/refund-order.ts",
     "build": "next build --turbopack",
     "start": "next start",
     "lint": "eslint .",

@@ -32,7 +32,10 @@ test("嵌套的 node_modules 在任意层级都被排除", async () => {
   writeFileSync(join(root, "inside", "src", "node_modules", "pkg", "x.tsx"), HARD_CODED);
   const result = await auditProject({ root: join(root, "inside") });
   const files = result.findings.map((finding) => finding.file);
-  assert.ok(files.some((file) => file.endsWith("a.tsx")), JSON.stringify(files));
+  assert.ok(
+    files.some((file) => file.endsWith("a.tsx")),
+    JSON.stringify(files)
+  );
   assert.ok(!files.some((file) => file.includes("node_modules")), JSON.stringify(files));
 });
 

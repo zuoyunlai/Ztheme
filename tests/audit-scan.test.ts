@@ -160,8 +160,8 @@ test("普通文档字符串不当成类名，显式裸色值规则仍检查代�
     'const help = "Use bg-[#fff] p-[13px]";',
     "const single = 'Try text-[#123456] rounded-[7px]';",
     "const template = `Use border-[#e5e7eb] gap-[13px]`;",
-    'const jsxExample = \'className="bg-[#3b82f6]"\';',
-    'const callExample = "cn(\\\'p-[13px]\\\')";',
+    "const jsxExample = 'className=\"bg-[#3b82f6]\"';",
+    "const callExample = \"cn(\\'p-[13px]\\')\";",
     "",
   ].join("\n");
   const { root, cleanup } = project({ "app/page.tsx": content });
@@ -318,7 +318,7 @@ test("JSX 与 cn/clsx/cva 的字符串和模板类名仍扫描", async () => {
     'const c = cva("gap-[17px]", { variants: { tone: { active: `text-[#3b82f6]` } } });',
     '<div className={cn("p-[19px]", active && `bg-[#3b82f6]`)} />',
     'const example = helper("bg-[#fff] p-[21px]");',
-    'const docs = "cn(\'text-[#123456] rounded-[21px]\')";',
+    "const docs = \"cn('text-[#123456] rounded-[21px]')\";",
     "",
   ].join("\n");
   const { root, cleanup } = project({ "app/page.tsx": content });

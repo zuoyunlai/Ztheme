@@ -50,7 +50,9 @@ test("桶里的字符串格式保持原样", () => {
   };
   const report = evaluateThemeContrast(styles, PAIRS, BOUNDARY);
   assert.ok(
-    report.fails.some((item) => /^light background\/foreground=\d+\.\d{2} < 4\.5（正文级）$/.test(item))
+    report.fails.some((item) =>
+      /^light background\/foreground=\d+\.\d{2} < 4\.5（正文级）$/.test(item)
+    )
   );
   assert.ok(
     report.fails.some((item) => /^light primary\/primary-foreground=\d+\.\d{2} < 2\.6$/.test(item))

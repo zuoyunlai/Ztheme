@@ -1,6 +1,11 @@
 import presetIndex from "@/data/preset-index.json";
 
-import { rankPresets, shouldBypassShortlist, type PresetIndex, type RankedPreset } from "@/utils/preset-match";
+import {
+  rankPresets,
+  shouldBypassShortlist,
+  type PresetIndex,
+  type RankedPreset,
+} from "@/utils/preset-match";
 import { getPresetRules } from "@/utils/preset-rules";
 import { defaultPresets } from "@/utils/theme-presets";
 
@@ -57,7 +62,9 @@ export function buildGenerationBrief(messages: unknown, limit = 3): string | und
 
   // 超预算就退回「候选清单 + 固定约束」：宁可少细节，也不让 brief 把上下文吃光
   if (head.length > BRIEF_MAX_CHARS) {
-    return [items.length ? buildShortlistInstructions(items) : "", VALUE_CONSTRAINTS].filter(Boolean).join("\n\n");
+    return [items.length ? buildShortlistInstructions(items) : "", VALUE_CONSTRAINTS]
+      .filter(Boolean)
+      .join("\n\n");
   }
   return head;
 }
@@ -109,9 +116,25 @@ export function presetRulesDigest(picked: RankedPreset[]): string {
     if (!preset) continue;
     const { rules } = getPresetRules(item.slug, preset.label ?? item.slug, preset.styles);
     const lines = [
-      "### 候选 " + String.fromCharCode(65 + index) + "：" + item.slug + "（" + (preset.label ?? item.label) + "）",
-      "- 圆角语义：控件 " + rules.radius.control + " / 卡片 " + rules.radius.card + " / 模态 " + rules.radius.modal,
-      "- 字重：标题 " + rules.type.headingWeight + " / 正文 " + rules.type.bodyWeight + " / 字距 " + rules.type.tracking,
+      "### 候选 " +
+        String.fromCharCode(65 + index) +
+        "：" +
+        item.slug +
+        "（" +
+        (preset.label ?? item.label) +
+        "）",
+      "- 圆角语义：控件 " +
+        rules.radius.control +
+        " / 卡片 " +
+        rules.radius.card +
+        " / 模态 " +
+        rules.radius.modal,
+      "- 字重：标题 " +
+        rules.type.headingWeight +
+        " / 正文 " +
+        rules.type.bodyWeight +
+        " / 字距 " +
+        rules.type.tracking,
     ];
     const advisory = (rules.advisory ?? []).slice(0, 3);
     if (advisory.length) lines.push("- 这套设计的雷区：" + advisory.join("；"));

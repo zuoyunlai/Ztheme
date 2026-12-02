@@ -1,6 +1,6 @@
 import { getEntitlementSnapshot } from "@/lib/entitlements";
+import { describeAiQuota, type AiFeature } from "@/lib/ai/features";
 import { SubscriptionCheck } from "@/types/subscription";
-import { AI_REQUEST_FREE_TIER_LIMIT } from "./constants";
 
 /**
  * AI 额度的准入判定。
@@ -12,7 +12,21 @@ import { AI_REQUEST_FREE_TIER_LIMIT } from "./constants";
  * `requestsUsed` 的口径是**免费额度已消耗**，不含订阅期用量。
  * 订阅期用量在「AI 用量」页看（app/settings/usage）。
  */
-export async function validateSubscriptionAndUsage(userId: string): Promise<SubscriptionCheck> {
+/**
+ * AI 额度的准入判定。
+ *
+ * `feature` 决定看哪一份额度。改造后额度按功能分档（生成 3 次、辅助各 1 次），
+ * 不传 feature 就无法判断——所以这里是**必填**参数。
+ *
+ * 注意分工：
+ * - 本函数做的是**前置提示**（尽早告诉用户「这个功能没额度了」）；
+ * - 真正的扣减与并发封顶在 ai-usage-core 的原子操作里，
+ *   两者读同一张 ai_feature_quota 表，不会看到两个数。
+ */
+export async function validateSubscriptionAndUsage(
+  userId: string,
+  feature: AiFeature
+): Promise<SubscriptionCheck> {
   try {
     const snapshot = await getEntitlementSnapshot(userId);
 
@@ -25,13 +39,15 @@ export async function validateSubscriptionAndUsage(userId: string): Promise<Subs
       };
     }
 
-    if (snapshot.freeAiRequestsRemaining <= 0) {
+    const quota = snapshot.freeAiByFeature[feature];
+
+    if (!quota || quota.remaining <= 0) {
       return {
         canProceed: false,
         isSubscribed: false,
         requestsUsed: snapshot.freeAiRequestsUsed,
         requestsRemaining: 0,
-        error: `免费额度已用完（${AI_REQUEST_FREE_TIER_LIMIT} 次）。专业版开放后会在这里说明。`,
+        error: describeAiQuota(feature),
       };
     }
 
@@ -39,7 +55,7 @@ export async function validateSubscriptionAndUsage(userId: string): Promise<Subs
       canProceed: true,
       isSubscribed: false,
       requestsUsed: snapshot.freeAiRequestsUsed,
-      requestsRemaining: snapshot.freeAiRequestsRemaining,
+      requestsRemaining: quota.remaining,
     };
   } catch (error) {
     console.error("校验订阅失败：", error);

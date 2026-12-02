@@ -1,0 +1,107 @@
+/**
+ * 退款策略。
+ *
+ * 设计取舍：**按未使用天数比例退**，而不是「固定扣掉一个比例」。
+ *
+ * 曾经考虑过「7 天内退 60%」（即固定扣 40%）——那个方案有问题：
+ * 用户付 ¥30 用了 3 天就退，只拿回 ¥18，等于这 3 天收了他 ¥12，
+ * 而正常是 ¥1/天。从用户视角这是罚金而不是结算，也很难说成「合理费用」。
+ *
+ * 按比例退的逻辑用户自己就能算：用了 3 天 → 还剩 27 天 → 退 27/30。
+ * 同样能防住「用满 30 天再退」——7 天窗口一过就不再退，
+ * 而窗口内的滥用最多让平台损失几天的钱加手续费。
+ *
+ * 另外给了一个小让步：前 3 天内全额退。理由是首购体验，
+ * 且此时平台的实际损失只有支付手续费（支付宝约 0.6%）。
+ */
+
+/** 退款申请窗口（天）。超过这个天数不再接受退款。 */
+export const REFUND_WINDOW_DAYS = 7;
+
+/** 全额退款宽限期（天）。这几天内退全款，做为首购体验。 */
+export const FULL_REFUND_GRACE_DAYS = 3;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export interface RefundQuote {
+  /** 是否可退 */
+  eligible: boolean;
+  /** 不可退时的原因（面向用户） */
+  reason?: string;
+  /** 应退金额（分），已取整 */
+  refundCents: number;
+  /** 已使用天数（含当天） */
+  usedDays: number;
+  /** 剩余天数 */
+  remainingDays: number;
+}
+
+/**
+ * 计算某笔订单此刻能退多少。
+ *
+ * 纯函数：只依赖入参，不读库、不看环境。这样退款金额可以被完整测试，
+ * 也便于客服在不查系统的情况下手工核对。
+ */
+export function quoteRefund(input: {
+  paidCents: number;
+  totalDays: number;
+  paidAt: Date;
+  now?: Date;
+}): RefundQuote {
+  const now = input.now ?? new Date();
+  const paidCents = Math.max(0, Math.floor(input.paidCents));
+  const totalDays = Math.max(1, Math.floor(input.totalDays));
+
+  const elapsedMs = now.getTime() - input.paidAt.getTime();
+  // 当天算 1 天：付款后立刻申请退款，也是「用了 1 天」
+  const usedDays = Math.max(1, Math.floor(elapsedMs / DAY_MS) + 1);
+
+  if (usedDays > REFUND_WINDOW_DAYS) {
+    return {
+      eligible: false,
+      reason: `已超过 ${REFUND_WINDOW_DAYS} 天退款窗口`,
+      refundCents: 0,
+      usedDays,
+      remainingDays: 0,
+    };
+  }
+
+  // 前 3 天全额退
+  if (usedDays <= FULL_REFUND_GRACE_DAYS) {
+    return {
+      eligible: true,
+      refundCents: paidCents,
+      usedDays,
+      remainingDays: totalDays - usedDays,
+    };
+  }
+
+  // 之后按未使用天数比例退
+  const remainingDays = Math.max(0, totalDays - usedDays);
+  const refundCents = Math.floor((paidCents * remainingDays) / totalDays);
+
+  if (refundCents <= 0) {
+    return {
+      eligible: false,
+      reason: "已使用的天数已覆盖全部服务期，无可退金额",
+      refundCents: 0,
+      usedDays,
+      remainingDays: 0,
+    };
+  }
+
+  return { eligible: true, refundCents, usedDays, remainingDays };
+}
+
+/**
+ * 退款请求号。
+ *
+ * 支付宝的部分退款**必须**带唯一 out_request_no，否则会把请求当成整单退款、
+ * 并因为金额对不上报 ACQ.REFUND_AMT_NOT_EQUAL_TOTAL。
+ * 用「订单号 + 时间戳 + 随机数」保证同一订单多次退款也互不重复。
+ */
+export function buildRefundRequestNo(outTradeNo: string, now: Date = new Date()): string {
+  const stamp = now.getTime().toString(36);
+  const rand = Math.random().toString(36).slice(2, 8);
+  return `rf_${outTradeNo}_${stamp}${rand}`;
+}

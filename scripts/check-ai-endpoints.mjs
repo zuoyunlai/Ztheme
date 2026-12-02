@@ -121,6 +121,28 @@ for (const file of files) {
     }
   }
 
+  // chargeAiRequest 的第 4 个参数是 feature。不传就无法按功能分档额度，
+  // 所有功能会退回共用一份额度——那正是这次改造要消除的东西。
+  const chargeCalls = [...src.matchAll(/chargeAiRequest\s*\(([^;]*?)\)/gs)];
+  for (const call of chargeCalls) {
+    const args = call[1];
+    // 按顶层逗号切分（忽略括号内的逗号）
+    let depth = 0;
+    let count = 1;
+    for (const ch of args) {
+      if (ch === "(" || ch === "[" || ch === "{") depth += 1;
+      else if (ch === ")" || ch === "]" || ch === "}") depth -= 1;
+      else if (ch === "," && depth === 0) count += 1;
+    }
+    if (count < 4) {
+      findings.push({
+        file: rel,
+        rule: "chargeAiRequest 必须声明 feature",
+        text: `只传了 ${count} 个参数——第 4 个参数是 AiFeature，不传就无法按功能分档额度`,
+      });
+    }
+  }
+
   for (const name of QUOTA_CONSTANTS) {
     if (src.includes(name)) {
       findings.push({

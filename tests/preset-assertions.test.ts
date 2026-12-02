@@ -75,8 +75,12 @@ test("人工规则自带显式断言，且能在令牌漂移时独立失败", ()
     const actual = evaluateAssertions(rule.assertions!, p.styles);
     assert.ok(
       actual.every((r) => r.ok),
-      slug + " 的显式断言未全部通过：" +
-        actual.filter((r) => !r.ok).map((r) => r.detail).join("；")
+      slug +
+        " 的显式断言未全部通过：" +
+        actual
+          .filter((r) => !r.ok)
+          .map((r) => r.detail)
+          .join("；")
     );
 
     // 独立性的证据：把圆角改动到明显跨档，断言必须失败
@@ -96,7 +100,10 @@ test("人工规则自带显式断言，且能在令牌漂移时独立失败", ()
 test("人工规则的圆角档位与 radius 数值一致（modal 也不许例外）", () => {
   for (const slug of Object.keys(PRESET_RULES)) {
     const rule = PRESET_RULES[slug];
-    const styles = presets[slug].styles as unknown as { light?: Record<string, string>; dark?: Record<string, string> };
+    const styles = presets[slug].styles as unknown as {
+      light?: Record<string, string>;
+      dark?: Record<string, string>;
+    };
     const raw = styles.light?.radius ?? styles.dark?.radius ?? "";
     const radiusRem = parseFloat(raw);
     const tiers = radiusTiers(radiusRem);
@@ -122,5 +129,8 @@ test("font-category 断言按字体栈自身的通用族判定", () => {
     dark: {},
   };
   const results = evaluateAssertions(assertions, swapped as never);
-  assert.ok(results.every((r) => !r.ok), "字体类别互换后断言仍通过，说明没有按通用族判");
+  assert.ok(
+    results.every((r) => !r.ok),
+    "字体类别互换后断言仍通过，说明没有按通用族判"
+  );
 });

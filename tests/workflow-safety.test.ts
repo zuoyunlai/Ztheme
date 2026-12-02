@@ -26,12 +26,10 @@ test("CLI 版本在 package.json / README / workflow 三处一致", () => {
     .split("\n")
     // 发布/撤包示例故意使用别的版本号，不属于当前固定版本
     .filter((line) => !/npm (?:un)?publish/.test(line))
-    .flatMap((line) =>
-      [...line.matchAll(/ztheme-cli@(\d+\.\d+\.\d+)/g)].map((match) => match[1])
-    );
-  const workflowVersions = [
-    ...workflow.matchAll(/ztheme-cli@(\d+\.\d+\.\d+)/g),
-  ].map((match) => match[1]);
+    .flatMap((line) => [...line.matchAll(/ztheme-cli@(\d+\.\d+\.\d+)/g)].map((match) => match[1]));
+  const workflowVersions = [...workflow.matchAll(/ztheme-cli@(\d+\.\d+\.\d+)/g)].map(
+    (match) => match[1]
+  );
 
   assert.ok(readmeVersions.length > 0, "README 应至少出现一次带版本号的命令");
   assert.ok(workflowVersions.length > 0, "workflow 应固定一个 CLI 版本");

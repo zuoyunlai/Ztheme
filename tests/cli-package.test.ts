@@ -42,7 +42,8 @@ test("cli 包会发布它自己 import 的每个本地模块", () => {
     });
     assert.ok(
       covered,
-      file + " 在 ztheme.mjs 的本地依赖图里，但不在 package.json 的 files 覆盖范围内，发版后会缺文件"
+      file +
+        " 在 ztheme.mjs 的本地依赖图里，但不在 package.json 的 files 覆盖范围内，发版后会缺文件"
     );
   }
 });

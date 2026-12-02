@@ -1,18 +1,20 @@
 import { getCurrentUserId, logError } from "@/lib/shared";
-import { validateSubscriptionAndUsage } from "@/lib/subscription";
+import { getEntitlementSnapshot } from "@/lib/entitlements";
 import { SubscriptionStatus } from "@/types/subscription";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {
   try {
     const userId = await getCurrentUserId(request);
-    const { isSubscribed, requestsRemaining, requestsUsed } =
-      await validateSubscriptionAndUsage(userId);
+    // 这里不经过 validateSubscriptionAndUsage：那个函数要一个 feature 才能
+    // 判断「能不能继续用」，而这是个「查全部状态」的端点。
+    const snapshot = await getEntitlementSnapshot(userId);
 
     const response: SubscriptionStatus = {
-      isSubscribed,
-      requestsRemaining,
-      requestsUsed,
+      isSubscribed: snapshot.tier === "pro",
+      requestsUsed: snapshot.freeAiRequestsUsed,
+      requestsRemaining: snapshot.freeAiRequestsRemaining,
+      byFeature: snapshot.freeAiByFeature,
     };
 
     return NextResponse.json(response);

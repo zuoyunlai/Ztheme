@@ -24,7 +24,10 @@ test("服务端 updatedAt 变新且本地无未保存改动 → 灌入（修掉�
 });
 
 test("服务端 updatedAt 变新但本地有未保存改动 → 先不灌，保住用户的编辑", () => {
-  assert.equal(shouldApplyInitialTheme({ ...base, incomingUpdatedAt: 2000, hasUnsavedChanges: true }), false);
+  assert.equal(
+    shouldApplyInitialTheme({ ...base, incomingUpdatedAt: 2000, hasUnsavedChanges: true }),
+    false
+  );
 });
 
 test("任一侧缺 updatedAt → 保守不灌", () => {

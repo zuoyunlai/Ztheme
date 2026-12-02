@@ -1,10 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import {
-  buildBrandDeriveInput,
-  finalizeBrandSuggestion,
-} from "../utils/ai/brand-derive";
+import { buildBrandDeriveInput, finalizeBrandSuggestion } from "../utils/ai/brand-derive";
 import { defaultThemeState } from "../config/theme";
 
 test("品牌推导输入只带颜色与目标描述", () => {

@@ -7,10 +7,7 @@ import type { ThemeStyles } from "@/types/theme";
 import { eq, and } from "drizzle-orm";
 import { NextRequest } from "next/server";
 
-export async function GET(
-  req: NextRequest,
-  { params }: { params: Promise<{ themeId: string }> }
-) {
+export async function GET(req: NextRequest, { params }: { params: Promise<{ themeId: string }> }) {
   const auth = await requireAuth(req, "themes:read");
   if (auth.error) return auth.error;
 
@@ -25,9 +22,7 @@ export async function GET(
       updatedAt: themeTable.updatedAt,
     })
     .from(themeTable)
-    .where(
-      and(eq(themeTable.id, themeId), eq(themeTable.userId, auth.tokenData.userId))
-    )
+    .where(and(eq(themeTable.id, themeId), eq(themeTable.userId, auth.tokenData.userId)))
     .limit(1);
 
   if (!theme) {
@@ -60,7 +55,8 @@ export async function PATCH(
   }
 
   const name = typeof body.name === "string" ? body.name.trim() : undefined;
-  const styles = body.styles && typeof body.styles === "object" ? (body.styles as ThemeStyles) : undefined;
+  const styles =
+    body.styles && typeof body.styles === "object" ? (body.styles as ThemeStyles) : undefined;
   if (!name && !styles) {
     return Response.json({ error: "no_update" }, { status: 400 });
   }

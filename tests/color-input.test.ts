@@ -4,7 +4,15 @@ import test from "node:test";
 import { normalizeColorInput } from "../utils/color-input";
 
 test("接受 hex / rgb / hsl / oklch / 命名色", () => {
-  for (const ok of ["#112233", "#abc", "#11223344", "rgb(17, 34, 51)", "hsl(210 70% 13%)", "oklch(0.3 0.05 250)", "red"]) {
+  for (const ok of [
+    "#112233",
+    "#abc",
+    "#11223344",
+    "rgb(17, 34, 51)",
+    "hsl(210 70% 13%)",
+    "oklch(0.3 0.05 250)",
+    "red",
+  ]) {
     assert.equal(normalizeColorInput(ok), ok);
   }
 });

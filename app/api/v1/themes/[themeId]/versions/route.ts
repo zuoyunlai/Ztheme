@@ -8,10 +8,7 @@ import { NextRequest } from "next/server";
  * agent 写完要能自己核对「这次到底改了什么、是不是又退回去了」，
  * 所以把已有的 listThemeVersions 暴露成 HTTP；归属校验沿用 action（他人主题按 404）。
  */
-export async function GET(
-  req: NextRequest,
-  { params }: { params: Promise<{ themeId: string }> }
-) {
+export async function GET(req: NextRequest, { params }: { params: Promise<{ themeId: string }> }) {
   const auth = await requireAuth(req, "themes:read");
   if (auth.error) return auth.error;
 

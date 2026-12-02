@@ -11,7 +11,12 @@ test("真实表当前为空：未知 slug 原样返回，不当别名处理", ()
 
 test("别名解析：旧 slug 指向主键，主键优先于别名", () => {
   const table = {
-    "new-name": { status: "deprecated" as const, aliases: ["old-name", "older-name"], replacedBy: "newer-name", reason: "合并" },
+    "new-name": {
+      status: "deprecated" as const,
+      aliases: ["old-name", "older-name"],
+      replacedBy: "newer-name",
+      reason: "合并",
+    },
     "newer-name": {},
     "old-name": {},
   };

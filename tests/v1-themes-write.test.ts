@@ -44,8 +44,22 @@ test("themes:write 才能写；对比度不达标 422；只读令牌 403；他�
 
   const now = new Date();
   await database.insert(user).values([
-    { id: "w-owner", name: "写权限主人", email: "w-owner@example.com", emailVerified: false, createdAt: now, updatedAt: now },
-    { id: "w-other", name: "别的用户", email: "w-other@example.com", emailVerified: false, createdAt: now, updatedAt: now },
+    {
+      id: "w-owner",
+      name: "写权限主人",
+      email: "w-owner@example.com",
+      emailVerified: false,
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: "w-other",
+      name: "别的用户",
+      email: "w-other@example.com",
+      emailVerified: false,
+      createdAt: now,
+      updatedAt: now,
+    },
   ]);
 
   await database.insert(oauthApp).values({
@@ -109,7 +123,10 @@ test("themes:write 才能写；对比度不达标 422；只读令牌 403；他�
 
   // 3) 达标 → 201
   const ok = await POST(
-    req("POST", "/api/v1/themes", writeToken, { name: "达标主题", styles: defaultThemeState.styles })
+    req("POST", "/api/v1/themes", writeToken, {
+      name: "达标主题",
+      styles: defaultThemeState.styles,
+    })
   );
   assert.equal(ok.status, 201, await ok.clone().text());
   const okBody = (await ok.json()) as { data: { id: string; url: string } };
@@ -145,10 +162,9 @@ test("themes:write 才能写；对比度不达标 422；只读令牌 403；他�
   );
   assert.equal(patchBad.status, 422, await patchBad.clone().text());
 
-  const patchOk = await PATCH(
-    req("PATCH", "/api/v1/themes/x", writeToken, { name: "改名了" }),
-    { params: Promise.resolve({ themeId: okBody.data.id }) }
-  );
+  const patchOk = await PATCH(req("PATCH", "/api/v1/themes/x", writeToken, { name: "改名了" }), {
+    params: Promise.resolve({ themeId: okBody.data.id }),
+  });
   assert.equal(patchOk.status, 200, await patchOk.clone().text());
   const renamed = (await patchOk.json()) as { data: { name: string } };
   assert.equal(renamed.data.name, "改名了");

@@ -10,7 +10,6 @@ import { desc, eq } from "drizzle-orm";
 import { user, subscription } from "../db/schema";
 import { PRO_PACK_DAYS, PRO_PACK_PRICE_CENTS } from "../lib/constants";
 
-
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 // 一个测试内跑完：db 代理会缓存第一次连上的库
@@ -35,11 +34,8 @@ test("支付宝时长包：开通、幂等与续期", async (t) => {
     updatedAt: now,
   });
 
-  const {
-    PaymentAmountMismatchError,
-    createProOrder,
-    grantSubscriptionForPaidOrder,
-  } = await import("../lib/payment-service");
+  const { PaymentAmountMismatchError, createProOrder, grantSubscriptionForPaidOrder } =
+    await import("../lib/payment-service");
 
   const first = await createProOrder("payer");
   assert.equal(first.amountCents, PRO_PACK_PRICE_CENTS);
@@ -73,7 +69,10 @@ test("支付宝时长包：开通、幂等与续期", async (t) => {
     amountCents: PRO_PACK_PRICE_CENTS,
   });
   assert.equal(replay, "already");
-  const afterReplay = await database.select().from(subscription).where(eq(subscription.userId, "payer"));
+  const afterReplay = await database
+    .select()
+    .from(subscription)
+    .where(eq(subscription.userId, "payer"));
   assert.equal(afterReplay.length, 1);
 
   // 金额不符：拒绝开通

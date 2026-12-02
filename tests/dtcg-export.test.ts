@@ -7,7 +7,10 @@ import { themeToDtcg } from "../utils/dtcg-export";
 /** DTCG 允许的令牌类型里，本导出实际会用到的集合。 */
 const ALLOWED_TYPES = new Set(["color", "dimension", "fontFamily"]);
 
-function collectTokenNodes(node: unknown, path = ""): Array<{ path: string; node: Record<string, unknown> }> {
+function collectTokenNodes(
+  node: unknown,
+  path = ""
+): Array<{ path: string; node: Record<string, unknown> }> {
   if (!node || typeof node !== "object") return [];
   const record = node as Record<string, unknown>;
   if ("$value" in record) return [{ path, node: record }];
@@ -83,7 +86,10 @@ test("所有令牌都有合法的 $type，且不出现自造类型", () => {
 
   for (const { path, node } of tokens) {
     assert.equal(typeof node.$type, "string", `${path} 缺少 $type`);
-    assert.ok(ALLOWED_TYPES.has(node.$type as string), `${path} 使用了非法 $type: ${String(node.$type)}`);
+    assert.ok(
+      ALLOWED_TYPES.has(node.$type as string),
+      `${path} 使用了非法 $type: ${String(node.$type)}`
+    );
     assert.notEqual(node.$type, "string", `${path} 不应使用 DTCG 不存在的 string 类型`);
   }
 

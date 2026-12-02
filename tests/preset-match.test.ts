@@ -1,9 +1,19 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { hueFamily, rankPresets, shouldBypassShortlist, type PresetIndex } from "../utils/preset-match";
+import {
+  hueFamily,
+  rankPresets,
+  shouldBypassShortlist,
+  type PresetIndex,
+} from "../utils/preset-match";
 
-const item = (slug: string, family: "warm" | "fresh" | "cool" | "neutral", radius: "sharp" | "soft" | "round", intent: string): PresetIndex["items"][number] => ({
+const item = (
+  slug: string,
+  family: "warm" | "fresh" | "cool" | "neutral",
+  radius: "sharp" | "soft" | "round",
+  intent: string
+): PresetIndex["items"][number] => ({
   slug,
   label: slug,
   intent,
@@ -37,8 +47,14 @@ test("色相族分类：色度太低归中性，其余按 70/170/320 分界", ()
 
 test("同一句 prompt 永远同一份候选（顺序与入参无关）", () => {
   const a = rankPresets("为我的咖啡品牌做一套主题，温暖的棕色", index);
-  const b = rankPresets("为我的咖啡品牌做一套主题，温暖的棕色", { ...index, items: [...index.items].reverse() });
-  assert.deepEqual(a.map((x) => x.slug), b.map((x) => x.slug));
+  const b = rankPresets("为我的咖啡品牌做一套主题，温暖的棕色", {
+    ...index,
+    items: [...index.items].reverse(),
+  });
+  assert.deepEqual(
+    a.map((x) => x.slug),
+    b.map((x) => x.slug)
+  );
   assert.equal(a[0].slug, "coffee-house");
 });
 

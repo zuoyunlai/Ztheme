@@ -15,12 +15,6 @@ test("内容相同的对比度结果视为相等（避免用新数组触发重�
 
   assert.equal(areContrastResultsEqual(a, b), true);
   assert.equal(areContrastResultsEqual(a, []), false);
-  assert.equal(
-    areContrastResultsEqual(a, [{ id: "base", contrastRatio: 7.3 }, a[1]]),
-    false
-  );
-  assert.equal(
-    areContrastResultsEqual(a, [{ id: "other", contrastRatio: 7.2 }, a[1]]),
-    false
-  );
+  assert.equal(areContrastResultsEqual(a, [{ id: "base", contrastRatio: 7.3 }, a[1]]), false);
+  assert.equal(areContrastResultsEqual(a, [{ id: "other", contrastRatio: 7.2 }, a[1]]), false);
 });

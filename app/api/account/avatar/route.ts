@@ -53,10 +53,7 @@ export async function POST(request: Request) {
 
   const lengthCheck = checkAvatarUploadLength(request.headers.get("content-length"));
   if (lengthCheck === "missing") {
-    return NextResponse.json(
-      { error: "缺少 Content-Length，请使用普通表单上传" },
-      { status: 411 }
-    );
+    return NextResponse.json({ error: "缺少 Content-Length，请使用普通表单上传" }, { status: 411 });
   }
   if (lengthCheck === "too_large") {
     return NextResponse.json({ error: "请求体过大" }, { status: 413 });

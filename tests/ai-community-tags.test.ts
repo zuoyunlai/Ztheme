@@ -1,10 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import {
-  buildCommunityTagInput,
-  sanitizeSuggestedTags,
-} from "../utils/ai/community-tags";
+import { buildCommunityTagInput, sanitizeSuggestedTags } from "../utils/ai/community-tags";
 import { defaultThemeState } from "../config/theme";
 
 test("标签建议输入只带少量关键 token", () => {

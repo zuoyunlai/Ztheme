@@ -86,9 +86,8 @@ test("权益判定：到期即回收，且订阅期用量不吃免费额度", as
     },
   ]);
 
-  const { isProUser, getEntitlementSnapshot, getFreeAiRequestsUsed } = await import(
-    "../lib/entitlements"
-  );
+  const { isProUser, getEntitlementSnapshot, getFreeAiRequestsUsed } =
+    await import("../lib/entitlements");
   const { recordAIUsageForUser, tryConsumeFreeQuota } = await import("../lib/ai-usage-core");
 
   // —— 判定本身 ——
@@ -102,11 +101,7 @@ test("权益判定：到期即回收，且订阅期用量不吃免费额度", as
 
   // —— 订阅期用量不占免费额度 ——
   await recordAIUsageForUser("pro-user", { modelId: "test-model" });
-  assert.equal(
-    await getFreeAiRequestsUsed("pro-user"),
-    0,
-    "订阅期用量不得计入免费额度计数器"
-  );
+  assert.equal(await getFreeAiRequestsUsed("pro-user"), 0, "订阅期用量不得计入免费额度计数器");
 
   const proRows = await database.select().from(aiUsage).where(eq(aiUsage.userId, "pro-user"));
   assert.equal(proRows.length, 1);

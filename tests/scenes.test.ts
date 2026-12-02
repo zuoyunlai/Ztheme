@@ -29,7 +29,15 @@ const files = (content: string) => [{ path: "a/index.tsx", content }];
 test("真实仓库的 6 个场景全部通过", () => {
   const report = checkScenes();
   assert.equal(report.summary.total, 6);
-  assert.equal(report.summary.errors, 0, JSON.stringify(report.scenes.filter((s) => !s.ok), null, 2));
+  assert.equal(
+    report.summary.errors,
+    0,
+    JSON.stringify(
+      report.scenes.filter((s) => !s.ok),
+      null,
+      2
+    )
+  );
 });
 
 test("include 模式里的 ? 只匹配单个字符，不当成正则量词", () => {
@@ -67,10 +75,7 @@ test("schema 拒绝非法 id、重复 id、空 tokens 与越界 weight", () => {
   assert.throws(() => parseScenesConfig(config({ id: "Demo" })), /id 必须匹配/);
   assert.throws(() => parseScenesConfig(config({ tokens: [] })), /tokens 至少要有 1 个/);
   assert.throws(() => parseScenesConfig(config({ weight: 9 })), /weight 必须是 1–5/);
-  assert.throws(
-    () => parseScenesConfig({ version: 1, scenes: [scene, scene] }),
-    /id 重复/
-  );
+  assert.throws(() => parseScenesConfig({ version: 1, scenes: [scene, scene] }), /id 重复/);
 });
 
 test("distribution 只接受 registry:block 并保留返回值", () => {
@@ -92,13 +97,19 @@ test("distribution 只接受 registry:block 并保留返回值", () => {
 test("token 词边界：bg-primary 命中，text-muted-foreground 不命中 foreground", () => {
   assert.equal(evaluateScene(scene, files('<div className="bg-primary" />')).errors.length, 0);
 
-  const muted = evaluateScene({ ...scene, tokens: ["foreground"] }, files('<p className="text-muted-foreground" />'));
+  const muted = evaluateScene(
+    { ...scene, tokens: ["foreground"] },
+    files('<p className="text-muted-foreground" />')
+  );
   assert.ok(muted.errors.some((e) => e.includes("S3 缺少 token 覆盖：foreground")));
 
   const variable = evaluateScene(scene, files("--primary: 220 90% 50%;"));
   assert.equal(variable.errors.length, 0);
 
-  const partial = evaluateScene({ ...scene, tokens: ["muted-foreground"] }, files('<p className="text-muted" />'));
+  const partial = evaluateScene(
+    { ...scene, tokens: ["muted-foreground"] },
+    files('<p className="text-muted" />')
+  );
   assert.ok(partial.errors.some((e) => e.includes("S3 缺少 token 覆盖：muted-foreground")));
 });
 

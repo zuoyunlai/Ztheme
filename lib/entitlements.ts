@@ -2,8 +2,8 @@ import { and, desc, eq, gt } from "drizzle-orm";
 
 import { db } from "@/db";
 import type { DbExecutor } from "@/db";
-import { subscription, user } from "@/db/schema";
-import { AI_REQUEST_FREE_TIER_LIMIT } from "@/lib/constants";
+import { aiFeatureQuota, subscription } from "@/db/schema";
+import { AI_FEATURE_QUOTA, type AiFeature } from "@/lib/ai/features";
 
 /**
  * 权益判定的**唯一真源**。
@@ -26,10 +26,21 @@ export interface EntitlementSnapshot {
   tier: EntitlementTier;
   /** Pro 的当前周期到期时间；free 恒为 null。 */
   currentPeriodEnd: Date | null;
-  /** 免费额度已消耗（只计免费期消耗）。 */
+  /** 免费额度已消耗（所有 AI 功能加总，展示用）。 */
   freeAiRequestsUsed: number;
-  /** 免费额度剩余；Pro 恒为 Infinity。 */
+  /**
+   * 兼容字段：**生成主题**的免费剩余次数。
+   *
+   * 改造前全站只有一个免费额度，这个字段就是它。现在额度按功能分档，
+   * 保留它表示「最能代表产品价值的那一项」的剩余——UI 上说的
+   * 「免费额度还剩几次」指的也是生成。
+   */
   freeAiRequestsRemaining: number;
+  /** 按功能的额度明细。Pro 恒为 Infinity。 */
+  freeAiByFeature: Record<
+    AiFeature,
+    { used: number; limit: number; remaining: number }
+  >;
 }
 
 /**
@@ -71,16 +82,49 @@ export async function isProUser(userId: string, executor: DbExecutor = db): Prom
  * 数据源是 user.ai_requests_used，而不是 ai_usage 行数——
  * ai_usage 是用量流水（Pro 期也写），拿它当额度计数器会把 Pro 用量算进免费额度。
  */
+/**
+ * 免费额度消耗（所有功能加总）。
+ *
+ * R-付费墙改造后，额度的**唯一真源**是 ai_feature_quota 表——每个功能
+ * 一份额度，`user.ai_requests_used` 不再是判定依据（它只记历史总次数）。
+ * 这里必须读同一张表，否则「前置提示」和「实际扣费」会看到两个不同的数。
+ */
 export async function getFreeAiRequestsUsed(
   userId: string,
   executor: DbExecutor = db
 ): Promise<number> {
   const rows = await executor
-    .select({ used: user.aiRequestsUsed })
-    .from(user)
-    .where(eq(user.id, userId))
-    .limit(1);
-  return Number(rows[0]?.used ?? 0);
+    .select({ used: aiFeatureQuota.used })
+    .from(aiFeatureQuota)
+    .where(eq(aiFeatureQuota.userId, userId));
+  return rows.reduce((sum, row) => sum + Number(row.used ?? 0), 0);
+}
+
+/** 按功能的免费额度明细。 */
+export async function getFreeAiByFeature(
+  userId: string,
+  executor: DbExecutor = db
+): Promise<Record<AiFeature, { used: number; limit: number; remaining: number }>> {
+  const rows = await executor
+    .select({ feature: aiFeatureQuota.feature, used: aiFeatureQuota.used })
+    .from(aiFeatureQuota)
+    .where(eq(aiFeatureQuota.userId, userId));
+
+  const usedByFeature = new Map<string, number>();
+  for (const row of rows) usedByFeature.set(row.feature, Number(row.used ?? 0));
+
+  const result = {} as Record<
+    AiFeature,
+    { used: number; limit: number; remaining: number }
+  >;
+  for (const [feature, limit] of Object.entries(AI_FEATURE_QUOTA) as [
+    AiFeature,
+    number,
+  ][]) {
+    const used = usedByFeature.get(feature) ?? 0;
+    result[feature] = { used, limit, remaining: Math.max(0, limit - used) };
+  }
+  return result;
 }
 
 /** 一次性拿到判定需要的全部事实。 */
@@ -88,9 +132,10 @@ export async function getEntitlementSnapshot(
   userId: string,
   executor: DbExecutor = db
 ): Promise<EntitlementSnapshot> {
-  const [active, freeAiRequestsUsed] = await Promise.all([
+  const [active, freeAiRequestsUsed, freeAiByFeature] = await Promise.all([
     getActiveSubscription(userId, executor),
     getFreeAiRequestsUsed(userId, executor),
+    getFreeAiByFeature(userId, executor),
   ]);
 
   if (active) {
@@ -99,6 +144,7 @@ export async function getEntitlementSnapshot(
       currentPeriodEnd: active.currentPeriodEnd,
       freeAiRequestsUsed,
       freeAiRequestsRemaining: Infinity,
+      freeAiByFeature,
     };
   }
 
@@ -106,6 +152,7 @@ export async function getEntitlementSnapshot(
     tier: "free",
     currentPeriodEnd: null,
     freeAiRequestsUsed,
-    freeAiRequestsRemaining: Math.max(0, AI_REQUEST_FREE_TIER_LIMIT - freeAiRequestsUsed),
+    freeAiRequestsRemaining: freeAiByFeature["generate-theme"].remaining,
+    freeAiByFeature,
   };
 }

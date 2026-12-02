@@ -3,7 +3,12 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { BRIEF_MAX_CHARS, buildGenerationBrief, buildShortlist, presetRulesDigest } from "../lib/ai/shortlist";
+import {
+  BRIEF_MAX_CHARS,
+  buildGenerationBrief,
+  buildShortlist,
+  presetRulesDigest,
+} from "../lib/ai/shortlist";
 
 const msg = (text: string) => [{ role: "user", parts: [{ type: "text", text }] }];
 const matchCases = JSON.parse(readFileSync(join("data", "preset-match-cases.json"), "utf8")) as {

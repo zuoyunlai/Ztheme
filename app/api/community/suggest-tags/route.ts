@@ -36,6 +36,7 @@ export async function POST(req: NextRequest) {
   try {
     const { userId, subscriptionCheck } = await startAiRequest(req, {
       bucket: "ai-community-tags",
+      feature: "suggest-tags",
       limit: 8,
     });
 
@@ -61,7 +62,12 @@ export async function POST(req: NextRequest) {
     if (!owned) throw new ThemeNotFoundError();
 
     const model = myProvider.languageModel("prompt-enhancement");
-    const usage = await chargeAiRequest(userId, subscriptionCheck.isSubscribed, model.modelId);
+    const usage = await chargeAiRequest(
+      userId,
+      subscriptionCheck.isSubscribed,
+      model.modelId,
+      "suggest-tags"
+    );
 
     const generated = await runAiCall(userId, usage, () =>
       generateObject({

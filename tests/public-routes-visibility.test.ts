@@ -70,10 +70,7 @@ test("匿名访问：私有草稿各公开端点 404，已发布主题 200", asy
 
   for (const [name, path] of routes) {
     const mod = (await import(path)) as {
-      GET: (
-        request: Request,
-        ctx: { params: Promise<{ id: string }> }
-      ) => Promise<Response>;
+      GET: (request: Request, ctx: { params: Promise<{ id: string }> }) => Promise<Response>;
     };
     const call = (id: string) =>
       mod.GET(new Request(`http://localhost/r/themes/${id}`), {

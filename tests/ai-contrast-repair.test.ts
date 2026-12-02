@@ -77,10 +77,7 @@ test("推不动时如实报 remaining，不谎称已达标", () => {
   light.primary = "#7f7f7f";
   light["primary-foreground"] = "#808080"; // 约 1.0，推 L 也够不到 3
   const result = repairThemeContrast(stuck);
-  assert.ok(
-    result.repairs.length + result.remaining.length > 0,
-    "要么修要么报，不能静默"
-  );
+  assert.ok(result.repairs.length + result.remaining.length > 0, "要么修要么报，不能静默");
   if (result.remaining.length) {
     assert.ok(result.remaining[0].includes("/"), "remaining 要指名配对");
   }

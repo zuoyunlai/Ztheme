@@ -33,15 +33,9 @@ const moduleWithHooks = nodeModule as typeof nodeModule & {
 
 test("请求 scope 必须是应用注册 scope 的子集", () => {
   assert.equal(validateRequestedScopes(["themes:read"], ["themes:read"]), true);
-  assert.equal(
-    validateRequestedScopes(["themes:read", "profile:read"], ["themes:read"]),
-    true
-  );
+  assert.equal(validateRequestedScopes(["themes:read", "profile:read"], ["themes:read"]), true);
   assert.equal(validateRequestedScopes(["themes:read"], ["themes:write"]), false);
-  assert.equal(
-    validateRequestedScopes(["themes:read"], ["themes:read", "themes:write"]),
-    false
-  );
+  assert.equal(validateRequestedScopes(["themes:read"], ["themes:read", "themes:write"]), false);
 });
 
 test("授权 GET 不再直接签发授权码，必须经过同意页", async (t) => {
@@ -131,9 +125,7 @@ test("授权 GET 不再直接签发授权码，必须经过同意页", async (t)
     body.set("decision", "approve");
     if (withSession) globalRef.__testHeaders = new Headers({ cookie });
     else delete globalRef.__testHeaders;
-    return POST(
-      new NextRequest("http://localhost/api/oauth/authorize", { method: "POST", body })
-    );
+    return POST(new NextRequest("http://localhost/api/oauth/authorize", { method: "POST", body }));
   };
 
   // 只读应用请求 themes:write → 拒绝，且不签发 code

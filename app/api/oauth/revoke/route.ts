@@ -40,10 +40,7 @@ export async function POST(req: NextRequest) {
     .where(
       and(
         eq(oauthToken.appId, app.id),
-        or(
-          eq(oauthToken.accessTokenHash, tokenHash),
-          eq(oauthToken.refreshTokenHash, tokenHash)
-        )
+        or(eq(oauthToken.accessTokenHash, tokenHash), eq(oauthToken.refreshTokenHash, tokenHash))
       )
     )
     .limit(1);

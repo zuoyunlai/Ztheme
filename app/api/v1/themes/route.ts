@@ -32,10 +32,7 @@ export async function GET(req: NextRequest) {
   }
 
   const where = eq(themeTable.userId, auth.tokenData.userId);
-  const [totalRow] = await db
-    .select({ count: count() })
-    .from(themeTable)
-    .where(where);
+  const [totalRow] = await db.select({ count: count() }).from(themeTable).where(where);
 
   const themes = await db
     .select({
