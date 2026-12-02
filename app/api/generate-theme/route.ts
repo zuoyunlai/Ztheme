@@ -1,61 +1,42 @@
-import { recordAIUsageForUser, tryConsumeFreeQuota, updateAIUsageTokensForUser } from "@/lib/ai-usage-core";
+import { updateAIUsageTokensForUser } from "@/lib/ai-usage-core";
 import { THEME_GENERATION_TOOLS } from "@/lib/ai/generate-theme/tools";
 import { GENERATE_THEME_SYSTEM } from "@/lib/ai/prompts";
 import { generateThemeRequestSchema } from "@/lib/ai/request-schema";
 import { getLocale } from "@/i18n/server";
-import { buildGenerationBrief, buildShortlist, buildShortlistInstructions, extractLastUserText } from "@/lib/ai/shortlist";
+import {
+  buildGenerationBrief,
+  buildShortlist,
+  buildShortlistInstructions,
+  extractLastUserText,
+} from "@/lib/ai/shortlist";
 import { formatReplyLanguageRule, pickReplyLanguage } from "@/utils/ai/reply-language";
 import { sanitizeSuggestedName } from "@/utils/ai/suggested-name";
 import { baseProviderOptions, myProvider } from "@/lib/ai/providers";
 import { handleError } from "@/lib/error-response";
-import { AI_REQUEST_FREE_TIER_LIMIT, MAX_CHAT_REQUEST_BYTES } from "@/lib/constants";
-import { getCurrentUserId, logError } from "@/lib/shared";
-import { validateSubscriptionAndUsage } from "@/lib/subscription";
+import { MAX_CHAT_REQUEST_BYTES } from "@/lib/constants";
+import { logError } from "@/lib/shared";
 import { AdditionalAIContext, ChatMessage } from "@/types/ai";
-import { SubscriptionRequiredError, ValidationError } from "@/types/errors";
+import { ValidationError } from "@/types/errors";
 import { convertMessagesToModelMessages } from "@/utils/ai/message-converter";
 import {
   RequestBodyInvalidJsonError,
   RequestBodyTooLargeError,
   readJsonWithLimit,
 } from "@/lib/read-json-with-limit";
-import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { createUIMessageStream, createUIMessageStreamResponse, isStepCount, streamText } from "ai";
-import { headers } from "next/headers";
 import { NextRequest } from "next/server";
 import { summarizeThemeContrast } from "@/utils/contrast-check";
+import { chargeAiRequest, refundAiUsageOnStreamError, startAiRequest } from "@/lib/ai/route-guard";
 
 export async function POST(req: NextRequest) {
   try {
-    const userId = await getCurrentUserId(req);
-    const headersList = await headers();
-
-    if (process.env.NODE_ENV !== "development") {
-      const ip = clientIp(headersList);
-      const { success, limit, reset, remaining } = await rateLimit(ip, {
-        limit: 5,
-        windowSeconds: 60,
-      });
-
-      if (!success) {
-        return new Response("Rate limit exceeded. Please try again later.", {
-          status: 429,
-          headers: {
-            "X-RateLimit-Limit": limit.toString(),
-            "X-RateLimit-Remaining": remaining.toString(),
-            "X-RateLimit-Reset": reset.toString(),
-          },
-        });
-      }
-    }
-
-    const subscriptionCheck = await validateSubscriptionAndUsage(userId);
-
-    if (!subscriptionCheck.canProceed) {
-      throw new SubscriptionRequiredError(subscriptionCheck.error, {
-        requestsRemaining: subscriptionCheck.requestsRemaining,
-      });
-    }
+    // R-06：统一走 AI 入口。身份（会话 / PAT）、限流、订阅检查都在一处，
+    // 这个端点不再自己实现一遍——改动前它绕过统一入口，CLI/agent 调不到。
+    const { userId, subscriptionCheck } = await startAiRequest(req, {
+      bucket: "generate-theme",
+      limit: 10,
+      ipLimit: 5,
+    });
 
     let body: unknown;
     try {
@@ -80,26 +61,17 @@ export async function POST(req: NextRequest) {
     const shortlist = buildShortlist(messages);
     // 回复语言：用户消息语言优先，界面语言（cookie）兜底；判断逻辑在 utils/ai/reply-language.ts
     const uiLocale = await getLocale();
-    const replyLanguageRule = formatReplyLanguageRule(pickReplyLanguage(extractLastUserText(messages), uiLocale));
+    const replyLanguageRule = formatReplyLanguageRule(
+      pickReplyLanguage(extractLastUserText(messages), uiLocale)
+    );
     const modelMessages = await convertMessagesToModelMessages(messages);
 
     // 进入流式生成前就占用一次额度：客户端中断也会计入，token 在 onEnd 回填。
     // 免费额度由原子占用最终裁决；前面的校验只用于尽早提示与识别订阅身份。
+    // R-01：服务端失败（provider 5xx / 流中断）会把这次额度原样退回，
+    // 客户端主动中断不退——那是「先占后调」要防的刷流场景。
     const model = myProvider.languageModel("base");
-    const usage = subscriptionCheck.isSubscribed
-      ? await recordAIUsageForUser(userId, { modelId: model.modelId })
-      : await tryConsumeFreeQuota({
-          userId,
-          quota: AI_REQUEST_FREE_TIER_LIMIT,
-          modelId: model.modelId,
-        });
-
-    if (!usage) {
-      throw new SubscriptionRequiredError(
-        `免费额度已用完（${AI_REQUEST_FREE_TIER_LIMIT} 次）。专业版开放后会在这里说明。`,
-        { requestsRemaining: 0 }
-      );
-    }
+    const usage = await chargeAiRequest(userId, subscriptionCheck.isSubscribed, model.modelId);
 
     const stream = createUIMessageStream<ChatMessage>({
       execute: ({ writer }) => {
@@ -129,6 +101,7 @@ export async function POST(req: NextRequest) {
               return;
             }
             logError(error as Error, { action: "generate-theme-stream" });
+            refundAiUsageOnStreamError(userId, usage.id, error);
           },
           onEnd: async (result) => {
             const { totalUsage } = result;
@@ -159,7 +132,9 @@ export async function POST(req: NextRequest) {
             messageMetadata: ({ part }) => {
               // `toolName` is not typed for some reason, must be kept in sync with the actual tool names
               if (part.type === "tool-call" && part.toolName === "generateTheme") {
-                suggestedName = sanitizeSuggestedName((part as { input?: { suggestedName?: unknown } }).input?.suggestedName);
+                suggestedName = sanitizeSuggestedName(
+                  (part as { input?: { suggestedName?: unknown } }).input?.suggestedName
+                );
                 return undefined;
               }
               if (part.type === "tool-result" && part.toolName === "generateTheme") {

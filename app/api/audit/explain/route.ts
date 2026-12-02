@@ -4,19 +4,9 @@ import { z } from "zod";
 
 import { getViewableTheme } from "@/actions/themes";
 import { myProvider } from "@/lib/ai/providers";
-import {
-  AUDIT_EXPLAIN_SYSTEM,
-  FINDINGS_EXPLAIN_SYSTEM,
-} from "@/lib/ai/prompts";
-import {
-  auditExplainSchema,
-  findingsExplainSchema,
-} from "@/lib/ai/assist-schemas";
-import {
-  chargeAiRequest,
-  recordAiTokens,
-  startAiRequest,
-} from "@/lib/ai/route-guard";
+import { AUDIT_EXPLAIN_SYSTEM, FINDINGS_EXPLAIN_SYSTEM } from "@/lib/ai/prompts";
+import { auditExplainSchema, findingsExplainSchema } from "@/lib/ai/assist-schemas";
+import { chargeAiRequest, recordAiTokens, startAiRequest, runAiCall } from "@/lib/ai/route-guard";
 import { handleError } from "@/lib/error-response";
 import {
   RequestBodyInvalidJsonError,
@@ -25,10 +15,7 @@ import {
 } from "@/lib/read-json-with-limit";
 import { ValidationError } from "@/types/errors";
 import type { ThemeStyles } from "@/types/theme";
-import {
-  buildAuditExplainInput,
-  buildFindingsExplainInput,
-} from "@/utils/ai/audit-explain";
+import { buildAuditExplainInput, buildFindingsExplainInput } from "@/utils/ai/audit-explain";
 import { assembleAudit } from "@/utils/theme-audit";
 
 /**
@@ -60,10 +47,9 @@ const requestSchema = z
       .max(40)
       .optional(),
   })
-  .refine(
-    (value) => Boolean(value.themeId) !== Boolean(value.findings),
-    { message: "themeId 与 findings 必须二选一" }
-  );
+  .refine((value) => Boolean(value.themeId) !== Boolean(value.findings), {
+    message: "themeId 与 findings 必须二选一",
+  });
 
 export async function POST(req: NextRequest) {
   try {
@@ -104,27 +90,31 @@ export async function POST(req: NextRequest) {
         styles,
       });
 
-      const result = await generateObject({
-        model,
-        schema: auditExplainSchema,
-        system: AUDIT_EXPLAIN_SYSTEM,
-        prompt: JSON.stringify(buildAuditExplainInput({ label: theme.name, report, styles })),
-        temperature: 0.2,
-        maxOutputTokens: 900,
-      });
+      const result = await runAiCall(userId, usage, () =>
+        generateObject({
+          model,
+          schema: auditExplainSchema,
+          system: AUDIT_EXPLAIN_SYSTEM,
+          prompt: JSON.stringify(buildAuditExplainInput({ label: theme.name, report, styles })),
+          temperature: 0.2,
+          maxOutputTokens: 900,
+        })
+      );
 
       await recordAiTokens(userId, usage.id, result.usage, "audit-explain-theme");
       return Response.json({ mode: "theme", result: result.object });
     }
 
-    const result = await generateObject({
-      model,
-      schema: findingsExplainSchema,
-      system: FINDINGS_EXPLAIN_SYSTEM,
-      prompt: JSON.stringify(buildFindingsExplainInput(parsed.data.findings ?? [])),
-      temperature: 0.2,
-      maxOutputTokens: 1200,
-    });
+    const result = await runAiCall(userId, usage, () =>
+      generateObject({
+        model,
+        schema: findingsExplainSchema,
+        system: FINDINGS_EXPLAIN_SYSTEM,
+        prompt: JSON.stringify(buildFindingsExplainInput(parsed.data.findings ?? [])),
+        temperature: 0.2,
+        maxOutputTokens: 1200,
+      })
+    );
 
     await recordAiTokens(userId, usage.id, result.usage, "audit-explain-findings");
     return Response.json({ mode: "findings", result: result.object });

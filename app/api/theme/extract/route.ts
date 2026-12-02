@@ -5,11 +5,7 @@ import { z } from "zod";
 import { extractedThemeSchema } from "@/lib/ai/assist-schemas";
 import { THEME_EXTRACT_SYSTEM } from "@/lib/ai/prompts";
 import { myProvider } from "@/lib/ai/providers";
-import {
-  chargeAiRequest,
-  recordAiTokens,
-  startAiRequest,
-} from "@/lib/ai/route-guard";
+import { chargeAiRequest, recordAiTokens, startAiRequest, runAiCall } from "@/lib/ai/route-guard";
 import { handleError } from "@/lib/error-response";
 import { safeFetchText } from "@/lib/safe-fetch";
 import {
@@ -90,14 +86,16 @@ export async function POST(req: NextRequest) {
     const model = myProvider.languageModel("prompt-enhancement");
     const usage = await chargeAiRequest(userId, subscriptionCheck.isSubscribed, model.modelId);
 
-    const generated = await generateObject({
-      model,
-      schema: extractedThemeSchema,
-      system: THEME_EXTRACT_SYSTEM,
-      prompt: JSON.stringify(signals),
-      temperature: 0.2,
-      maxOutputTokens: 1600,
-    });
+    const generated = await runAiCall(userId, usage, () =>
+      generateObject({
+        model,
+        schema: extractedThemeSchema,
+        system: THEME_EXTRACT_SYSTEM,
+        prompt: JSON.stringify(signals),
+        temperature: 0.2,
+        maxOutputTokens: 1600,
+      })
+    );
     await recordAiTokens(userId, usage.id, generated.usage, "theme-extract");
 
     const light = themeStylePropsSchema.partial().parse(generated.object.light);

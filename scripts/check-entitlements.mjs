@@ -46,8 +46,8 @@ const JUDGEMENT_QUOTA_USERS = new Set([
   "lib/entitlements.ts",
   "lib/subscription.ts",
   "lib/theme-service.ts",
-  "app/api/generate-theme/route.ts",
-  "app/api/enhance-prompt/route.ts",
+  // R-06 起 generate-theme / enhance-prompt 改走 route-guard，
+  // 不再自己引用额度常量，因此移出白名单——将来谁重新引入会被这里抓住。
   "lib/ai/route-guard.ts",
 ]);
 

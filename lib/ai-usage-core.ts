@@ -1,5 +1,5 @@
 import cuid from "cuid";
-import { and, count, eq, lt, sql } from "drizzle-orm";
+import { and, count, eq, inArray, lt, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/db";
@@ -27,8 +27,7 @@ export const getDaysSinceEpoch = (daysAgo: number = 0) =>
  * N 天统计窗口的起始日。窗口包含今天，所以起点是 N-1 天前；
  * 直接用 N 天前会数成 N+1 个日桶，标题写「最近 7 天」却多算一天。
  */
-export const getUsageWindowStartDay = (days: number) =>
-  getDaysSinceEpoch(Math.max(0, days - 1));
+export const getUsageWindowStartDay = (days: number) => getDaysSinceEpoch(Math.max(0, days - 1));
 
 /**
  * 占用的是哪一档的额度。
@@ -40,6 +39,15 @@ export const getUsageWindowStartDay = (days: number) =>
  * 用户订阅一段时间再降级，就会因为「已用次数」早已超过上限而被永久锁死。
  */
 export type UsageTier = "free" | "pro";
+
+/**
+ * 用量行在表里可能出现的第三种档位。
+ *
+ * `refunded` = 这次调用占过额度但**没有成功**，额度已原样退回。
+ * 保留这一行而不是删掉：它证明「确实发起过一次调用」，
+ * 将来排查「用户说他扣了额度」时能对上账。
+ */
+export type UsageRowTier = UsageTier | "refunded";
 
 interface ConsumeAIUsageInput {
   userId: string;
@@ -148,11 +156,66 @@ export async function updateAIUsageTokensForUser(
   return updated;
 }
 
+/**
+ * 退还一次失败的 AI 调用所占用的额度。
+ *
+ * 存在的理由：额度是**先占后调**的（见 consumeAIUsage 的注释），
+ * 这样客户端中途断开也照样计费、防止刷流。但「先占后调」覆盖不了
+ * **服务端失败**——provider 超时、5xx、schema 校验不通过，
+ * 用户既没拿到结果、又被扣掉一次免费额度。免费额度只有几次，
+ * 这种白扣会直接劝退付费转化。
+ *
+ * 语义：
+ * - 只有 `free` 档才占过免费额度，因此只有它会回退计数器；
+ * - `pro` 档本来就没占计数器，只把行标成 refunded 以便统计排除；
+ * - 幂等：行已是 refunded 时不再命中，计数器不会被减第二次；
+ * - 计数器的下限是 0，重复退额不会把它减成负数。
+ */
+export async function refundAiUsage(userId: string, usageId: string): Promise<boolean> {
+  // target 锁定「这一行属于该用户、且尚未退还」，并把**原档位**留在里面：
+  // UPDATE ... RETURNING 返回的是更新后的值，拿不到原 tier。
+  const target = db.$with("refund_target").as(
+    db
+      .select({ id: aiUsage.id, tier: aiUsage.tier })
+      .from(aiUsage)
+      .where(and(eq(aiUsage.id, usageId), eq(aiUsage.userId, userId), ne(aiUsage.tier, "refunded")))
+  );
+
+  // counter 是 data-modifying CTE：Postgres 保证它**恰好执行一次**，
+  // 与主查询是否读到它的输出无关。它只对原档位是 free 的行生效——
+  // pro 档本来就没占过免费额度，不该被减。
+  const counter = db.$with("refund_counter").as(
+    db
+      .update(user)
+      .set({ aiRequestsUsed: sql`GREATEST(0, ${user.aiRequestsUsed} - 1)` })
+      .where(
+        and(
+          eq(user.id, userId),
+          sql`EXISTS (SELECT 1 FROM ${target} WHERE ${target.tier} = 'free')`
+        )
+      )
+      .returning({ id: user.id })
+  );
+
+  // 主查询把这一行标成 refunded。整条语句是原子的：不会出现
+  // 「行已标记、计数器没退」的半状态。幂等靠 target 里的
+  // tier <> 'refunded' 保证——第二次退额不会再次命中，计数器不会被减第二次。
+  const marked = await db
+    .with(target, counter)
+    .update(aiUsage)
+    .set({ tier: "refunded" })
+    .where(inArray(aiUsage.id, db.select({ id: target.id }).from(target)))
+    .returning({ id: aiUsage.id });
+
+  return marked.length > 0;
+}
+
 export async function getAllTimeRequestCount(userId: string): Promise<number> {
   const result = await db
     .select({ count: count() })
     .from(aiUsage)
-    .where(eq(aiUsage.userId, userId));
+    // refunded 是失败的调用，不该计入用户的请求总数
+    .where(and(eq(aiUsage.userId, userId), ne(aiUsage.tier, "refunded")));
 
   return result[0]?.count ?? 0;
 }

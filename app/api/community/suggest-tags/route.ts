@@ -8,11 +8,7 @@ import { theme as themeTable } from "@/db/schema";
 import { suggestTagsSchema } from "@/lib/ai/assist-schemas";
 import { COMMUNITY_TAGS_SYSTEM } from "@/lib/ai/prompts";
 import { myProvider } from "@/lib/ai/providers";
-import {
-  chargeAiRequest,
-  recordAiTokens,
-  startAiRequest,
-} from "@/lib/ai/route-guard";
+import { chargeAiRequest, recordAiTokens, startAiRequest, runAiCall } from "@/lib/ai/route-guard";
 import { handleError } from "@/lib/error-response";
 import {
   RequestBodyInvalidJsonError,
@@ -21,10 +17,7 @@ import {
 } from "@/lib/read-json-with-limit";
 import { ThemeNotFoundError, ValidationError } from "@/types/errors";
 import type { ThemeStyles } from "@/types/theme";
-import {
-  buildCommunityTagInput,
-  sanitizeSuggestedTags,
-} from "@/utils/ai/community-tags";
+import { buildCommunityTagInput, sanitizeSuggestedTags } from "@/utils/ai/community-tags";
 
 /**
  * POST /api/community/suggest-tags
@@ -70,14 +63,16 @@ export async function POST(req: NextRequest) {
     const model = myProvider.languageModel("prompt-enhancement");
     const usage = await chargeAiRequest(userId, subscriptionCheck.isSubscribed, model.modelId);
 
-    const generated = await generateObject({
-      model,
-      schema: suggestTagsSchema,
-      system: COMMUNITY_TAGS_SYSTEM,
-      prompt: JSON.stringify(buildCommunityTagInput(owned.name, owned.styles as ThemeStyles)),
-      temperature: 0.4,
-      maxOutputTokens: 300,
-    });
+    const generated = await runAiCall(userId, usage, () =>
+      generateObject({
+        model,
+        schema: suggestTagsSchema,
+        system: COMMUNITY_TAGS_SYSTEM,
+        prompt: JSON.stringify(buildCommunityTagInput(owned.name, owned.styles as ThemeStyles)),
+        temperature: 0.4,
+        maxOutputTokens: 300,
+      })
+    );
     await recordAiTokens(userId, usage.id, generated.usage, "community-tags");
 
     return Response.json({

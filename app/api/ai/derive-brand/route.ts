@@ -5,11 +5,7 @@ import { z } from "zod";
 import { deriveBrandSchema } from "@/lib/ai/assist-schemas";
 import { BRAND_DERIVE_SYSTEM } from "@/lib/ai/prompts";
 import { myProvider } from "@/lib/ai/providers";
-import {
-  chargeAiRequest,
-  recordAiTokens,
-  startAiRequest,
-} from "@/lib/ai/route-guard";
+import { chargeAiRequest, recordAiTokens, startAiRequest, runAiCall } from "@/lib/ai/route-guard";
 import { handleError } from "@/lib/error-response";
 import {
   RequestBodyInvalidJsonError,
@@ -18,10 +14,7 @@ import {
 } from "@/lib/read-json-with-limit";
 import { ValidationError } from "@/types/errors";
 import { themeStylePropsSchema } from "@/types/theme";
-import {
-  buildBrandDeriveInput,
-  finalizeBrandSuggestion,
-} from "@/utils/ai/brand-derive";
+import { buildBrandDeriveInput, finalizeBrandSuggestion } from "@/utils/ai/brand-derive";
 
 /**
  * POST /api/ai/derive-brand
@@ -64,14 +57,16 @@ export async function POST(req: NextRequest) {
     const model = myProvider.languageModel("prompt-enhancement");
     const usage = await chargeAiRequest(userId, subscriptionCheck.isSubscribed, model.modelId);
 
-    const generated = await generateObject({
-      model,
-      schema: deriveBrandSchema,
-      system: BRAND_DERIVE_SYSTEM,
-      prompt: JSON.stringify(buildBrandDeriveInput(parsed.data.base, parsed.data.goal)),
-      temperature: 0.5,
-      maxOutputTokens: 900,
-    });
+    const generated = await runAiCall(userId, usage, () =>
+      generateObject({
+        model,
+        schema: deriveBrandSchema,
+        system: BRAND_DERIVE_SYSTEM,
+        prompt: JSON.stringify(buildBrandDeriveInput(parsed.data.base, parsed.data.goal)),
+        temperature: 0.5,
+        maxOutputTokens: 900,
+      })
+    );
     await recordAiTokens(userId, usage.id, generated.usage, "derive-brand");
 
     const brand = finalizeBrandSuggestion(

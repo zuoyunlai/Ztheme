@@ -1,48 +1,31 @@
-import { recordAIUsageForUser, tryConsumeFreeQuota, updateAIUsageTokensForUser } from "@/lib/ai-usage-core";
+import { updateAIUsageTokensForUser } from "@/lib/ai-usage-core";
 import { ENHANCE_PROMPT_SYSTEM } from "@/lib/ai/prompts";
 import { enhancePromptRequestSchema } from "@/lib/ai/request-schema";
 import { baseProviderOptions, myProvider } from "@/lib/ai/providers";
 import { handleError } from "@/lib/error-response";
-import { AI_REQUEST_FREE_TIER_LIMIT, MAX_CHAT_REQUEST_BYTES } from "@/lib/constants";
-import { getCurrentUserId, logError } from "@/lib/shared";
-import { validateSubscriptionAndUsage } from "@/lib/subscription";
+import { MAX_CHAT_REQUEST_BYTES } from "@/lib/constants";
+import { logError } from "@/lib/shared";
 import { AIPromptData } from "@/types/ai";
-import { SubscriptionRequiredError, ValidationError } from "@/types/errors";
+import { ValidationError } from "@/types/errors";
 import { buildUserContentPartsFromPromptData } from "@/utils/ai/message-converter";
 import {
   RequestBodyInvalidJsonError,
   RequestBodyTooLargeError,
   readJsonWithLimit,
 } from "@/lib/read-json-with-limit";
-import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { smoothStream, streamText } from "ai";
-import { headers } from "next/headers";
+import { chargeAiRequest, refundAiUsageOnStreamError, startAiRequest } from "@/lib/ai/route-guard";
 import { NextRequest } from "next/server";
 
 export async function POST(req: NextRequest) {
   try {
-    const userId = await getCurrentUserId(req);
-    const headersList = await headers();
-
-    if (process.env.NODE_ENV !== "development") {
-      const ip = clientIp(headersList);
-      // 润色是轻量高频操作，限额比 generate-theme（5 次/60s）宽，但不能没有：
-      // 否则这条链路既不计额度又不限流，等于把模型 token 免费开放。
-      const { success } = await rateLimit(`enhance:${ip}`, {
-        limit: 20,
-        windowSeconds: 60,
-      });
-      if (!success) {
-        return new Response("Rate limit exceeded. Please try again later.", { status: 429 });
-      }
-    }
-
-    const subscriptionCheck = await validateSubscriptionAndUsage(userId);
-    if (!subscriptionCheck.canProceed) {
-      throw new SubscriptionRequiredError(subscriptionCheck.error, {
-        requestsRemaining: subscriptionCheck.requestsRemaining,
-      });
-    }
+    // R-06：统一走 AI 入口。润色是轻量高频操作，限额比 generate-theme 宽，
+    // 但不能没有——否则这条链路等于把模型 token 免费开放。
+    const { userId, subscriptionCheck } = await startAiRequest(req, {
+      bucket: "enhance-prompt",
+      limit: 20,
+      ipLimit: 20,
+    });
 
     let body: unknown;
     try {
@@ -67,20 +50,8 @@ export async function POST(req: NextRequest) {
 
     const model = myProvider.languageModel("prompt-enhancement");
     // 与 generate-theme 同一口径：润色也占免费额度，且在进入生成前原子写入。
-    const usage = subscriptionCheck.isSubscribed
-      ? await recordAIUsageForUser(userId, { modelId: model.modelId })
-      : await tryConsumeFreeQuota({
-          userId,
-          quota: AI_REQUEST_FREE_TIER_LIMIT,
-          modelId: model.modelId,
-        });
-
-    if (!usage) {
-      throw new SubscriptionRequiredError(
-        `免费额度已用完（${AI_REQUEST_FREE_TIER_LIMIT} 次）。专业版开放后会在这里说明。`,
-        { requestsRemaining: 0 }
-      );
-    }
+    // R-01：服务端失败时把额度原样退回。
+    const usage = await chargeAiRequest(userId, subscriptionCheck.isSubscribed, model.modelId);
 
     const result = streamText({
       abortSignal: req.signal,
@@ -115,6 +86,7 @@ export async function POST(req: NextRequest) {
           return;
         }
         logError(error as Error, { action: "enhance-prompt-stream" });
+        refundAiUsageOnStreamError(userId, usage.id, error);
       },
       experimental_transform: smoothStream({
         delayInMs: 10,
