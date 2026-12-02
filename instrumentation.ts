@@ -53,6 +53,16 @@ export async function register() {
     Sentry.captureException(error, { extra: { stage: "database-bootstrap" } });
     throw error;
   }
+
+  // R-08：启动后清一次过期数据（授权码、令牌、用量流水、已吊销的 PAT）。
+  // 动态 import：instrumentation 会被编进 Edge 变体，静态引入清理逻辑会把它
+  // 拖进 Edge 依赖图。清理失败不影响启动——过期数据只是体积问题，不是功能问题。
+  try {
+    const { runStartupCleanup } = await import("./lib/cleanup-expired");
+    await runStartupCleanup();
+  } catch (error) {
+    console.warn("[cleanup] 启动清理未执行（不影响启动）：", error);
+  }
 }
 
 async function bootstrapDatabase(url: string) {

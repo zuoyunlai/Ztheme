@@ -123,7 +123,11 @@ export const aiUsage = pgTable(
      */
     tier: text("tier").notNull().default("free"),
   },
-  (table) => [index("ai_usage_user_idx").on(table.userId)]
+  (table) => [
+    index("ai_usage_user_idx").on(table.userId),
+    // R-08：过期清理按 createdAt 滚动删除，没有索引就是全表扫
+    index("ai_usage_created_at_idx").on(table.createdAt),
+  ]
 );
 
 export const subscription = pgTable(
@@ -234,41 +238,53 @@ export const oauthApp = pgTable("oauth_app", {
   updatedAt: timestamp("updated_at").notNull(),
 });
 
-export const oauthAuthorizationCode = pgTable("oauth_authorization_code", {
-  id: text("id").primaryKey(),
-  code: text("code").notNull().unique(),
-  appId: text("app_id")
-    .notNull()
-    .references(() => oauthApp.id, { onDelete: "cascade" }),
-  userId: text("user_id")
-    .notNull()
-    .references(() => user.id, { onDelete: "cascade" }),
-  scopes: json("scopes").$type<string[]>().notNull(),
-  redirectUri: text("redirect_uri").notNull(),
-  codeChallenge: text("code_challenge"),
-  codeChallengeMethod: text("code_challenge_method"),
-  expiresAt: timestamp("expires_at").notNull(),
-  usedAt: timestamp("used_at"),
-  createdAt: timestamp("created_at").notNull(),
-});
+export const oauthAuthorizationCode = pgTable(
+  "oauth_authorization_code",
+  {
+    id: text("id").primaryKey(),
+    code: text("code").notNull().unique(),
+    appId: text("app_id")
+      .notNull()
+      .references(() => oauthApp.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    scopes: json("scopes").$type<string[]>().notNull(),
+    redirectUri: text("redirect_uri").notNull(),
+    codeChallenge: text("code_challenge"),
+    codeChallengeMethod: text("code_challenge_method"),
+    expiresAt: timestamp("expires_at").notNull(),
+    usedAt: timestamp("used_at"),
+    createdAt: timestamp("created_at").notNull(),
+  },
+  // R-08：过期授权码按 expiresAt 清理，没有索引就是全表扫
+  (table) => [index("oauth_authorization_code_expires_at_idx").on(table.expiresAt)]
+);
 
-export const oauthToken = pgTable("oauth_token", {
-  id: text("id").primaryKey(),
-  accessTokenHash: text("access_token_hash").notNull().unique(),
-  refreshTokenHash: text("refresh_token_hash").unique(),
-  appId: text("app_id")
-    .notNull()
-    .references(() => oauthApp.id, { onDelete: "cascade" }),
-  userId: text("user_id")
-    .notNull()
-    .references(() => user.id, { onDelete: "cascade" }),
-  scopes: json("scopes").$type<string[]>().notNull(),
-  accessTokenExpiresAt: timestamp("access_token_expires_at").notNull(),
-  refreshTokenExpiresAt: timestamp("refresh_token_expires_at"),
-  revokedAt: timestamp("revoked_at"),
-  createdAt: timestamp("created_at").notNull(),
-  updatedAt: timestamp("updated_at").notNull(),
-});
+export const oauthToken = pgTable(
+  "oauth_token",
+  {
+    id: text("id").primaryKey(),
+    accessTokenHash: text("access_token_hash").notNull().unique(),
+    refreshTokenHash: text("refresh_token_hash").unique(),
+    appId: text("app_id")
+      .notNull()
+      .references(() => oauthApp.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    scopes: json("scopes").$type<string[]>().notNull(),
+    accessTokenExpiresAt: timestamp("access_token_expires_at").notNull(),
+    refreshTokenExpiresAt: timestamp("refresh_token_expires_at"),
+    revokedAt: timestamp("revoked_at"),
+    createdAt: timestamp("created_at").notNull(),
+    updatedAt: timestamp("updated_at").notNull(),
+  },
+  (table) => [
+    // R-08：过期令牌按 accessTokenExpiresAt 清理
+    index("oauth_token_expires_at_idx").on(table.accessTokenExpiresAt),
+  ]
+);
 
 // Community themes
 
