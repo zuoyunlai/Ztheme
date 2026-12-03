@@ -150,9 +150,16 @@ OIDC-compatible userinfo endpoint. Returns flat user fields. Requires `profile:r
   "sub": "user_123",
   "name": "Jane Doe",
   "email": "jane@example.com",
+  "email_verified": false,
   "picture": "https://..."
 }
 ```
+
+> **邮箱可信度**：当前版本未接入邮件验证，`email_verified` 恒为 `false`。
+> 依赖方**不得**把 `email` 当作已验证身份，也不要用它做账号绑定或自动发信。
+
+> 用户可以在 **设置 → 账号 → 已授权的应用** 中查看并撤销授权；
+> 撤销后该应用在本账号下的 access/refresh token 立即失效（后台见 `actions/oauth-grants.ts`）。
 
 ### `GET /api/v1/me`
 
@@ -164,10 +171,14 @@ Returns the authenticated user's profile. Requires `profile:read` scope.
     "id": "...",
     "name": "Jane Doe",
     "email": "jane@example.com",
+    "emailVerified": false,
+    "email_verified": false,
     "image": "https://..."
   }
 }
 ```
+
+> `email_verified` 与 userinfo 同口径，恒为 `false`（未接邮件验证）。
 
 ### `GET /api/v1/themes`
 
