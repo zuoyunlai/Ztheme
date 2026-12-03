@@ -3,6 +3,7 @@ import { oauthApp, oauthAuthorizationCode } from "@/db/schema";
 import { OAUTH_AUTHORIZATION_CODE_EXPIRY_SECONDS } from "@/lib/constants";
 import {
   generateSecureToken,
+  hashToken,
   oauthError,
   oauthRateLimit,
   parseScopes,
@@ -160,9 +161,16 @@ export async function POST(req: NextRequest) {
   const result = await validateAuthorizeRequest(params);
   if (result instanceof Response) return result;
 
+  // CSRF：同意动作必须由本站页面发起。
+  // 缺 Origin 直接拒绝（以前是「有才校验」，等于非浏览器可绕过）；
+  // 浏览器会带 Sec-Fetch-Site，存在时必须同源。
   const origin = req.headers.get("origin");
-  if (origin && !isTrustedOrigin(origin, req)) {
+  if (!origin || !isTrustedOrigin(origin, req)) {
     return oauthError("invalid_request", "Cross-origin consent is not allowed", 403);
+  }
+  const fetchSite = req.headers.get("sec-fetch-site");
+  if (fetchSite && fetchSite !== "same-origin" && fetchSite !== "same-site") {
+    return oauthError("invalid_request", "Cross-site consent is not allowed", 403);
   }
 
   const session = await auth.api.getSession({ headers: await headers() });
@@ -181,9 +189,10 @@ export async function POST(req: NextRequest) {
   const code = generateSecureToken();
   const now = new Date();
 
+  // 只存哈希：授权码与 access/refresh token 走同一条安全基线
   await db.insert(oauthAuthorizationCode).values({
     id: cuid(),
-    code,
+    codeHash: hashToken(code),
     appId: result.app.id,
     userId: session.user.id,
     scopes: result.scopes,

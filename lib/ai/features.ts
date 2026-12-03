@@ -1,4 +1,5 @@
 import { AI_GENERATE_FREE_LIMIT, AI_HELPER_FREE_LIMIT } from "@/lib/constants";
+import { quotaExhaustedMessage } from "@/utils/pro-upsell";
 
 /**
  * 会消耗 AI 额度的功能。
@@ -39,5 +40,5 @@ export function aiFeatureTier(feature: AiFeature): "generate" | "helper" {
 
 /** 面向用户的额度说明。 */
 export function describeAiQuota(feature: AiFeature): string {
-  return `免费额度已用完（${AI_FEATURE_QUOTA[feature]} 次）。专业版开放后会在这里说明。`;
+  return quotaExhaustedMessage(AI_FEATURE_QUOTA[feature]);
 }

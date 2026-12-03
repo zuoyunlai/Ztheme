@@ -42,10 +42,21 @@ const GUARD_FUNCTIONS = ["startAiRequest", "chargeAiRequest"];
 
 /** AI 端点不得直接使用的旁路。 */
 const BYPASS_IMPORTS = ["getCurrentUserId"];
-const BYPASS_CALLS = ["tryConsumeFreeQuota", "recordAIUsageForUser"];
+/**
+ * 扣费旁路。
+ *
+ * tryConsumeFeatureQuota 是分档额度改造之后的扣费入口——
+ * 端点必须走 chargeAiRequest，自己调它就绕过了「按功能分档 + 失败退还」。
+ */
+const BYPASS_CALLS = ["tryConsumeFreeQuota", "recordAIUsageForUser", "tryConsumeFeatureQuota"];
 
 /** AI 端点不得自己引用额度上限常量。 */
-const QUOTA_CONSTANTS = ["AI_REQUEST_FREE_TIER_LIMIT"];
+const QUOTA_CONSTANTS = [
+  "AI_REQUEST_FREE_TIER_LIMIT",
+  "AI_GENERATE_FREE_LIMIT",
+  "AI_HELPER_FREE_LIMIT",
+  "AI_FEATURE_QUOTA",
+];
 
 /**
  * 允许不走统一入口的例外。

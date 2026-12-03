@@ -13,6 +13,7 @@ export async function GET(req: NextRequest) {
       id: userTable.id,
       name: userTable.name,
       email: userTable.email,
+      emailVerified: userTable.emailVerified,
       image: userTable.image,
     })
     .from(userTable)
@@ -23,5 +24,11 @@ export async function GET(req: NextRequest) {
     return oauthError("invalid_token", "User not found", 401);
   }
 
-  return Response.json({ data: profile });
+  return Response.json({
+    data: {
+      ...profile,
+      // 与 userinfo 同口径：邮箱当前未接验证，依赖方不得据此做身份绑定
+      email_verified: profile.emailVerified,
+    },
+  });
 }

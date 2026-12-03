@@ -127,6 +127,20 @@
       "when": 1796226764447,
       "tag": "0017_tranquil_risque",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796309730854,
+      "tag": "0018_lame_blur",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796310355314,
+      "tag": "0019_nifty_the_leader",
+      "breakpoints": true
     }
   ]
 }

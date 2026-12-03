@@ -6,7 +6,7 @@ import {
   type PresetIndex,
   type RankedPreset,
 } from "@/utils/preset-match";
-import { getPresetRules } from "@/utils/preset-rules";
+import { CONTRAST_TEXT_MIN, CONTRAST_UI_MIN, getPresetRules } from "@/utils/preset-rules";
 import { defaultPresets } from "@/utils/theme-presets";
 
 /**
@@ -89,7 +89,7 @@ export const VALUE_CONSTRAINTS = [
   "",
   "- 亮暗两套都要给全 5 组语义对：background/foreground、card/card-foreground、popover/popover-foreground、primary/primary-foreground、secondary/secondary-foreground",
   "- 表面不要纯黑纯白：light 的 background 用主色相近的极淡染色（例如 #FBF8F3），dark 用极深同族（例如 #171310）",
-  "- 正文/卡片/浮层对比度 >= 4.5:1；按钮文字与按钮底 >= 3:1",
+  `- 正文/卡片/浮层对比度 >= ${CONTRAST_TEXT_MIN}:1；按钮文字与按钮底 >= ${CONTRAST_UI_MIN}:1`,
   "- 只有一个强调位（primary）；accent 只用于悬停与次级面",
   "- 圆角与字距要明确表态，不要无脑用 0.5rem",
 ].join("\n");

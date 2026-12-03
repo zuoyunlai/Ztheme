@@ -30,28 +30,54 @@ const SUBSCRIPTION_READERS = new Set([
   "db/schema.ts",
   "lib/entitlements.ts",
   "actions/account.ts",
+  // 退款回收权益：这是**写路径**（把被退订单的订阅截断、把后续顺延行前移），
+  // 不是权益判定。判定仍然只走 lib/entitlements.ts。
+  "lib/refund-service.ts",
 ]);
 
 /** 允许写免费额度计数器的文件。 */
 const QUOTA_COUNTER_WRITERS = new Set(["lib/ai-usage-core.ts"]);
 
 /**
+ * 允许引用分档额度表 ai_feature_quota 的文件。
+ *
+ * 分档额度改造之后，这一列就是额度真源；谁在权益层之外改它，
+ * 额度口径就会分叉（旧门禁盯的是已经删除的 user.ai_requests_used）。
+ */
+const FEATURE_QUOTA_FILES = new Set([
+  "db/schema.ts",
+  "lib/entitlements.ts",
+  "lib/ai-usage-core.ts",
+]);
+
+/**
  * 允许在**判定路径**（lib/ 与 app/api/）里引用额度上限常量的文件。
  *
  * 新增判定分支时必须登记，否则门禁会报「未登记的额度常量使用」——
  * 这正是要拦的：某处自己写死一个 5 或 10，额度口径就分叉了。
+ *
+ * 白名单里必须有 **AI_GENERATE_FREE_LIMIT / AI_HELPER_FREE_LIMIT / AI_FEATURE_QUOTA**：
+ * 分档额度改造之后，新常量才是判定路径真正读的那几个；
+ * 只登记旧的 AI_REQUEST_FREE_TIER_LIMIT 会让新口径处于门禁盲区。
  */
 const JUDGEMENT_QUOTA_USERS = new Set([
   "lib/constants.ts",
   "lib/entitlements.ts",
   "lib/subscription.ts",
   "lib/theme-service.ts",
-  // R-06 起 generate-theme / enhance-prompt 改走 route-guard，
-  // 不再自己引用额度常量，因此移出白名单——将来谁重新引入会被这里抓住。
-  "lib/ai/route-guard.ts",
+  // 额度真源：按功能分档的配额表在这里
+  "lib/ai/features.ts",
+  // 扣减与退款读同一张 ai_feature_quota 表
+  "lib/ai-usage-core.ts",
 ]);
 
-const QUOTA_CONSTANTS = ["AI_REQUEST_FREE_TIER_LIMIT", "MAX_FREE_THEMES"];
+const QUOTA_CONSTANTS = [
+  "AI_REQUEST_FREE_TIER_LIMIT",
+  "AI_GENERATE_FREE_LIMIT",
+  "AI_HELPER_FREE_LIMIT",
+  "AI_FEATURE_QUOTA",
+  "MAX_FREE_THEMES",
+];
 
 function walk(dir, out) {
   let entries;
@@ -143,6 +169,15 @@ for (const file of files) {
       file: rel,
         line: 0,
       text: "在 entitlements 之外写免费额度计数器",
+    });
+  }
+
+  // 5. 分档额度表 ai_feature_quota 只能在登记文件里被碰
+  if (code.includes("aiFeatureQuota") && !FEATURE_QUOTA_FILES.has(rel)) {
+    findings.counter.push({
+      file: rel,
+      line: 0,
+      text: "在权益层之外读写分档额度表 ai_feature_quota",
     });
   }
 }

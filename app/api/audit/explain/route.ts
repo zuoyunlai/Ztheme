@@ -78,13 +78,11 @@ export async function POST(req: NextRequest) {
     }
 
     const model = myProvider.languageModel("prompt-enhancement");
-    const usage = await chargeAiRequest(
-      userId,
-      subscriptionCheck.isSubscribed,
-      model.modelId,
-      "audit-explain"
-    );
 
+    // 主题先解析、再扣费：主题不存在或不属于当前用户时不该扣掉一次免费额度
+    // （辅助功能只有 1 次，白扣一次等于直接劝退）。
+    let themeInput: { label: string; report: ReturnType<typeof assembleAudit>; styles: ThemeStyles } | null =
+      null;
     if (parsed.data.themeId) {
       const theme = await getViewableTheme(parsed.data.themeId);
       const styles = theme.styles as ThemeStyles;
@@ -95,13 +93,29 @@ export async function POST(req: NextRequest) {
         source: "derived",
         styles,
       });
+      themeInput = { label: theme.name, report, styles };
+    }
 
+    const usage = await chargeAiRequest(
+      userId,
+      subscriptionCheck.isSubscribed,
+      model.modelId,
+      "audit-explain"
+    );
+
+    if (themeInput) {
       const result = await runAiCall(userId, usage, () =>
         generateObject({
           model,
           schema: auditExplainSchema,
           system: AUDIT_EXPLAIN_SYSTEM,
-          prompt: JSON.stringify(buildAuditExplainInput({ label: theme.name, report, styles })),
+          prompt: JSON.stringify(
+            buildAuditExplainInput({
+              label: themeInput.label,
+              report: themeInput.report,
+              styles: themeInput.styles,
+            })
+          ),
           temperature: 0.2,
           maxOutputTokens: 900,
         })

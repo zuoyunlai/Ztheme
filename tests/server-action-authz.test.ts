@@ -131,6 +131,7 @@ test("use server 模块不得导出接受 userId 的内部写函数", async () =
   for (const name of [
     "recordAIUsage",
     "tryConsumeFreeQuota",
+    "tryConsumeFeatureQuota",
     "updateAIUsageTokens",
     "getMyAllTimeRequestCount",
   ]) {

@@ -1,3 +1,4 @@
+import { parseBearer } from "@/lib/bearer";
 import {
   MAX_SHORT_LINK_TTL_SECONDS,
   looksLikeDbToken,
@@ -31,13 +32,7 @@ export async function resolvePrivateAccess(
   });
   if (shortLived) return shortLived;
 
-  const header = request.headers.get("authorization");
-  if (!header) return null;
-
-  const [scheme, raw] = header.split(" ");
-  if (!scheme || scheme.toLowerCase() !== "bearer" || !raw) return null;
-
-  const token = raw.trim();
+  const token = parseBearer(request.headers.get("authorization"));
   if (!token) return null;
 
   if (looksLikeDbToken(token)) {

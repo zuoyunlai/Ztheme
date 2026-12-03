@@ -67,7 +67,7 @@ export function GetProDialog({ isOpen, onClose }: GetProDialogProps) {
               </ul>
 
               <p className="text-muted-foreground text-sm">
-                免费的编辑、导出与 AI 额度仍在；专业版开放后会在定价页说明权益与购买方式。
+                免费的编辑、导出与 AI 额度仍在；升级专业版可继续使用，权益与购买方式见定价页。
               </p>
             </div>
 

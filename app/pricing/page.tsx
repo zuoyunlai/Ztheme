@@ -11,11 +11,12 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/componen
 import { PageViewBeacon } from "@/components/page-view-beacon";
 import { isAlipayConfigured } from "@/lib/alipay";
 import {
-  AI_REQUEST_FREE_TIER_LIMIT,
+  AI_GENERATE_FREE_LIMIT,
   MAX_FREE_THEMES,
   PRO_PACK_DAYS,
   PRO_PACK_PRICE_CENTS,
 } from "@/lib/constants";
+import { FULL_REFUND_GRACE_DAYS, REFUND_WINDOW_DAYS } from "@/lib/refund-policy";
 import { SITE_CONTACT_EMAIL } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { FREE_SUB_FEATURES, PRO_SUB_FEATURES } from "@/utils/subscription";
@@ -52,7 +53,7 @@ export default function PricingPage() {
             选择适合你的套餐
           </h1>
           <p className="text-muted-foreground mx-auto max-w-3xl text-base text-balance md:text-lg">
-            免费版覆盖全部核心能力；专业版为 30 天时长包，一次购买，不自动续费。
+            免费版覆盖全部核心能力；专业版为 {PRO_PACK_DAYS} 天时长包，一次购买，不自动续费。
           </p>
         </section>
 
@@ -113,7 +114,7 @@ export default function PricingPage() {
                 </div>
                 <p className="text-muted-foreground text-sm">
                   {paymentConfigured
-                    ? "支付宝支付 · 一次购买，30 天有效，不自动续费"
+                    ? `支付宝支付 · 一次购买，${PRO_PACK_DAYS} 天有效，不自动续费`
                     : "支付宝独立开发者接入审核中，暂不可购买"}
                 </p>
               </CardHeader>
@@ -244,11 +245,15 @@ function pricingFaqs(paymentConfigured: boolean) {
     },
     {
       question: "我还能免费使用 Ztheme 吗？",
-      answer: `可以。免费版覆盖全部核心能力：主题定制与导出不限次数，最多保存 ${MAX_FREE_THEMES} 套主题，AI 生成最多 ${AI_REQUEST_FREE_TIER_LIMIT} 次。不付费也能做出主题并导出。`,
+      answer: `可以。免费版覆盖全部核心能力：主题定制与导出不限次数，最多保存 ${MAX_FREE_THEMES} 套主题，AI 生成最多 ${AI_GENERATE_FREE_LIMIT} 次。不付费也能做出主题并导出。`,
     },
     {
       question: "专业版提供免费试用吗？",
-      answer: `没有单独的专业版试用。但免费版本身就能用 AI 生成最多 ${AI_REQUEST_FREE_TIER_LIMIT} 次，手动调主题则不限次数。`,
+      answer: `没有单独的专业版试用。但免费版本身就能用 AI 生成最多 ${AI_GENERATE_FREE_LIMIT} 次，手动调主题则不限次数。`,
+    },
+    {
+      question: "买了之后能退吗？",
+      answer: `可以。付款后 ${REFUND_WINDOW_DAYS} 天内可申请退款：前 ${FULL_REFUND_GRACE_DAYS} 天全额退款，之后按未使用的天数比例退还。`,
     },
     {
       question: "专业版到期后，已保存的主题会怎样？",

@@ -76,6 +76,11 @@ async function main() {
       console.error("注意：本地状态未改。请先用 refund.query 复查真实结果，不要直接重试。");
       process.exit(1);
       break;
+    case "db_conflict":
+      console.error("支付宝已退款，但本地订单状态没能落库：", result.detail);
+      console.error("请人工核对订单状态后再重跑；不要再次发起退款。");
+      process.exit(1);
+      break;
   }
 }
 

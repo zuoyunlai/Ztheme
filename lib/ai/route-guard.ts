@@ -8,6 +8,7 @@ import {
   updateAIUsageTokensForUser,
 } from "@/lib/ai-usage-core";
 import { describeAiQuota, type AiFeature } from "@/lib/ai/features";
+import { parseBearer } from "@/lib/bearer";
 import { resolvePrivateAccess } from "@/lib/private-access";
 import { oauthScopesToCapabilities, resolveUserFromBearerToken } from "@/lib/oauth";
 import { looksLikeDbToken, themeTokenHasScope } from "@/lib/theme-access-token";
@@ -27,13 +28,9 @@ import { RateLimitError, SubscriptionRequiredError, UnauthorizedError } from "@/
  * 扣费就判失败。
  */
 
-/** 取出 Bearer 令牌本体。 */
+/** 取出 Bearer 令牌本体（统一解析，大小写不敏感）。 */
 function readBearerToken(header: string | null): string | null {
-  if (!header) return null;
-  const [scheme, raw] = header.split(" ");
-  if (!scheme || scheme.toLowerCase() !== "bearer" || !raw) return null;
-  const token = raw.trim();
-  return token || null;
+  return parseBearer(header);
 }
 
 /** 是不是 theme-access 的签名令牌（v1./v2. 开头）。 */
@@ -162,7 +159,7 @@ export async function chargeAiRequest(
  *
  * 额度是「先占后调」的（客户端中途断开也计费，防刷流），但这覆盖不了
  * 服务端失败——provider 超时、5xx、schema 校验不通过时，用户既没拿到
- * 结果又被扣掉一次免费额度。免费额度只有 AI_REQUEST_FREE_TIER_LIMIT 次，
+ * 结果又被扣掉一次免费额度。免费额度只有几次（生成 3 次、辅助各 1 次），
  * 这种白扣会直接劝退付费转化。
  */
 export async function runAiCall<T>(

@@ -105,3 +105,61 @@ export function buildRefundRequestNo(outTradeNo: string, now: Date = new Date())
   const rand = Math.random().toString(36).slice(2, 8);
   return `rf_${outTradeNo}_${stamp}${rand}`;
 }
+
+/** 参与重算的一条订阅（只需要周期与 id）。 */
+export interface StackedSubscriptionPeriod {
+  id: string;
+  currentPeriodStart: Date;
+  currentPeriodEnd: Date;
+}
+
+/**
+ * 退款后重算后续订阅行。
+ *
+ * 为什么需要：开通是**顺延**的——第二单从第一单的到期时间往后接
+ * （见 lib/payment-service.ts 的 grantSubscriptionForPaidOrder）。
+ * 退第一单时如果只把那行截断，第二单仍然按旧到期时间生效，
+ * 用户就白拿了「第一单未使用的那些天」。
+ *
+ * 规则：被退订单未使用的天数（unusedDays）必须从后续行里扣掉，
+ * 后续行整体前移同样天数，但**每行自己的时长不变**。
+ * 只有承接了被退订单剩余天数的行才受影响（start ≤ 被退行的 end），
+ * 之后与之无关的行保持原样。
+ *
+ * 纯函数：不读库、不看环境，便于测试与人工核对。
+ */
+export function planStackedShift(options: {
+  refunded: StackedSubscriptionPeriod;
+  /** 后续订阅行，按创建时间升序 */
+  laterRows: StackedSubscriptionPeriod[];
+  /** 被退订单未使用的天数 */
+  unusedDays: number;
+}): StackedSubscriptionPeriod[] {
+  const shiftMs = Math.max(0, Math.floor(options.unusedDays)) * DAY_MS;
+  if (shiftMs === 0) return [];
+
+  const updates: StackedSubscriptionPeriod[] = [];
+
+  // 后续行是一条**首尾相接的链**：第一行接在被退行的到期时间上，
+  // 每一行的开始时间等于上一行的结束时间。链条在哪儿断掉，
+  // 后面的行就与本次退款无关（不会被前移）。
+  let chainEnd = options.refunded.currentPeriodEnd;
+
+  for (const row of options.laterRows) {
+    if (row.currentPeriodStart.getTime() > chainEnd.getTime()) break;
+
+    const lengthMs = row.currentPeriodEnd.getTime() - row.currentPeriodStart.getTime();
+    const newEnd = new Date(row.currentPeriodEnd.getTime() - shiftMs);
+    const newStart = new Date(newEnd.getTime() - lengthMs);
+
+    updates.push({
+      id: row.id,
+      currentPeriodStart: newStart,
+      currentPeriodEnd: newEnd,
+    });
+
+    chainEnd = row.currentPeriodEnd;
+  }
+
+  return updates;
+}

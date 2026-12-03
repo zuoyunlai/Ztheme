@@ -5,6 +5,7 @@ import {
   FULL_REFUND_GRACE_DAYS,
   REFUND_WINDOW_DAYS,
   buildRefundRequestNo,
+  planStackedShift,
   quoteRefund,
 } from "../lib/refund-policy";
 
@@ -75,4 +76,69 @@ test("退款请求号唯一：同一订单多次退款不会撞号", () => {
   assert.ok(a.startsWith("rf_ORDER1_"));
   // 长度在支付宝限制内（64 字符）
   assert.ok(a.length < 64);
+});
+
+/**
+ * 叠加订阅的退款重算。
+ *
+ * 开通是顺延的：B 从 A 的到期时间往后接。退 A 时如果只把 A 截断，
+ * B 仍然按旧到期时间生效，用户就白拿了 A 没用的那些天。
+ */
+test("退旧单时后续叠加行整体前移同样天数，各行时长不变", () => {
+  const refunded = {
+    id: "alipay_A",
+    currentPeriodStart: at(0),
+    currentPeriodEnd: at(30),
+  };
+  const later = [{ id: "alipay_B", currentPeriodStart: at(30), currentPeriodEnd: at(60) }];
+
+  // 第 5 天退款：A 未使用 25 天 → B 整体前移 25 天（30..60 → 5..35）
+  const shift = planStackedShift({ refunded, laterRows: later, unusedDays: 25 });
+  assert.equal(shift.length, 1);
+  assert.equal(shift[0].currentPeriodStart.getTime(), at(5).getTime());
+  assert.equal(shift[0].currentPeriodEnd.getTime(), at(35).getTime());
+});
+
+test("叠加两单时两行一起前移，且行与行仍然首尾相接", () => {
+  const refunded = {
+    id: "alipay_A",
+    currentPeriodStart: at(0),
+    currentPeriodEnd: at(30),
+  };
+  const later = [
+    { id: "alipay_B", currentPeriodStart: at(30), currentPeriodEnd: at(60) },
+    { id: "alipay_C", currentPeriodStart: at(60), currentPeriodEnd: at(90) },
+  ];
+
+  const shift = planStackedShift({ refunded, laterRows: later, unusedDays: 26 });
+  assert.equal(shift.length, 2);
+  assert.equal(shift[0].currentPeriodStart.getTime(), at(4).getTime());
+  assert.equal(shift[0].currentPeriodEnd.getTime(), at(34).getTime());
+  assert.equal(shift[1].currentPeriodStart.getTime(), at(34).getTime());
+  assert.equal(shift[1].currentPeriodEnd.getTime(), at(64).getTime());
+});
+
+test("没有承接关系的行不受退款影响", () => {
+  const refunded = {
+    id: "alipay_A",
+    currentPeriodStart: at(0),
+    currentPeriodEnd: at(30),
+  };
+  // 这行从第 40 天才开始，与 A 没有重叠
+  const later = [{ id: "alipay_X", currentPeriodStart: at(40), currentPeriodEnd: at(70) }];
+
+  const shift = planStackedShift({ refunded, laterRows: later, unusedDays: 25 });
+  assert.equal(shift.length, 0);
+});
+
+test("未使用的天数为 0 时不动任何行", () => {
+  const refunded = {
+    id: "alipay_A",
+    currentPeriodStart: at(0),
+    currentPeriodEnd: at(30),
+  };
+  const later = [{ id: "alipay_B", currentPeriodStart: at(30), currentPeriodEnd: at(60) }];
+
+  const shift = planStackedShift({ refunded, laterRows: later, unusedDays: 0 });
+  assert.equal(shift.length, 0);
 });

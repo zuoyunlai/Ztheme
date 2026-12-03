@@ -77,7 +77,7 @@ async function handleAuthorizationCode(body: FormData, req: Request) {
     .from(oauthAuthorizationCode)
     .where(
       and(
-        eq(oauthAuthorizationCode.code, code),
+        eq(oauthAuthorizationCode.codeHash, hashToken(code)),
         eq(oauthAuthorizationCode.appId, app.id),
         isNull(oauthAuthorizationCode.usedAt)
       )
@@ -193,11 +193,30 @@ async function handleRefreshToken(body: FormData, req: Request) {
   // 原子占用旧刷新令牌：并发重放只能有一个请求拿到轮换权
   const claimed = await claimRefreshToken(tokenRecord.id);
   if (!claimed) {
+    // 刷新令牌重放：按 OAuth 2.1 / BCP 撤销整条令牌家族。
+    // 只回错误不撤令牌的话，攻击者已拿到的新令牌（30 天）会一直有效，
+    // 合法用户只会看到偶发登录异常。
+    await db
+      .update(oauthToken)
+      .set({ revokedAt: new Date(), updatedAt: new Date() })
+      .where(
+        and(
+          eq(oauthToken.appId, app.id),
+          eq(oauthToken.userId, tokenRecord.userId),
+          isNull(oauthToken.revokedAt)
+        )
+      );
+    console.warn("[oauth] 刷新令牌重放，已撤销该应用下的令牌家族", {
+      appId: app.id,
+      userId: tokenRecord.userId,
+    });
     return oauthError("invalid_grant", "Refresh token already used");
   }
 
   // Issue new token pair
   const tokenResponse = await createTokenPair(app.id, tokenRecord.userId, tokenRecord.scopes);
 
-  return Response.json(tokenResponse);
+  return Response.json(tokenResponse, {
+    headers: { "Cache-Control": "no-store", Pragma: "no-cache" },
+  });
 }

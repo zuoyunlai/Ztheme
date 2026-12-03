@@ -25,6 +25,7 @@ export async function GET(req: NextRequest) {
       id: userTable.id,
       name: userTable.name,
       email: userTable.email,
+      emailVerified: userTable.emailVerified,
       image: userTable.image,
     })
     .from(userTable)
@@ -39,6 +40,8 @@ export async function GET(req: NextRequest) {
     sub: profile.id,
     name: profile.name,
     email: profile.email,
+    // 邮箱目前**未经验证**（未接邮件验证）：依赖方不能拿它做身份绑定或发信。
+    email_verified: profile.emailVerified,
     picture: profile.image,
   });
 }

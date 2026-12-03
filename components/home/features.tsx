@@ -3,7 +3,7 @@
 import { BrainCircuit, Code, Contrast, FileCode, Layers, Paintbrush } from "lucide-react";
 import { motion } from "motion/react";
 
-import { AI_REQUEST_FREE_TIER_LIMIT } from "@/lib/constants";
+import { AI_GENERATE_FREE_LIMIT } from "@/lib/constants";
 
 const features = [
   {
@@ -37,7 +37,7 @@ const features = [
   },
   {
     title: "AI 主题生成",
-    description: `上传一张图片或写一段提示词就能生成主题；登录后提供 ${AI_REQUEST_FREE_TIER_LIMIT} 次免费额度。`,
+    description: `上传一张图片或写一段提示词就能生成主题；登录后提供 ${AI_GENERATE_FREE_LIMIT} 次免费额度。`,
     icon: <BrainCircuit className="size-6" />,
   },
 ];

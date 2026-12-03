@@ -10,6 +10,7 @@ import { toast } from "@/components/ui/use-toast";
 import { authClient } from "@/lib/auth-client";
 import { useEditorStore } from "@/store/editor-store";
 import { useAuthStore } from "@/store/auth-store";
+import { PRO_UPSELL_HINT_SHORT } from "@/utils/pro-upsell";
 import { applyGeneratedTheme } from "@/hooks/use-apply-generated-theme";
 import type { ThemeStyles } from "@/types/theme";
 
@@ -62,7 +63,7 @@ export function ExtractForm() {
         }
         throw new Error(
           res.status === 402
-            ? "免费额度已用完，专业版开放后可继续使用。"
+            ? PRO_UPSELL_HINT_SHORT
             : (data as { message?: string } | null)?.message ?? "提取失败，请稍后再试。"
         );
       }

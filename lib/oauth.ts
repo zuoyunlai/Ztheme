@@ -7,6 +7,7 @@ import {
 import { eq, and, isNull } from "drizzle-orm";
 import { randomBytes, createHash, timingSafeEqual } from "crypto";
 import { NextRequest } from "next/server";
+import { parseBearer } from "@/lib/bearer";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import bcrypt from "bcryptjs";
 import cuid from "cuid";
@@ -162,9 +163,8 @@ export async function createTokenPair(appId: string, userId: string, scopes: str
 export async function resolveUserFromBearerToken(
   authHeader: string | null
 ): Promise<{ userId: string; scopes: string[] } | null> {
-  if (!authHeader?.startsWith("Bearer ")) return null;
-
-  const token = authHeader.slice(7);
+  const token = parseBearer(authHeader);
+  if (!token) return null;
   const tokenHash = hashToken(token);
 
   const [record] = await db
@@ -245,7 +245,17 @@ export async function authenticateClient(clientId: string, clientSecret: string)
 // --- JSON error responses ---
 
 export function oauthError(error: string, description: string, status: number = 400) {
-  return Response.json({ error, error_description: description }, { status });
+  // RFC 6749 §5.1：令牌响应不得被缓存
+  return Response.json(
+    { error, error_description: description },
+    {
+      status,
+      headers: {
+        "Cache-Control": "no-store",
+        Pragma: "no-cache",
+      },
+    }
+  );
 }
 
 /**
@@ -264,18 +274,25 @@ export async function oauthRateLimit(
   limit: number,
   options: { clientId?: string } = {}
 ): Promise<Response | null> {
-  const keys: string[] = [];
+  const dimensions: { key: string; limit: number }[] = [];
   const ip = clientIp(req.headers);
-  if (ip) keys.push(`${bucket}:ip:${ip}`);
-  if (options.clientId) keys.push(`${bucket}:client:${options.clientId}`);
+  if (ip) dimensions.push({ key: `${bucket}:ip:${ip}`, limit });
+  if (options.clientId) dimensions.push({ key: `${bucket}:client:${options.clientId}`, limit });
 
   // 兜底：一个可信维度都没有时退回共享桶。
-  // 直连部署（TRUSTED_PROXY_HOPS=0）就是这个形态——改动前所有请求也落在
-  // 同一个 "anonymous" 桶里。不限流等于没有闸门，宁可粗一点也不能没有。
-  if (keys.length === 0) keys.push(`${bucket}:shared`);
+  // 直连部署（TRUSTED_PROXY_HOPS=0）且请求里没有 client_id 时会走到这里。
+  // 与正常桶同额度会让任意匿名请求者用几十个请求锁死全站，所以这里放宽 10 倍：
+  // 仍能挡住脚本级洪泛，但不至于误伤所有人。
+  if (dimensions.length === 0) {
+    dimensions.push({ key: `${bucket}:shared`, limit: Math.max(limit * 10, 300) });
+  }
 
-  for (const key of keys) {
-    const result = await rateLimit(key, { limit, windowSeconds: 60 }, { failClosed: true });
+  for (const dimension of dimensions) {
+    const result = await rateLimit(
+      dimension.key,
+      { limit: dimension.limit, windowSeconds: 60 },
+      { failClosed: true }
+    );
     if (!result.success) {
       return Response.json(
         { error: "rate_limited", error_description: "Too many requests" },

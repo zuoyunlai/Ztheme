@@ -6,7 +6,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { AI_REQUEST_FREE_TIER_LIMIT } from "@/lib/constants";
+import { AI_GENERATE_FREE_LIMIT } from "@/lib/constants";
 import { motion } from "motion/react";
 
 const faqs = [
@@ -19,7 +19,7 @@ const faqs = [
     question: "免费吗？",
     answer:
       "核心编辑与导出完全免费：全部内置预设、品牌 token、对比度与 CJK 校验、CSS 与 registry 导出都不收费。AI 生成需要登录，提供 " +
-      AI_REQUEST_FREE_TIER_LIMIT +
+      AI_GENERATE_FREE_LIMIT +
       " 次免费额度。",
   },
   {

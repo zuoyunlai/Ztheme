@@ -92,7 +92,18 @@ export async function POST(req: NextRequest) {
         amountCents,
         rawNotify: JSON.stringify(params),
       });
-      return result === "not_found" ? text(FAILURE, 400) : text(SUCCESS);
+      if (result === "not_found") return text(FAILURE, 400);
+      if (result === "user_deleted") {
+        // 钱到账了但账号已删除：不能发权益，也不该让支付宝无限重试。
+        // 留一条错误日志给维护者人工退款。
+        logError(new Error("已删号用户的支付通知，需要人工退款"), {
+          action: "alipay-notify-user-deleted",
+          outTradeNo: params.out_trade_no,
+          tradeNo: params.trade_no,
+        });
+        return text(SUCCESS);
+      }
+      return text(SUCCESS);
     }
 
     if (params.trade_status === "TRADE_CLOSED") {

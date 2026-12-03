@@ -107,3 +107,65 @@ test("支付宝时长包：开通、幂等与续期", async (t) => {
     "续期应从原到期时间往后顺延"
   );
 });
+
+test("已退款订单收到迟到的成功通知：不重新发放权益，也不报冲突", async (t) => {
+  const client = new PGlite();
+  const database = drizzle({ client });
+  await migrate(database, { migrationsFolder: "drizzle" });
+  resetDbForTests(database);
+
+  t.after(async () => {
+    resetDbForTests(null);
+    await client.close();
+  });
+
+  const now = new Date();
+  await database.insert(user).values({
+    id: "refunded-payer",
+    name: "退款用户",
+    email: "refunded@example.com",
+    emailVerified: false,
+    createdAt: now,
+    updatedAt: now,
+  });
+
+  const { createProOrder, grantSubscriptionForPaidOrder } = await import(
+    "../lib/payment-service"
+  );
+  const { paymentOrder } = await import("../db/schema");
+
+  const order = await createProOrder("refunded-payer");
+  assert.equal(
+    await grantSubscriptionForPaidOrder({
+      outTradeNo: order.id,
+      tradeNo: "trade-refund",
+      amountCents: PRO_PACK_PRICE_CENTS,
+    }),
+    "granted"
+  );
+
+  // 模拟退款完成：订单与订阅都已是 refunded
+  await database
+    .update(paymentOrder)
+    .set({ status: "refunded", refundCents: PRO_PACK_PRICE_CENTS })
+    .where(eq(paymentOrder.id, order.id));
+  await database
+    .update(subscription)
+    .set({ status: "refunded", endedAt: now })
+    .where(eq(subscription.id, `alipay_${order.id}`));
+
+  // 迟到的成功通知：必须返回 already（而不是抛主键冲突让支付宝无限重试）
+  const late = await grantSubscriptionForPaidOrder({
+    outTradeNo: order.id,
+    tradeNo: "trade-refund",
+    amountCents: PRO_PACK_PRICE_CENTS,
+  });
+  assert.equal(late, "already");
+
+  const rows = await database
+    .select()
+    .from(subscription)
+    .where(eq(subscription.userId, "refunded-payer"));
+  assert.equal(rows.length, 1, "不能因为重复通知多出一条订阅");
+  assert.equal(rows[0].status, "refunded");
+});

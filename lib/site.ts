@@ -13,6 +13,21 @@ export function absoluteUrl(path = "/"): string {
   return new URL(path, SITE_URL).toString();
 }
 
+/**
+ * 对外地址是否指向本机。
+ *
+ * 支付宝的 notify_url / return_url 必须能被外网访问；生产环境落到
+ * localhost 意味着「用户能付款、通知永远收不到」。调用方据此拒绝下单。
+ */
+export function isLocalSiteUrl(): boolean {
+  try {
+    const host = new URL(SITE_URL).hostname;
+    return host === "localhost" || host === "127.0.0.1" || host === "::1" || host === "[::1]";
+  } catch {
+    return true;
+  }
+}
+
 /** 对外联系邮箱（页脚等处使用） */
 export const SITE_CONTACT_EMAIL = "zuoyunlai@outlook.com";
 

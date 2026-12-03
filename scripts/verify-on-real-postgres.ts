@@ -119,7 +119,7 @@ async function main() {
     check("0015：ai_usage.created_at 索引", indexNames.some((n) => n.includes("created_at")));
     check("0015：oauth_authorization_code.expires_at 索引", indexNames.some((n) => n.includes("expires_at")));
 
-    // ---------- 2. 并发额度占用 ----------
+    // ---------- 2. 并发额度占用（按功能分档的真路径） ----------
     console.log("\n[2] 免费额度占用的并发封顶（真实多连接）");
     const { resetDbForTests } = await import("../db");
     resetDbForTests(db);
@@ -136,18 +136,27 @@ async function main() {
       updatedAt: now,
     });
 
-    const { tryConsumeFreeQuota, refundAiUsage } = await import("../lib/ai-usage-core");
+    // 额度改造之后，真源是 ai_feature_quota（按功能分档）。
+    // 这里必须测**新路径**：老计数器 user.ai_requests_used 已不参与判定。
+    const { tryConsumeFeatureQuota, refundAiUsage } = await import("../lib/ai-usage-core");
     const results = await Promise.all(
       Array.from({ length: 12 }, () =>
-        tryConsumeFreeQuota({ userId: "pg-user", quota: 5, modelId: "test-model" })
+        tryConsumeFeatureQuota({
+          userId: "pg-user",
+          feature: "generate-theme",
+          quota: 5,
+          modelId: "test-model",
+        })
       )
     );
     const succeeded = results.filter(Boolean).length;
     check("12 个并发请求只成功 5 个", succeeded === 5, `实际成功 ${succeeded}`);
 
-    const counter = await pool.query('select ai_requests_used from "user" where id = $1', ["pg-user"]);
-    check("计数器 = 5", Number(counter.rows[0]?.ai_requests_used) === 5,
-      `实际 ${counter.rows[0]?.ai_requests_used}`);
+    const quotaRow = await pool.query(
+      'select used from ai_feature_quota where user_id = $1 and feature = $2',
+      ["pg-user", "generate-theme"]
+    );
+    check("分档计数器 = 5", Number(quotaRow.rows[0]?.used) === 5, `实际 ${quotaRow.rows[0]?.used}`);
 
     const usageRows = await pool.query(
       'select count(*)::int as c from ai_usage where user_id = $1', ["pg-user"]
@@ -165,32 +174,40 @@ async function main() {
 
     check("首次退款成功", (await refundAiUsage("pg-user", usageId)) === true);
     const afterRefund = await pool.query(
-      'select ai_requests_used from "user" where id = $1', ["pg-user"]
+      'select used from ai_feature_quota where user_id = $1 and feature = $2',
+      ["pg-user", "generate-theme"]
     );
-    check("计数器回到 4", Number(afterRefund.rows[0]?.ai_requests_used) === 4,
-      `实际 ${afterRefund.rows[0]?.ai_requests_used}`);
+    check("分档计数器回到 4", Number(afterRefund.rows[0]?.used) === 4,
+      `实际 ${afterRefund.rows[0]?.used}`);
 
     check("重复退款无效", (await refundAiUsage("pg-user", usageId)) === false);
     const afterSecond = await pool.query(
-      'select ai_requests_used from "user" where id = $1', ["pg-user"]
+      'select used from ai_feature_quota where user_id = $1 and feature = $2',
+      ["pg-user", "generate-theme"]
     );
-    check("计数器仍为 4（没被减成负数）", Number(afterSecond.rows[0]?.ai_requests_used) === 4,
-      `实际 ${afterSecond.rows[0]?.ai_requests_used}`);
+    check("分档计数器仍为 4（没被减成负数）", Number(afterSecond.rows[0]?.used) === 4,
+      `实际 ${afterSecond.rows[0]?.used}`);
 
     // ---------- 4. 退款期间并发占用不超用 ----------
     console.log("\n[4] 退款与并发占用交错时仍不超用");
     const mixed = await Promise.all([
       refundAiUsage("pg-user", usageId),
       ...Array.from({ length: 8 }, () =>
-        tryConsumeFreeQuota({ userId: "pg-user", quota: 5, modelId: "test-model" })
+        tryConsumeFeatureQuota({
+          userId: "pg-user",
+          feature: "generate-theme",
+          quota: 5,
+          modelId: "test-model",
+        })
       ),
     ]);
     const consumed = mixed.slice(1).filter(Boolean).length;
-    const finalCounter = await pool.query(
-      'select ai_requests_used from "user" where id = $1', ["pg-user"]
+    const finalQuota = await pool.query(
+      'select used from ai_feature_quota where user_id = $1 and feature = $2',
+      ["pg-user", "generate-theme"]
     );
-    const finalValue = Number(finalCounter.rows[0]?.ai_requests_used);
-    check("计数器始终在 [0, 5] 区间", finalValue >= 0 && finalValue <= 5, `最终 ${finalValue}`);
+    const finalValue = Number(finalQuota.rows[0]?.used);
+    check("分档计数器始终在 [0, 5] 区间", finalValue >= 0 && finalValue <= 5, `最终 ${finalValue}`);
     check("并发占用没有超限", consumed <= 5, `成功 ${consumed}`);
   } finally {
     await close();

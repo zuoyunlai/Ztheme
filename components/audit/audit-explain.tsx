@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/use-toast";
 import { authClient } from "@/lib/auth-client";
 import { useAuthStore } from "@/store/auth-store";
+import { PRO_UPSELL_HINT_SHORT } from "@/utils/pro-upsell";
 import type { AuditExplain } from "@/lib/ai/assist-schemas";
 
 /**
@@ -43,7 +44,7 @@ export function AuditExplainPanel({ themeId }: { themeId: string }) {
         }
         throw new Error(
           res.status === 402
-            ? "免费额度已用完，专业版开放后可继续使用。"
+            ? PRO_UPSELL_HINT_SHORT
             : data?.message ?? "暂时无法生成解释，请稍后再试。"
         );
       }

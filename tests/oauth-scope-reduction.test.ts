@@ -1,6 +1,7 @@
 import { resetDbForTests } from "../db";
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createHash } from "node:crypto";
 
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
@@ -47,7 +48,7 @@ test("授权码里的 scope 超出应用当前注册范围时不能兑换", asyn
   });
   await database.insert(oauthAuthorizationCode).values({
     id: "scope-code",
-    code: "scope-escalated-code",
+    codeHash: createHash("sha256").update("scope-escalated-code").digest("hex"),
     appId: "scope-app",
     userId: "scope-user",
     scopes: ["themes:read", "themes:write"],

@@ -125,7 +125,14 @@ test("授权 GET 不再直接签发授权码，必须经过同意页", async (t)
     body.set("decision", "approve");
     if (withSession) globalRef.__testHeaders = new Headers({ cookie });
     else delete globalRef.__testHeaders;
-    return POST(new NextRequest("http://localhost/api/oauth/authorize", { method: "POST", body }));
+    return POST(
+      new NextRequest("http://localhost/api/oauth/authorize", {
+        method: "POST",
+        // 同意动作要求本站 Origin（CSRF 防线）
+        headers: { origin: "http://localhost", "sec-fetch-site": "same-origin" },
+        body,
+      })
+    );
   };
 
   // 只读应用请求 themes:write → 拒绝，且不签发 code

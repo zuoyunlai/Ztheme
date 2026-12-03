@@ -5,7 +5,7 @@ import { aiUsage } from "@/db/schema";
 import { getCurrentUserId } from "@/lib/shared";
 import { getDaysSinceEpoch, getUsageWindowStartDay } from "@/lib/ai-usage-core";
 import { ValidationError } from "@/types/errors";
-import { and, count, eq, gte, sql } from "drizzle-orm";
+import { and, count, eq, gte, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 
 // Schema for timeframe validation
@@ -52,7 +52,14 @@ export async function getMyUsageStats(timeframe: Timeframe): Promise<UsageStats>
     const [row] = await db
       .select({ requests: count() })
       .from(aiUsage)
-      .where(and(eq(aiUsage.userId, userId), windowFilter));
+      .where(
+        and(
+          eq(aiUsage.userId, userId),
+          windowFilter,
+          // refunded 是失败并已退还额度的调用，不计入用户发起的请求数
+          ne(aiUsage.tier, "refunded")
+        )
+      );
 
     return {
       requests: Number(row?.requests ?? 0),
@@ -85,7 +92,13 @@ export async function getMyUsageChartData(timeframe: Timeframe): Promise<ChartDa
           total: count(),
         })
         .from(aiUsage)
-        .where(and(eq(aiUsage.userId, userId), gte(aiUsage.createdAt, new Date(startTime))))
+        .where(
+          and(
+            eq(aiUsage.userId, userId),
+            gte(aiUsage.createdAt, new Date(startTime)),
+            ne(aiUsage.tier, "refunded")
+          )
+        )
         .groupBy(sql`floor(extract(epoch from ${aiUsage.createdAt}) / 3600)`);
 
       const byHour = new Map(rows.map((r) => [Number(r.hour), Number(r.total)]));
@@ -113,7 +126,13 @@ export async function getMyUsageChartData(timeframe: Timeframe): Promise<ChartDa
     const rows = await db
       .select({ day: aiUsage.daysSinceEpoch, total: count() })
       .from(aiUsage)
-      .where(and(eq(aiUsage.userId, userId), gte(aiUsage.daysSinceEpoch, startDay.toString())))
+      .where(
+        and(
+          eq(aiUsage.userId, userId),
+          gte(aiUsage.daysSinceEpoch, startDay.toString()),
+          ne(aiUsage.tier, "refunded")
+        )
+      )
       .groupBy(aiUsage.daysSinceEpoch);
 
     const byDay = new Map(rows.map((r) => [Number(r.day), Number(r.total)]));

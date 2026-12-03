@@ -39,16 +39,17 @@ export function AIChatForm({
     isInitializing,
   } = useAIChatForm();
 
-  const { checkValidSession, checkValidSubscription } = useGuards();
+  const { checkValidSession, checkValidSubscription, checkValidAiFeature } = useGuards();
   const { subscriptionStatus } = useSubscription();
   const isPro = subscriptionStatus?.isSubscribed ?? false;
-  const hasFreeRequestsLeft = (subscriptionStatus?.requestsRemaining ?? 0) > 0;
+  // 润色有自己的一档额度（辅助功能各 1 次），不能用「生成还剩几次」判断
+  const canEnhance = isPro || (subscriptionStatus?.byFeature?.["enhance-prompt"]?.remaining ?? 0) > 0;
 
   const { startEnhance, stopEnhance, enhancedPromptAsJsonContent, isEnhancingPrompt } =
     useAIEnhancePrompt();
 
   const handleEnhancePrompt = () => {
-    if (!checkValidSession() || !checkValidSubscription()) return;
+    if (!checkValidSession() || !checkValidAiFeature("enhance-prompt")) return;
 
     // Only send images that are not loading, and strip loading property
     const images = uploadedImages.filter((img) => !img.loading).map(({ url }) => ({ url }));
@@ -112,7 +113,7 @@ export function AIChatForm({
           </div>
 
           <div className="flex items-center gap-2">
-            {(isPro || hasFreeRequestsLeft) && promptData?.content ? (
+            {canEnhance && promptData?.content ? (
               <EnhancePromptButton
                 isEnhancing={isEnhancingPrompt}
                 onStart={handleEnhancePrompt}

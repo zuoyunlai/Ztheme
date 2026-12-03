@@ -14,8 +14,8 @@ import { AI_FEATURE_QUOTA, type AiFeature } from "@/lib/ai/features";
  * 三条规则：
  * 1. **到期即回收**：只认 status='active' **且** currentPeriodEnd > now。
  *    旧的判定只看 status，过期的订阅会永久有效——付费墙一上线这就是漏收。
- * 2. **免费额度只计免费消耗**：计数器是 user.ai_requests_used，
- *    只在 free 档递增；Pro 期间的用量不计入，用户降级后仍有完整免费额度。
+ * 2. **免费额度按功能分档**：真源是 `ai_feature_quota` 表（每功能一行）。
+ *    `user.ai_requests_used` 只记历史总次数，**不参与判定**。
  * 3. **不依赖支付服务商**：判定只看 status 与到期时间，
  *    手动开通 / 微信 / 支付宝产出的记录对判定层是同一种东西（见 ADR-0001）。
  */
@@ -29,11 +29,11 @@ export interface EntitlementSnapshot {
   /** 免费额度已消耗（所有 AI 功能加总，展示用）。 */
   freeAiRequestsUsed: number;
   /**
-   * 兼容字段：**生成主题**的免费剩余次数。
+   * **生成主题**这一档的免费剩余次数。
    *
-   * 改造前全站只有一个免费额度，这个字段就是它。现在额度按功能分档，
-   * 保留它表示「最能代表产品价值的那一项」的剩余——UI 上说的
-   * 「免费额度还剩几次」指的也是生成。
+   * 额度按功能分档之后，「还剩几次」不再是一个数——生成 3 次、
+   * 辅助功能各 1 次。UI 上说的「免费额度还剩几次」指的也是生成，
+   * 所以这个字段与 `freeAiByFeature["generate-theme"].remaining` 是同一个值。
    */
   freeAiRequestsRemaining: number;
   /** 按功能的额度明细。Pro 恒为 Infinity。 */
@@ -77,17 +77,11 @@ export async function isProUser(userId: string, executor: DbExecutor = db): Prom
 }
 
 /**
- * 免费额度已消耗。
+ * 免费额度已消耗（**所有功能加总**，展示用）。
  *
- * 数据源是 user.ai_requests_used，而不是 ai_usage 行数——
- * ai_usage 是用量流水（Pro 期也写），拿它当额度计数器会把 Pro 用量算进免费额度。
- */
-/**
- * 免费额度消耗（所有功能加总）。
- *
- * R-付费墙改造后，额度的**唯一真源**是 ai_feature_quota 表——每个功能
- * 一份额度，`user.ai_requests_used` 不再是判定依据（它只记历史总次数）。
- * 这里必须读同一张表，否则「前置提示」和「实际扣费」会看到两个不同的数。
+ * 数据源是 `ai_feature_quota`：额度按功能分档（生成 3 次、辅助各 1 次），
+ * 每一档一行。加总值只适合做「一共用了几次」这类展示，
+ * **不能**拿去减某一个功能的上限——要按功能判断请用 `getFreeAiByFeature`。
  */
 export async function getFreeAiRequestsUsed(
   userId: string,

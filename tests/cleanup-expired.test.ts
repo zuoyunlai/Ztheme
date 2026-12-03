@@ -1,6 +1,7 @@
 import { resetDbForTests } from "../db";
 import assert from "node:assert/strict";
 import test, { after, before } from "node:test";
+import { createHash } from "node:crypto";
 
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
@@ -69,7 +70,7 @@ test("过期数据清理只删已失效的行，有效的留下", async () => {
   await database.insert(oauthAuthorizationCode).values([
     {
       id: "code-expired",
-      code: "code-expired",
+      codeHash: createHash("sha256").update("code-expired").digest("hex"),
       appId: "cleanup-app",
       userId: "cleanup-user",
       scopes: ["themes:read"],
@@ -79,7 +80,7 @@ test("过期数据清理只删已失效的行，有效的留下", async () => {
     },
     {
       id: "code-valid",
-      code: "code-valid",
+      codeHash: createHash("sha256").update("code-valid").digest("hex"),
       appId: "cleanup-app",
       userId: "cleanup-user",
       scopes: ["themes:read"],

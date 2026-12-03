@@ -119,7 +119,8 @@ test("PAT 带 ai scope，可以当 AI 身份", async () => {
     updatedAt: now,
   });
 
-  const token = await createDbToken("owner-4", "测试用");
+  const { token, expiresAt } = await createDbToken("owner-4", "测试用");
+  assert.ok(expiresAt.getTime() > Date.now(), "长期令牌必须有到期时间");
   const verified = await verifyDbToken(token);
   assert.ok(verified);
   assert.equal(verified.userId, "owner-4");

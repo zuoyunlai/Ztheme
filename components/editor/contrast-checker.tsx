@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/revola";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
+import { CONTRAST_TEXT_MIN } from "@/utils/preset-rules";
 import { ThemeStyleProps } from "@/types/theme";
 import { AlertTriangle, Check, Moon, Sun } from "lucide-react";
 import { useState } from "react";
@@ -23,7 +24,9 @@ type ContrastCheckerProps = {
   onOpenChange: (open: boolean) => void;
 };
 
-const MIN_CONTRAST_RATIO = 4.5;
+// 面板自查用正文级阈值。面板的配对集合与公开契约不同（见下方说明），
+// 所以这里显式命名，避免被误读成「面板判定就是 verified 判定」。
+const PANEL_MIN_CONTRAST_RATIO = CONTRAST_TEXT_MIN;
 
 type ColorCategory = "content" | "interactive" | "functional";
 
@@ -160,7 +163,7 @@ const ContrastChecker = ({ currentStyles, open, onOpenChange }: ContrastCheckerP
 
   // 无法判定（NaN）不计入 Issues：它既不是问题也不是通过，单独在卡片上显示 N/A
   const totalIssues = contrastResults?.filter(
-    (result) => !Number.isNaN(result.contrastRatio) && result.contrastRatio < MIN_CONTRAST_RATIO
+    (result) => !Number.isNaN(result.contrastRatio) && result.contrastRatio < PANEL_MIN_CONTRAST_RATIO
   ).length;
 
   const filteredPairs =
@@ -171,7 +174,7 @@ const ContrastChecker = ({ currentStyles, open, onOpenChange }: ContrastCheckerP
           return (
             result &&
             !Number.isNaN(result.contrastRatio) &&
-            result.contrastRatio < MIN_CONTRAST_RATIO
+            result.contrastRatio < PANEL_MIN_CONTRAST_RATIO
           );
         });
 
@@ -198,7 +201,7 @@ const ContrastChecker = ({ currentStyles, open, onOpenChange }: ContrastCheckerP
           <ResponsiveDialogHeader className="text-left">
             <ResponsiveDialogTitle>对比度检查</ResponsiveDialogTitle>
             <ResponsiveDialogDescription>
-              面板按当前模式做快速自查：配对与阈值和公开契约不同，也不覆盖暗色模式、品牌集与 APCA，因此不参与 verified 判定。WCAG 2.0 AA 要求对比度至少为 {MIN_CONTRAST_RATIO}:1{" • "}
+              面板按当前模式做快速自查：配对与阈值和公开契约不同，也不覆盖暗色模式、品牌集与 APCA，因此不参与 verified 判定。WCAG 2.0 AA 要求对比度至少为 {PANEL_MIN_CONTRAST_RATIO}:1{" • "}
               <a
                 href="https://www.w3.org/TR/WCAG21/"
                 target="_blank"
@@ -267,7 +270,7 @@ const ContrastChecker = ({ currentStyles, open, onOpenChange }: ContrastCheckerP
                     const judged =
                       result?.contrastRatio !== undefined &&
                       !Number.isNaN(result.contrastRatio);
-                    const isValid = judged && result!.contrastRatio >= MIN_CONTRAST_RATIO;
+                    const isValid = judged && result!.contrastRatio >= PANEL_MIN_CONTRAST_RATIO;
                     const contrastRatio = judged ? result!.contrastRatio.toFixed(2) : "N/A";
                     return (
                       <Card

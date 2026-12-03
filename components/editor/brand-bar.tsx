@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Link2, Loader2, Plus, Settings2, Sparkles, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { PRO_UPSELL_HINT_SHORT } from "@/utils/pro-upsell";
 import { Input } from "@/components/ui/input";
 import {
   Dialog,
@@ -149,7 +150,7 @@ export function BrandBar() {
           res.status === 401
             ? "请先登录后再使用 AI 推导。"
             : res.status === 402
-              ? "免费额度已用完。"
+              ? PRO_UPSELL_HINT_SHORT
               : data?.message ?? "推导失败，请稍后再试。"
         );
       }

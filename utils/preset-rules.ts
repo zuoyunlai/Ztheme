@@ -54,6 +54,12 @@ export const PRESET_CHECKS = presetChecksJson as unknown as {
   };
 };
 
+/** 正文级阈值（配对里最高的 min）；提示词与面板自查都从这里取，避免第二处字面量。 */
+export const CONTRAST_TEXT_MIN = Math.max(...PRESET_CHECKS.pairs.map((pair) => pair[2]));
+
+/** 控件级阈值（配对里最低的 min）。 */
+export const CONTRAST_UI_MIN = Math.min(...PRESET_CHECKS.pairs.map((pair) => pair[2]));
+
 type StylesLike = { light?: Record<string, unknown>; dark?: Record<string, unknown> } | undefined;
 
 const numberFromRem = (value: unknown): number | null => {

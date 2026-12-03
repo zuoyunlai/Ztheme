@@ -51,7 +51,7 @@ test("OAuth 授权码只能兑换一次，重放返回 invalid_grant", async (t)
   const codeChallenge = createHash("sha256").update(codeVerifier).digest("base64url");
   await database.insert(oauthAuthorizationCode).values({
     id: "authorization-code",
-    code: "single-use-code",
+    codeHash: createHash("sha256").update("single-use-code").digest("hex"),
     appId: "oauth-app",
     userId: "oauth-user",
     scopes: ["themes:read"],

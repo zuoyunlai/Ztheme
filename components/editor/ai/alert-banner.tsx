@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { useSubscription } from "@/hooks/use-subscription";
 import { authClient } from "@/lib/auth-client";
-import { AI_REQUEST_FREE_TIER_LIMIT } from "@/lib/constants";
+import { PRO_UPSELL_HINT_SHORT } from "@/utils/pro-upsell";
 import { cn } from "@/lib/utils";
 import { X } from "lucide-react";
 import Link from "next/link";
@@ -22,8 +22,8 @@ export function AlertBanner() {
   useEffect(() => {
     let timer: NodeJS.Timeout;
 
-    const shouldShowBanner =
-      isLoggedIn && !isPro && freeProMessagesLeft <= AI_REQUEST_FREE_TIER_LIMIT;
+    // 免费用户始终提示（剩余几次或已用完），Pro 不提示
+    const shouldShowBanner = isLoggedIn && !isPro;
 
     if (shouldShowBanner) {
       if (showBanner) return;
@@ -43,7 +43,7 @@ export function AlertBanner() {
     }
 
     if (isLoggedIn && !isPro && freeProMessagesLeft <= 0) {
-      return <span>免费额度已用完，专业版开放后会在这里说明。</span>;
+      return <span>免费额度已用完，{PRO_UPSELL_HINT_SHORT}</span>;
     }
   };
 

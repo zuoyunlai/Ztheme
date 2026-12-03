@@ -17,12 +17,19 @@ import {
 /** 每个用户同时有效的入库令牌上限：签发接口不能变成无限写入入口 */
 export const MAX_DB_TOKENS_PER_USER = 20;
 
+/** 长期令牌默认有效期：90 天。 */
+export const DB_TOKEN_TTL_DAYS = 90;
+
 export async function createDbToken(
   userId: string,
   label?: string,
-  scope: string = DEFAULT_DB_TOKEN_SCOPE
+  scope: string = DEFAULT_DB_TOKEN_SCOPE,
+  options: { ttlDays?: number } = {}
 ) {
   const { token, hash } = generateDbToken();
+  const createdAt = new Date();
+  const ttlDays = Math.max(1, options.ttlDays ?? DB_TOKEN_TTL_DAYS);
+  const expiresAt = new Date(createdAt.getTime() + ttlDays * 24 * 60 * 60 * 1000);
 
   await db.insert(themeAccessToken).values({
     id: `tok_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`,
@@ -30,10 +37,11 @@ export async function createDbToken(
     tokenHash: hash,
     label: label?.trim().slice(0, 60) || null,
     scope,
-    createdAt: new Date(),
+    createdAt,
+    expiresAt,
   });
 
-  return token;
+  return { token, expiresAt };
 }
 
 export async function listDbTokens(userId: string) {
@@ -44,6 +52,7 @@ export async function listDbTokens(userId: string) {
       scope: themeAccessToken.scope,
       createdAt: themeAccessToken.createdAt,
       lastUsedAt: themeAccessToken.lastUsedAt,
+      expiresAt: themeAccessToken.expiresAt,
       revokedAt: themeAccessToken.revokedAt,
     })
     .from(themeAccessToken)
@@ -72,12 +81,15 @@ export async function verifyDbToken(
       id: themeAccessToken.id,
       userId: themeAccessToken.userId,
       scope: themeAccessToken.scope,
+      expiresAt: themeAccessToken.expiresAt,
     })
     .from(themeAccessToken)
     .where(and(eq(themeAccessToken.tokenHash, hashToken(token)), isNull(themeAccessToken.revokedAt)))
     .limit(1);
 
   if (!row) return null;
+  // 过期即失效（历史行在迁移里已回填 expiresAt）
+  if (row.expiresAt && row.expiresAt.getTime() <= Date.now()) return null;
 
   void db
     .update(themeAccessToken)

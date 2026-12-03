@@ -17,8 +17,6 @@ export const user = pgTable("user", {
   email: text("email").notNull().unique(),
   emailVerified: boolean("email_verified").notNull(),
   image: text("image"),
-  // AI 累计请求计数：占用额度时更新本行，借行锁串行化同一用户的并发请求。
-  aiRequestsUsed: integer("ai_requests_used").notNull().default(0),
   createdAt: timestamp("created_at").notNull(),
   updatedAt: timestamp("updated_at").notNull(),
 });
@@ -219,9 +217,13 @@ export const paymentOrder = pgTable(
   "payment_order",
   {
     id: text("id").primaryKey(),
-    userId: text("userId")
-      .notNull()
-      .references(() => user.id),
+    /**
+     * 下单用户；user 删除后置空（onDelete: set null）。
+     *
+     * 支付订单必须保留金额、交易号与状态——删号后回调仍要能认领并对账，
+     * 不能跟着用户一起物理删除（见 actions/account.ts 的删号流程）。
+     */
+    userId: text("userId").references(() => user.id, { onDelete: "set null" }),
     provider: text("provider").notNull().default("alipay"),
     plan: text("plan").notNull().default("pro"),
     days: integer("days").notNull(),
@@ -282,7 +284,11 @@ export const oauthAuthorizationCode = pgTable(
   "oauth_authorization_code",
   {
     id: text("id").primaryKey(),
-    code: text("code").notNull().unique(),
+    /**
+     * 只存授权码的 SHA-256 指纹，与 access/refresh token 的安全基线一致。
+     * 列名保持 code（历史命名），内容已是哈希，不再存明文。
+     */
+    codeHash: text("code").notNull().unique(),
     appId: text("app_id")
       .notNull()
       .references(() => oauthApp.id, { onDelete: "cascade" }),
@@ -369,6 +375,8 @@ export const themeAccessToken = pgTable(
     scope: text("scope").notNull().default("read,ai"),
     createdAt: timestamp("created_at").notNull(),
     lastUsedAt: timestamp("last_used_at"),
+    /** 到期时间；null 只可能是迁移前的历史行（迁移已回填 createdAt + 90 天）。 */
+    expiresAt: timestamp("expires_at"),
     revokedAt: timestamp("revoked_at"),
   },
   (table) => [index("theme_access_token_user_idx").on(table.userId)]

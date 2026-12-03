@@ -6,6 +6,7 @@ import { db } from "@/db";
 import type { DbExecutor } from "@/db";
 import { theme as themeTable } from "@/db/schema";
 import { MAX_FREE_THEMES } from "@/lib/constants";
+import { themeLimitMessage } from "@/utils/pro-upsell";
 import { isProUser } from "@/lib/entitlements";
 import { recordThemeVersion } from "@/lib/theme-version-service";
 import {
@@ -53,7 +54,7 @@ export async function lockUserAndCheckThemeQuota(
 
   return actionError(
     ErrorCode.THEME_LIMIT_REACHED,
-    `已达免费版主题数量上限（${MAX_FREE_THEMES} 套）。专业版开放后会在这里说明。`
+    themeLimitMessage(MAX_FREE_THEMES)
   );
 }
 

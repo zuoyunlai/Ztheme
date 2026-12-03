@@ -88,7 +88,7 @@ test("权益判定：到期即回收，且订阅期用量不吃免费额度", as
 
   const { isProUser, getEntitlementSnapshot, getFreeAiRequestsUsed } =
     await import("../lib/entitlements");
-  const { recordAIUsageForUser, tryConsumeFreeQuota } = await import("../lib/ai-usage-core");
+  const { recordAIUsageForUser, tryConsumeFeatureQuota } = await import("../lib/ai-usage-core");
 
   // —— 判定本身 ——
   assert.equal(await isProUser("pro-user"), true, "周期内的订阅应当是 Pro");
@@ -120,11 +120,21 @@ test("权益判定：到期即回收，且订阅期用量不吃免费额度", as
     AI_REQUEST_FREE_TIER_LIMIT,
     "降级后应当仍有完整免费额度，而不是被永久锁死"
   );
+  assert.equal(
+    afterDowngrade.freeAiRequestsRemaining,
+    afterDowngrade.freeAiByFeature["generate-theme"].remaining,
+    "「剩余次数」必须与按功能明细里的生成档一致，否则 UI 会自相矛盾"
+  );
 
   // —— 免费占用仍然严格封顶 ——
   const results = await Promise.all(
     Array.from({ length: 12 }, () =>
-      tryConsumeFreeQuota({ userId: "free-user", quota: AI_REQUEST_FREE_TIER_LIMIT, modelId: "m" })
+      tryConsumeFeatureQuota({
+        userId: "free-user",
+        feature: "generate-theme",
+        quota: AI_REQUEST_FREE_TIER_LIMIT,
+        modelId: "m",
+      })
     )
   );
   assert.equal(

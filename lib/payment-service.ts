@@ -33,7 +33,7 @@ export class PaymentConflictError extends Error {
   }
 }
 
-export type GrantResult = "granted" | "already" | "not_found";
+export type GrantResult = "granted" | "already" | "not_found" | "user_deleted";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -105,6 +105,17 @@ export async function grantSubscriptionForPaidOrder(input: {
       throw new PaymentConflictError("该订单已由另一笔支付宝交易支付");
     }
 
+    if (order.status === "refunded") {
+      // 钱已经退给用户了，不能再发放权益。
+      // 但要回「成功」而不是「失败」——否则支付宝会一直重试这条通知，
+      // 每次都撞同一个主键，永远收敛不了。
+      return "already";
+    }
+
+    // 用户已删号：订单保留（金额与交易号用于对账），但不能再发放权益。
+    // 返回 user_deleted 让通知路由回 success 停止重试，并留一条日志供人工退款。
+    if (!order.userId) return "user_deleted";
+
     const now = new Date();
     // 读权益走单一真源，不在这里自己拼 subscription 查询
     const active = await getActiveSubscription(order.userId, tx);
@@ -123,27 +134,32 @@ export async function grantSubscriptionForPaidOrder(input: {
       })
       .where(eq(paymentOrder.id, order.id));
 
-    await tx.insert(subscription).values({
-      // 订单号天然唯一：重复开通会撞主键，作为最后一道幂等保险
-      id: `alipay_${order.id}`,
-      createdAt: now,
-      modifiedAt: now,
-      amount: order.amountCents,
-      currency: "CNY",
-      recurringInterval: null,
-      status: "active",
-      currentPeriodStart: periodStart,
-      currentPeriodEnd: periodEnd,
-      cancelAtPeriodEnd: false,
-      startedAt: now,
-      endsAt: periodEnd,
-      source: "alipay",
-      plan: order.plan,
-      note: `alipay:${input.tradeNo}`,
-      userId: order.userId,
-    });
+    const inserted = await tx
+      .insert(subscription)
+      .values({
+        // 订单号天然唯一：重复开通会撞主键，作为最后一道幂等保险
+        id: `alipay_${order.id}`,
+        createdAt: now,
+        modifiedAt: now,
+        amount: order.amountCents,
+        currency: "CNY",
+        recurringInterval: null,
+        status: "active",
+        currentPeriodStart: periodStart,
+        currentPeriodEnd: periodEnd,
+        cancelAtPeriodEnd: false,
+        startedAt: now,
+        endsAt: periodEnd,
+        source: "alipay",
+        plan: order.plan,
+        note: `alipay:${input.tradeNo}`,
+        userId: order.userId,
+      })
+      .onConflictDoNothing({ target: subscription.id })
+      .returning({ id: subscription.id });
 
-    return "granted";
+    // 主键已存在说明这单此前已开通过：不再重复发放权益
+    return inserted.length > 0 ? "granted" : "already";
   });
 }
 

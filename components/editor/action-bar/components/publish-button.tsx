@@ -13,6 +13,7 @@ import {
 import { TagSelector } from "@/components/tag-selector";
 import { toast } from "@/components/ui/use-toast";
 import { cn } from "@/lib/utils";
+import { PRO_UPSELL_HINT_SHORT } from "@/utils/pro-upsell";
 import { Copy, Globe, Loader2, Sparkles } from "lucide-react";
 import posthog from "posthog-js";
 import { useState } from "react";
@@ -92,7 +93,7 @@ export function PublishButton({
           res.status === 401
             ? "请先登录后再使用 AI 建议。"
             : res.status === 402
-              ? "免费额度已用完。"
+              ? PRO_UPSELL_HINT_SHORT
               : data?.message ?? "建议失败，请稍后再试。"
         );
       }

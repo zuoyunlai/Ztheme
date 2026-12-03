@@ -35,15 +35,25 @@ test("OAuth token 端点按来源限流", async () => {
   const ip = "198.51.100.23";
   let lastStatus = 0;
 
-  for (let i = 0; i < 121; i += 1) {
-    const response = await POST(
-      new NextRequest("http://localhost/api/oauth/token", {
-        method: "POST",
-        headers: { "x-forwarded-for": ip },
-        body: formBody({ grant_type: "password" }),
-      })
-    );
-    lastStatus = response.status;
+  // 声明一层反代，按 IP 分桶。不声明时取不到可信 IP，会退回到
+  // 刻意放宽 10 倍的共享桶（见 lib/oauth.ts），这里测的是正常桶。
+  const previousHops = process.env.TRUSTED_PROXY_HOPS;
+  process.env.TRUSTED_PROXY_HOPS = "1";
+
+  try {
+    for (let i = 0; i < 121; i += 1) {
+      const response = await POST(
+        new NextRequest("http://localhost/api/oauth/token", {
+          method: "POST",
+          headers: { "x-forwarded-for": ip },
+          body: formBody({ grant_type: "password" }),
+        })
+      );
+      lastStatus = response.status;
+    }
+  } finally {
+    if (previousHops === undefined) delete process.env.TRUSTED_PROXY_HOPS;
+    else process.env.TRUSTED_PROXY_HOPS = previousHops;
   }
 
   assert.equal(lastStatus, 429);
@@ -54,15 +64,27 @@ test("OAuth authorize POST 按来源限流", async () => {
   const ip = "198.51.100.24";
   let lastStatus = 0;
 
-  for (let i = 0; i < 61; i += 1) {
-    const response = await POST(
-      new NextRequest("http://localhost/api/oauth/authorize", {
-        method: "POST",
-        headers: { "x-forwarded-for": ip },
-        body: formBody({}),
-      })
-    );
-    lastStatus = response.status;
+  const previousHops = process.env.TRUSTED_PROXY_HOPS;
+  process.env.TRUSTED_PROXY_HOPS = "1";
+
+  try {
+    for (let i = 0; i < 61; i += 1) {
+      const response = await POST(
+        new NextRequest("http://localhost/api/oauth/authorize", {
+          method: "POST",
+          headers: {
+            "x-forwarded-for": ip,
+            // 同意动作要求本站 Origin（CSRF 防线）；限流在它之前先计数
+            origin: "http://localhost",
+          },
+          body: formBody({}),
+        })
+      );
+      lastStatus = response.status;
+    }
+  } finally {
+    if (previousHops === undefined) delete process.env.TRUSTED_PROXY_HOPS;
+    else process.env.TRUSTED_PROXY_HOPS = previousHops;
   }
 
   assert.equal(lastStatus, 429);

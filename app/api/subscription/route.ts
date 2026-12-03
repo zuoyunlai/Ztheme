@@ -12,13 +12,18 @@ export async function GET(request: NextRequest) {
 
     const response: SubscriptionStatus = {
       isSubscribed: snapshot.tier === "pro",
-      requestsUsed: snapshot.freeAiRequestsUsed,
+      // used 与 remaining 必须同源（都是「生成主题」这一档），
+      // 否则前端会拿「全功能加总的已用」去减「生成的剩余」，出现自相矛盾的数字。
+      requestsUsed: snapshot.freeAiByFeature["generate-theme"].used,
       requestsRemaining: snapshot.freeAiRequestsRemaining,
       byFeature: snapshot.freeAiByFeature,
     };
 
     return NextResponse.json(response);
   } catch (error) {
+    if ((error as Error)?.name === "UnauthorizedError") {
+      return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+    }
     logError(error as Error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }

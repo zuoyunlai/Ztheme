@@ -7,9 +7,15 @@ export interface SubscriptionCheck extends SubscriptionStatus {
 
 export interface SubscriptionStatus {
   isSubscribed: boolean;
-  /** 免费额度已消耗（所有 AI 功能加总）。 */
+  /**
+   * **生成主题**的免费额度已消耗。
+   *
+   * 与 `requestsRemaining` 同源（同一功能的已用/剩余），
+   * 这样 UI 才能直接呈现「已用 X / 剩余 Y / 共 Z」而不需要自己换算。
+   * 全功能加总值请用 `byFeature` 自行求和。
+   */
   requestsUsed: number;
-  /** 兼容字段：**生成主题**的免费剩余次数。 */
+  /** **生成主题**的免费剩余次数。 */
   requestsRemaining: number;
   /**
    * 按功能的额度明细。

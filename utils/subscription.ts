@@ -1,4 +1,4 @@
-import { AI_REQUEST_FREE_TIER_LIMIT, MAX_FREE_THEMES } from "@/lib/constants";
+import { AI_GENERATE_FREE_LIMIT, MAX_FREE_THEMES } from "@/lib/constants";
 import type { SubscriptionStatus } from "@/types/subscription";
 
 type Feature = {
@@ -16,7 +16,10 @@ export function parseSubscriptionStatus(payload: unknown): SubscriptionStatus {
     throw new Error("订阅状态格式异常");
   }
 
-  const { isSubscribed, requestsUsed, requestsRemaining } = payload as Record<string, unknown>;
+  const { isSubscribed, requestsUsed, requestsRemaining, byFeature } = payload as Record<
+    string,
+    unknown
+  >;
   if (
     typeof isSubscribed !== "boolean" ||
     typeof requestsUsed !== "number" ||
@@ -30,7 +33,29 @@ export function parseSubscriptionStatus(payload: unknown): SubscriptionStatus {
     requestsUsed,
     // Pro 的 Infinity 经 JSON 序列化会变成 null，读回时还原为「不限」
     requestsRemaining: requestsRemaining === null ? Infinity : requestsRemaining,
+    // 按功能分档的明细：形状不对就整份丢弃（宁可少信息，也不要半个数字）
+    byFeature: parseByFeature(byFeature),
   };
+}
+
+function parseByFeature(
+  value: unknown
+): Record<string, { used: number; limit: number; remaining: number }> | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const result: Record<string, { used: number; limit: number; remaining: number }> = {};
+  for (const [feature, quota] of Object.entries(value as Record<string, unknown>)) {
+    if (!quota || typeof quota !== "object") continue;
+    const { used, limit, remaining } = quota as Record<string, unknown>;
+    if (
+      typeof used !== "number" ||
+      typeof limit !== "number" ||
+      typeof remaining !== "number"
+    ) {
+      continue;
+    }
+    result[feature] = { used, limit, remaining };
+  }
+  return Object.keys(result).length > 0 ? result : undefined;
 }
 
 /**
@@ -45,7 +70,7 @@ export function parseSubscriptionStatus(payload: unknown): SubscriptionStatus {
  */
 export const FREE_SUB_FEATURES: Feature[] = [
   { description: "完整的主题定制", status: "done" },
-  { description: `AI 生成主题 ${AI_REQUEST_FREE_TIER_LIMIT} 次`, status: "done" },
+  { description: `AI 生成主题 ${AI_GENERATE_FREE_LIMIT} 次`, status: "done" },
   { description: `最多保存与分享 ${MAX_FREE_THEMES} 套主题`, status: "done" },
   { description: "用 AI 从图片生成主题", status: "done" },
   { description: "通过 CSS 变量导入主题", status: "done" },

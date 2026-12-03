@@ -28,6 +28,25 @@ const extraOrigins = (process.env.AUTH_TRUSTED_ORIGINS ?? "")
   .map((origin) => origin.trim())
   .filter(Boolean);
 
+/**
+ * better-auth 的可信 IP 解析。
+ *
+ * 它自己有一套限流（/sign-in、/sign-up、/change-password 默认 10 秒 3 次）。
+ * 取不到可信 IP 时键会退化成常量 `no-trusted-ip`——**全站共用一个桶**，
+ * 任意一个人 10 秒发 3 次登录就能让所有用户 429。
+ *
+ * 这里与自研限流保持同一套头顺序（x-real-ip 优先），并支持用
+ * TRUSTED_PROXY_CIDRS 声明可信代理网段（反代把客户端地址追加在右侧时用）。
+ */
+const ipAddressHeaders = (process.env.TRUSTED_IP_HEADERS ?? "x-real-ip,x-forwarded-for")
+  .split(",")
+  .map((header) => header.trim())
+  .filter(Boolean);
+const trustedProxies = (process.env.TRUSTED_PROXY_CIDRS ?? "")
+  .split(",")
+  .map((cidr) => cidr.trim())
+  .filter(Boolean);
+
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
     provider: "pg",
@@ -39,6 +58,12 @@ export const auth = betterAuth({
   // 不依赖邮件服务（不要求邮箱验证），因此部署到公网前请自行加验证或关闭该开关。
   emailAndPassword: {
     enabled: true,
+  },
+  advanced: {
+    ipAddress: {
+      ipAddressHeaders,
+      ...(trustedProxies.length > 0 ? { trustedProxies } : {}),
+    },
   },
   socialProviders: {
     google: {

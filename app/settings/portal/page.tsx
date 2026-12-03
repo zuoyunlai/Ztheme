@@ -1,13 +1,14 @@
 import { db } from "@/db";
 import { aiUsage } from "@/db/schema";
 import { auth } from "@/lib/auth";
-import { getUsageWindowStartDay } from "@/lib/ai-usage-core";
-import { AI_REQUEST_FREE_TIER_LIMIT } from "@/lib/constants";
-import { getActiveSubscription, getFreeAiRequestsUsed } from "@/lib/entitlements";
+import { getAllTimeRequestCount, getUsageWindowStartDay } from "@/lib/ai-usage-core";
+import { aiFeatureTier, type AiFeature } from "@/lib/ai/features";
+import { PRO_PACK_DAYS } from "@/lib/constants";
+import { getEntitlementSnapshot } from "@/lib/entitlements";
 import { formatDate } from "@/utils/format-date";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { and, count, eq, gte, sql } from "drizzle-orm";
+import { and, count, eq, gte, ne, sql } from "drizzle-orm";
 import { headers } from "next/headers";
 
 export const dynamic = "force-dynamic";
@@ -35,12 +36,10 @@ export default async function SubscriptionPage({
   }
 
   // 与订阅校验共用同一条判定口径（含到期回收），避免这里和 API 判断不一致
-  const active = await getActiveSubscription(userId);
+  const snapshot = await getEntitlementSnapshot(userId);
 
-  const [{ requests = 0 } = { requests: 0 }] = await db
-    .select({ requests: count() })
-    .from(aiUsage)
-    .where(eq(aiUsage.userId, userId));
+  // 「累计 AI 请求」= 全部请求数（不含失败退还的调用），与用量页口径一致
+  const requestCount = await getAllTimeRequestCount(userId);
 
   const thirtyDaysAgo = getUsageWindowStartDay(30).toString();
   const modelUsage = await db
@@ -51,22 +50,28 @@ export default async function SubscriptionPage({
       completionTokens: sql<string>`coalesce(sum((${aiUsage.completionTokens})::int), 0)`,
     })
     .from(aiUsage)
-    .where(and(eq(aiUsage.userId, userId), gte(aiUsage.daysSinceEpoch, thirtyDaysAgo)))
+    .where(
+      and(
+        eq(aiUsage.userId, userId),
+        gte(aiUsage.daysSinceEpoch, thirtyDaysAgo),
+        // refunded = 服务端失败并已退还额度的调用，不算用户发起的请求
+        ne(aiUsage.tier, "refunded")
+      )
+    )
     .groupBy(aiUsage.modelId);
 
-  const requestCount = Number(requests);
-  const isPro = !!active;
-  // 剩余额度用免费额度计数器（只计免费期消耗），不用 ai_usage 行数：
-  // 后者含订阅期用量，降级用户会看到「已用 200 次」而被误判为额度耗尽。
-  const freeUsed = await getFreeAiRequestsUsed(userId);
-  const remaining = isPro ? null : Math.max(0, AI_REQUEST_FREE_TIER_LIMIT - freeUsed);
+  const isPro = snapshot.tier === "pro";
+  // 额度按功能分档：已用与剩余必须取同一档，否则会出现「已用 2 次、剩 1 次、共 3 次」
+  // 这种自相矛盾的展示（曾经把全功能加总当成生成已用）。
+  const generateQuota = snapshot.freeAiByFeature["generate-theme"];
+  const remaining = isPro ? null : generateQuota.remaining;
 
   return (
     <div className="space-y-6">
       <div className="space-y-1">
         <h1 className="text-2xl font-semibold">管理订阅</h1>
         <p className="text-muted-foreground text-sm">
-          这里显示你当前的套餐状态与使用量。专业版为 30 天时长包，一次购买、不自动续费。
+          这里显示你当前的套餐状态与使用量。专业版为 {PRO_PACK_DAYS} 天时长包，一次购买、不自动续费。
         </p>
       </div>
 
@@ -85,7 +90,7 @@ export default async function SubscriptionPage({
           <CardDescription>
             {isPro
               ? "AI 生成主题不限次数。"
-              : `AI 生成主题共 ${AI_REQUEST_FREE_TIER_LIMIT} 次免费额度，已用 ${freeUsed} 次。`}
+              : `AI 生成主题共 ${generateQuota.limit} 次免费额度，已用 ${generateQuota.used} 次。`}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-2 text-sm">
@@ -95,7 +100,9 @@ export default async function SubscriptionPage({
           </div>
           <div className="flex justify-between border-b py-2">
             <span className="text-muted-foreground">当前周期结束</span>
-            <span>{active ? formatDate(active.currentPeriodEnd) : "—"}</span>
+            <span>
+              {snapshot.currentPeriodEnd ? formatDate(snapshot.currentPeriodEnd) : "—"}
+            </span>
           </div>
           <div className="flex justify-between border-b py-2">
             <span className="text-muted-foreground">到期后</span>
@@ -109,6 +116,34 @@ export default async function SubscriptionPage({
             <span className="text-muted-foreground">剩余 AI 次数</span>
             <span>{remaining === null ? "不限" : remaining}</span>
           </div>
+
+          {/* 按功能分档的额度明细：不同功能的额度互相独立，必须分开列 */}
+          {!isPro ? (
+            <div className="border-t pt-2">
+              <p className="text-muted-foreground mb-1 text-xs">各功能免费额度</p>
+              {(
+                Object.entries(snapshot.freeAiByFeature) as [
+                  AiFeature,
+                  { used: number; limit: number; remaining: number },
+                ][]
+              ).map(([feature, quota]) => (
+                <div
+                  key={feature}
+                  className="flex justify-between border-b py-1 text-xs last:border-b-0"
+                >
+                  <span className="text-muted-foreground">
+                    {feature === "generate-theme" ? "生成主题" : feature}
+                    <span className="ml-1 opacity-60">
+                      （{aiFeatureTier(feature) === "generate" ? "生成档" : "辅助档"}）
+                    </span>
+                  </span>
+                  <span>
+                    {quota.used} / {quota.limit}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : null}
         </CardContent>
       </Card>
 

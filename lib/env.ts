@@ -52,10 +52,15 @@ export function inspectEnv(env: EnvLike): EnvInspection {
     }
 
     if (!env.NEXT_PUBLIC_SITE_URL && !env.BASE_URL) {
+      const alipayReady = Boolean(
+        env.ALIPAY_APP_ID && env.ALIPAY_PRIVATE_KEY && env.ALIPAY_PUBLIC_KEY
+      );
       add(
-        "warn",
+        alipayReady ? "error" : "warn",
         "NEXT_PUBLIC_SITE_URL",
-        "未配置对外地址，sitemap/OG/OAuth 的绝对链接会回落到 localhost"
+        alipayReady
+          ? "支付宝已配置但缺少对外地址：异步通知会被写成 localhost，用户付款后权益不会到账"
+          : "未配置对外地址，sitemap/OG/OAuth 的绝对链接会回落到 localhost"
       );
     }
   }

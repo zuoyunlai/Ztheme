@@ -6,6 +6,8 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { SettingsHeader } from "../components/settings-header";
 import { DeleteAccountSection } from "./components/delete-account-section";
+import { OauthGrantsCard } from "@/components/settings/oauth-grants-card";
+import { getMyOauthGrants } from "@/actions/oauth-grants";
 import { ProfileSection } from "./components/profile-section";
 import { SecuritySection } from "./components/security-section";
 import { SessionsSection } from "./components/sessions-section";
@@ -36,6 +38,9 @@ export default async function AccountPage() {
    * 而撤销端点不查 freshAge，于是出现「能撤销却看不见」的组合。
    * 服务端直接查本用户的会话，顺便不把 token 下发给浏览器。
    */
+  const grantsResult = await getMyOauthGrants();
+  const oauthGrants = grantsResult.success ? grantsResult.data : [];
+
   const sessions = await db
     .select({
       id: sessionTable.id,
@@ -66,6 +71,7 @@ export default async function AccountPage() {
         linkedProviders={linkedProviders}
       />
       <SessionsSection currentSessionId={session.session.id} sessions={sessions} />
+      <OauthGrantsCard grants={oauthGrants} />
       <DeleteAccountSection />
     </div>
   );
