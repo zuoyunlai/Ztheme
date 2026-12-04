@@ -41,11 +41,30 @@ type RouteReport = {
   }[];
 };
 
-async function settle(page: Page) {
-  await page.evaluate(async () => {
-    await document.fonts.ready;
-    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(null))));
-  });
+/**
+ * 等字体与两帧布局稳定。
+ *
+ * dev 下页面偶尔会在脚本跑到一半时被整体重载（HMR / RSC 刷新），evaluate 会抛
+ * "Execution context was destroyed"——那不是页面有问题，是执行上下文没了。
+ * 这里等重载落地后重试，最多三次；真失败仍然抛出去，不吞。
+ */
+async function settle(page: Page, attempts = 3) {
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    try {
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+        await new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve(null)))
+        );
+      });
+      return;
+    } catch (error) {
+      const message = String((error as Error)?.message ?? error);
+      if (!/Execution context was destroyed|navigat/i.test(message) || attempt === attempts) throw error;
+      await page.waitForLoadState("domcontentloaded").catch(() => null);
+      await page.waitForTimeout(300);
+    }
+  }
 }
 
 test.describe.configure({ mode: "serial" });
