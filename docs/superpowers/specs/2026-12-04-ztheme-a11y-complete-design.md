@@ -25,13 +25,16 @@
 | + 6 组文本（10 组合计） | 2 / 42 | `destructive-foreground/destructive`=46、`muted-foreground/muted`=35、`sidebar-primary-foreground/sidebar-primary`=34、`sidebar-accent`=12、`accent`=11 |
 | + 5 组非文本（15 组合计） | 0 / 42 | 另加 `input/background`=79、`border/background`=78、`ring/background`=15、`primary/background`=13、`destructive/background`=10 |
 
-结论：**契约宽度与存量主题存在直接冲突**。全量进 verified 会让 42 套全部掉徽章，且非文本项里 `border` / `input` 的 1.2:1 发丝线是 shadcn 体系的设计选择，不属于 1.4.11 要管的「识别控件所必需的边界」。因此必须分档，并把存量偏离记成可审计的台账，而不是静默放行或一律判死。
+结论：**契约宽度与存量主题存在直接冲突**。全量进 verified 会让 42 套全部掉徽章，且非文本项里 `border` / `input` 的 1.2:1 发丝线是 shadcn 体系的设计选择，不属于 1.4.11 要管的「识别控件所必需的边界」。因此分档，并且——按 2026-12-04 的修订——**直接修主题**，台账只留逃生口。
+
+修主题的模拟结果（只读脚本，未落盘）：**144 处令牌改动、40 套主题，改完 42/42 全过 11 组契约，残留 0**；其中 L 位移 > 0.15 的只有 13 处（见 §6）。
 
 ## 3. 目标与非目标
 
 ### 目标
 
 - 对比度契约从 5 组扩到 11 组（text 9 + control 2），并把 4 组非文本以 advisory 形式纳入。
+- 改完 40 套预设，使 **42/42 全过 11 组契约**，台账默认空；契约不再是「写了不执行」的摆设。
 - 引入静态 a11y lint 与真实浏览器 axe 审计，覆盖键盘、焦点、ARIA、语义、动效、缩放重排。
 - 所有检查都**可复跑、有基线、能区分「通过 / 失败 / 无法判定 / 已接受偏离」**。
 - 徽章文案不再把「只查了对比度」说成「无障碍已验证」。
@@ -40,7 +43,7 @@
 
 - 不做 WCAG AAA。
 - 不做「本站符合 WCAG 2.2 AA」的合规声明；只声明「检查了什么、结果如何」。
-- 不做配色自动修复的新算法（现有 `utils/ai/contrast-repair.ts` 跟随新契约即可；修不动的照实报）。
+- 不做配色自动修复的新算法（现有 `utils/ai/contrast-repair.ts` 改为双向推色即可；修不动的照实报）。
 - 不改 DSH 插件仓 `dsh-zhuoer-theme` 的 `ensureReadableOn`。
 - 不纳入 `scripts/ztheme-to-dsh.mjs` 的独立 `contrastHex`（导出链另议，见 §11）。
 
@@ -137,47 +140,49 @@
 - `PRESET_CHECKS.pairs` 仍是 tuple 数组，`contrast-apca.ts` 与 `scripts/lib/apca.mjs` 不需要改。
 - CLI 老版本仍能解析 `/r/check` 响应；新字段可忽略。
 
-## 6. 台账：存量偏离怎么记
+## 6. 契约落地：先改主题，台账只做逃生门
 
-### 6.1 文件
+2026-12-04 修订：原设计把存量偏离写成 200 条台账，前提是「预设沿用上游、不可动」。该前提已推翻——42 套预设是本仓维护的，可以直接改。**台账从主路径降级为默认为空的逃生门。**
 
-`data/a11y-deviations.json`
+### 6.1 修法（已模拟复核 42/42）
 
-```json
-{
-  "$comment": "存量主题的已接受偏离（白名单）。未列在此处的失败一律算真失败；新主题不在名单内即零豁免。",
-  "contractVersion": 2,
-  "themes": {
-    "modern-minimal": {
-      "since": "2026-12-04",
-      "reviewBy": "2027-06-01",
-      "items": [
-        { "pair": "border/background", "mode": "light", "measured": 1.24,
-          "reason": "沿用上游发丝边；控件边界由填充承担，不构成 1.4.11 违规" }
-      ]
-    }
-  }
-}
-```
+144 处缺口按「配对底色的性质」分两种改法：
 
-### 6.2 规则
+| 缺口 | 改谁 | 处数 | 理由 |
+|---|---|---|---|
+| `muted-foreground/muted` | 改字色，加深 | 35 | `muted` 是中性次级底，压暗它会连带改变整个次级面 |
+| `destructive` / `accent` / `sidebar-primary` / `sidebar-accent` | 压深底色 | 103 | 这些是彩色面，「白字压彩底」是设计惯例；改字会变成黑字按钮 |
+| `primary` / `secondary` | 改字色 | 6 | 沿用 2026-11-26 C3-a 的既有决策 |
 
-1. **逐条带 `reason`，无理由不收**（与 `audit_retire` 同一原则：没有理由的记档等于永久静音真问题）。
-2. **必须有 `reviewBy`**；过期条目在 `verifyTheme` 里按失败计，强制重评。
-3. **台账是白名单，不是日期豁免**：只有文件里明确列出的「主题 + 配对 + 模式」才被接受；任何未列出的失败都算真失败。新主题天然零豁免，不需要额外判断注册时间。
-4. 台账**只作用于 verified 合成**，不改变 `check:presets` 的原始计数——门禁仍如实报「实测失败 N 条」，另给一行「其中 M 条已记档」。
-5. 台账粒度是「主题 → 配对 → 模式」；同一配对的 light / dark 分别记，不能一条顶两条。
-6. 台账是趋势数据：每次改动须在提交信息里写明新增/移除哪条、为什么。
+模拟结果（只读脚本，未落盘）：**144 处改动、40 套主题，改完 42/42 全过 11 组契约，残留 0**。其中 L 位移 > 0.15（肉眼可辨）仅 **13 处**，最大的是 `twitter` 的 `accent` `#e3ecf6 → #282e36`（原本白字压浅蓝 2.46）与 `amber-minimal` 的 `sidebar-primary` `#f59e0b → #b26000`。这 13 处必须逐套看图确认，其余属于「深一格」级别。
 
-### 6.3 代码改动
+### 6.2 落点与产物
 
-| 文件 | 改动 |
-|---|---|
-| `data/a11y-deviations.json`（新增） | 初始录入按 §2 实测结果生成，逐条写理由与 `reviewBy` |
-| `utils/theme-verified.ts` | `composeVerification` 增 `deviations` 入参；`contrast` 增 `accepted` / `expired`；`ok` 判定：`fails 全部在 accepted 内且未过期` |
-| `utils/theme-audit.ts` | `AuditReport.contrast` 增 `accepted` / `expired`；`failing` 需区分「真失败」与「台账过期」 |
-| `app/themes/[themeId]/audit/page.tsx` | 明细表增「台账」列：已记档的失败显示为灰色 + 理由悬浮 |
-| `tests/theme-verified.test.ts` | 增：台账命中 → ok；过期 → 不 ok；不在白名单 → 不 ok |
+- 改动写在 `utils/theme-presets.ts` 的 `RAW_PRESETS`（唯一源头），**不手改** `public/r/themes/*.json`。
+- 改完跑 `npm run generate-theme-registry` 重新生成产物；`check:presets` 必须 0 条 C3-a、0 条 C3-b。
+- `public/r/themes/*.json` 是已发布产物，CLI 用户会拉到新色值：CHANGELOG 需写明「40 套预设的前景色/彩色面已调整以满足 4.5 契约」。
+- `docs/presets/contrast-baseline.md` 的 C3-b「刻意保留上游」结论作废，必须重写成「本仓自有基线」。
+
+### 6.3 顺带修掉的算法缺陷
+
+`utils/ai/contrast-repair.ts` 的 `pushForeground` 只朝一个方向推（底色暗就提亮前景），所以「白字压彩底」推不动——本次 144 处里它只能救 51 处。A 批一并改为：两个方向都试；彩色面允许压底色；目标从 `boundary + 0.01` 改为该配对的真实 `min`。
+
+### 6.4 与上游解绑（2026-12-04 定，本次一并收口）
+
+前提变更：本仓**以后独立维护，不再跟随上游**。因此：
+
+- 预设色值由本仓定义，`contrast-baseline.md` 里所有「跟随上游 / 刻意保留上游」的表述全部作废，改写为自有基线 + 决策记录。
+- `scripts/check-publish-readiness.mjs` 里有 2 处上游引用（发布门禁的域名/署名规则），改成自有口径；README 与文档里的「fork 自上游」表述同步更新。
+- **许可不因解绑而消失**：本仓是 Apache-2.0，上游版权声明与 NOTICE（如有）继续保留；解绑的是维护关系，不是许可证。
+
+### 6.5 台账（机制保留，默认空）
+
+`data/a11y-deviations.json` 仍然建，但初始为空。语义：
+
+1. 白名单：只有文件里点名的「主题 + 配对 + 模式」才被接受，未列出的一律算真失败。
+2. 每条必须带 `reason` 与 `reviewBy`，过期即按失败计。
+3. 只在「确实要保品牌色、又不能改字」时使用，不改变 `check:presets` 的原始计数。
+4. 代码改动：`utils/theme-verified.ts` 的 `composeVerification` 增 `deviations` 入参，`contrast` 增 `accepted` / `expired`；`utils/theme-audit.ts` 同步；`tests/theme-verified.test.ts` 覆盖命中 / 过期 / 不在白名单三态。
 
 ## 7. B 层：静态 a11y lint
 
@@ -257,29 +262,33 @@ Playwright **不进** `npm run test`（那是 `node --test`），单独 `npm run
 | 批次 | 内容 | 验收（可执行） |
 |---|---|---|
 | A1 | 契约分档 + `contrast-nontext` + 门禁分段输出 | `npm run check:presets` 输出 text/control/nontext 三段计数；42 套失败数与 §2 基线一致 |
-| A2 | 台账 + `verifyTheme` 合成 + 审计页明细列 | 单测覆盖：命中/过期/不在白名单三态；`/themes/[id]/audit` 能显示「已记档」 |
-| A3 | `/r/check` 与 API v1 跟随 | 老响应字段不变；新增字段有测试 |
+| A2 | 修主题：`RAW_PRESETS` 144 处改动 + 重新生成 registry + 修 `pushForeground` 双向推色 | `npm run check:presets` 的 C3-a / C3-b 均为 0；`42/42` 过 11 组；13 处大位移逐套留截图或色值记录；CHANGELOG 已写 |
+| A3 | 台账（空）+ `verifyTheme` 合成 + 审计页明细列 | 单测覆盖：命中/过期/不在白名单三态；空台账下 42/42 仍成立 |
+| A4 | `/r/check` 与 API v1 跟随 | 老响应字段不变；新增字段有测试 |
+| A5 | 与上游解绑：重写 `contrast-baseline.md`、清理 `check-publish-readiness.mjs` 与 README 的上游引用 | 全仓 grep 无「跟随上游」表述；`check-publish-readiness` 仍绿 |
 | B | jsx-a11y warn → 清零 → error | `npm run lint` 零 error；`pre-commit` 生效 |
 | C1 | 夹具页 + `a11y:themes`（只 color-contrast + target-size） | 连跑 3 次结果逐字节一致；记录真实耗时并回填 §8.5 |
 | C2 | `a11y:app` + 四项手写检查 + 基线 | 能列出真实违规清单；基线可 diff |
 | D | 审计页 / rules / CLI / 徽章 | 页面可见、CLI `--a11y` 可跑 |
 | 收口 | 决定 axe 是否进 `verify` | 单独一次拍板，不与实现混批 |
 
-每批单独提交，提交信息写明：契约版本变化、台账增删、预算实测值。
+每批单独提交，提交信息写明：契约版本变化、主题色值变更清单、预算实测值。
 
 ## 11. 风险与未决
 
-1. **预算未知**：168 次审计的真实耗时必须在 C1 实测，不能拿估计值当验收标准。
-2. **夹具页的真实性**：`components/examples/*` 若依赖 store 或数据，需先脱敏成纯展示版；这会影响「审计结果是否代表真实页面」。
-3. **jsx-a11y × ESLint 10**：peer 范围可能不兼容，退路见 §7。
-4. **台账腐化**：40 套主题的台账是债务。缓解手段是 `reviewBy` 强制重评 + 新主题零豁免；但如果长期不重评，台账会变成永久静音——复审时过期条目必须当真失败处理，而不是延长日期。
-5. **上游冲突**：`destructive` 白字压红是 shadcn 默认，改它等于与本仓「跟随上游」的既有决策冲突（见 `docs/presets/contrast-baseline.md` §决策）。台账里要写明是「接受上游」还是「待改」。
-6. **导出链未纳入**：`scripts/ztheme-to-dsh.mjs` 自带 `contrastHex` 与 `--aa-shift`，与本契约是两条链路。是否合并成一个判定，留到导出链单独评估。
+> 本仓已定「独立维护、不再跟随上游」，因此「与上游分叉」不再是风险，而是前提（配套动作见 §6.4）。剩余风险：
+
+1. **已发布产物变更**：`public/r/themes/*.json` 是公开分发物，CLI 用户拉到的主题色值会变。必须有 CHANGELOG 与（如果 CLI 有版本号语义）一次版本说明，否则属于静默改用户资产。
+2. **13 处大位移需人眼过**：`twitter` 的 accent 从浅蓝翻成深蓝、`amber-minimal` 的 sidebar-primary 从橙变棕橙，这类改动公式上正确、观感上可能不接受——A2 必须先看图再合并。
+3. **预算未知**：168 次审计的真实耗时必须在 C1 实测，不能拿估计值当验收标准。
+4. **夹具页的真实性**：`components/examples/*` 若依赖 store 或数据，需先脱敏成纯展示版；这会影响「审计结果是否代表真实页面」。
+5. **jsx-a11y × ESLint 10**：peer 范围可能不兼容，退路见 §7。
+6. **导出链未纳入**：`scripts/ztheme-to-dsh.mjs` 自带 `contrastHex` 与 `--aa-shift`，与本契约是两条链路。注意它会在导出时**再改一次**品牌色，可能与本次压深后的预设叠加；导出链要不要跟随，单独评估。
 7. **本仓无 CI workflow**：门禁全靠 `.githooks/pre-commit`（lint）与 `pre-push`（`verify:full`）。Playwright 若进 verify，等于把推送时间拉长，必须用 C1 的实测耗时来定；MSYS 下还要注意 `npx` 与路径解析。
 
 ## 12. 明确不做
 
 - 不把 `card/background`、`muted/background` 纳入 3:1 契约。
-- 不为了过门禁去改 6 套已知偏差的按钮配色（保留 `docs/presets/contrast-baseline.md` 的 C3-b 决策）。
+- 不为过门禁去动结构性设计（卡片与背景同色、发丝边）——那属于设计体系选择，改了会伤观感。
 - 不在本轮引入视觉回归、截图对比、Lighthouse 分数。
 - 不给 `unknown` 类配色兜底成「通过」——现在不是，以后也不是。
