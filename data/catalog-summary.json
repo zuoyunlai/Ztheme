@@ -24,7 +24,7 @@
     "data/preset-checks.json": "e0eeb210c73c2d8d582bb9c5ef848f08885bbb51d38ef55ade189ff9547e85b5",
     "data/preset-index.json": "a6aeb97e3dbec1c41c96f409687c5909572a04a40f1b76fee598fd9c69e55d76",
     "data/preset-licenses.json": "b9cb7a29afec6689c44ae0ea70949e7441459c776696d2b0922fe99f1f67efe4",
-    "data/local-fonts.json": "45349d9b473bbc887c9c5cf8c3488867e788871d68813076add6dec603acd995",
+    "data/local-fonts.json": "bca7a7f8f13afb11defb14e9392580ba549c509ed4e73c8bf401da68b658dbb0",
     "data/upstream-palettes.json": "cc007d5cd65053c09d511b8ce7a281ecbe1d259492bc2dd8235a56b975c8be12",
     "data/preset-lifecycle.json": "9731b87f9442cbc09b4b3b68fb5add47e2df5378e192b1d8864855177cf9e5eb",
     "lib/ai/prompts.ts": "e0eb9872ebc3fabaeb4b5f7398e0d0cd598a24d93ad154e73d768c13e945b357",
