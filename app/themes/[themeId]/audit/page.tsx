@@ -10,6 +10,7 @@ import { absoluteUrl } from "@/lib/site";
 import type { ThemeStyles } from "@/types/theme";
 import { resolveSlug } from "@/utils/preset-lifecycle";
 import { assembleAudit, type AuditReport } from "@/utils/theme-audit";
+import { a11yForTheme } from "@/utils/a11y-baseline";
 import { defaultPresets } from "@/utils/theme-presets";
 
 /**
@@ -129,6 +130,7 @@ export default async function ThemeAuditPage({ params }: PageProps) {
           isPublic={loaded.isPublic}
           badgeUrl={badgeUrl}
           auditUrl={auditUrl}
+          a11y={a11yForTheme(loaded.audit.slug)}
         />
         <AuditExplainPanel themeId={themeId} />
       </div>

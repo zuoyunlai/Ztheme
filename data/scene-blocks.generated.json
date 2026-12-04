@@ -127,7 +127,7 @@
         "secondary": "oklch(0.9700 0 0)",
         "secondary-foreground": "oklch(0.2050 0 0)",
         "muted": "oklch(0.9700 0 0)",
-        "muted-foreground": "oklch(0.5470 0 0)",
+        "muted-foreground": "oklch(0.5400 0 0)",
         "accent": "oklch(0.9700 0 0)",
         "accent-foreground": "oklch(0.2050 0 0)",
         "destructive": "oklch(0.5770 0.2355 27.3250)",

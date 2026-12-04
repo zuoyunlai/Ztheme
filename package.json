@@ -65,7 +65,8 @@
     "postbuild": "npm run minify-live-preview",
     "a11y:themes": "playwright test tests-a11y/themes.spec.ts",
     "a11y:app": "playwright test tests-a11y/app.spec.ts",
-    "a11y:summary": "node scripts/a11y-summary.mjs"
+    "a11y:summary": "node scripts/a11y-summary.mjs",
+    "a11y:baseline": "node scripts/gen-a11y-baseline.mjs"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.128",

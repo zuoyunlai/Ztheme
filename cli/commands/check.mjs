@@ -110,6 +110,32 @@ export const checkTheme = async () => {
     console.log("规则断言：" + assertions.length + " 条（来自 " + slugForRules + "）");
   }
 
+  // --a11y [slug]：把真机审计结果打出来。它是独立来源，不参与对比度判定；
+  // 但「没跑过」不能说成「达标」，--strict 下两者都算失败。
+  const a11yAt = argv.indexOf("--a11y");
+  if (a11yAt >= 0) {
+    const next = argv[a11yAt + 1];
+    const slugForA11y = next && !next.startsWith("--") ? next : positionals[0];
+    if (!slugForA11y) die("--a11y 需要一个 slug：ztheme check --a11y modern-minimal");
+    const rulesRes = await getJson("/r/themes/" + slugForA11y + "/rules");
+    const a11y = rulesRes.a11y;
+    if (!a11y || typeof a11y !== "object") {
+      die("站点没有返回 a11y（版本过旧？）——升级站点后再试");
+    }
+    if (!a11y.audited) {
+      console.log("真机审计：这套主题还没跑过（未审计，不能当成通过）");
+      if (strict) process.exitCode = 1;
+    } else {
+      const light = a11y.light?.nodes ?? "—";
+      const dark = a11y.dark?.nodes ?? "—";
+      console.log(
+        "真机审计：亮色 " + light + " / 暗色 " + dark + " 个违规节点（生成于 " +
+          String(a11y.generatedAt ?? "").slice(0, 10) + "）"
+      );
+      if (strict && (a11y.nodes ?? 0) > 0) process.exitCode = 1;
+    }
+  }
+
   // --file 支持目录：一次 CI 跑完整个项目
   let targets;
   if (isFile) {

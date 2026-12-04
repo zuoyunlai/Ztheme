@@ -9,7 +9,7 @@
  *   node cli/ztheme.mjs list
  *   node cli/ztheme.mjs show modern-minimal
  *   node cli/ztheme.mjs add modern-minimal [--out ztheme] [--print]
- *   node cli/ztheme.mjs check modern-minimal [--strict]
+ *   node cli/ztheme.mjs check modern-minimal [--strict] [--a11y]
  *   node cli/ztheme.mjs audit [path] [--json]
  *
  * 默认站点取 ZTHEME_BASE 环境变量，否则 http://localhost:3001。
@@ -32,7 +32,7 @@ const OPTIONAL_VALUE_FLAGS = new Set(["lock", "rules"]);
 const COMMAND_FLAGS = {
   add: ["out", "print", "patch", "dry-run"],
   init: ["dir"],
-  check: ["strict", "file", "lock", "rules"],
+  check: ["strict", "file", "lock", "rules", "a11y"],
   upgrade: ["check", "pr", "lock", "strict", "write", "force", "file"],
   audit: ["json", "quiet", "fix", "write", "theme", "max-warnings", "explain", "token"],
   list: [],
@@ -88,6 +88,7 @@ const main = async () => {
                                     判定走站点 POST /r/check，无法判定的配色 --strict 也算失败；
                                     声明了字体令牌时一并判 CJK 回退
   ztheme check --file globals.css --rules <slug>
+  ztheme check --a11y <slug>         打印该主题的真机审计结果；--strict 下「未审计」也算失败
                                     同时校验该主题的规则断言（圆角档位/字距/底色明暗）
   ztheme init <slug> [--dir .]      生成 ztheme/<slug>.css + AGENTS.md 片段 + .ztheme/theme-lock.json
   ztheme check --lock [--file x.css]

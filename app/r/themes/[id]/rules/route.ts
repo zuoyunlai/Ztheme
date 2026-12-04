@@ -12,6 +12,7 @@ import {
 import { ruleConstraints } from "@/utils/preset-constraints";
 import { lifecycleOf, resolveSlug } from "@/utils/preset-lifecycle";
 import { summarizeThemeContrastApca } from "@/utils/contrast-apca-config";
+import { a11yForTheme } from "@/utils/a11y-baseline";
 import { describeThemeSurfaces, type SurfaceLadderContract } from "@/utils/surface-ladder";
 import { defaultPresets } from "@/utils/theme-presets";
 import { verifyTheme } from "@/utils/theme-verified";
@@ -59,6 +60,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         checks,
         // 第二道门：WCAG 已放行但 APCA 不达标的配对（角色阈值见 checks.apca）
         apca: summarizeThemeContrastApca(preset.styles),
+        // 第四道腿：真机审计（独立来源，不参与 verified；未跑过就如实说没跑）
+        a11y: a11yForTheme(slug),
         // 面层关系：每模式的台阶、明度差与判定；内置预设带上已声明偏离及其理由
         surfaces: describeThemeSurfaces(preset.styles, SURFACE_LADDER, slug),
         // 第三道门：对比度 + 规则 + CJK 三项都过才 verified；依据随响应返回，不只给布尔
@@ -88,6 +91,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         coverage: "derived",
         checks,
         apca: summarizeThemeContrastApca(theme.styles),
+        a11y: a11yForTheme(slug),
         // 用户主题没有声明可言：只给实测关系，不伪造 accepted/open
         surfaces: describeThemeSurfaces(theme.styles, SURFACE_LADDER),
         cjk: verification.cjk,

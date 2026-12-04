@@ -1,0 +1,528 @@
+{
+  "$comment": "真机无障碍审计基线。由 npm run a11y:baseline 从 reports/a11y 合并；只记计数与规则 id。主题维度跑 42 套 × 亮暗（color-contrast / target-size），站点维度跑 8 条核心路由（全量 axe）。",
+  "generatedAt": "2026-12-04T13:37:47.798Z",
+  "themes": {
+    "amber-minimal": {
+      "nodes": 0,
+      "light": {
+        "nodes": 0,
+        "rules": []
+      },
+      "dark": {
+        "nodes": 0,
+        "rules": []
+      }
+    },
+    "amethyst-haze": {
+      "nodes": 0,
+      "light": {
+        "nodes": 0,
+        "rules": []
+      },
+      "dark": {
+        "nodes": 0,
+        "rules": []
+      }
+    },
+    "bold-tech": {
+      "nodes": 0,
+      "light": {
+        "nodes": 0,
+        "rules": []
+      },
+      "dark": {
+        "nodes": 0,
+        "rules": []
+      }
+    },
+    "bubblegum": {
+      "nodes": 0,
+      "light": {
+        "nodes": 0,
+        "rules": []
+      },
+      "dark": {
+        "nodes": 0,
+        "rules": []
+      }
+    },
+    "caffeine": {
+      "nodes": 0,
+      "light": {
+        "nodes": 0,
+        "rules": []
+      },
+      "dark": {
+        "nodes": 0,
+        "rules": []
+      }
+    },
+    "candyland": {
+      "nodes": 0,
+      "light": {
+        "nodes": 0,
+        "rules": []
+      },
+      "dark": {
+        "nodes": 0,
+        "rules": []
+      }
+    },
+    "catppuccin": {
+      "nodes": 0,
+      "light": {
+        "nodes": 0,
+        "rules": []
+      },
+      "dark": {
+        "nodes": 0,
+        "rules": []
+      }
+    },
+    "claymorphism": {
+      "nodes": 0,
+      "light": {
+        "nodes": 0,
+        "rules": []
+      },
+      "dark": {
+        "nodes": 0,
+        "rules": []
+      }
+    },
+    "clean-slate": {
+      "nodes": 0,
+      "light": {
+        "nodes": 0,
+        "rules": []
+      },
+      "dark": {
+        "nodes": 0,
+        "rules": []
+      }
+    },
+    "cosmic-night": {
+      "nodes": 0,
+      "light": {
+        "nodes": 0,
+        "rules": []
+      },
+      "dark": {
+        "nodes": 0,
+        "rules": []
+      }
+    },
+    "cyberpunk": {
+      "nodes": 0,
+      "light": {
+        "nodes": 0,
+        "rules": []
+      },
+      "dark": {
+        "nodes": 0,
+        "rules": []
+      }
+    },
+    "darkmatter": {
+      "nodes": 0,
+      "light": {
+        "nodes": 0,
+        "rules": []
+      },
+      "dark": {
+        "nodes": 0,
+        "rules": []
+      }
+    },
+    "elegant-luxury": {
+      "nodes": 0,
+      "light": {
+        "nodes": 0,
+        "rules": []
+      },
+      "dark": {
+        "nodes": 0,
+        "rules": []
+      }
+    },
+    "graphite": {
+      "nodes": 0,
+      "light": {
+        "nodes": 0,
+        "rules": []
+      },
+      "dark": {
+        "nodes": 0,
+        "rules": []
+      }
+    },
+    "kodama-grove": {
+      "nodes": 0,
+      "light": {
+        "nodes": 0,
+        "rules": []
+      },
+      "dark": {
+        "nodes": 0,
+        "rules": []
+      }
+    },
+    "lime-mint": {
+      "nodes": 0,
+      "light": {
+        "nodes": 0,
+        "rules": []
+      },
+      "dark": {
+        "nodes": 0,
+        "rules": []
+      }
+    },
+    "midnight-bloom": {
+      "nodes": 0,
+      "light": {
+        "nodes": 0,
+        "rules": []
+      },
+      "dark": {
+        "nodes": 0,
+        "rules": []
+      }
+    },
+    "mocha-mousse": {
+      "nodes": 0,
+      "light": {
+        "nodes": 0,
+        "rules": []
+      },
+      "dark": {
+        "nodes": 0,
+        "rules": []
+      }
+    },
+    "modern-minimal": {
+      "nodes": 0,
+      "light": {
+        "nodes": 0,
+        "rules": []
+      },
+      "dark": {
+        "nodes": 0,
+        "rules": []
+      }
+    },
+    "mono-sharp": {
+      "nodes": 0,
+      "light": {
+        "nodes": 0,
+        "rules": []
+      },
+      "dark": {
+        "nodes": 0,
+        "rules": []
+      }
+    },
+    "mono": {
+      "nodes": 0,
+      "light": {
+        "nodes": 0,
+        "rules": []
+      },
+      "dark": {
+        "nodes": 0,
+        "rules": []
+      }
+    },
+    "nature": {
+      "nodes": 0,
+      "light": {
+        "nodes": 0,
+        "rules": []
+      },
+      "dark": {
+        "nodes": 0,
+        "rules": []
+      }
+    },
+    "neo-brutalism": {
+      "nodes": 0,
+      "light": {
+        "nodes": 0,
+        "rules": []
+      },
+      "dark": {
+        "nodes": 0,
+        "rules": []
+      }
+    },
+    "northern-lights": {
+      "nodes": 0,
+      "light": {
+        "nodes": 0,
+        "rules": []
+      },
+      "dark": {
+        "nodes": 0,
+        "rules": []
+      }
+    },
+    "notebook": {
+      "nodes": 0,
+      "light": {
+        "nodes": 0,
+        "rules": []
+      },
+      "dark": {
+        "nodes": 0,
+        "rules": []
+      }
+    },
+    "ocean-breeze": {
+      "nodes": 0,
+      "light": {
+        "nodes": 0,
+        "rules": []
+      },
+      "dark": {
+        "nodes": 0,
+        "rules": []
+      }
+    },
+    "pastel-dreams": {
+      "nodes": 0,
+      "light": {
+        "nodes": 0,
+        "rules": []
+      },
+      "dark": {
+        "nodes": 0,
+        "rules": []
+      }
+    },
+    "perpetuity": {
+      "nodes": 0,
+      "light": {
+        "nodes": 0,
+        "rules": []
+      },
+      "dark": {
+        "nodes": 0,
+        "rules": []
+      }
+    },
+    "pixel-hellfire": {
+      "nodes": 0,
+      "light": {
+        "nodes": 0,
+        "rules": []
+      },
+      "dark": {
+        "nodes": 0,
+        "rules": []
+      }
+    },
+    "quantum-rose": {
+      "nodes": 0,
+      "light": {
+        "nodes": 0,
+        "rules": []
+      },
+      "dark": {
+        "nodes": 0,
+        "rules": []
+      }
+    },
+    "retro-arcade": {
+      "nodes": 0,
+      "light": {
+        "nodes": 0,
+        "rules": []
+      },
+      "dark": {
+        "nodes": 0,
+        "rules": []
+      }
+    },
+    "sage-garden": {
+      "nodes": 0,
+      "light": {
+        "nodes": 0,
+        "rules": []
+      },
+      "dark": {
+        "nodes": 0,
+        "rules": []
+      }
+    },
+    "sky-blue": {
+      "nodes": 0,
+      "light": {
+        "nodes": 0,
+        "rules": []
+      },
+      "dark": {
+        "nodes": 0,
+        "rules": []
+      }
+    },
+    "soft-pop": {
+      "nodes": 0,
+      "light": {
+        "nodes": 0,
+        "rules": []
+      },
+      "dark": {
+        "nodes": 0,
+        "rules": []
+      }
+    },
+    "solar-dusk": {
+      "nodes": 0,
+      "light": {
+        "nodes": 0,
+        "rules": []
+      },
+      "dark": {
+        "nodes": 0,
+        "rules": []
+      }
+    },
+    "starry-night": {
+      "nodes": 0,
+      "light": {
+        "nodes": 0,
+        "rules": []
+      },
+      "dark": {
+        "nodes": 0,
+        "rules": []
+      }
+    },
+    "sunset-horizon": {
+      "nodes": 0,
+      "light": {
+        "nodes": 0,
+        "rules": []
+      },
+      "dark": {
+        "nodes": 0,
+        "rules": []
+      }
+    },
+    "tangerine": {
+      "nodes": 0,
+      "light": {
+        "nodes": 0,
+        "rules": []
+      },
+      "dark": {
+        "nodes": 0,
+        "rules": []
+      }
+    },
+    "vintage-paper": {
+      "nodes": 0,
+      "light": {
+        "nodes": 0,
+        "rules": []
+      },
+      "dark": {
+        "nodes": 0,
+        "rules": []
+      }
+    },
+    "violet-bloom": {
+      "nodes": 0,
+      "light": {
+        "nodes": 0,
+        "rules": []
+      },
+      "dark": {
+        "nodes": 0,
+        "rules": []
+      }
+    },
+    "violet-chat": {
+      "nodes": 0,
+      "light": {
+        "nodes": 0,
+        "rules": []
+      },
+      "dark": {
+        "nodes": 0,
+        "rules": []
+      }
+    },
+    "warm-clay": {
+      "nodes": 0,
+      "light": {
+        "nodes": 0,
+        "rules": []
+      },
+      "dark": {
+        "nodes": 0,
+        "rules": []
+      }
+    }
+  },
+  "routes": {
+    "/": {
+      "status": 200,
+      "skipped": null,
+      "nodes": 0,
+      "rules": []
+    },
+    "/community": {
+      "status": 200,
+      "skipped": null,
+      "nodes": 0,
+      "rules": []
+    },
+    "/editor/theme": {
+      "status": 200,
+      "skipped": null,
+      "nodes": 1,
+      "rules": [
+        "aria-required-attr"
+      ]
+    },
+    "/pricing": {
+      "status": 200,
+      "skipped": null,
+      "nodes": 0,
+      "rules": []
+    },
+    "/settings/themes": {
+      "status": 200,
+      "skipped": null,
+      "nodes": 1,
+      "rules": [
+        "aria-required-attr"
+      ]
+    },
+    "/themes/modern-minimal": {
+      "status": 404,
+      "skipped": "404：主题 slug 不存在（并发改名期间常见）",
+      "nodes": 0,
+      "rules": []
+    },
+    "/themes/modern-minimal/a11y": {
+      "status": 200,
+      "skipped": null,
+      "nodes": 0,
+      "rules": []
+    },
+    "/themes/modern-minimal/audit": {
+      "status": 200,
+      "skipped": null,
+      "nodes": 0,
+      "rules": []
+    }
+  },
+  "totals": {
+    "themeNodes": 0,
+    "routeNodes": 2,
+    "themes": 42,
+    "routes": 8
+  }
+}

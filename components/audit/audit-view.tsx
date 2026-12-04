@@ -11,6 +11,7 @@ import { useEditorStore } from "@/store/editor-store";
 import type { AuditBadgeState, AuditReport } from "@/utils/theme-audit";
 import { AUDIT_STATE_COPY } from "@/utils/audit-status";
 import type { ContrastItem } from "@/utils/contrast-check";
+import type { ThemeA11yReport } from "@/utils/a11y-baseline";
 import type { ThemeStyles } from "@/types/theme";
 
 const OUTCOME_COPY: Record<ContrastItem["outcome"], string> = {
@@ -75,6 +76,7 @@ export function AuditView({
   isPublic,
   badgeUrl,
   auditUrl,
+  a11y = { audited: false, generatedAt: "", nodes: 0 },
 }: {
   report: AuditReport;
   styles: ThemeStyles;
@@ -84,6 +86,8 @@ export function AuditView({
   isPublic: boolean;
   badgeUrl: string;
   auditUrl: string;
+  /** 真机审计结果（独立来源，不参与 verified）；缺省按「未审计」渲染 */
+  a11y?: ThemeA11yReport;
 }) {
   const themeState = useEditorStore((state) => state.themeState);
   const setThemeState = useEditorStore((state) => state.setThemeState);
@@ -430,8 +434,43 @@ export function AuditView({
           </dl>
         </section>
 
+        <section className="space-y-3">
+          <SectionTitle
+            index="06"
+            title="真机审计"
+            note={a11y.audited ? "axe-core · WCAG 2.2 AA" : "还没跑过"}
+          />
+          {a11y.audited ? (
+            <div className="space-y-3 rounded-lg border p-4">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                <span
+                  className={
+                    a11y.nodes === 0
+                      ? "text-emerald-700 dark:text-emerald-400 font-medium"
+                      : "text-destructive font-medium"
+                  }
+                >
+                  {a11y.nodes === 0 ? "0 个违规节点" : a11y.nodes + " 个违规节点"}
+                </span>
+                <span className="text-muted-foreground text-xs">
+                  亮色 {a11y.light?.nodes ?? "—"} · 暗色 {a11y.dark?.nodes ?? "—"} · 生成于{" "}
+                  {a11y.generatedAt.slice(0, 10)}
+                </span>
+              </div>
+              <p className="text-muted-foreground text-xs">
+                用无头浏览器把固定组件画廊渲染成这套主题的亮暗两种模式，检查颜色对比度与点击目标尺寸。
+                它和上面的静态判定是两条独立来源，**不参与**「已验证」结论。
+              </p>
+            </div>
+          ) : (
+            <p className="text-muted-foreground rounded-lg border border-dashed px-4 py-6 text-sm">
+              这套主题还没有真机审计结果。跑 npm run a11y:themes 后再跑 npm run a11y:baseline 会写进基线。
+            </p>
+          )}
+        </section>
+
         <section id="embed" className="min-w-0 scroll-mt-20 space-y-3">
-          <SectionTitle index="06" title="嵌入徽章" note="贴进 README，链接回到本页" />
+          <SectionTitle index="07" title="嵌入徽章" note="贴进 README，链接回到本页" />
           {isPublic ? (
             <div className="space-y-3 rounded-lg border p-4">
               {/* 徽章是外部 SVG，不走 next/image 的优化管线 */}
