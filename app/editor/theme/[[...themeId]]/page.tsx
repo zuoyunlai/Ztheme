@@ -50,5 +50,11 @@ export default async function EditorPage({ params }: { params: Promise<{ themeId
   const themePromise =
     themeId?.length > 0 ? resolveEditorTheme(themeId[0]) : Promise.resolve(null);
 
-  return <Editor themePromise={themePromise} />;
+  return (
+    <>
+      {/* axe page-has-heading-one：编辑器内部是工具界面，标题只在语义上需要 */}
+      <h1 className="sr-only">主题编辑器</h1>
+      <Editor themePromise={themePromise} />
+    </>
+  );
 }

@@ -105,6 +105,7 @@ const ThemeCycleButton: React.FC<ThemeCycleButtonProps> = ({
   <Tooltip>
     <TooltipTrigger asChild>
       <Button
+        aria-label={direction === "prev" ? "上一个主题" : "下一个主题"}
         variant="ghost"
         size="icon"
         className={cn("aspect-square h-full shrink-0", className)}

@@ -15,8 +15,10 @@ export default defineConfig({
   testDir: "tests-a11y",
   fullyParallel: false,
   workers: Number(process.env.A11Y_WORKERS ?? 2),
-  retries: 0,
-  timeout: 90_000,
+  // dev server 在按需编译时会有偶发导航超时；进 CI 应改跑生产构建
+  retries: 1,
+  // dev 下首次访问要现编译整条路由，90s 不够；生产构建会快得多
+  timeout: 180_000,
   expect: { timeout: 10_000 },
   reporter: [
     ["list"],

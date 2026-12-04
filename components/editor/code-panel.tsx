@@ -273,7 +273,7 @@ const CodePanel: React.FC<CodePanelProps> = ({ themeEditorState, themeId }) => {
                 {format.label}
               </TabsTrigger>
             ))}
-            <TabsIndicator className="bg-background rounded-sm" />
+            <TabsIndicator aria-hidden="true" role="presentation" className="bg-background rounded-sm" />
           </TabsList>
 
           <div className="flex items-center gap-2">

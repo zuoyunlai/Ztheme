@@ -23,7 +23,7 @@ export function MoreOptions({ ...props }: MoreOptionsProps) {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild {...props}>
-          <Button variant="ghost" size="icon">
+          <Button aria-label="更多选项" variant="ghost" size="icon">
             <MoreVertical className="h-4 w-4" />
           </Button>
         </DropdownMenuTrigger>

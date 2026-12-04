@@ -50,9 +50,12 @@ async function settle(page: Page) {
 
 test.describe.configure({ mode: "serial" });
 
+
 for (const route of ROUTES) {
   test(`${route.label}（${route.path}）全量 axe`, async ({ page }) => {
-    const response = await page.goto(route.path, { waitUntil: "load" });
+    // 用 domcontentloaded 而不是 load：首页有常驻的长连接，load 事件可能永远不触发。
+    // 真正影响 axe 的是字体与布局稳定，交给 settle() 处理。
+    const response = await page.goto(route.path, { waitUntil: "domcontentloaded", timeout: 120_000 });
     const status = response?.status() ?? 0;
     const finalUrl = page.url();
     const report: RouteReport = { ...route, status, finalUrl, violations: [] };

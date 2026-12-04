@@ -110,31 +110,34 @@ const ThemePreviewPanel = ({
               <TabsTriggerPill value="custom">自定义</TabsTriggerPill>
               <TabsTriggerPill value="cards">卡片</TabsTriggerPill>
 
-              <div className="hidden md:flex">
-                <TabsTriggerPill value="dashboard">仪表盘</TabsTriggerPill>
-                <TabsTriggerPill value="application">应用</TabsTriggerPill>
-              </div>
+              <TabsTriggerPill value="dashboard" className="hidden md:inline-flex">
+                仪表盘
+              </TabsTriggerPill>
+              <TabsTriggerPill value="application" className="hidden md:inline-flex">
+                应用
+              </TabsTriggerPill>
               <TabsTriggerPill value="marketing">营销</TabsTriggerPill>
 
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <TooltipWrapper label="更多预览" asChild>
-                    <Button variant="ghost" size="icon">
-                      <MoreVertical />
-                    </Button>
-                  </TooltipWrapper>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem onClick={() => handleTabChange("mail")}>邮件</DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => handleTabChange("typography")}>
-                    排版
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => handleTabChange("colors")}>
-                    调色板
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
             </TabsList>
+
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <TooltipWrapper label="更多预览" asChild>
+                  <Button variant="ghost" size="icon">
+                    <MoreVertical />
+                  </Button>
+                </TooltipWrapper>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => handleTabChange("mail")}>邮件</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleTabChange("typography")}>
+                  排版
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleTabChange("colors")}>
+                  调色板
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
 
             <div className="flex items-center gap-0.5">
               <TooltipWrapper label="在 v0 中打开主题" asChild>
