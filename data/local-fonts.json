@@ -1,0 +1,69 @@
+{
+  "$comment": "本地自托管字体清单。families 为空表示尚未下载任何字体（加载器会继续走 Google CDN 兜底）。由 scripts/fetch-local-fonts.mjs 生成并更新：--families、--weights 可指定，生成后自动重写 public/fonts/local-fonts.css。",
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-04",
+  "origin": "https://fonts.googleapis.com/css2",
+  "note": "原样保留每个家族的 license（以 Google Fonts 页面声明为准）与来源链接；不允许放商业字体（如 Signifier）——那类必须替换而不是托管。",
+  "families": {
+    "Inter": {
+      "weights": [
+        "400",
+        "700"
+      ],
+      "files": {
+        "400": "/fonts/local/inter/400.woff2",
+        "700": "/fonts/local/inter/700.woff2"
+      },
+      "license": "OFL-1.1",
+      "licenseSource": "https://fonts.google.com/specimen/Inter"
+    },
+    "JetBrains Mono": {
+      "weights": [
+        "400",
+        "700"
+      ],
+      "files": {
+        "400": "/fonts/local/jetbrains-mono/400.woff2",
+        "700": "/fonts/local/jetbrains-mono/700.woff2"
+      },
+      "license": "OFL-1.1",
+      "licenseSource": "https://fonts.google.com/specimen/JetBrains+Mono"
+    },
+    "Merriweather": {
+      "weights": [
+        "400",
+        "700"
+      ],
+      "files": {
+        "400": "/fonts/local/merriweather/400.woff2",
+        "700": "/fonts/local/merriweather/700.woff2"
+      },
+      "license": "OFL-1.1",
+      "licenseSource": "https://fonts.google.com/specimen/Merriweather"
+    },
+    "Montserrat": {
+      "weights": [
+        "400",
+        "700"
+      ],
+      "files": {
+        "400": "/fonts/local/montserrat/400.woff2",
+        "700": "/fonts/local/montserrat/700.woff2"
+      },
+      "license": "OFL-1.1",
+      "licenseSource": "https://fonts.google.com/specimen/Montserrat"
+    },
+    "Source Serif 4": {
+      "weights": [
+        "400",
+        "700"
+      ],
+      "files": {
+        "400": "/fonts/local/source-serif-4/400.woff2",
+        "700": "/fonts/local/source-serif-4/700.woff2"
+      },
+      "license": "OFL-1.1",
+      "licenseSource": "https://fonts.google.com/specimen/Source+Serif+4"
+    }
+  }
+}

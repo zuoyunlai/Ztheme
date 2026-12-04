@@ -1133,7 +1133,7 @@
       },
       "fonts": {
         "sans": "Antic, ui-sans-serif, system-ui, \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "Signifier, Georgia, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "serif": "\"Source Serif 4\", Georgia, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "JetBrains Mono, Courier New, monospace"
       },
       "tags": [

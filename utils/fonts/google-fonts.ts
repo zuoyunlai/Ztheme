@@ -32,7 +32,7 @@ export async function fetchGoogleFonts(googleFontsApiKey: string | undefined): P
 
 // CSS 主机与 URL 构造统一在 lib/fonts-cdn.ts（默认境内镜像，可用环境变量覆盖）。
 // 这里 import 进本地作用域（本文件仍要调用它），再原样导出以兼容既有 import。
-import { buildFontCssUrl } from "@/lib/fonts-cdn";
+import { buildFontCssUrl, LOCAL_FONT_CSS, isLocallyHosted } from "@/lib/fonts-cdn";
 import { getCjkFont } from "@/lib/cjk-fonts";
 
 export { buildFontCssUrl };
@@ -78,6 +78,12 @@ export function loadGoogleFont(family: string, weights: string[] = ["400", "700"
       return;
     }
     // 其余中文家族 Google 上有（Noto/ZCOOL/毛笔系），继续走下面的 Google 通道
+  }
+
+  // 已自托管的家族：样式表由 layout 统一注入，这里不再打 CDN
+  if (isLocallyHosted(family)) {
+    injectLink(LOCAL_FONT_CSS, "local-fonts");
+    return;
   }
 
   injectLink(buildFontCssUrl(family, weights), "google:" + family + ":" + weights.join(","));

@@ -1,5 +1,5 @@
 {
-  "$comment": "初版快照：来自仓库现有预设的字体清单，未经 Google Fonts API 复核。要复核请跑 --refresh。",
+  "$comment": "初版快照：来自仓库现有预设的字体清单，未经 Google Fonts API 复核。要复核请跑 --refresh。 2026-12-04：移除商业字体 Signifier（无开源许可，Google 无此家族），sage-garden 已改用 Source Serif 4。",
   "checkedAt": "2026-11-28",
   "source": "repo snapshot（未联网复核）",
   "families": [
@@ -34,7 +34,6 @@
     "Quicksand",
     "Roboto",
     "Roboto Mono",
-    "Signifier",
     "Source Code Pro",
     "Source Serif 4",
     "Space Mono",

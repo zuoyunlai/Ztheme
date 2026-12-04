@@ -5596,7 +5596,7 @@
           "sidebar-border": "oklch(0.9251 0.0071 88.6450)",
           "sidebar-ring": "oklch(0.6333 0.0309 154.9039)",
           "font-sans": "Antic, ui-sans-serif, system-ui, \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-          "font-serif": "Signifier, Georgia, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+          "font-serif": "\"Source Serif 4\", Georgia, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
           "font-mono": "JetBrains Mono, Courier New, monospace",
           "shadow-color": "#1a1f2e",
           "shadow-opacity": "0.04",

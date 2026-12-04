@@ -7,7 +7,7 @@ import { ThemeScript } from "@/components/theme-script";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { SITE_NAME, SITE_URL, SITE_TITLE, SITE_DESCRIPTION } from "@/lib/site";
-import { FONT_CSS_ORIGIN } from "@/lib/fonts-cdn";
+import { FONT_CSS_ORIGIN, LOCAL_FONT_CSS } from "@/lib/fonts-cdn";
 import { LocaleProvider } from "@/i18n/provider";
 import { QueryProvider } from "@/lib/query-client";
 import type { Metadata, Viewport } from "next";
@@ -66,7 +66,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
         <link rel="manifest" href="/site.webmanifest" />
 
-        {/* PRELOAD FONTS USED BY BUILT-IN THEMES */}
+        {/* 本地自托管字体（空清单时无 @font-face，纯占位） */}
+        <link rel="stylesheet" href={LOCAL_FONT_CSS} />
+
+        {/* PRELOAD FONTS USED BY BUILT-IN THEMES（未自托管的家族仍走 CDN） */}
         <link rel="preconnect" href={FONT_CSS_ORIGIN} />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link

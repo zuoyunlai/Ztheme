@@ -26,6 +26,7 @@ const SNAPSHOTS = [
   "data/preset-checks.json",
   "data/preset-index.json",
   "data/preset-licenses.json",
+  "data/local-fonts.json",
   "data/upstream-palettes.json",
   "data/preset-lifecycle.json",
   "lib/ai/prompts.ts",

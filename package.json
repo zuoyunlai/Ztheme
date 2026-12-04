@@ -54,6 +54,7 @@
     "check:publish-readiness": "node scripts/check-publish-readiness.mjs --strict",
     "check:cli-version": "node scripts/check-cli-version.mjs --strict",
     "check:fonts": "node --import tsx scripts/check-fonts.ts",
+    "fonts:fetch": "node scripts/fetch-local-fonts.mjs",
     "backfill:cjk": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx scripts/backfill-cjk-fonts.ts",
     "check:text": "node scripts/check-text-conventions.mjs --strict",
     "i18n:scan": "node scripts/i18n-scan.mjs",

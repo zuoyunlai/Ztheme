@@ -8,6 +8,28 @@
 export const FONT_CSS_ORIGIN =
   process.env.NEXT_PUBLIC_FONT_CSS_ORIGIN ?? "https://fonts.googleapis.cn";
 
+/**
+ * 本地自托管字体（data/local-fonts.json）。空清单时一切照旧走 CDN；
+ * 一旦某个家族被自托管，加载器就不再为它请求 fonts.googleapis.com。
+ */
+import localFontsJson from "@/data/local-fonts.json";
+
+type LocalFontManifest = {
+  families?: Record<string, { weights?: string[]; files?: Record<string, string> }>;
+};
+
+/** 本地字体样式表（含全部已托管家族的 @font-face；浏览器只下载实际用到的字面）。 */
+export const LOCAL_FONT_CSS = "/fonts/local-fonts.css";
+
+const LOCAL_FAMILIES = new Set(
+  Object.keys((localFontsJson as LocalFontManifest).families ?? {})
+);
+
+/** 该家族是否已本地托管（大小写不敏感）。 */
+export function isLocallyHosted(family: string): boolean {
+  return LOCAL_FAMILIES.has(family.trim());
+}
+
 export function buildFontCssUrl(family: string, weights: string[] = ["400"]): string {
   const encodedFamily = encodeURIComponent(family);
   const weightsParam = weights.join(";");

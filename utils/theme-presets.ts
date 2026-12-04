@@ -3551,7 +3551,7 @@ const RAW_PRESETS: Record<string, ThemePreset> = {
         "sidebar-border": "#e8e6e1",
         "sidebar-ring": "#7c9082",
         "font-sans": "Antic, ui-sans-serif, sans-serif, system-ui",
-        "font-serif": "Signifier, Georgia, serif",
+        "font-serif": "Source Serif 4, Georgia, serif",
         "font-mono": "JetBrains Mono, Courier New, monospace",
         radius: "0.35rem",
         "shadow-color": "#1a1f2e",
