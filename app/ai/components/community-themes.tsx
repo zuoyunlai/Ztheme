@@ -54,12 +54,13 @@ export async function CommunityThemeCards({ themePresetsPromise }: CommunityThem
   const presets = Object.entries(themePresets).reduce(
     (acc, [id, preset]) => {
       acc[id] = {
+        id,
         label: preset.label,
         styles: preset.styles,
       };
       return acc;
     },
-    {} as Record<string, ThemePreset>
+    {} as Record<string, ThemePreset & { id: string }>
   );
 
   return (

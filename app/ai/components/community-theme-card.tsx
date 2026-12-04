@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { useEditorStore } from "@/store/editor-store";
 import { Theme, ThemePreset } from "@/types/theme";
 import { Moon, MoreVertical, Sun } from "lucide-react";
+import { presetNameZh } from "@/utils/preset-names";
 
 // This is repeating from `dashboard/components/theme-card.tsx`
 type SwatchDefinition = {
@@ -25,7 +26,11 @@ const swatchDefinitions: SwatchDefinition[] = [
   { name: "Background", bgKey: "background", fgKey: "foreground" },
 ];
 
-export function CommunityThemeCard({ themePreset }: { themePreset: ThemePreset }) {
+export function CommunityThemeCard({
+  themePreset,
+}: {
+  themePreset: ThemePreset & { id?: string };
+}) {
   const themeState = useEditorStore((state) => state.themeState);
   const mode = themeState.currentMode;
 
@@ -91,7 +96,16 @@ export function CommunityThemeCard({ themePreset }: { themePreset: ThemePreset }
           <Logo className="text-primary-foreground size-full p-2 drop-shadow-lg" />
         </div>
         <div className="flex flex-col gap-1">
-          <h3 className="line-clamp-1 text-sm leading-none font-medium">{themePreset.label}</h3>
+          <div className="flex items-baseline gap-1.5">
+            <h3 className="line-clamp-1 text-sm leading-none font-medium">
+              {presetNameZh(themePreset.id) ?? themePreset.label}
+            </h3>
+            {presetNameZh(themePreset.id) && (
+              <span className="text-muted-foreground line-clamp-1 text-[10px] capitalize">
+                {themePreset.label}
+              </span>
+            )}
+          </div>
           <p className="text-muted-foreground line-clamp-1 text-xs">
             {themePreset.createdAt ?? "创建时间未知"}
           </p>
