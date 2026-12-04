@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 import { useColorControlFocus } from "@/store/color-control-focus-store";
 import { ColorPickerProps } from "@/types";
 import { normalizeColorInput } from "@/utils/color-input";
+import { toHexColor } from "@/utils/color-converter";
 import { debounce } from "@/utils/debounce";
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { ColorSelectorPopover } from "./color-selector-popover";
@@ -37,6 +38,9 @@ const ColorPicker = ({ color, onChange, label, name }: ColorPickerProps) => {
       }, DEBOUNCE_DELAY),
     [onChange]
   );
+
+  // 原生取色器只认 #rrggbb；主题令牌多是 oklch()，直接喂会被浏览器拒绝
+  const hexColor = useMemo(() => toHexColor(color), [color]);
 
   const handleColorChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -117,7 +121,7 @@ const ColorPicker = ({ color, onChange, label, name }: ColorPickerProps) => {
           type="color"
           aria-label={`${label} 颜色`}
           id={`color-${label.replace(/\s+/g, "-").toLowerCase()}`}
-          value={color}
+          value={hexColor}
           onChange={handleColorChange}
           className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
         />

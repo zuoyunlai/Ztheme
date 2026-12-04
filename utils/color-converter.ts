@@ -50,3 +50,21 @@ export const colorFormatter = (
 };
 
 export const convertToHSL = (colorValue: string): string => colorFormatter(colorValue, "hsl");
+
+/**
+ * 任意 CSS 颜色 → `#rrggbb`，给 `<input type="color">` 用。
+ *
+ * 原生取色器只接受 hex：直接喂 oklch()/hsl() 会被浏览器拒绝（控制台警告
+ * "does not conform to the required format"），色块显示成黑色，主题里的真实颜色看不见。
+ * 解析不了就退回 fallback，绝不把非法值塞进受控 input。
+ */
+export const toHexColor = (value: string, fallback = "#000000"): string => {
+  try {
+    const parsed = culori.parse(value);
+    if (!parsed) return fallback;
+    const hex = culori.formatHex(parsed);
+    return /^#[0-9a-f]{6}$/i.test(hex) ? hex : fallback;
+  } catch {
+    return fallback;
+  }
+};
