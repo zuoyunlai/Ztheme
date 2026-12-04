@@ -33,16 +33,19 @@ function generateRegistry() {
     registry.items.push(item);
   }
 
-  // Create public/r directory if it doesn't exist
-  const publicDir = path.join(process.cwd(), "public", "r", "themes");
-  if (!fs.existsSync(publicDir)) {
-    fs.mkdirSync(publicDir, { recursive: true });
+  // 两份产物、同一份内容：
+  // - public/r/themes/registry.json 是运行时实际的静态入口（gitignored，构建时生成）
+  // - public/r/registry.json 是历史遗留的根入口（tracked），长期没有脚本写它导致陈旧两次，
+  //   自 2026-12-04 起并入生成链路；再由 check:catalog 断言它与预设集合一致。
+  const themesDir = path.join(process.cwd(), "public", "r", "themes");
+  const rootPath = path.join(process.cwd(), "public", "r", "registry.json");
+  for (const dir of [themesDir, path.dirname(rootPath)]) {
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
   }
-
-  // Write the registry file
-  const registryPath = path.join(publicDir, "registry.json");
-  fs.writeFileSync(registryPath, JSON.stringify(registry, null, 2));
-  console.log(`Registry file generated at ${registryPath}`);
+  const text = JSON.stringify(registry, null, 2);
+  fs.writeFileSync(path.join(themesDir, "registry.json"), text);
+  fs.writeFileSync(rootPath, text);
+  console.log(`Registry files generated at ${themesDir} 与 ${rootPath}`);
 }
 
 generateRegistry();

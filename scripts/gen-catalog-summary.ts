@@ -192,6 +192,34 @@ if (checkOnly) {
     }
   }
 
+  /**
+   * 根 registry 的防陈旧断言。
+   *
+   * `public/r/registry.json` 曾被当成「没人维护的 legacy 产物」放了 6 天：改名/重配色后
+   * 它两次落后（旧 slug、旧色值），而没有任何门禁能发现。自 2026-12-04 起它并入
+   * `generate-theme-registry` 的生成链路，这里再补一道集合比对——预设增删改名而忘重跑
+   * 生成，会在这里直接红，而不是等有人打开那个 URL 才发现。
+   */
+  const rootRegistryPath = join(process.cwd(), "public", "r", "registry.json");
+  if (existsSync(rootRegistryPath)) {
+    const rootNames = new Set(
+      (JSON.parse(readFileSync(rootRegistryPath, "utf8")) as { items?: { name?: string }[] }).items
+        ?.map((item) => item.name)
+        .filter((name): name is string => typeof name === "string") ?? []
+    );
+    const missing = [...slugs].filter((slug) => !rootNames.has(slug));
+    const extra = [...rootNames].filter((name) => !slugs.includes(name));
+    if (missing.length || extra.length) {
+      console.error(
+        "[check:catalog] public/r/registry.json 与预设集合不一致：" +
+          (missing.length ? "缺 " + missing.slice(0, 5).join("、") + (missing.length > 5 ? "…" : "") : "") +
+          (extra.length ? " 多 " + extra.slice(0, 5).join("、") + (extra.length > 5 ? "…" : "") : "") +
+          "；跑 npm run generate-theme-registry 后提交"
+      );
+      process.exit(1);
+    }
+  }
+
   const current = existsSync(OUT) ? readFileSync(OUT, "utf8") : "";
   if (current !== text) {
     console.error("[check:catalog] data/catalog-summary.json 与源数据不一致：跑 npm run gen:catalog 后提交");
