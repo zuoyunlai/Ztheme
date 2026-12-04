@@ -4,6 +4,7 @@ import test from "node:test";
 import ledger from "../data/preset-licenses.json";
 import { buildThemeIndex } from "../utils/theme-index";
 import { ALLOWED_LICENSES } from "../utils/license-id";
+import { PRESET_NAMES } from "../utils/preset-names";
 import { defaultPresets } from "../utils/theme-presets";
 import { verifyTheme } from "../utils/theme-verified";
 
@@ -23,6 +24,9 @@ test("索引覆盖全部预设，且每项都有挑主题需要的字段", () =>
   for (const item of index.items) {
     assert.ok(item.slug.length > 0, "缺 slug");
     assert.ok(item.label.length > 0, "缺 label: " + item.slug);
+    // 机器可读面已中文化：有中文主名时 label 必须是中文名，而不是英文原名
+    const zh = PRESET_NAMES[item.slug]?.zh;
+    if (zh) assert.equal(item.label, zh, item.slug);
     assert.ok(item.intent.length > 0, "缺 intent: " + item.slug);
     assert.ok(item.intent.length <= 30, "intent 过长: " + item.slug);
     assert.match(item.primary, /^#|oklch|rgb|hsl/i, "primary 不像颜色: " + item.slug);

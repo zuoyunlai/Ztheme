@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { defaultPresets } from "../utils/theme-presets";
+import { presetDisplayName } from "../utils/preset-names";
 import { generateThemeRegistryFromPreset } from "@/utils/registry/themes";
 
 interface ThemeRegistry {
@@ -24,10 +25,8 @@ function generateRegistry() {
     const item = {
       name,
       type: "registry:style",
-      title: preset.label || name,
-      description: `A theme based on the ${
-        preset.label || name
-      } color palette.`,
+      title: presetDisplayName(name, preset.label),
+      description: `基于「${presetDisplayName(name, preset.label)}」配色的 shadcn/ui 主题。`,
       css: registryItem.css,
       cssVars: registryItem.cssVars,
     };

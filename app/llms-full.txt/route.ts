@@ -1,3 +1,4 @@
+import { presetDisplayName } from "@/utils/preset-names";
 import { defaultPresets } from "@/utils/theme-presets";
 import { SITE_URL } from "@/lib/site";
 
@@ -35,7 +36,10 @@ export async function GET() {
   const SITE = resolveOrigin();
   const blocks: string[] = [];
   for (const [slug, preset] of Object.entries(defaultPresets)) {
-    const lines: string[] = ["## " + preset.label + "（" + slug + "）", ""];
+    const lines: string[] = [
+      "## " + presetDisplayName(slug, preset.label) + "（" + preset.label + " / " + slug + "）",
+      "",
+    ];
     for (const mode of ["light", "dark"] as const) {
       const styles = preset.styles[mode] as Record<string, string>;
       lines.push("### " + mode);

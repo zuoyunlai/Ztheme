@@ -68,6 +68,16 @@ export function presetNameZh(presetId: string | undefined | null): string | unde
   return PRESET_NAMES[presetId]?.zh;
 }
 
+/**
+ * 展示/机器可读面的主名：中文主名优先，回落到英文 label 或 slug。
+ *
+ * 机器可读面（index.json / llms.txt / card / registry title）统一用它，保证
+ * 「人看的中文」和「agent 读的中文」是同一个名字；英文仍以 `labelEn` 并列保留。
+ */
+export function presetDisplayName(presetId: string, englishLabel?: string): string {
+  return presetNameZh(presetId) ?? englishLabel ?? presetId;
+}
+
 /** 搜索匹配：中文主名 + 英文主名 + 联想词，任一命中即可（空查询视为命中）。 */
 export function matchesPresetSearch(
   presetId: string,

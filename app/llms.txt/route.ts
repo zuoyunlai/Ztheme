@@ -1,3 +1,4 @@
+import { presetDisplayName } from "@/utils/preset-names";
 import { defaultPresets } from "@/utils/theme-presets";
 import { SITE_URL } from "@/lib/site";
 
@@ -29,9 +30,12 @@ export async function GET() {
     const parts = KEY_TOKENS.map((k) => k + "=" + String(light[k] ?? "-"));
     return (
       "- 【" +
-      preset.label +
+      presetDisplayName(slug, preset.label) +
       "】" +
       slug +
+      "（" +
+      preset.label +
+      "）" +
       "｜" +
       parts.join("｜") +
       "｜JSON " +

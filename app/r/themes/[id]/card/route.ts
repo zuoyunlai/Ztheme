@@ -4,6 +4,7 @@ import { getViewableTheme } from "@/actions/themes";
 import { renderThemeCard } from "@/utils/theme-card";
 import { defaultPresets } from "@/utils/theme-presets";
 import { getPresetRules } from "@/utils/preset-rules";
+import { presetDisplayName } from "@/utils/preset-names";
 import { resolveSlug } from "@/utils/preset-lifecycle";
 import { sanitizeStylesForExport } from "@/utils/theme-value-guard";
 import type { ThemeStyles } from "@/types/theme";
@@ -23,7 +24,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   if (preset) {
     const body = renderThemeCard({
       slug,
-      label: preset.label,
+      label: presetDisplayName(slug, preset.label),
       origin: "内置预设",
       styles: preset.styles,
       source: getPresetRules(slug, preset.label ?? slug, preset.styles).source,

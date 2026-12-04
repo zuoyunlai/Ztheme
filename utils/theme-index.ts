@@ -1,4 +1,5 @@
 import licenseLedger from "@/data/preset-licenses.json";
+import { presetDisplayName } from "@/utils/preset-names";
 import { deriveRules, getPresetRules } from "@/utils/preset-rules";
 import { defaultPresets } from "@/utils/theme-presets";
 import { verifyTheme } from "@/utils/theme-verified";
@@ -9,12 +10,13 @@ import { verifyTheme } from "@/utils/theme-verified";
  * 问题：给 agent 的第一条入口是 `/r/themes/registry.json`——294KB、约 9.2 万 token，
  * 只为挑一套主题就把上下文烧掉了。而 agent 真正要做的是「选一套 → 拉规则 → 改配色」。
  *
- * 所以这里只给挑主题需要的五个字段，不重复 cssVars（需要时才去 {base}/r/themes/{slug} 拉单套），
+ * 所以这里只给挑主题需要的几个字段，不重复 cssVars（需要时才去 {base}/r/themes/{slug} 拉单套），
  * 也不重复可由 slug 推导的 URL。每项约 90–120 字节，42 套合计约 6.4KB
  * （上限 8KB，有测试盯着，涨上去会红）。
  */
 export type ThemeIndexItem = {
   slug: string;
+  /** 展示主名（中文）；英文原名不再重复进索引——slug 与单主题 JSON 里都有，省体积 */
   label: string;
   /** 规则里的风格定位，截断到 60 字，够检索就行 */
   intent: string;
@@ -66,7 +68,7 @@ export function buildThemeIndex(origin: string, presets: Record<string, { label?
       const primary = typeof light.primary === "string" ? light.primary : "";
       return {
         slug,
-        label,
+        label: presetDisplayName(slug, label),
         intent: trimIntent(rules.intent || deriveRules(label, preset.styles).intent, label),
         primary,
         verified: verifyTheme(slug, label, preset.styles).ok,

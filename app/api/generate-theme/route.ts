@@ -18,6 +18,7 @@ import { logError } from "@/lib/shared";
 import { AdditionalAIContext, ChatMessage } from "@/types/ai";
 import { ValidationError } from "@/types/errors";
 import { convertMessagesToModelMessages } from "@/utils/ai/message-converter";
+import { presetDisplayName } from "@/utils/preset-names";
 import {
   RequestBodyInvalidJsonError,
   RequestBodyTooLargeError,
@@ -151,7 +152,10 @@ export async function POST(req: NextRequest) {
                   themeStyles: part.output,
                   contrast: summarizeThemeContrast(styles),
                   // 让用户看见这次参考了哪几套（检索结果之前完全不可见）
-                  basedOn: shortlist.map((item) => ({ slug: item.slug, label: item.label })),
+                  basedOn: shortlist.map((item) => ({
+                    slug: item.slug,
+                    label: presetDisplayName(item.slug, item.label),
+                  })),
                   suggestedName,
                 };
               }

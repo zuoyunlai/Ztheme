@@ -3,6 +3,7 @@ import path from "path";
 
 import { generateThemeRegistryItemFromStyles } from "@/utils/registry/themes";
 import { generateV0RegistryPayload } from "@/utils/registry/v0";
+import { presetDisplayName } from "@/utils/preset-names";
 import { defaultPresets } from "@/utils/theme-presets";
 import { defaultThemeState } from "@/config/theme";
 import { ThemeStyles } from "@/types/theme";
@@ -46,7 +47,7 @@ function getPresetThemeStylesForScript(name: string): ThemeStyles {
 Object.keys(defaultPresets).forEach((name) => {
   const preset = defaultPresets[name];
   const themeStyles = getPresetThemeStylesForScript(name);
-  const themeName = preset.label || name;
+  const themeName = presetDisplayName(name, preset.label);
 
   // Generate shadcn registry format
   const registryItem = generateThemeRegistryItemFromStyles(name, themeStyles);
