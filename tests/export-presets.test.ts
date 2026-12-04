@@ -44,11 +44,8 @@ test("只导出 SPDX 许可的预设，被跳过的写进 skipped 而不是静�
   assert.equal(manifest.count, redistributable.length, "数量应与台账里 SPDX 条数一致");
   assert.equal(manifest.items.length, manifest.count);
   assert.equal(manifest.skippedCount, manifest.skipped.length);
-  assert.ok(manifest.skipped.length > 0, "应至少有 6 套 unknown 被跳过");
-  for (const item of manifest.skipped) {
-    assert.equal(item.license, "unknown", item.slug);
-    assert.ok(item.reason.length > 0, item.slug);
-  }
+  // 2026-12-04 去品牌化改名后，42 套全部为 SPDX 许可：skipped 应为空
+  assert.deepEqual(manifest.skipped, [], "改名后不应再有被跳过的预设");
 
   // 目录里只有这些文件，且每套都能被 JSON.parse
   const files = readdirSync(join(out, "presets")).sort();
@@ -72,8 +69,8 @@ test("只导出 SPDX 许可的预设，被跳过的写进 skipped 而不是静�
       slug + " 应可再分发"
     );
   }
-  // unknown 的 6 套不能出现在导出物里
+  // 旧品牌 slug 不能再作为文件名出现（历史链接走 alias，导出物只认新名字）
   for (const slug of ["claude", "doom-64", "supabase", "t3-chat", "twitter", "vercel"]) {
-    assert.equal(existsSync(join(out, "presets", slug + ".json")), false, slug + " 不应被导出");
+    assert.equal(existsSync(join(out, "presets", slug + ".json")), false, slug + " 是旧名，不应被导出");
   }
 });

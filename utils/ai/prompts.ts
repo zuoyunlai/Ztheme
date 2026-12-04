@@ -54,17 +54,17 @@ export const REMIX_PROMPTS: RemixPrompt[] = [
   {
     displayContent: "把 @Twitter 做成时髦的紫色",
     prompt: "Make @Twitter but in a slick purple",
-    basePreset: "twitter",
+    basePreset: "sky-blue",
   },
   {
     displayContent: "如果 @Supabase 是明亮的蓝色？",
     prompt: "Make @Supabase but in vibrant blue",
-    basePreset: "supabase",
+    basePreset: "lime-mint",
   },
   {
     displayContent: "我想要低饱和的 @Doom 64",
     prompt: "I want @Doom 64 with alternate colors",
-    basePreset: "doom-64",
+    basePreset: "pixel-hellfire",
   },
 ];
 

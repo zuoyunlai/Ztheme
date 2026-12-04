@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { getViewableTheme } from "@/actions/themes";
 import { applyContrastPolicy, parseContrastPolicy } from "@/utils/contrast-policy";
 import { themeToDtcg } from "@/utils/dtcg-export";
+import { resolveSlug } from "@/utils/preset-lifecycle";
 import { getBuiltInThemeStyles } from "@/utils/theme-preset-defaults";
 import { sanitizeStylesForExport } from "@/utils/theme-value-guard";
 import type { ThemeStyles } from "@/types/theme";
@@ -29,7 +30,7 @@ export async function GET(
   const slug = id.replace(/\.json$/, "");
 
   try {
-    const builtIn = getBuiltInThemeStyles(slug);
+    const builtIn = getBuiltInThemeStyles(resolveSlug(slug));
     const theme = builtIn
       ? { name: builtIn.name, styles: builtIn.styles }
       : await getViewableTheme(slug);

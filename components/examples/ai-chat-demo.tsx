@@ -127,7 +127,7 @@ const CHAT_PLACEHOLDER_MESSAGES: ChatMessage[] = [
       },
     ],
     metadata: {
-      themeStyles: defaultPresets["twitter"].styles as ThemeStyles,
+      themeStyles: defaultPresets["sky-blue"].styles as ThemeStyles,
     },
   },
   {
@@ -150,7 +150,7 @@ const CHAT_PLACEHOLDER_MESSAGES: ChatMessage[] = [
       },
     ],
     metadata: {
-      themeStyles: defaultPresets["supabase"].styles as ThemeStyles,
+      themeStyles: defaultPresets["lime-mint"].styles as ThemeStyles,
     },
   },
 ];

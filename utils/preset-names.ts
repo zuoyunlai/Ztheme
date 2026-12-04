@@ -16,10 +16,10 @@ export const PRESET_NAMES: Record<string, PresetNameEntry> = {
   // ---- 25 个主要预设 ----
   "modern-minimal": { zh: "现代简约", aliases: ["简约", "极简", "黑白"] },
   "violet-bloom": { zh: "紫罗兰绽放", aliases: ["紫罗兰", "紫色", "花开"] },
-  "t3-chat": { zh: "T3 对话", aliases: ["对话", "聊天"] },
+  "violet-chat": { zh: "紫罗兰对话", aliases: ["对话", "聊天", "紫色"] },
   "mocha-mousse": { zh: "摩卡慕斯", aliases: ["摩卡", "咖啡", "棕色", "暖色"] },
   "amethyst-haze": { zh: "紫晶薄雾", aliases: ["紫水晶", "紫色", "雾"] },
-  "doom-64": { zh: "毁灭战士 64", aliases: ["毁灭战士", "复古", "像素", "游戏"] },
+  "pixel-hellfire": { zh: "地狱火像素", aliases: ["像素", "复古", "游戏"] },
   "kodama-grove": { zh: "木灵之森", aliases: ["小树林", "森林", "绿色", "自然"] },
   "cosmic-night": { zh: "宇宙之夜", aliases: ["宇宙", "夜空", "深色", "暗色"] },
   "quantum-rose": { zh: "量子玫瑰", aliases: ["量子", "玫瑰", "粉色"] },
@@ -41,7 +41,7 @@ export const PRESET_NAMES: Record<string, PresetNameEntry> = {
   "sage-garden": { zh: "鼠尾草花园", aliases: ["鼠尾草", "花园", "绿色"] },
 
   // ---- 其余内置预设（旧版遗留，一并补齐）----
-  twitter: { zh: "推特蓝", aliases: ["推特", "蓝色"] },
+  "sky-blue": { zh: "天空蓝", aliases: ["天蓝", "蓝色", "清透"] },
   bubblegum: { zh: "泡泡糖", aliases: ["粉色", "糖果", "甜"] },
   notebook: { zh: "笔记本", aliases: ["纸张", "笔记", "浅色"] },
   catppuccin: { zh: "猫布奇诺", aliases: ["卡布奇诺", "低饱和", "雾色"] },
@@ -49,13 +49,13 @@ export const PRESET_NAMES: Record<string, PresetNameEntry> = {
   perpetuity: { zh: "永恒灰", aliases: ["永恒", "深色", "灰"] },
   tangerine: { zh: "蜜橘", aliases: ["橘子", "橙色", "暖色"] },
   nature: { zh: "自然绿", aliases: ["自然", "绿色", "森林"] },
-  supabase: { zh: "青柠绿", aliases: ["青柠", "绿色"] },
+  "lime-mint": { zh: "青柠绿", aliases: ["青柠", "柠檬", "绿色"] },
   claymorphism: { zh: "黏土拟态", aliases: ["黏土", "立体", "柔和"] },
   cyberpunk: { zh: "赛博朋克", aliases: ["赛博", "霓虹", "紫色"] },
   caffeine: { zh: "咖啡因", aliases: ["咖啡", "棕色", "深色"] },
   candyland: { zh: "糖果乐园", aliases: ["糖果", "彩色", "甜"] },
-  claude: { zh: "暖陶米色", aliases: ["米色", "暖色", "陶土"] },
-  vercel: { zh: "黑白极简", aliases: ["黑白", "极简"] },
+  "warm-clay": { zh: "暖陶米色", aliases: ["米色", "暖色", "陶土"] },
+  "mono-sharp": { zh: "黑白极简", aliases: ["黑白", "极简", "单色"] },
   darkmatter: { zh: "暗物质", aliases: ["暗黑", "深色", "纯黑"] },
   mono: { zh: "纯黑白", aliases: ["黑白", "单色"] },
 };

@@ -280,7 +280,7 @@ export function evaluateAssertions(
 ): RuleAssertionResult[] {
   const light = (styles?.light ?? {}) as Record<string, unknown>;
   const dark = (styles?.dark ?? {}) as Record<string, unknown>;
-  // 有 2 套预设（doom-64 / neo-brutalism）压根没声明 radius，实际生效的是
+  // 有 2 套预设（pixel-hellfire / neo-brutalism）压根没声明 radius，实际生效的是
   // Tailwind 默认 0.5rem。断言判的是「生效值」，所以这里按 0.5 兜底并在 detail 里说明，
   // 而不是报「缺令牌」——那会让断言永远红，红久了的门就没人看了。
   const declaredRadius = numberFromRem(light.radius) ?? numberFromRem(dark.radius);
