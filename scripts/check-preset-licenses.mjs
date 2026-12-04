@@ -27,6 +27,7 @@ const argOf = (name, fallback) => {
 
 const LEDGER_PATH = argOf("--ledger", "data/preset-licenses.json");
 const INDEX_PATH = argOf("--index", "data/preset-index.json");
+const UPSTREAM_PATH = argOf("--upstreams", "data/upstream-palettes.json");
 
 const UNKNOWN = "unknown";
 const NONFREE = "nonfree";
@@ -67,7 +68,8 @@ const SPDX_LICENSES = new Set([
 ]);
 
 const REQUIRED_KEYS = ["license", "source"];
-const OPTIONAL_KEYS = ["note"];
+const OPTIONAL_KEYS = ["note", "provenance"];
+const PROVENANCE_KEYS = ["upstream", "chromaticHits", "checkedAt"];
 
 const readJson = (path) => {
   try {
@@ -92,6 +94,10 @@ const isRedistributable = (entry) =>
 
 const ledger = readJson(LEDGER_PATH);
 const index = readJson(INDEX_PATH);
+const upstream = readJson(UPSTREAM_PATH);
+const upstreamIds = new Set(
+  Array.isArray(upstream.palettes) ? upstream.palettes.map((p) => p.id) : []
+);
 
 const errors = [];
 
@@ -160,6 +166,30 @@ for (const [slug, entry] of Object.entries(items).sort(([a], [b]) => a.localeCom
   }
   if ("note" in entry && typeof entry.note !== "string") {
     errors.push(slug + "：note 必须是文本");
+  }
+  if ("provenance" in entry) {
+    const provenance = entry.provenance;
+    if (!provenance || typeof provenance !== "object" || Array.isArray(provenance)) {
+      errors.push(slug + "：provenance 必须是对象");
+    } else {
+      for (const key of Object.keys(provenance)) {
+        if (!PROVENANCE_KEYS.includes(key)) errors.push(slug + "：provenance 多余字段 " + key);
+      }
+      if (typeof provenance.upstream !== "string" || provenance.upstream === "") {
+        errors.push(slug + "：provenance.upstream 必须是非空字符串（语料 id）");
+      } else if (!upstreamIds.has(provenance.upstream)) {
+        errors.push(
+          slug + "：provenance.upstream " + JSON.stringify(provenance.upstream) +
+            " 不在语料里（可选：" + [...upstreamIds].join(" / ") + "）"
+        );
+      }
+      if ("chromaticHits" in provenance && !Number.isInteger(provenance.chromaticHits)) {
+        errors.push(slug + "：provenance.chromaticHits 必须是整数");
+      }
+      if ("checkedAt" in provenance && !/^\d{4}-\d{2}-\d{2}$/.test(String(provenance.checkedAt))) {
+        errors.push(slug + "：provenance.checkedAt 必须是 YYYY-MM-DD");
+      }
+    }
   }
 }
 

@@ -36,7 +36,12 @@
     "catppuccin": {
       "license": "MIT",
       "source": "https://github.com/catppuccin/catppuccin",
-      "note": "亮色取 Latte、暗色取 Mocha 的语义映射（background/foreground/primary/muted/card 实测与上游色板一致）；上游 MIT，保留 Catppuccin 署名，不得声称是官方主题"
+      "note": "亮色取 Latte、暗色取 Mocha 的语义映射；逐值比对命中 28/29 个有彩色（语料 catppuccin）；上游 MIT，保留 Catppuccin 署名，不得声称是官方主题",
+      "provenance": {
+        "upstream": "catppuccin",
+        "chromaticHits": 28,
+        "checkedAt": "2026-12-04"
+      }
     },
     "claude": {
       "license": "unknown",
@@ -149,9 +154,14 @@
       "note": "本仓内置预设，随仓库 Apache-2.0 分发"
     },
     "retro-arcade": {
-      "license": "Apache-2.0",
-      "source": "",
-      "note": "本仓内置预设，随仓库 Apache-2.0 分发"
+      "license": "MIT",
+      "source": "https://ethanschoonover.com/solarized",
+      "note": "Solarized 16 色板的语义映射（亮色 base3/base02、暗色 base03/base01）；逐值比对命中 11/12 个有彩色（语料 solarized）；上游 MIT，保留 Solarized 署名",
+      "provenance": {
+        "upstream": "solarized",
+        "chromaticHits": 11,
+        "checkedAt": "2026-12-04"
+      }
     },
     "sage-garden": {
       "license": "Apache-2.0",

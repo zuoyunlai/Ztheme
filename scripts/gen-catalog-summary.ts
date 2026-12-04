@@ -26,6 +26,7 @@ const SNAPSHOTS = [
   "data/preset-checks.json",
   "data/preset-index.json",
   "data/preset-licenses.json",
+  "data/upstream-palettes.json",
   "data/preset-lifecycle.json",
   "lib/ai/prompts.ts",
   "lib/ai/shortlist.ts",
@@ -46,6 +47,14 @@ const licenseItems = existsSync(LEDGER_PATH)
   ? (JSON.parse(readFileSync(LEDGER_PATH, "utf8")) as { items?: Record<string, { license?: string }> }).items ?? {}
   : {};
 const licenseEntries = Object.entries(licenseItems);
+
+/** 溯源语料规模：未命中 ≠ 原创，所以「比对了多少」必须能被机器读到。 */
+const upstreamPath = join("data", "upstream-palettes.json");
+const upstreamDoc = existsSync(upstreamPath)
+  ? (JSON.parse(readFileSync(upstreamPath, "utf8")) as { palettes?: { colors?: string[] }[] })
+  : {};
+const upstreamPalettes = upstreamDoc.palettes ?? [];
+const upstreamColors = upstreamPalettes.reduce((n, p) => n + (p.colors?.length ?? 0), 0);
 const nonRedistributable = licenseEntries.filter(
   ([, entry]) => entry.license === "unknown" || entry.license === "nonfree"
 ).length;
@@ -74,6 +83,8 @@ const counts = {
   presets: slugs.length,
   licenseEntries: licenseEntries.length,
   nonRedistributable,
+  upstreamPalettes: upstreamPalettes.length,
+  upstreamColors,
   curatedRules: curated,
   derivedRules: slugs.length - curated,
   assertions,

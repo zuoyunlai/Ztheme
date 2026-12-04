@@ -118,3 +118,50 @@ test("schemaVersion 或 verifiedAt 不合规 → 红", () => {
   assert.match(result.stderr, /schemaVersion/);
   assert.match(result.stderr, /verifiedAt/);
 });
+
+test("provenance 指向语料里真实存在的上游时通过", () => {
+  const result = run(
+    {
+      "modern-minimal": {
+        license: "MIT",
+        source: "https://ethanschoonover.com/solarized",
+        provenance: { upstream: "solarized", chromaticHits: 11, checkedAt: "2026-12-04" },
+      },
+    },
+    ["modern-minimal"]
+  );
+
+  assert.equal(result.status, 0, result.stderr);
+});
+
+test("provenance 指向语料里不存在的上游 → 红（防止手写个上游名糊过去）", () => {
+  const result = run(
+    {
+      "modern-minimal": {
+        license: "MIT",
+        source: "",
+        provenance: { upstream: "some-private-palette" },
+      },
+    },
+    ["modern-minimal"]
+  );
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /不在语料里/);
+});
+
+test("provenance 多余字段 / chromaticHits 非整数 / checkedAt 格式错 → 红", () => {
+  const result = run(
+    {
+      a: { license: "MIT", source: "", provenance: { upstream: "nord", extra: 1 } },
+      b: { license: "MIT", source: "", provenance: { upstream: "nord", chromaticHits: "6" } },
+      c: { license: "MIT", source: "", provenance: { upstream: "nord", checkedAt: "12/04" } },
+    },
+    ["a", "b", "c"]
+  );
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /a：provenance 多余字段 extra/);
+  assert.match(result.stderr, /b：provenance\.chromaticHits 必须是整数/);
+  assert.match(result.stderr, /c：provenance\.checkedAt 必须是 YYYY-MM-DD/);
+});
