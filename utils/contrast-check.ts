@@ -22,7 +22,14 @@ import { PRESET_CHECKS, contrastTierOf, type ContrastTier } from "./preset-rules
 export type ContrastPair = [foreground: string, background: string, min: number];
 
 export type ContrastBucket = {
-  /** 低于边界（默认 2.6）：真读不清，值得修 */
+  /**
+   * 降档边界（默认 2.6）。
+   *
+   * 出处要写清楚：2.6 不是规范值，是本仓按 42 套预设实测分布校准的工程折衷——
+   * 3:1（WCAG 1.4.11）管「识别控件边界」，2.6 以下算「真读不清」，两者之间只降档告警。
+   * 它只作用于非关键配对（大面积色块/装饰性表面），正文与控件文本一律 4.5，不受此值影响。
+   * 数据见 data/preset-checks.json 的 $boundaryComment。
+   */
   fails: string[];
   /** 边界到阈值之间：肉眼基本看不出，仅提示 */
   warns: string[];
