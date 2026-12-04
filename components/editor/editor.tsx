@@ -19,6 +19,8 @@ import ThemePreviewPanel from "./theme-preview-panel";
 
 interface EditorProps {
   themePromise: Promise<Theme | null>;
+  /** 从审计页深链进来的目标令牌（?highlight=），用于展开并高亮对应控件 */
+  highlight?: string | null;
 }
 
 const isThemeStyles = (styles: unknown): styles is ThemeStyles => {
@@ -31,7 +33,7 @@ const isThemeStyles = (styles: unknown): styles is ThemeStyles => {
   );
 };
 
-const Editor: React.FC<EditorProps> = ({ themePromise }) => {
+const Editor: React.FC<EditorProps> = ({ themePromise, highlight = null }) => {
   const themeState = useEditorStore((state) => state.themeState);
   const setThemeState = useEditorStore((state) => state.setThemeState);
   const isMobile = useIsMobile();
@@ -141,6 +143,7 @@ const Editor: React.FC<EditorProps> = ({ themePromise }) => {
               <TabsContent value="controls" className="mt-0 h-[calc(100%-2.5rem)]">
                 <div className="flex h-full flex-col">
                   <ThemeControlPanel
+                    highlight={highlight}
                     styles={viewStyles}
                     onChange={handleStyleChange}
                     currentMode={themeState.currentMode}

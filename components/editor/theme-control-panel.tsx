@@ -31,9 +31,11 @@ interface ThemeControlPanelProps {
   styles: ThemeStyles;
   currentMode: "light" | "dark";
   onChange: (styles: ThemeStyles) => void;
+  /** 审计页深链：要高亮的令牌 */
+  highlight?: string | null;
 }
 
-const ThemeControlPanel = ({ styles, currentMode, onChange }: ThemeControlPanelProps) => {
+const ThemeControlPanel = ({ styles, currentMode, onChange, highlight = null }: ThemeControlPanelProps) => {
   const themeState = useEditorStore((state) => state.themeState);
   const { tab, handleSetTab } = useControlsTabFromUrl();
   const { isGeneratingTheme } = useAIThemeGenerationCore();
@@ -119,7 +121,12 @@ const ThemeControlPanel = ({ styles, currentMode, onChange }: ThemeControlPanelP
           </HorizontalScrollArea>
 
           <TabsContent value="colors" className="mt-1 size-full overflow-hidden">
-            <ColorsTabContent currentStyles={currentStyles} updateStyle={updateStyle} updateStyles={updateStyles} />
+            <ColorsTabContent
+              currentStyles={currentStyles}
+              updateStyle={updateStyle}
+              updateStyles={updateStyles}
+              highlight={highlight}
+            />
           </TabsContent>
 
           <TabsContent value="typography" className="mt-1 size-full overflow-hidden">

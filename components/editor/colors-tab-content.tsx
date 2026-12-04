@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { TooltipWrapper } from "@/components/tooltip-wrapper";
 import { cn } from "@/lib/utils";
-import { FocusColorId } from "@/store/color-control-focus-store";
+import { FocusColorId, useColorControlFocus } from "@/store/color-control-focus-store";
 import { ThemeStyleProps } from "@/types/theme";
 
 type ColorEntry = {
@@ -136,11 +136,33 @@ interface ColorsTabContentProps {
   currentStyles: ThemeStyleProps;
   updateStyle: <K extends keyof ThemeStyleProps>(key: K, value: ThemeStyleProps[K]) => void;
   updateStyles: (updates: Partial<ThemeStyleProps>) => void;
+  /** 审计页深链目标（?highlight=）：自动展开所在分组并高亮该控件 */
+  highlight?: string | null;
 }
 
-export function ColorsTabContent({ currentStyles, updateStyle, updateStyles }: ColorsTabContentProps) {
+export function ColorsTabContent({
+  currentStyles,
+  updateStyle,
+  updateStyles,
+  highlight = null,
+}: ColorsTabContentProps) {
   const [search, setSearch] = useState("");
   const [sidebarSyncEnabled, setSidebarSyncEnabled] = useState(false);
+
+  // 深链定位：找到目标令牌所在分组，展开它，再把控件滚进视野并高亮 3 秒
+  const { focusColor } = useColorControlFocus();
+  const targetName = (highlight ?? null) as FocusColorId | null;
+  const targetGroup = useMemo(
+    () => (targetName ? COLOR_GROUPS.find((group) => group.colors.some((c) => c.name === targetName)) : undefined),
+    [targetName]
+  );
+
+  useEffect(() => {
+    if (!targetName || !targetGroup) return;
+    // 等分组展开、控件挂载（registerColor）之后再定位
+    const timer = setTimeout(() => focusColor(targetName), 350);
+    return () => clearTimeout(timer);
+  }, [targetName, targetGroup, focusColor]);
 
   // Sync all sidebar colors to their base counterparts in a single batch
   const syncSidebarToBase = useCallback(() => {
@@ -232,6 +254,7 @@ export function ColorsTabContent({ currentStyles, updateStyle, updateStyles }: C
             key={group.title}
             title={group.title}
             expanded={group.expanded}
+            forceExpand={group === targetGroup}
             headerAction={
               group.colors.some((color) => color.key === "sidebar") ? (
                 <TooltipWrapper

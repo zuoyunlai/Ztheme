@@ -117,7 +117,14 @@ export function AuditView({
   const skipped = report.contrast.items.length - visibleItems.length;
   const advisory = report.rules.constraints.filter((item) => item.level === "advisory");
   const badgeMarkdown = `[![Ztheme 自检：${state.label}](${badgeUrl})](${auditUrl})`;
-  const editorHref = isPreset ? "/editor/theme" : `/editor/theme/${themeId}`;
+  // 预设用查询参数：/editor/theme/<slug> 被 proxy 的登录闸挡着（匿名会被 307 弹回），
+  // 而查询参数不在 matcher 里。用户主题本来就要求登录，继续走路径段。
+  const editorHref = isPreset
+    ? `/editor/theme?preset=${encodeURIComponent(report.slug)}`
+    : `/editor/theme/${report.slug}`;
+  // 预设的 href 已经自带 ?preset=，追加参数要用 &，否则会拼出两个问号
+  const editorLinkFor = (token: string) =>
+    `${editorHref}${editorHref.includes("?") ? "&" : "?"}tab=colors&highlight=${encodeURIComponent(token)}`;
 
   const metrics = [
     {
@@ -282,6 +289,23 @@ export function AuditView({
                     {item.reason && item.outcome !== "pass" && (
                       <span className="text-muted-foreground mt-0.5 block text-xs">{item.reason}</span>
                     )}
+                    {(item.outcome === "fail" || item.outcome === "warn") &&
+                      (item.scope === "light" || item.scope === "dark") && (
+                        <span className="mt-1 flex flex-wrap items-center gap-2 text-xs">
+                          <Link
+                            className="text-primary hover:underline"
+                            href={editorLinkFor(item.fg)}
+                          >
+                            改前景（{item.fg}）
+                          </Link>
+                          <Link
+                            className="text-primary hover:underline"
+                            href={editorLinkFor(item.bg)}
+                          >
+                            改背景（{item.bg}）
+                          </Link>
+                        </span>
+                      )}
                     {item.deviation && (
                       <span
                         className={`mt-0.5 block text-xs font-medium ${

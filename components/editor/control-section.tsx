@@ -1,11 +1,16 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ControlSectionProps } from "@/types";
 import { SectionContext } from "./section-context";
 
-const ControlSection = ({ title, children, expanded = false, className, headerAction }: ControlSectionProps) => {
+const ControlSection = ({ title, children, expanded = false, forceExpand = false, className, headerAction }: ControlSectionProps) => {
   const [isExpanded, setIsExpanded] = useState(expanded);
+
+  // 从审计页深链进来时要保证目标分组是展开的；只认 false→true 这一跳，不覆盖用户手动收起
+  useEffect(() => {
+    if (forceExpand) setIsExpanded(true);
+  }, [forceExpand]);
 
   return (
     <SectionContext.Provider

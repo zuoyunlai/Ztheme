@@ -162,3 +162,23 @@ test("失败指标的屏幕阅读器文本随结论变化", () => {
   const html = renderAudit(withLight({ primary: "#ffffff", "primary-foreground": "#ffffff" }));
   assert.deepEqual(metricStatuses(html), ["未通过", "通过", "通过", "参考"]);
 });
+
+test("失败行给出「改前景 / 改背景」深链，且带被审主题的 slug", () => {
+  // 故意把 muted-foreground 压到不达标，制造一条 fail
+  const styles = withLight({ "muted-foreground": "#f2f2f2" });
+  const html = renderAudit(styles);
+
+  assert.ok(html.includes("改前景"), "失败行应有「改前景」入口");
+  assert.ok(html.includes("改背景"), "失败行应有「改背景」入口");
+  // 链接必须带 slug：不带就打开「上次编辑的主题」，不是被审这套
+  assert.match(
+    html,
+    /href="\/editor\/theme\?preset=modern-minimal&amp;tab=colors&amp;highlight=muted-foreground"/,
+    "前景深链应带 slug + tab=colors + highlight"
+  );
+  assert.match(
+    html,
+    /href="\/editor\/theme\?preset=modern-minimal&amp;tab=colors&amp;highlight=muted"/,
+    "背景深链应指向该配对的背景令牌"
+  );
+});

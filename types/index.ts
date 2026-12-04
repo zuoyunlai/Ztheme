@@ -4,6 +4,8 @@ export type ControlSectionProps = {
   title: string;
   children: React.ReactNode;
   expanded?: boolean;
+  /** 外部强制展开（审计页深链定位到该分组时用） */
+  forceExpand?: boolean;
   className?: string;
   headerAction?: React.ReactNode;
 };

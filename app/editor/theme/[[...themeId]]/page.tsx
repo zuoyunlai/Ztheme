@@ -45,16 +45,32 @@ async function resolveEditorTheme(slug: string): Promise<Theme | null> {
   } as unknown as Theme;
 }
 
-export default async function EditorPage({ params }: { params: Promise<{ themeId: string[] }> }) {
+export default async function EditorPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ themeId: string[] }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { themeId } = await params;
+  // 审计页深链：/editor/theme/<slug>?tab=colors&highlight=<token>
+  const query = await searchParams;
+  const highlight = typeof query.highlight === "string" ? query.highlight : null;
+  // 预设走查询参数而不是路径段：proxy.ts 只放行有会话 cookie 的 /editor/theme/:themeId，
+  // 匿名用户深链到 /editor/theme/<preset> 会被 307 弹回，查询参数不受这条 matcher 影响。
+  const presetSlug = typeof query.preset === "string" ? query.preset : null;
   const themePromise =
-    themeId?.length > 0 ? resolveEditorTheme(themeId[0]) : Promise.resolve(null);
+    themeId?.length > 0
+      ? resolveEditorTheme(themeId[0])
+      : presetSlug
+        ? resolveEditorTheme(presetSlug)
+        : Promise.resolve(null);
 
   return (
     <>
       {/* axe page-has-heading-one：编辑器内部是工具界面，标题只在语义上需要 */}
       <h1 className="sr-only">主题编辑器</h1>
-      <Editor themePromise={themePromise} />
+      <Editor themePromise={themePromise} highlight={highlight} />
     </>
   );
 }
