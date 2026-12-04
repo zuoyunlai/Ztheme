@@ -47,6 +47,8 @@ export function renderAuditBadgeSvg(input: {
   label?: string;
   state: AuditBadgeState;
   style?: AuditBadgeStyle;
+  /** 点击徽章跳转的 URL（如 verified.json）；只有 http(s) 才包 <a>，其余忽略 */
+  target?: string;
 }): string {
   const label = sanitizeBadgeLabel(input.label);
   const meta = AUDIT_STATE_COPY[input.state];
@@ -60,10 +62,7 @@ export function renderAuditBadgeSvg(input: {
   const desc = `Ztheme 契约自检：${stateTitle}`;
   const base = input.style === "flat-square" ? "" : ` rx="3"`;
 
-  return [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${total}" height="${HEIGHT}" role="img" aria-label="${escapeXml(title)}">`,
-    `<title>${escapeXml(title)}</title>`,
-    `<desc>${escapeXml(desc)}</desc>`,
+  const inner = [
     `<rect width="${total}" height="${HEIGHT}"${base} fill="#555"/>`,
     `<rect x="${leftWidth}" width="${rightWidth}" height="${HEIGHT}" fill="${meta.color}"/>`,
     `<g fill="#fff" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">`,
@@ -72,6 +71,18 @@ export function renderAuditBadgeSvg(input: {
     `<text x="${rightMid}" y="15" fill="#010101" fill-opacity="0.3">${escapeXml(meta.text)}</text>`,
     `<text x="${rightMid}" y="14">${escapeXml(meta.text)}</text>`,
     `</g>`,
+  ];
+  // target 只有 http(s) 才包 <a>：SVG 在 <img> 里不执行链接，直接嵌 SVG 时才生效；
+  // 拒绝 javascript: 等协议，防把徽章当成注入面。
+  const link = input.target && /^https?:\/\//.test(input.target)
+    ? `<a href="${escapeXml(input.target)}" target="_blank" rel="noopener noreferrer">${inner.join("")}</a>`
+    : inner.join("");
+
+  return [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${total}" height="${HEIGHT}" role="img" aria-label="${escapeXml(title)}">`,
+    `<title>${escapeXml(title)}</title>`,
+    `<desc>${escapeXml(desc)}</desc>`,
+    link,
     `</svg>`,
   ].join("");
 }

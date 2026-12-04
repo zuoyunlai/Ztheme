@@ -86,7 +86,14 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const data = await loadBadgeData(slug);
   if (!data) return plain404();
 
-  const svg = renderAuditBadgeSvg({ label, state: data.state, style });
+  // 徽章点击跳到该主题的机器可读验证结论（契约 V1）；无结论（自定义主题）不包链接
+  const origin = new URL(req.url).origin;
+  const svg = renderAuditBadgeSvg({
+    label,
+    state: data.state,
+    style,
+    target: `${origin}/r/themes/${slug}/verified`,
+  });
 
   return new Response(svg, {
     headers: { "content-type": "image/svg+xml; charset=utf-8", "cache-control": CACHE },

@@ -13,6 +13,6 @@
     "a11y",
     "reproduce"
   ],
-  "generatedAt": "2026-12-04T16:35:00Z",
+  "generatedAt": "2026-12-04T16:37:56Z",
   "note": "check:verified 比对生成物字段集与此处一致；删/改字段须升 schema 版本并更新本快照"
 }

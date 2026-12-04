@@ -64,3 +64,13 @@ test("flat-square 不输出圆角", () => {
   assert.match(renderAuditBadgeSvg({ state: "verified" }), /rx="3"/);
   assert.ok(!renderAuditBadgeSvg({ state: "verified", style: "flat-square" }).includes("rx="));
 });
+
+test("target 只有 http(s) 才包 <a>，javascript: 被忽略", () => {
+  const linked = renderAuditBadgeSvg({ state: "verified", target: "https://example.com/verified" });
+  assert.ok(linked.includes("<a href=\"https://example.com/verified\""), linked.slice(0, 120));
+  assert.ok(linked.includes("rel=\"noopener noreferrer\""));
+  const injected = renderAuditBadgeSvg({ state: "verified", target: "javascript:alert(1)" });
+  assert.ok(!injected.includes("<a"), "javascript: 协议不得生成链接");
+  const plain = renderAuditBadgeSvg({ state: "verified" });
+  assert.ok(!plain.includes("<a"));
+});
