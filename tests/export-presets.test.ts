@@ -33,7 +33,7 @@ test("只导出 SPDX 许可的预设，被跳过的写进 skipped 而不是静�
   const manifest = JSON.parse(readFileSync(join(out, "MANIFEST.json"), "utf8")) as {
     count: number;
     skippedCount: number;
-    items: { slug: string; license: string; file: string }[];
+    items: { slug: string; license: string; files: { flat: string; css: string; registry: string } }[];
     skipped: { slug: string; license: string; reason: string }[];
   };
 
@@ -47,20 +47,36 @@ test("只导出 SPDX 许可的预设，被跳过的写进 skipped 而不是静�
   // 2026-12-04 去品牌化改名后，42 套全部为 SPDX 许可：skipped 应为空
   assert.deepEqual(manifest.skipped, [], "改名后不应再有被跳过的预设");
 
-  // 目录里只有这些文件，且每套都能被 JSON.parse
+  // 每套三种产物，文件名与 MANIFEST 一一对应
   const files = readdirSync(join(out, "presets")).sort();
-  assert.deepEqual(
-    files,
-    manifest.items.map((item) => item.slug + ".json").sort()
-  );
-  const sample = JSON.parse(readFileSync(join(out, manifest.items[0].file), "utf8")) as {
+  const expected = manifest.items
+    .flatMap((item) => [item.files.flat, item.files.css, item.files.registry])
+    .map((rel) => rel.replace(/^presets\//, ""))
+    .sort();
+  assert.deepEqual(files, expected);
+
+  const first = manifest.items[0];
+  const flatDoc = JSON.parse(readFileSync(join(out, first.files.flat), "utf8")) as {
     name: string;
     light: Record<string, string>;
     dark: Record<string, string>;
   };
-  assert.ok(sample.name.length > 0);
-  assert.ok(Object.keys(sample.light).length > 0);
-  assert.ok(Object.keys(sample.dark).length > 0);
+  assert.ok(flatDoc.name.length > 0);
+  assert.ok(Object.keys(flatDoc.light).length > 0);
+  assert.ok(Object.keys(flatDoc.dark).length > 0);
+
+  const css = readFileSync(join(out, first.files.css), "utf8");
+  assert.match(css, /--background:/, "css 里应有 CSS 变量");
+  assert.match(css, /oklch\(/, "css 默认用 oklch（与编辑器一致）");
+
+  const registry = JSON.parse(readFileSync(join(out, first.files.registry), "utf8")) as {
+    name: string;
+    type: string;
+    cssVars: { light: Record<string, string>; dark: Record<string, string> };
+  };
+  assert.equal(registry.name, first.slug, "registry item 的 name 必须是 slug");
+  assert.equal(registry.type, "registry:style");
+  assert.ok(Object.keys(registry.cssVars.light).length > 0);
 
   // 已知的两套强命中都应是 SPDX（catppuccin MIT、retro-arcade MIT）
   for (const slug of ["catppuccin", "retro-arcade"]) {
