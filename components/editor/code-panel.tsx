@@ -37,6 +37,7 @@ interface CodePanelProps {
 const CodePanel: React.FC<CodePanelProps> = ({ themeEditorState, themeId }) => {
   const [registryCopied, setRegistryCopied] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [registryJsonCopied, setRegistryJsonCopied] = useState(false);
   const [activeTab, setActiveTab] = useState<string>("index.css");
   const posthog = usePostHog();
   const { handleSaveClick } = useDialogActions();
@@ -154,30 +155,52 @@ const CodePanel: React.FC<CodePanelProps> = ({ themeEditorState, themeId }) => {
       <div className="mb-4 flex-none">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-lg font-semibold">主题代码</h2>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-8 gap-1"
-            aria-label="下载主题规格卡（Markdown）"
-            onClick={() => {
-              const slug = preset ?? "custom";
-              const markdown = buildThemeCardMarkdown({
-                slug,
-                label: presetLabel ?? slug,
-                styles: composedState.styles,
-              });
-              // 规格卡 = 定位 + 令牌 + 两级约束 + 用法；给 agent 的落点是这一份，不是一堆 CSS 变量
-              downloadTextFile(themeCardFilename(slug), markdown);
-              try {
-                posthog?.capture("THEME_CARD_DOWNLOADED", { preset: slug });
-              } catch {
-                // PostHog 未初始化时静默
-              }
-            }}
-          >
-            <FileDown className="size-4" />
-            <span className="sr-only sm:not-sr-only">规格卡</span>
-          </Button>
+          <div className="flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 gap-1"
+              aria-label={registryJsonCopied ? "已复制 Registry JSON" : "复制 Registry JSON"}
+              onClick={async () => {
+                // 直接复制 registry 条目：不少应用「粘贴主题 JSON」认的就是这份，
+                // 但代码面板默认停在 index.css，用户很容易复制错东西，所以这里给一个直达入口。
+                try {
+                  await navigator.clipboard.writeText(renderExport("registry.json", exportRequest));
+                  setRegistryJsonCopied(true);
+                  setTimeout(() => setRegistryJsonCopied(false), 2000);
+                } catch (err) {
+                  console.error("复制失败：", err);
+                }
+              }}
+            >
+              {registryJsonCopied ? <Check className="size-4" /> : <Copy className="size-4" />}
+              <span className="sr-only sm:not-sr-only">Registry JSON</span>
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 gap-1"
+              aria-label="下载主题规格卡（Markdown）"
+              onClick={() => {
+                const slug = preset ?? "custom";
+                const markdown = buildThemeCardMarkdown({
+                  slug,
+                  label: presetLabel ?? slug,
+                  styles: composedState.styles,
+                });
+                // 规格卡 = 定位 + 令牌 + 两级约束 + 用法；给 agent 的落点是这一份，不是一堆 CSS 变量
+                downloadTextFile(themeCardFilename(slug), markdown);
+                try {
+                  posthog?.capture("THEME_CARD_DOWNLOADED", { preset: slug });
+                } catch {
+                  // PostHog 未初始化时静默
+                }
+              }}
+            >
+              <FileDown className="size-4" />
+              <span className="sr-only sm:not-sr-only">规格卡</span>
+            </Button>
+          </div>
         </div>
         <div className="mt-4 overflow-hidden rounded-md border">
           <PackageManagerHeader

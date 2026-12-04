@@ -72,6 +72,22 @@ export const EXPORT_FORMATS: ExportFormat[] = [
       generateThemeCode(request.state, request.colorFormat, request.tailwindVersion),
   },
   {
+    /**
+     * shadcn registry 条目（`registry:style`）：很多应用「粘贴主题 JSON」要的就是这一份。
+     * 与站点端点 /r/themes/<slug> 同源同构——那边是同一个生成函数，这里只是把它搬进面板，
+     * 让用户能直接复制，而不用去猜 URL。
+     */
+    id: "registry.json",
+    label: "Registry JSON",
+    language: "json",
+    render: (request) =>
+      JSON.stringify(
+        generateThemeRegistryItemFromStyles(request.name, request.state.styles),
+        null,
+        2
+      ),
+  },
+  {
     id: "tailwind.config.ts",
     label: "tailwind.config.ts",
     language: "typescript",
@@ -98,22 +114,6 @@ export const EXPORT_FORMATS: ExportFormat[] = [
           dark: request.state.styles.dark,
           brands: request.state.styles.brands,
         }),
-        null,
-        2
-      ),
-  },
-  {
-    /**
-     * shadcn registry 条目（`registry:style`）：很多应用「粘贴主题 JSON」要的就是这一份。
-     * 与站点端点 /r/themes/<slug> 同源同构——那边是同一个生成函数，这里只是把它搬进面板，
-     * 让用户能直接复制，而不用去猜 URL。
-     */
-    id: "registry.json",
-    label: "Registry JSON",
-    language: "json",
-    render: (request) =>
-      JSON.stringify(
-        generateThemeRegistryItemFromStyles(request.name, request.state.styles),
         null,
         2
       ),
