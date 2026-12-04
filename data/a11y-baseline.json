@@ -1,6 +1,6 @@
 {
   "$comment": "真机无障碍审计基线。由 npm run a11y:baseline 从 reports/a11y 合并；只记计数与规则 id。主题维度跑 42 套 × 亮暗（color-contrast / target-size），站点维度跑 8 条核心路由（全量 axe）。",
-  "generatedAt": "2026-12-04T15:17:59.468Z",
+  "generatedAt": "2026-12-04T15:37:07.888Z",
   "themes": {
     "amber-minimal": {
       "nodes": 0,

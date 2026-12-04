@@ -4,6 +4,8 @@ import { join } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
+import { openAndSettle } from "./support";
+
 /**
  * 主题维度的真机审计：42 套 × 亮暗，跑夹具页 /themes/<id>/a11y。
  *
@@ -46,15 +48,10 @@ test.describe.configure({ mode: "serial" });
 
 for (const slug of THEMES) {
   test(`主题 ${slug}：亮暗两种模式的对比度与点击目标`, async ({ page }) => {
-    const response = await page.goto(`/themes/${slug}/a11y`, { waitUntil: "load" });
-    expect(response?.status(), `${slug} 夹具页应可访问`).toBe(200);
+    const status = await openAndSettle(page, `/themes/${slug}/a11y`);
+    expect(status, `${slug} 夹具页应可访问`).toBe(200);
 
     await page.waitForSelector('[data-a11y-scope="light"]');
-    // 字体与动画稳定：字体度量会影响换行与对比度采样
-    await page.evaluate(async () => {
-      await document.fonts.ready;
-      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(null))));
-    });
 
     const report: Record<string, ViolationSummary[]> = {};
     for (const mode of ["light", "dark"] as const) {

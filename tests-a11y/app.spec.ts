@@ -2,7 +2,9 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+
+import { openAndSettle } from "./support";
 
 /**
  * 站点维度的真机审计：核心路由 × 全量 axe + 四项 axe 不覆盖的手写检查。
@@ -41,41 +43,12 @@ type RouteReport = {
   }[];
 };
 
-/**
- * 等字体与两帧布局稳定。
- *
- * dev 下页面偶尔会在脚本跑到一半时被整体重载（HMR / RSC 刷新），evaluate 会抛
- * "Execution context was destroyed"——那不是页面有问题，是执行上下文没了。
- * 这里等重载落地后重试，最多三次；真失败仍然抛出去，不吞。
- */
-async function settle(page: Page, attempts = 3) {
-  for (let attempt = 1; attempt <= attempts; attempt++) {
-    try {
-      await page.evaluate(async () => {
-        await document.fonts.ready;
-        await new Promise((resolve) =>
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve(null)))
-        );
-      });
-      return;
-    } catch (error) {
-      const message = String((error as Error)?.message ?? error);
-      if (!/Execution context was destroyed|navigat/i.test(message) || attempt === attempts) throw error;
-      await page.waitForLoadState("domcontentloaded").catch(() => null);
-      await page.waitForTimeout(300);
-    }
-  }
-}
-
 test.describe.configure({ mode: "serial" });
 
 
 for (const route of ROUTES) {
   test(`${route.label}（${route.path}）全量 axe`, async ({ page }) => {
-    // 用 domcontentloaded 而不是 load：首页有常驻的长连接，load 事件可能永远不触发。
-    // 真正影响 axe 的是字体与布局稳定，交给 settle() 处理。
-    const response = await page.goto(route.path, { waitUntil: "domcontentloaded", timeout: 120_000 });
-    const status = response?.status() ?? 0;
+    const status = await openAndSettle(page, route.path);
     const finalUrl = page.url();
     const report: RouteReport = { ...route, status, finalUrl, violations: [] };
 
@@ -89,7 +62,6 @@ for (const route of ROUTES) {
     } else if (status >= 400) {
       report.skipped = "HTTP " + status;
     } else {
-      await settle(page);
       const results = await new AxeBuilder({ page })
         .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"])
         // landmark 噪音：整页只有一个 main 的告警，对本产品没有指导意义
@@ -113,8 +85,7 @@ for (const route of ROUTES) {
 }
 
 test("手写检查：可点非按钮（axe 不覆盖）", async ({ page }) => {
-  await page.goto("/", { waitUntil: "load" });
-  await settle(page);
+  await openAndSettle(page, "/");
   const offenders = await page.evaluate(() => {
     const out: string[] = [];
     for (const el of Array.from(document.querySelectorAll<HTMLElement>("body *"))) {
@@ -132,8 +103,7 @@ test("手写检查：可点非按钮（axe 不覆盖）", async ({ page }) => {
 
 test("手写检查：200% 缩放下不出现横向滚动（1.4.10）", async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 512 });
-  await page.goto("/", { waitUntil: "load" });
-  await settle(page);
+  await openAndSettle(page, "/");
   const overflow = await page.evaluate(() => ({
     scrollWidth: document.documentElement.scrollWidth,
     clientWidth: document.documentElement.clientWidth,
@@ -142,8 +112,7 @@ test("手写检查：200% 缩放下不出现横向滚动（1.4.10）", async ({ 
 });
 
 test("手写检查：Tab 焦点有可见变化（2.4.7）", async ({ page }) => {
-  await page.goto("/pricing", { waitUntil: "load" });
-  await settle(page);
+  await openAndSettle(page, "/pricing");
   const missing: string[] = [];
   for (let i = 0; i < 12; i++) {
     await page.keyboard.press("Tab");
