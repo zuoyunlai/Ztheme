@@ -1,0 +1,217 @@
+{
+  "$comment": "内置预设的逐套许可与来源台账（R-01，借鉴 iTerm2-Color-Schemes 的 licenses.yml）。由 scripts/check-preset-licenses.mjs 校验，随 npm run verify 执行：缺条目、孤儿条目、非法 SPDX、source 既不是空串也不是 URL，一律失败。允许 'unknown' / 'nonfree' 显式存在——要求的是「不隐形」，不是「必须干净」。",
+  "schemaVersion": 1,
+  "verifiedAt": "2026-12-04",
+  "items": {
+    "amber-minimal": {
+      "license": "Apache-2.0",
+      "source": "",
+      "note": "本仓内置预设，随仓库 Apache-2.0 分发"
+    },
+    "amethyst-haze": {
+      "license": "Apache-2.0",
+      "source": "",
+      "note": "本仓内置预设，随仓库 Apache-2.0 分发"
+    },
+    "bold-tech": {
+      "license": "Apache-2.0",
+      "source": "",
+      "note": "本仓内置预设，随仓库 Apache-2.0 分发"
+    },
+    "bubblegum": {
+      "license": "Apache-2.0",
+      "source": "",
+      "note": "本仓内置预设，随仓库 Apache-2.0 分发"
+    },
+    "caffeine": {
+      "license": "Apache-2.0",
+      "source": "",
+      "note": "本仓内置预设，随仓库 Apache-2.0 分发"
+    },
+    "candyland": {
+      "license": "Apache-2.0",
+      "source": "",
+      "note": "本仓内置预设，随仓库 Apache-2.0 分发"
+    },
+    "catppuccin": {
+      "license": "unknown",
+      "source": "https://github.com/catppuccin/catppuccin",
+      "note": "以上游公开色板为灵感，本仓版本自行映射到 shadcn 语义 token，未逐值复制；授权口径待确认，不得作为 Catppuccin 官方主题再分发"
+    },
+    "claude": {
+      "license": "unknown",
+      "source": "https://claude.ai",
+      "note": "以产品界面配色为灵感；无公开发布的主题授权条款，不得再分发"
+    },
+    "claymorphism": {
+      "license": "Apache-2.0",
+      "source": "",
+      "note": "本仓内置预设，随仓库 Apache-2.0 分发"
+    },
+    "clean-slate": {
+      "license": "Apache-2.0",
+      "source": "",
+      "note": "本仓内置预设，随仓库 Apache-2.0 分发"
+    },
+    "cosmic-night": {
+      "license": "Apache-2.0",
+      "source": "",
+      "note": "本仓内置预设，随仓库 Apache-2.0 分发"
+    },
+    "cyberpunk": {
+      "license": "Apache-2.0",
+      "source": "",
+      "note": "本仓内置预设，随仓库 Apache-2.0 分发"
+    },
+    "darkmatter": {
+      "license": "Apache-2.0",
+      "source": "",
+      "note": "本仓内置预设，随仓库 Apache-2.0 分发"
+    },
+    "doom-64": {
+      "license": "unknown",
+      "source": "",
+      "note": "以 1997 年《DOOM 64》的视觉配色为灵感；游戏美术版权归权利方，不得再分发"
+    },
+    "elegant-luxury": {
+      "license": "Apache-2.0",
+      "source": "",
+      "note": "本仓内置预设，随仓库 Apache-2.0 分发"
+    },
+    "graphite": {
+      "license": "Apache-2.0",
+      "source": "",
+      "note": "本仓内置预设，随仓库 Apache-2.0 分发"
+    },
+    "kodama-grove": {
+      "license": "Apache-2.0",
+      "source": "",
+      "note": "本仓内置预设，随仓库 Apache-2.0 分发"
+    },
+    "midnight-bloom": {
+      "license": "Apache-2.0",
+      "source": "",
+      "note": "本仓内置预设，随仓库 Apache-2.0 分发"
+    },
+    "mocha-mousse": {
+      "license": "Apache-2.0",
+      "source": "",
+      "note": "本仓内置预设，随仓库 Apache-2.0 分发"
+    },
+    "modern-minimal": {
+      "license": "Apache-2.0",
+      "source": "",
+      "note": "本仓内置预设，随仓库 Apache-2.0 分发"
+    },
+    "mono": {
+      "license": "Apache-2.0",
+      "source": "",
+      "note": "本仓内置预设，随仓库 Apache-2.0 分发"
+    },
+    "nature": {
+      "license": "Apache-2.0",
+      "source": "",
+      "note": "本仓内置预设，随仓库 Apache-2.0 分发"
+    },
+    "neo-brutalism": {
+      "license": "Apache-2.0",
+      "source": "",
+      "note": "本仓内置预设，随仓库 Apache-2.0 分发"
+    },
+    "northern-lights": {
+      "license": "Apache-2.0",
+      "source": "",
+      "note": "本仓内置预设，随仓库 Apache-2.0 分发"
+    },
+    "notebook": {
+      "license": "Apache-2.0",
+      "source": "",
+      "note": "本仓内置预设，随仓库 Apache-2.0 分发"
+    },
+    "ocean-breeze": {
+      "license": "Apache-2.0",
+      "source": "",
+      "note": "本仓内置预设，随仓库 Apache-2.0 分发"
+    },
+    "pastel-dreams": {
+      "license": "Apache-2.0",
+      "source": "",
+      "note": "本仓内置预设，随仓库 Apache-2.0 分发"
+    },
+    "perpetuity": {
+      "license": "Apache-2.0",
+      "source": "",
+      "note": "本仓内置预设，随仓库 Apache-2.0 分发"
+    },
+    "quantum-rose": {
+      "license": "Apache-2.0",
+      "source": "",
+      "note": "本仓内置预设，随仓库 Apache-2.0 分发"
+    },
+    "retro-arcade": {
+      "license": "Apache-2.0",
+      "source": "",
+      "note": "本仓内置预设，随仓库 Apache-2.0 分发"
+    },
+    "sage-garden": {
+      "license": "Apache-2.0",
+      "source": "",
+      "note": "本仓内置预设，随仓库 Apache-2.0 分发"
+    },
+    "soft-pop": {
+      "license": "Apache-2.0",
+      "source": "",
+      "note": "本仓内置预设，随仓库 Apache-2.0 分发"
+    },
+    "solar-dusk": {
+      "license": "Apache-2.0",
+      "source": "",
+      "note": "本仓内置预设，随仓库 Apache-2.0 分发"
+    },
+    "starry-night": {
+      "license": "Apache-2.0",
+      "source": "",
+      "note": "本仓内置预设，随仓库 Apache-2.0 分发"
+    },
+    "sunset-horizon": {
+      "license": "Apache-2.0",
+      "source": "",
+      "note": "本仓内置预设，随仓库 Apache-2.0 分发"
+    },
+    "supabase": {
+      "license": "unknown",
+      "source": "https://supabase.com",
+      "note": "以产品品牌色为灵感；品牌色不随仓库许可分发，不得再分发"
+    },
+    "t3-chat": {
+      "license": "unknown",
+      "source": "https://t3.chat",
+      "note": "以产品界面配色为灵感；无公开发布的主题授权条款，不得再分发"
+    },
+    "tangerine": {
+      "license": "Apache-2.0",
+      "source": "",
+      "note": "本仓内置预设，随仓库 Apache-2.0 分发"
+    },
+    "twitter": {
+      "license": "unknown",
+      "source": "https://x.com",
+      "note": "以平台品牌色为灵感；品牌色不随仓库许可分发，不得再分发"
+    },
+    "vercel": {
+      "license": "unknown",
+      "source": "https://vercel.com",
+      "note": "以产品品牌黑白色系为灵感；品牌色不随仓库许可分发，不得再分发"
+    },
+    "vintage-paper": {
+      "license": "Apache-2.0",
+      "source": "",
+      "note": "本仓内置预设，随仓库 Apache-2.0 分发"
+    },
+    "violet-bloom": {
+      "license": "Apache-2.0",
+      "source": "",
+      "note": "本仓内置预设，随仓库 Apache-2.0 分发"
+    }
+  }
+}

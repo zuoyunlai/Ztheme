@@ -1,8 +1,10 @@
 {
   "schemaVersion": 1,
-  "verifiedAt": "2026-12-03",
+  "verifiedAt": "2026-12-04",
   "counts": {
     "presets": 42,
+    "licenseEntries": 42,
+    "nonRedistributable": 7,
     "curatedRules": 3,
     "derivedRules": 39,
     "assertions": 253,
@@ -19,6 +21,7 @@
     "data/preset-rules.json": "706aea6c5f0ea178e15dfe03cf9945fd954cf00af18efe896284f9122f94a5f7",
     "data/preset-checks.json": "a47ae22b4f771647dcab28cfe2e3e59ca154052f2a779361273b10f00a0160e5",
     "data/preset-index.json": "eceefab1c30a37a778ecdded94fb929a09947657ed77e07355b7a92496451b34",
+    "data/preset-licenses.json": "fcef52e2c8f1aad5e28fd29f5712c4a4ca6b3df9ad9842a2d6fe9eb8f7435033",
     "data/preset-lifecycle.json": "bab7342f5fff8888c1efd7ef7b870c5e80892cdddf35a8aba3be974ad6547c6b",
     "lib/ai/prompts.ts": "e0eb9872ebc3fabaeb4b5f7398e0d0cd598a24d93ad154e73d768c13e945b357",
     "lib/ai/shortlist.ts": "bc6e27885242d263f0ca7d6c348b96e87b46eb6f0c646d752d5d41057ad1bedb",

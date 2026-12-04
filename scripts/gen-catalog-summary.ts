@@ -25,6 +25,7 @@ const SNAPSHOTS = [
   "data/preset-rules.json",
   "data/preset-checks.json",
   "data/preset-index.json",
+  "data/preset-licenses.json",
   "data/preset-lifecycle.json",
   "lib/ai/prompts.ts",
   "lib/ai/shortlist.ts",
@@ -35,6 +36,19 @@ const checkOnly = process.argv.includes("--check");
 
 const presets = defaultPresets as unknown as Record<string, { label?: string; styles: { light?: Record<string, string>; dark?: Record<string, string> } }>;
 const slugs = Object.keys(presets).sort();
+
+/**
+ * 逐主题许可台账的规模也进目录自述：它和预设数一样是「现在到底有多少东西」的一部分。
+ * 缺文件不算错（未落地的检出），但一旦存在就必须能对上预设数——那由 check:licenses 判。
+ */
+const LEDGER_PATH = join("data", "preset-licenses.json");
+const licenseItems = existsSync(LEDGER_PATH)
+  ? (JSON.parse(readFileSync(LEDGER_PATH, "utf8")) as { items?: Record<string, { license?: string }> }).items ?? {}
+  : {};
+const licenseEntries = Object.entries(licenseItems);
+const nonRedistributable = licenseEntries.filter(
+  ([, entry]) => entry.license === "unknown" || entry.license === "nonfree"
+).length;
 
 let assertions = 0;
 let curated = 0;
@@ -58,6 +72,8 @@ const snapshots = Object.fromEntries(
 
 const counts = {
   presets: slugs.length,
+  licenseEntries: licenseEntries.length,
+  nonRedistributable,
   curatedRules: curated,
   derivedRules: slugs.length - curated,
   assertions,

@@ -23,6 +23,12 @@
 - [ ] `label` 非空、中文、不重复（C4）
 - [ ] `registry.json` 与该主题文件一一对应（C5）
 
+## 许可与来源
+
+- [ ] `data/preset-licenses.json` 里有这套的条目（`check:licenses` 会拦缺条目/孤儿条目）
+- [ ] `license` 是 SPDX 标识符或 `unknown` / `nonfree`，不是自由文本
+- [ ] `source` 是上游 URL 或空串；写 `unknown` 时 `note` 说明了原因
+
 ## 规则
 
 - [ ] 走派生就够用 → 不写 `PRESET_RULES`，确认端点返回 `source: "derived"`

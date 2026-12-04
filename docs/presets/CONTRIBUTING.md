@@ -4,10 +4,28 @@
 
 1. 开 issue 或 PR 说明**一句话定位**（不做这步的 PR 通常会被要求补）
 2. 在 `utils/theme-presets.ts` 加定义
-3. `npm run generate-theme-registry` 生成产物
-4. 按 [ADDITION-CHECKLIST](./ADDITION-CHECKLIST.md) 逐条自查
-5. `npm run verify` 全绿
-6. 提 PR：说明定位、截图（亮暗各一张）、以及你有没有写过 `PRESET_RULES`
+3. 在 `data/preset-licenses.json` 登记这套的**许可与来源**（见下）
+4. `npm run generate-theme-registry` 生成产物
+5. 按 [ADDITION-CHECKLIST](./ADDITION-CHECKLIST.md) 逐条自查
+6. `npm run verify` 全绿
+7. 提 PR：说明定位、截图（亮暗各一张）、以及你有没有写过 `PRESET_RULES`
+
+## 许可与来源（必填）
+
+内置预设是**对外分发面**（`/r/themes/<slug>`、`/llms.txt`、`registry.json`、CLI 离线包），
+所以每套都要在 `data/preset-licenses.json` 有一条：
+
+```json
+"your-preset": { "license": "Apache-2.0", "source": "", "note": "本仓原创" }
+```
+
+- `license`：SPDX 标识符（可用 `MIT OR Apache-2.0` 这类表达式），或 `unknown` / `nonfree`
+- `source`：上游 URL；本仓原创填空串
+- `note`：可选，写清「为什么是 unknown」「复刻了哪一部分」
+
+**口径是「不隐形」，不是「必须干净」**：以上游品牌色为灵感、或授权讲不清的，写 `unknown` +
+一句 `note` 就能过；**什么都不写**才会被 `npm run check:licenses` 拦下。
+这条规则的目的不是做法务审查，而是让「能不能再分发」在改的时候就有答案，而不是半年后翻聊天记录。
 
 ## 我们能接受的
 
@@ -34,7 +52,7 @@
 
 ## 相关文件
 
-- 写：`utils/theme-presets.ts`、`utils/preset-rules.ts`
+- 写：`utils/theme-presets.ts`、`utils/preset-rules.ts`、`data/preset-licenses.json`
 - 生成：`scripts/generate-theme-registry.ts`
-- 门禁：`scripts/check-presets.mjs`
+- 门禁：`scripts/check-presets.ts`（内容质量）、`scripts/check-preset-licenses.mjs`（许可台账）
 - 输出面：`/r/themes/<slug>`、`/r/themes/<slug>/rules`、`/llms.txt`、`/llms-full.txt`
