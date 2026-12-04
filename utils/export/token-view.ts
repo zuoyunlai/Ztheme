@@ -137,11 +137,15 @@ const toParseable = (value: string): string => {
 
 const projectColor = (value: string): TokenProjection => {
   const parseable = toParseable(value);
+  // hsl 从 hex 派生：culori 对无彩色的 oklch（如 `oklch(1 0 0)`）会给出
+  // `300 50% 100%` 这种 hue/饱和度失真的结果（色值等价、语义误导），
+  // 而编辑器在 v4 下正以 oklch 存值。hex 走一遍再转 hsl 就没有这个问题。
+  const hex = colorFormatter(parseable, "hex");
   return {
     raw: value,
-    hex: colorFormatter(parseable, "hex"),
-    rgb: colorFormatter(parseable, "rgb"),
-    hsl: colorFormatter(parseable, "hsl"),
+    hex,
+    rgb: colorFormatter(hex, "rgb"),
+    hsl: colorFormatter(hex, "hsl"),
     oklch: colorFormatter(parseable, "oklch"),
   };
 };

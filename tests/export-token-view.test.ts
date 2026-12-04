@@ -60,6 +60,18 @@ test("hsl 写法也能投影出 hex（编辑器里存的是裸分量）", () => 
   assert.equal(view.light.colors.background.hex, "#ffffff");
 });
 
+test("无彩色的 oklch 不会给出失真的 hsl 投影（hue/饱和度）", () => {
+  // culori 直接转 `oklch(1 0 0)` 会得到 "300 50% 100.0000%"：色值等价但语义误导
+  const view = buildThemeTokenView({
+    name: "White",
+    styles: stylesOf({ light: { background: "oklch(1 0 0)" } }),
+  });
+
+  assert.equal(view.light.values.background_hex, "#ffffff");
+  assert.equal(view.light.values.background_hsl, "0 0% 100%");
+  assert.equal(view.light.values.background_oklch, "oklch(1 0 0)");
+});
+
 test("圆角统一成 rem，供模板直接使用", () => {
   assert.equal(remOf("0.625rem"), "0.625rem");
   assert.equal(remOf("10px"), "0.625rem");
