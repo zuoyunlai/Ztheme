@@ -37,8 +37,9 @@ export const defaultLightThemeStyles = {
   secondary: "oklch(0.97 0 0)",
   "secondary-foreground": "oklch(0.205 0 0)",
   muted: "oklch(0.97 0 0)",
-  // 4.5 契约：原 0.556 对 muted 只有 4.34，压到 0.547 得 4.505（见 data/preset-checks.json）
-  "muted-foreground": "oklch(0.547 0 0)",
+  // 4.5 契约：原 0.556 对 muted 只有 4.34；0.547 只有 4.505，8 位取整后 axe 实测 4.47，
+  // 所以压到 0.540（留出取整余量）
+  "muted-foreground": "oklch(0.540 0 0)",
   accent: "oklch(0.97 0 0)",
   "accent-foreground": "oklch(0.205 0 0)",
   destructive: "oklch(0.577 0.245 27.325)",

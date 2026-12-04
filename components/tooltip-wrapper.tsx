@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { ComponentProps } from "react";
+import { cloneElement, ComponentProps, isValidElement, ReactElement } from "react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
 
 export function TooltipWrapper({
@@ -16,8 +16,17 @@ export function TooltipWrapper({
 }) {
   return (
     <Tooltip key={label}>
+      {/* 触发按钮常常只有图标：tooltip 文案同时也是它的可访问名（axe button-name） */}
       <TooltipTrigger className={cn(className)} {...props}>
-        {children}
+        {/*
+          asChild 时基础组件不会把 aria-label 透到子元素上（实测），
+          而这里的按钮通常只有图标——所以直接克隆子元素把可访问名写上去。
+        */}
+        {props.asChild && isValidElement(children)
+          ? cloneElement(children as ReactElement<{ "aria-label"?: string }>, {
+              "aria-label": (props as { "aria-label"?: string })["aria-label"] ?? label,
+            })
+          : children}
       </TooltipTrigger>
 
       <TooltipContent>

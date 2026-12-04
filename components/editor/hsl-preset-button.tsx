@@ -50,6 +50,7 @@ export const HslPresetButton: React.FC<HslPresetButtonProps> = ({
         <TooltipTrigger asChild>
           <Button
             type="button"
+            aria-label={selected ? "当前 HSL 预设色板" : "HSL 预设色板"}
             onClick={onClick}
             size="sm"
             variant="outline"

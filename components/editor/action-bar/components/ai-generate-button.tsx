@@ -15,6 +15,7 @@ export function AIGenerateButton({ onClick }: AIGenerateButtonProps) {
     <Tooltip>
       <TooltipTrigger asChild>
         <Button
+          aria-label="用 AI 生成主题"
           variant="ghost"
           size="sm"
           onClick={onClick}

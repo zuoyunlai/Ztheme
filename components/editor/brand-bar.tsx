@@ -181,7 +181,7 @@ export function BrandBar() {
         value={activeBrand ?? BASE}
         onValueChange={(value) => setActiveBrand(value === BASE ? null : value)}
       >
-        <SelectTrigger className="h-8 w-[150px]">
+        <SelectTrigger aria-label="选择品牌" className="h-8 w-[150px]">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

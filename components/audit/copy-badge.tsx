@@ -21,7 +21,7 @@ export function CopyBadge({ value }: { value: string }) {
 
   return (
     <div className="space-y-2">
-      <pre className="bg-muted overflow-x-auto rounded-md border p-3 text-xs">
+      <pre className="bg-muted overflow-x-auto rounded-md border p-3 text-xs" tabIndex={0} role="region" aria-label="主题令牌 JSON">
         <code>{value}</code>
       </pre>
       <div className="flex items-center gap-2">

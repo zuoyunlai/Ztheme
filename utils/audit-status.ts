@@ -10,14 +10,14 @@ export const AUDIT_STATE_COPY: Record<
     detail: "对比度、规则、CJK 三项都通过",
     text: "verified",
     color: "#4c1",
-    tone: "text-emerald-600 dark:text-emerald-400",
+    tone: "text-emerald-700 dark:text-emerald-400",
   },
   unverified: {
     label: "无法完全判定",
     detail: "存在无法解析的配对，不计为通过，也不计为失败",
     text: "unverified",
     color: "#dfb317",
-    tone: "text-amber-600 dark:text-amber-400",
+    tone: "text-amber-700 dark:text-amber-400",
   },
   failing: {
     label: "存在问题",

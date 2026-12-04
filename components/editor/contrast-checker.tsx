@@ -217,6 +217,7 @@ const ContrastChecker = ({ currentStyles, open, onOpenChange }: ContrastCheckerP
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
+                  aria-label="切换主题"
                   variant="ghost"
                   size="sm"
                   onClick={(e) => toggleTheme({ x: e.clientX, y: e.clientY })}

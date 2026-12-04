@@ -115,6 +115,7 @@ const ColorPicker = ({ color, onChange, label, name }: ColorPickerProps) => {
       >
         <input
           type="color"
+          aria-label={`${label} 颜色`}
           id={`color-${label.replace(/\s+/g, "-").toLowerCase()}`}
           value={color}
           onChange={handleColorChange}
@@ -128,6 +129,7 @@ const ColorPicker = ({ color, onChange, label, name }: ColorPickerProps) => {
         <input
           ref={textInputRef}
           type="text"
+          aria-label={`${label} 色值`}
           defaultValue={color}
           onChange={handleTextInputChange}
           onBlur={() => {

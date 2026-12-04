@@ -22,10 +22,10 @@ const OUTCOME_COPY: Record<ContrastItem["outcome"], string> = {
 };
 
 const OUTCOME_TONE: Record<ContrastItem["outcome"], string> = {
-  pass: "text-emerald-600 dark:text-emerald-400",
-  warn: "text-amber-600 dark:text-amber-400",
+  pass: "text-emerald-700 dark:text-emerald-400",
+  warn: "text-amber-700 dark:text-amber-400",
   fail: "text-destructive",
-  unknown: "text-amber-600 dark:text-amber-400",
+  unknown: "text-amber-700 dark:text-amber-400",
   skip: "text-muted-foreground",
 };
 
@@ -311,7 +311,7 @@ export function AuditView({
                   <p className="text-sm font-medium">{result.about}</p>
                   <span
                     className={`shrink-0 text-xs font-medium ${
-                      result.ok ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"
+                      result.ok ? "text-emerald-700 dark:text-emerald-400" : "text-destructive"
                     }`}
                   >
                     {result.ok ? "通过" : "未通过"}
@@ -351,7 +351,7 @@ export function AuditView({
                   <p className="text-sm font-medium">{check.name}</p>
                   <span
                     className={`shrink-0 text-xs font-medium ${
-                      check.ok ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"
+                      check.ok ? "text-emerald-700 dark:text-emerald-400" : "text-destructive"
                     }`}
                   >
                     {check.ok ? "就绪" : "缺失"}
