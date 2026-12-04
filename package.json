@@ -46,6 +46,7 @@
     "check:catalog": "node --import tsx scripts/gen-catalog-summary.ts --check && node --import tsx scripts/gen-preset-index.ts --check",
     "check:licenses": "node scripts/check-preset-licenses.mjs",
     "audit:provenance": "node --import tsx scripts/audit-preset-provenance.ts",
+    "export:redistributable": "node --import tsx scripts/export-presets.ts",
     "check:provenance": "node --import tsx scripts/audit-preset-provenance.ts --strict",
     "check:lifecycle": "node scripts/check-lifecycle.mjs",
     "check:entitlements": "node scripts/check-entitlements.mjs --strict",
