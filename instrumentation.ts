@@ -50,9 +50,14 @@ export async function register() {
   // 所以这里直接拦死，不提供"假开关"。
   // 这个守卫放在 try 外：它是可自行修复的配置错误，不必每次重启都占用一条 Sentry 事件。
   if (url.startsWith("pglite:") && process.env.NODE_ENV === "production") {
-    throw new Error(
-      "生产环境不能用 pglite：请把 DATABASE_URL 指向真实 Postgres（本地开发请用 npm run dev）。"
-    );
+    const message =
+      "生产环境不能用 pglite：请把 DATABASE_URL 指向真实 Postgres（本地开发请用 npm run dev）。";
+    // 直接退出，而不是 throw。
+    // throw 会被 Next 降级成「instrumentation 加载失败、每个请求 500」：
+    // 进程仍活着、健康检查还能过，编排器不会重启它，运维只看到一片 500。
+    // 退出 1 能让容器/进程管理器立刻暴露问题（实测：原先 14 条重复错误 + 全站 500）。
+    console.error("[fatal] " + message);
+    process.exit(1);
   }
 
   try {

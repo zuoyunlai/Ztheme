@@ -25,7 +25,7 @@
       },
       "fonts": {
         "sans": "Inter, \"Ztheme Han\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "\"Source Serif 4\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "serif": "\"Source Serif 4\", \"Ztheme Han Serif\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "JetBrains Mono, monospace"
       },
       "tags": [
@@ -61,7 +61,7 @@
       },
       "fonts": {
         "sans": "Geist, \"Ztheme Han\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "Lora, Georgia, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "serif": "Lora, Georgia, \"Ztheme Han Serif\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "\"Fira Code\", \"Courier New\", monospace"
       },
       "tags": [
@@ -97,7 +97,7 @@
       },
       "fonts": {
         "sans": "Roboto, \"Ztheme Han\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "\"Playfair Display\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "serif": "\"Playfair Display\", \"Ztheme Han Serif\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "Fira Code, monospace"
       },
       "tags": [
@@ -133,7 +133,7 @@
       },
       "fonts": {
         "sans": "Poppins, \"Ztheme Han\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "Lora, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "serif": "Lora, \"Ztheme Han Serif\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "Fira Code, monospace"
       },
       "tags": [
@@ -168,7 +168,7 @@
       },
       "fonts": {
         "sans": "ui-sans-serif, system-ui, \"Ztheme Han\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "ui-serif, Georgia, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "serif": "ui-serif, Georgia, \"Ztheme Han Serif\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": ""
       },
       "tags": [
@@ -203,7 +203,7 @@
       },
       "fonts": {
         "sans": "Poppins, \"Ztheme Han\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "ui-serif, Georgia, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "serif": "ui-serif, Georgia, \"Ztheme Han Serif\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "Roboto Mono, monospace"
       },
       "tags": [
@@ -238,7 +238,7 @@
       },
       "fonts": {
         "sans": "Montserrat, \"Ztheme Han\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "Georgia, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "serif": "Georgia, \"Ztheme Han Serif\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "Fira Code, monospace"
       },
       "tags": [
@@ -274,7 +274,7 @@
       },
       "fonts": {
         "sans": "\"Plus Jakarta Sans\", \"Ztheme Han\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "Lora, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "serif": "Lora, \"Ztheme Han Serif\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "Roboto Mono, monospace"
       },
       "tags": [
@@ -309,7 +309,7 @@
       },
       "fonts": {
         "sans": "Inter, \"Ztheme Han\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "Merriweather, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "serif": "Merriweather, \"Ztheme Han Serif\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "JetBrains Mono, monospace"
       },
       "tags": [
@@ -345,7 +345,7 @@
       },
       "fonts": {
         "sans": "Inter, \"Ztheme Han\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "Georgia, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "serif": "Georgia, \"Ztheme Han Serif\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "JetBrains Mono, monospace"
       },
       "tags": [
@@ -381,7 +381,7 @@
       },
       "fonts": {
         "sans": "Outfit, \"Ztheme Han\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "ui-serif, Georgia, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "serif": "ui-serif, Georgia, \"Ztheme Han Serif\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "Fira Code, monospace"
       },
       "tags": [
@@ -416,7 +416,7 @@
       },
       "fonts": {
         "sans": "\"Geist Mono\", ui-monospace, \"Ztheme Han\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "\"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "serif": "\"Ztheme Han Serif\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "JetBrains Mono, monospace"
       },
       "tags": [
@@ -453,7 +453,7 @@
       },
       "fonts": {
         "sans": "Poppins, \"Ztheme Han\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "\"Libre Baskerville\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "serif": "\"Libre Baskerville\", \"Ztheme Han Serif\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "IBM Plex Mono, monospace"
       },
       "tags": [
@@ -489,7 +489,7 @@
       },
       "fonts": {
         "sans": "Montserrat, \"Ztheme Han\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "Georgia, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "serif": "Georgia, \"Ztheme Han Serif\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "Fira Code, monospace"
       },
       "tags": [
@@ -525,7 +525,7 @@
       },
       "fonts": {
         "sans": "Merriweather, \"Ztheme Han\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "\"Source Serif 4\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "serif": "\"Source Serif 4\", \"Ztheme Han Serif\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "JetBrains Mono, monospace"
       },
       "tags": [
@@ -560,7 +560,7 @@
       },
       "fonts": {
         "sans": "Outfit, \"Ztheme Han\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "ui-serif, Georgia, Cambria, \"Times New Roman\", Times, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "serif": "ui-serif, Georgia, Cambria, \"Times New Roman\", Times, \"Ztheme Han Serif\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "monospace"
       },
       "tags": [
@@ -595,7 +595,7 @@
       },
       "fonts": {
         "sans": "Montserrat, \"Ztheme Han\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "\"Playfair Display\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "serif": "\"Playfair Display\", \"Ztheme Han Serif\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "Source Code Pro, monospace"
       },
       "tags": [
@@ -631,7 +631,7 @@
       },
       "fonts": {
         "sans": "\"DM Sans\", \"Ztheme Han\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "Georgia, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "serif": "Georgia, \"Ztheme Han Serif\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "Menlo, monospace"
       },
       "tags": [
@@ -667,7 +667,7 @@
       },
       "fonts": {
         "sans": "Inter, \"Ztheme Han\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "\"Source Serif 4\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "serif": "\"Source Serif 4\", \"Ztheme Han Serif\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "JetBrains Mono, monospace"
       },
       "tags": [
@@ -703,7 +703,7 @@
       },
       "fonts": {
         "sans": "\"Geist Mono\", \"Ztheme Han\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "\"Geist Mono\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "serif": "\"Geist Mono\", \"Ztheme Han Serif\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "Geist Mono, monospace"
       },
       "tags": [
@@ -740,7 +740,7 @@
       },
       "fonts": {
         "sans": "Geist, \"Ztheme Han\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "Georgia, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "serif": "Georgia, \"Ztheme Han Serif\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "Geist Mono, monospace"
       },
       "tags": [
@@ -776,7 +776,7 @@
       },
       "fonts": {
         "sans": "Montserrat, \"Ztheme Han\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "Merriweather, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "serif": "Merriweather, \"Ztheme Han Serif\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "Source Code Pro, monospace"
       },
       "tags": [
@@ -812,7 +812,7 @@
       },
       "fonts": {
         "sans": "\"DM Sans\", \"Ztheme Han\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "ui-serif, Georgia, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "serif": "ui-serif, Georgia, \"Ztheme Han Serif\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "Space Mono, monospace"
       },
       "tags": [
@@ -847,7 +847,7 @@
       },
       "fonts": {
         "sans": "\"Plus Jakarta Sans\", \"Ztheme Han\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "\"Source Serif 4\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "serif": "\"Source Serif 4\", \"Ztheme Han Serif\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "JetBrains Mono, monospace"
       },
       "tags": [
@@ -883,7 +883,7 @@
       },
       "fonts": {
         "sans": "\"Architects Daughter\", \"Ztheme Han\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "\"Times New Roman\", Times, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "serif": "\"Times New Roman\", Times, \"Ztheme Han Serif\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "\"Courier New\", Courier, monospace"
       },
       "tags": [
@@ -919,7 +919,7 @@
       },
       "fonts": {
         "sans": "\"DM Sans\", \"Ztheme Han\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "Lora, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "serif": "Lora, \"Ztheme Han Serif\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "IBM Plex Mono, monospace"
       },
       "tags": [
@@ -955,7 +955,7 @@
       },
       "fonts": {
         "sans": "\"Open Sans\", \"Ztheme Han\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "\"Source Serif 4\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "serif": "\"Source Serif 4\", \"Ztheme Han Serif\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "IBM Plex Mono, monospace"
       },
       "tags": [
@@ -991,7 +991,7 @@
       },
       "fonts": {
         "sans": "\"Courier New\", \"Ztheme Han\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "\"Courier New\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "serif": "\"Courier New\", \"Ztheme Han Serif\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "Courier New, monospace"
       },
       "tags": [
@@ -1027,7 +1027,7 @@
       },
       "fonts": {
         "sans": "Oxanium, \"Ztheme Han\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "ui-serif, Georgia, Cambria, \"Times New Roman\", Times, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "serif": "ui-serif, Georgia, Cambria, \"Times New Roman\", Times, \"Ztheme Han Serif\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "\"Source Code Pro\", monospace"
       },
       "tags": [
@@ -1062,7 +1062,7 @@
       },
       "fonts": {
         "sans": "Poppins, \"Ztheme Han\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "\"Playfair Display\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "serif": "\"Playfair Display\", \"Ztheme Han Serif\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "Space Mono, monospace"
       },
       "tags": [
@@ -1098,7 +1098,7 @@
       },
       "fonts": {
         "sans": "Outfit, \"Ztheme Han\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "ui-serif, Georgia, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "serif": "ui-serif, Georgia, \"Ztheme Han Serif\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "Space Mono, monospace"
       },
       "tags": [
@@ -1133,7 +1133,7 @@
       },
       "fonts": {
         "sans": "Antic, ui-sans-serif, system-ui, \"Ztheme Han\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "\"Source Serif 4\", Georgia, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "serif": "\"Source Serif 4\", Georgia, \"Ztheme Han Serif\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "JetBrains Mono, Courier New, monospace"
       },
       "tags": [
@@ -1169,7 +1169,7 @@
       },
       "fonts": {
         "sans": "\"Open Sans\", \"Ztheme Han\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "Georgia, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "serif": "Georgia, \"Ztheme Han Serif\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "Menlo, monospace"
       },
       "tags": [
@@ -1205,7 +1205,7 @@
       },
       "fonts": {
         "sans": "\"DM Sans\", \"Ztheme Han\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "\"DM Sans\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "serif": "\"DM Sans\", \"Ztheme Han Serif\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "Space Mono, monospace"
       },
       "tags": [
@@ -1241,7 +1241,7 @@
       },
       "fonts": {
         "sans": "Oxanium, \"Ztheme Han\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "Merriweather, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "serif": "Merriweather, \"Ztheme Han Serif\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "Fira Code, monospace"
       },
       "tags": [
@@ -1277,7 +1277,7 @@
       },
       "fonts": {
         "sans": "\"Libre Baskerville\", \"Ztheme Han\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "ui-serif, Georgia, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "serif": "ui-serif, Georgia, \"Ztheme Han Serif\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": ""
       },
       "tags": [
@@ -1312,7 +1312,7 @@
       },
       "fonts": {
         "sans": "Montserrat, \"Ztheme Han\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "Merriweather, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "serif": "Merriweather, \"Ztheme Han Serif\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "Ubuntu Mono, monospace"
       },
       "tags": [
@@ -1348,7 +1348,7 @@
       },
       "fonts": {
         "sans": "Inter, \"Ztheme Han\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "\"Source Serif 4\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "serif": "\"Source Serif 4\", \"Ztheme Han Serif\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "JetBrains Mono, monospace"
       },
       "tags": [
@@ -1383,7 +1383,7 @@
       },
       "fonts": {
         "sans": "\"Libre Baskerville\", \"Ztheme Han\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "Lora, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "serif": "Lora, \"Ztheme Han Serif\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "IBM Plex Mono, monospace"
       },
       "tags": [
@@ -1419,7 +1419,7 @@
       },
       "fonts": {
         "sans": "\"Plus Jakarta Sans\", \"Ztheme Han\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "Lora, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "serif": "Lora, \"Ztheme Han Serif\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": "IBM Plex Mono, monospace"
       },
       "tags": [
@@ -1455,7 +1455,7 @@
       },
       "fonts": {
         "sans": "ui-sans-serif, system-ui, \"Ztheme Han\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "ui-serif, Georgia, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "serif": "ui-serif, Georgia, \"Ztheme Han Serif\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": ""
       },
       "tags": [
@@ -1490,7 +1490,7 @@
       },
       "fonts": {
         "sans": "ui-sans-serif, system-ui, \"Ztheme Han\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "ui-serif, Georgia, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "serif": "ui-serif, Georgia, \"Ztheme Han Serif\", \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
         "mono": ""
       },
       "tags": [
