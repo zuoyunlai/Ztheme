@@ -247,7 +247,24 @@ ESLint 10 支持；**不要**再用 `--legacy-peer-deps` 绕 peer。
 - **预算待实测回填**：设计阶段不承诺具体分钟数；C 批必须先跑一次全量记录真实耗时，再决定 `a11y:themes` 是否进 `verify`。
 - 降级：`a11y:themes --only=changed` 只跑 git diff 命中的主题；全量单独 `npm run a11y:full`。
 
-### 8.6 依赖与运行器
+### 8.6 C1 实测结果（2026-12-04）
+
+夹具页与套件落地后，42 套 × 亮暗跑出 **199 个违规节点**，全部是 `color-contrast`。逐层归因后修正：
+
+| 发现 | 根因 | 处置 |
+|---|---|---|
+| 199 → 92 | `control` 档定在 3.0，但 axe 对 14px 按钮标签按 AA 小文本判 4.5 | control 档提到 4.5，取消 2.6–3.0 边界带 |
+| 92 → 53 | 次级文字只查了 `muted` 面，实际还出现在 `background` / `card` / `popover` | 契约补三组配对 |
+| 53 → 38 | `button` / `badge` 的 destructive 变体写死 `text-white`，忽略主题的 `destructive-foreground` | 改用 token（组件 bug，与主题数据无关） |
+| 38 → 0 | `primary` 同时当按钮底与链接文字；暗色下两个方向相反 | 拆分强制目标：链接只动 `primary`、按钮只动 `primary-foreground`；暗色模式 `primary` 提亮 + 前景转深（与 shadcn 官方 dark 一致） |
+
+最终：**42 套 × 亮暗 0 违规节点**，契约 15 组配对（全部 4.5）。预算实测 **1.5 分钟**（workers=2、dev server 已热）。
+
+代价记录：暗色模式下 18 套主题的主按钮从「白字压彩底」变成「深字压亮底」；`primary` 在 30 套主题里被压深或提亮。这两项都是可感知的外观变化，不是纯技术调整。
+
+
+
+### 8.7 依赖与运行器
 
 `@playwright/test`、`@axe-core/playwright`（devDeps）。本机已有 `chromium-1248`，仍需 `npx playwright install chromium` 对齐版本。
 
