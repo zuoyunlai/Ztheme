@@ -68,6 +68,11 @@ import Link from "next/link";
 import { toast } from "@/components/ui/use-toast";
 import { ThemePreview } from "@/components/theme-preview";
 import { VerifiedBadge } from "@/components/verified-badge";
+import {
+  AttributionFields,
+  EMPTY_ATTRIBUTION,
+  type AttributionValue,
+} from "@/components/community/attribution-fields";
 import { verifyMyTheme } from "@/actions/themes";
 import type { VerificationSummary } from "@/utils/verification-summary";
 
@@ -108,6 +113,7 @@ export function ThemeCard({
   );
   const versionNumbers = new Set((versionsResult ?? []).map((v) => v.version));
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [attribution, setAttribution] = useState<AttributionValue>(EMPTY_ATTRIBUTION);
   const [tagsLoading, setTagsLoading] = useState(false);
   const mode = themeState.currentMode;
 
@@ -178,11 +184,12 @@ export function ThemeCard({
 
   const handleConfirmPublish = () => {
     publishMutation.mutate(
-      { themeId: theme.id, tags: selectedTags },
+      { themeId: theme.id, tags: selectedTags, attribution },
       {
         onSuccess: () => {
           setShowPublishDialog(false);
           setSelectedTags([]);
+          setAttribution(EMPTY_ATTRIBUTION);
         },
       }
     );
@@ -551,6 +558,11 @@ export function ThemeCard({
           <TagSelector
             selectedTags={selectedTags}
             onTagsChange={setSelectedTags}
+            disabled={publishMutation.isPending}
+          />
+          <AttributionFields
+            value={attribution}
+            onChange={setAttribution}
             disabled={publishMutation.isPending}
           />
           <DialogFooter>

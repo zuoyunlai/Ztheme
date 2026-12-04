@@ -18,6 +18,11 @@ import { Copy, Globe, Loader2, Sparkles } from "lucide-react";
 import posthog from "posthog-js";
 import { useState } from "react";
 import { usePublishTheme } from "@/hooks/themes";
+import {
+  AttributionFields,
+  EMPTY_ATTRIBUTION,
+  type AttributionValue,
+} from "@/components/community/attribution-fields";
 
 interface PublishButtonProps {
   themeId: string;
@@ -35,6 +40,7 @@ export function PublishButton({
   const publishMutation = usePublishTheme();
   const [showDialog, setShowDialog] = useState(false);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [attribution, setAttribution] = useState<AttributionValue>(EMPTY_ATTRIBUTION);
   const [suggesting, setSuggesting] = useState(false);
   const [suggestion, setSuggestion] = useState<string | null>(null);
 
@@ -56,11 +62,12 @@ export function PublishButton({
 
   const handleConfirmPublish = () => {
     publishMutation.mutate(
-      { themeId, tags: selectedTags },
+      { themeId, tags: selectedTags, attribution },
       {
         onSuccess: () => {
           setShowDialog(false);
           setSelectedTags([]);
+          setAttribution(EMPTY_ATTRIBUTION);
           setSuggestion(null);
           // 发布是供给侧的起点：没有这条事件，「社区有多少主题是发出来的」无从度量
           try {
@@ -189,6 +196,11 @@ export function PublishButton({
           <TagSelector
             selectedTags={selectedTags}
             onTagsChange={setSelectedTags}
+            disabled={publishMutation.isPending}
+          />
+          <AttributionFields
+            value={attribution}
+            onChange={setAttribution}
             disabled={publishMutation.isPending}
           />
           <DialogFooter>

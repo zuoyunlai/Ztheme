@@ -347,6 +347,15 @@ export const communityTheme = pgTable(
       .references(() => user.id, { onDelete: "cascade" }),
     publishedAt: timestamp("published_at").notNull(),
     likeCount: integer("like_count").notNull().default(0),
+    /**
+     * 社区主题的来源与许可（社区溯源，方案见 docs/plans/社区主题许可与来源-实施方案-20261204.md）。
+     *
+     * 三列均可空：历史行读侧按 `unknown` 展示，下次编辑时补；不参与任何权限/额度判定，
+     * 只作为「这套从哪来、能不能再分发」的取证线索。内置预设那条线在 data/preset-licenses.json。
+     */
+    sourceUrl: text("source_url"),
+    license: text("license"),
+    attribution: text("attribution"),
   },
   (table) => [
     index("community_theme_published_at_idx").on(table.publishedAt),

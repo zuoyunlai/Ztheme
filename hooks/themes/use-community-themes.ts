@@ -12,6 +12,7 @@ import {
   toggleLikeTheme,
   getMyPublishedThemeIds,
   updateCommunityThemeTags,
+  updateCommunityAttribution,
 } from "@/actions/community-themes";
 import { toast } from "@/components/ui/use-toast";
 import type {
@@ -23,6 +24,7 @@ import type {
 } from "@/types/community";
 import { themeKeys } from "./use-themes-data";
 import { ErrorCode } from "@/types/errors";
+import type { AttributionInput } from "@/utils/license-id";
 
 export const communityKeys = {
   all: ["community-themes"] as const,
@@ -79,6 +81,28 @@ export function useMyPublishedThemeIds() {
   });
 }
 
+export function useUpdateCommunityAttribution() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      themeId,
+      attribution,
+    }: {
+      themeId: string;
+      attribution: AttributionInput;
+    }) => {
+      const result = await updateCommunityAttribution(themeId, attribution);
+      if (!result.success) throw new Error(result.error.message);
+      return result.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: communityKeys.all });
+      toast({ title: "来源与许可已更新" });
+    },
+  });
+}
+
 export function usePublishTheme() {
   const queryClient = useQueryClient();
 
@@ -86,11 +110,13 @@ export function usePublishTheme() {
     mutationFn: async ({
       themeId,
       tags = [],
+      attribution,
     }: {
       themeId: string;
       tags?: string[];
+      attribution?: AttributionInput;
     }) => {
-      const result = await publishTheme(themeId, tags);
+      const result = await publishTheme(themeId, tags, attribution);
       if (!result.success) {
         if (result.error.code === ErrorCode.ALREADY_PUBLISHED) {
           toast({

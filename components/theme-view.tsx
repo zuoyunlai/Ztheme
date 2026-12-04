@@ -20,6 +20,7 @@ import {
   Edit,
   FileText,
   Heart,
+  Info,
   Loader2,
   Moon,
   Share2,
@@ -33,6 +34,10 @@ import ThemePreviewPanel from "./editor/theme-preview-panel";
 import { DialogActionsProvider } from "@/hooks/use-dialog-actions";
 
 interface CommunityData {
+  /** 社区溯源：历史行许可证为 null 时由读侧兜底成 unknown（actions/community-themes.ts）。 */
+  sourceUrl?: string | null;
+  license?: string | null;
+  attribution?: string | null;
   communityThemeId: string;
   author: { id: string; name: string; image: string | null };
   likeCount: number;
@@ -154,6 +159,7 @@ export default function ThemeView({ theme, communityData, verification }: ThemeV
                     </span>
                   </div>
                 </div>
+                <AttributionLine communityData={communityData} />
                 {communityData.tags.length > 0 && (
                   <div className="flex flex-wrap gap-1.5">
                     {communityData.tags.map((tag) => (
@@ -221,6 +227,49 @@ export default function ThemeView({ theme, communityData, verification }: ThemeV
         />
       </DialogActionsProvider>
     </>
+  );
+}
+
+/**
+ * 来源与许可：如实显示，包括「未声明」——藏在后台的字段等于没做。
+ *
+ * 只提供线索，不做真伪判定：这里显示用户自己填的内容，`unknown` 也照原样露出。
+ */
+function AttributionLine({ communityData }: { communityData: CommunityData }) {
+  const sourceUrl = communityData.sourceUrl?.trim() || "";
+  let host = "";
+  if (sourceUrl) {
+    try {
+      host = new URL(sourceUrl).host;
+    } catch {
+      host = sourceUrl;
+    }
+  }
+  const license = communityData.license ?? "unknown";
+  const licenseLabel =
+    license === "unknown" ? "未声明许可" : license === "nonfree" ? "不允许再分发" : license;
+
+  return (
+    <div className="text-muted-foreground flex flex-wrap items-center gap-1.5 text-xs">
+      <Info className="size-3.5" />
+      <span>来源：</span>
+      {host ? (
+        <a
+          href={sourceUrl}
+          target="_blank"
+          rel="noreferrer noopener"
+          className="underline-offset-2 hover:underline"
+        >
+          {host}
+        </a>
+      ) : (
+        <span>未提供</span>
+      )}
+      <span aria-hidden>·</span>
+      <span>许可：{licenseLabel}</span>
+      {communityData.attribution ? <span aria-hidden>·</span> : null}
+      {communityData.attribution ? <span>{communityData.attribution}</span> : null}
+    </div>
   );
 }
 

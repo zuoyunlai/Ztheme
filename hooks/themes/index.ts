@@ -8,5 +8,6 @@ export {
   useUnpublishTheme,
   useToggleLike,
   useUpdateCommunityThemeTags,
+  useUpdateCommunityAttribution,
   communityKeys,
 } from "./use-community-themes";

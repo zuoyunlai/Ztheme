@@ -32,40 +32,29 @@ const UPSTREAM_PATH = argOf("--upstreams", "data/upstream-palettes.json");
 const UNKNOWN = "unknown";
 const NONFREE = "nonfree";
 
-/** 与 iTerm2 侧同一张表；新增标识符时在这里加，不要在条目里写自由文本。 */
-const SPDX_LICENSES = new Set([
-  "0BSD",
-  "AGPL-3.0-only",
-  "AGPL-3.0-or-later",
-  "Apache-2.0",
-  "Artistic-2.0",
-  "BSD-2-Clause",
-  "BSD-3-Clause",
-  "BSL-1.0",
-  "CC-BY-3.0",
-  "CC-BY-4.0",
-  "CC-BY-SA-3.0",
-  "CC-BY-SA-4.0",
-  "CC0-1.0",
-  "EPL-2.0",
-  "GPL-2.0-only",
-  "GPL-2.0-or-later",
-  "GPL-3.0-only",
-  "GPL-3.0-or-later",
-  "ISC",
-  "LGPL-2.1-only",
-  "LGPL-2.1-or-later",
-  "LGPL-3.0-only",
-  "LGPL-3.0-or-later",
-  "MIT",
-  "MIT-0",
-  "MPL-2.0",
-  "OFL-1.1",
-  "Unlicense",
-  "Vim",
-  "WTFPL",
-  "Zlib",
-]);
+/**
+ * 许可白名单的真源是 data/spdx-licenses.json（与 utils/license-id.ts、社区主题发布校验共用）。
+ * 这里不保留副本：两处各维护一张表，迟早会漂。
+ */
+const LICENSE_LIST_PATH = argOf("--license-list", "data/spdx-licenses.json");
+let licenseList;
+try {
+  licenseList = JSON.parse(readFileSync(LICENSE_LIST_PATH, "utf8"));
+} catch (error) {
+  console.error("[check:licenses] 读不到或解析失败：" + LICENSE_LIST_PATH + "（" + error.message + "）");
+  process.exit(2);
+}
+const SPDX_LICENSES = new Set(licenseList.identifiers ?? []);
+if (!SPDX_LICENSES.size) {
+  console.error("[check:licenses] " + LICENSE_LIST_PATH + " 里没有 identifiers");
+  process.exit(2);
+}
+for (const special of [UNKNOWN, NONFREE]) {
+  if (!(licenseList.special ?? []).includes(special)) {
+    console.error("[check:licenses] " + LICENSE_LIST_PATH + " 的 special 缺少 " + special);
+    process.exit(2);
+  }
+}
 
 const REQUIRED_KEYS = ["license", "source"];
 const OPTIONAL_KEYS = ["note", "provenance"];

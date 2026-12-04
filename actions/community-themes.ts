@@ -28,6 +28,14 @@ import {
   MAX_TAGS_PER_THEME,
 } from "@/lib/constants";
 import { logError } from "@/lib/shared";
+import {
+  ATTRIBUTION_NOTE_MAX,
+  isAllowedLicense,
+  isAttributionSourceUrl,
+  normalizeAttribution,
+  UNKNOWN_LICENSE,
+  type AttributionInput,
+} from "@/utils/license-id";
 import type {
   CommunityTheme,
   CommunitySortOption,
@@ -286,9 +294,32 @@ export async function getCommunityThemes(
   }
 }
 
+/**
+ * 社区主题的来源/许可校验（与内置预设台账同一套白名单）。
+ *
+ * 口径：允许 `unknown` / `nonfree` 显式存在——要求的是「表态」，不是「必须有授权」。
+ * 只做格式校验，不参与任何权限判定；入库值由 normalizeAttribution 统一（空 → unknown）。
+ */
+function assertAttribution(input: AttributionInput | undefined) {
+  const normalized = normalizeAttribution(input);
+  if (!isAllowedLicense(normalized.license)) {
+    throw new ValidationError(
+      "许可必须是 SPDX 标识符、unknown 或 nonfree（收到：" + normalized.license + "）"
+    );
+  }
+  if (!isAttributionSourceUrl(normalized.sourceUrl ?? "")) {
+    throw new ValidationError("来源必须是 http(s) 链接或留空");
+  }
+  if (normalized.attribution && normalized.attribution.length > ATTRIBUTION_NOTE_MAX) {
+    throw new ValidationError("归属说明最多 " + ATTRIBUTION_NOTE_MAX + " 字");
+  }
+  return normalized;
+}
+
 export async function publishTheme(
   themeId: string,
-  tags: string[] = []
+  tags: string[] = [],
+  attribution?: AttributionInput
 ): Promise<ActionResult<{ id: string; contrast: { fails: string[]; warns: string[] } }>> {
   try {
     const userId = await getCurrentUserId();
@@ -367,11 +398,13 @@ export async function publishTheme(
     }
 
     const id = cuid();
+    const normalizedAttribution = assertAttribution(attribution);
     await db.insert(communityTheme).values({
       id,
       themeId,
       userId,
       publishedAt: new Date(),
+      ...normalizedAttribution,
     });
 
     if (validTags.length > 0) {
@@ -522,6 +555,10 @@ async function fetchCommunityDataForThemeCore(
   isLikedByMe: boolean;
   publishedAt: string;
   tags: string[];
+  /** 社区溯源三件套：历史行可能为 null，读侧按 unknown 展示（见 utils/license-id.ts）。 */
+  sourceUrl: string | null;
+  license: string;
+  attribution: string | null;
 } | null> {
   const [result] = await db
     .select({
@@ -531,6 +568,9 @@ async function fetchCommunityDataForThemeCore(
       authorName: userTable.name,
       authorImage: userTable.image,
       likeCount: communityTheme.likeCount,
+      sourceUrl: communityTheme.sourceUrl,
+      license: communityTheme.license,
+      attribution: communityTheme.attribution,
       ...(userId
         ? {
             isLikedByMe: sql<boolean>`exists(
@@ -565,6 +605,10 @@ async function fetchCommunityDataForThemeCore(
       "isLikedByMe" in result ? Boolean(result.isLikedByMe) : false,
     publishedAt: result.publishedAt.toISOString(),
     tags: tagRows.map((r) => r.tag),
+    // 历史行三列为空：许可证按 unknown 兜底，来源/归属保持 null
+    sourceUrl: result.sourceUrl ?? null,
+    license: result.license ?? UNKNOWN_LICENSE,
+    attribution: result.attribution ?? null,
   };
 }
 
@@ -583,6 +627,10 @@ export async function getCommunityDataForTheme(
   isLikedByMe: boolean;
   publishedAt: string;
   tags: string[];
+  /** 社区溯源三件套：历史行可能为 null，读侧按 unknown 展示（见 utils/license-id.ts）。 */
+  sourceUrl: string | null;
+  license: string;
+  attribution: string | null;
 } | null> {
   try {
     const userId = await getOptionalUserId();
@@ -675,6 +723,60 @@ export async function updateCommunityThemeTags(
       action: "updateCommunityThemeTags",
       themeId,
     });
+    throw error;
+  }
+}
+
+/**
+ * 补填/修改已发布主题的来源与许可。
+ *
+ * 为什么需要它：三列是可空的，历史行与「发布时跳过的行」都得有第二次机会，
+ * 否则字段只对发布那一刻有效，等于没做。
+ */
+export async function updateCommunityAttribution(
+  themeId: string,
+  attribution: AttributionInput
+): Promise<
+  ActionResult<{ license: string; sourceUrl: string | null; attribution: string | null }>
+> {
+  try {
+    const userId = await getCurrentUserId();
+
+    if (!themeId) {
+      throw new ValidationError("Theme ID required");
+    }
+
+    const normalized = assertAttribution(attribution);
+
+    const [ct] = await db
+      .select({ id: communityTheme.id })
+      .from(communityTheme)
+      .where(
+        and(
+          eq(communityTheme.themeId, themeId),
+          eq(communityTheme.userId, userId)
+        )
+      )
+      .limit(1);
+
+    if (!ct) {
+      throw new ThemeNotFoundError("Published theme not found or not owned by user");
+    }
+
+    await db
+      .update(communityTheme)
+      .set({
+        sourceUrl: normalized.sourceUrl,
+        license: normalized.license,
+        attribution: normalized.attribution,
+      })
+      .where(eq(communityTheme.id, ct.id));
+
+    invalidateCommunityThemes();
+
+    return actionSuccess(normalized);
+  } catch (error) {
+    logError(error as Error, { action: "updateCommunityAttribution", themeId });
     throw error;
   }
 }
