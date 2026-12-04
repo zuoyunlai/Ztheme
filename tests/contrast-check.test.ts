@@ -19,13 +19,14 @@ test("内置预设全部无失败：42 套都过 11 组契约", () => {
   }
 });
 
-test("边界预设只给 warn：2.6–3.0 的控件配对不进 fails", () => {
-  // 白字压 #9a9a9a ≈ 2.8:1，正落在边界里
+test("低于阈值一律算失败：控件档不再有 2.6–3.0 的边界带", () => {
+  // 白字压 #9a9a9a ≈ 2.8:1：旧口径会落进 warn 带，新口径按 4.5 硬判失败
   const report = summarizeThemeContrast({
     light: { primary: "#9a9a9a", "primary-foreground": "#ffffff" },
   });
-  assert.deepEqual(report.fails, []);
-  assert.equal(report.warns.length, 1, report.warns.join("；"));
+  assert.equal(report.fails.length, 1, report.fails.join("；"));
+  assert.equal(report.warns.length, 0);
+  assert.match(report.fails[0], /控件级/);
 });
 
 test("C3-a 修过的 5 对现在都过 4.5", () => {

@@ -63,8 +63,7 @@ export type DeviationOutcome = {
 const labelOf = (item: ContrastItem): string => {
   const ratio = item.ratio === null ? "?" : item.ratio.toFixed(2);
   const base = `${item.scope} ${item.fg}/${item.bg}=${ratio}`;
-  if (item.tier === "text" && item.min >= 4.5) return `${base} < ${item.min}（正文级）`;
-  return `${base} < ${item.boundary}`;
+  return `${base} < ${item.min}（${item.tier === "text" ? "正文级" : "控件级"}）`;
 };
 
 const isExpired = (entry: ThemeDeviation, now: Date): boolean => {

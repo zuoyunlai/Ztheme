@@ -46,8 +46,8 @@
       "intent": "Amethyst Haze：衬线标题，圆角 0.5rem，深色模式为深底",
       "hue": {
         "family": "cool",
-        "peak": 299.7,
-        "chroma": 0.0767
+        "peak": 299.8,
+        "chroma": 0.0769
       },
       "accent": {
         "family": "warm",
@@ -83,7 +83,7 @@
       "hue": {
         "family": "cool",
         "peak": 292.7,
-        "chroma": 0.2189
+        "chroma": 0.2193
       },
       "accent": {
         "family": "cool",
@@ -118,8 +118,8 @@
       "intent": "Bubblegum：衬线标题，圆角 0.4rem，深色模式为深底",
       "hue": {
         "family": "warm",
-        "peak": 348.1,
-        "chroma": 0.1801
+        "peak": 348.2,
+        "chroma": 0.1809
       },
       "accent": {
         "family": "fresh",
@@ -254,47 +254,12 @@
       "source": "derived"
     },
     {
-      "slug": "claude",
-      "label": "Claude",
-      "intent": "Claude：衬线标题，圆角 0.5rem，深色模式为深底",
-      "hue": {
-        "family": "warm",
-        "peak": 39,
-        "chroma": 0.1375
-      },
-      "accent": {
-        "family": "neutral",
-        "peak": 93,
-        "chroma": 0.0138
-      },
-      "radius": "soft",
-      "surfaces": {
-        "lightL": 0.982,
-        "darkL": 0.268
-      },
-      "fonts": {
-        "sans": "ui-sans-serif, system-ui, \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "ui-serif, Georgia, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
-        "mono": ""
-      },
-      "tags": [
-        "暖",
-        "棕橙",
-        "中饱和",
-        "中性深底",
-        "浅色底",
-        "微圆",
-        "无衬线字"
-      ],
-      "source": "derived"
-    },
-    {
       "slug": "claymorphism",
       "label": "Claymorphism",
       "intent": "Claymorphism：衬线标题，圆角 1.25rem，深色模式为深底",
       "hue": {
         "family": "cool",
-        "peak": 277.1,
+        "peak": 277.3,
         "chroma": 0.2041
       },
       "accent": {
@@ -329,7 +294,7 @@
       "intent": "Clean Slate：衬线标题，圆角 0.5rem，深色模式为深底",
       "hue": {
         "family": "cool",
-        "peak": 277.1,
+        "peak": 277.3,
         "chroma": 0.2041
       },
       "accent": {
@@ -401,8 +366,8 @@
       "intent": "Cyberpunk：衬线标题，圆角 0.5rem，深色模式为深底",
       "hue": {
         "family": "warm",
-        "peak": 341.4,
-        "chroma": 0.2904
+        "peak": 342.4,
+        "chroma": 0.258
       },
       "accent": {
         "family": "cool",
@@ -437,7 +402,7 @@
       "hue": {
         "family": "warm",
         "peak": 48.5,
-        "chroma": 0.1368
+        "chroma": 0.1369
       },
       "accent": {
         "family": "neutral",
@@ -463,40 +428,6 @@
         "大圆",
         "等宽字",
         "衬线标题",
-        "无衬线字"
-      ],
-      "source": "derived"
-    },
-    {
-      "slug": "doom-64",
-      "label": "Doom 64",
-      "intent": "Doom 64：衬线标题，圆角 0.5rem，深色模式为深底",
-      "hue": {
-        "family": "warm",
-        "peak": 27.5,
-        "chroma": 0.1887
-      },
-      "accent": {
-        "family": "cool",
-        "peak": 246,
-        "chroma": 0.0999
-      },
-      "radius": "soft",
-      "surfaces": {
-        "lightL": 0.845,
-        "darkL": 0.218
-      },
-      "fonts": {
-        "sans": "Oxanium, \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "ui-serif, Georgia, Cambria, \"Times New Roman\", Times, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
-        "mono": "\"Source Code Pro\", monospace"
-      },
-      "tags": [
-        "暖",
-        "棕橙",
-        "高饱和",
-        "中性深底",
-        "微圆",
         "无衬线字"
       ],
       "source": "derived"
@@ -579,7 +510,7 @@
       "intent": "Kodama Grove：衬线标题，圆角 0.425rem，深色模式为深底",
       "hue": {
         "family": "fresh",
-        "peak": 118.4,
+        "peak": 118.5,
         "chroma": 0.1048
       },
       "accent": {
@@ -604,6 +535,41 @@
         "中性深底",
         "微圆",
         "衬线标题",
+        "无衬线字"
+      ],
+      "source": "derived"
+    },
+    {
+      "slug": "lime-mint",
+      "label": "Lime Mint",
+      "intent": "Lime Mint：衬线标题，圆角 0.5rem，深色模式为深底",
+      "hue": {
+        "family": "fresh",
+        "peak": 160.9,
+        "chroma": 0.1302
+      },
+      "accent": {
+        "family": "neutral",
+        "peak": 89.9,
+        "chroma": 0
+      },
+      "radius": "soft",
+      "surfaces": {
+        "lightL": 0.991,
+        "darkL": 0.182
+      },
+      "fonts": {
+        "sans": "Outfit, \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "ui-serif, Georgia, Cambria, \"Times New Roman\", Times, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "mono": "monospace"
+      },
+      "tags": [
+        "清新",
+        "绿",
+        "中饱和",
+        "深色底",
+        "浅色底",
+        "微圆",
         "无衬线字"
       ],
       "source": "derived"
@@ -650,8 +616,8 @@
       "intent": "Mocha Mousse：衬线标题，圆角 0.5rem，深色模式为深底",
       "hue": {
         "family": "warm",
-        "peak": 44.4,
-        "chroma": 0.0623
+        "peak": 43.7,
+        "chroma": 0.0617
       },
       "accent": {
         "family": "warm",
@@ -686,8 +652,8 @@
       "intent": "干净的中性底色 + 单一蓝主色，信息密度优先，装饰最少",
       "hue": {
         "family": "cool",
-        "peak": 259.8,
-        "chroma": 0.188
+        "peak": 259.9,
+        "chroma": 0.1886
       },
       "accent": {
         "family": "neutral",
@@ -754,6 +720,41 @@
       "source": "derived"
     },
     {
+      "slug": "mono-sharp",
+      "label": "Mono Sharp",
+      "intent": "Mono Sharp：衬线标题，圆角 0.5rem，深色模式为深底",
+      "hue": {
+        "family": "neutral",
+        "peak": 0,
+        "chroma": 0
+      },
+      "accent": {
+        "family": "neutral",
+        "peak": 0,
+        "chroma": 0
+      },
+      "radius": "soft",
+      "surfaces": {
+        "lightL": 0.99,
+        "darkL": 0
+      },
+      "fonts": {
+        "sans": "Geist, \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "Georgia, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "mono": "Geist Mono, monospace"
+      },
+      "tags": [
+        "中性",
+        "灰",
+        "深色底",
+        "浅色底",
+        "微圆",
+        "衬线标题",
+        "无衬线字"
+      ],
+      "source": "derived"
+    },
+    {
       "slug": "nature",
       "label": "Nature",
       "intent": "Nature：衬线标题，圆角 0.5rem，深色模式为深底",
@@ -795,8 +796,8 @@
       "intent": "Neo Brutalism：衬线标题，圆角 0.5rem，深色模式为深底",
       "hue": {
         "family": "warm",
-        "peak": 27,
-        "chroma": 0.237
+        "peak": 26.9,
+        "chroma": 0.2366
       },
       "accent": {
         "family": "cool",
@@ -830,8 +831,8 @@
       "intent": "Northern Lights：衬线标题，圆角 0.5rem，深色模式为深底",
       "hue": {
         "family": "fresh",
-        "peak": 150.3,
-        "chroma": 0.1538
+        "peak": 149.9,
+        "chroma": 0.152
       },
       "accent": {
         "family": "cool",
@@ -938,8 +939,8 @@
       "intent": "Pastel Dreams：衬线标题，圆角 1.5rem，深色模式为深底",
       "hue": {
         "family": "cool",
-        "peak": 293.4,
-        "chroma": 0.159
+        "peak": 293.3,
+        "chroma": 0.1592
       },
       "accent": {
         "family": "neutral",
@@ -975,7 +976,7 @@
       "hue": {
         "family": "cool",
         "peak": 203.3,
-        "chroma": 0.0947
+        "chroma": 0.0945
       },
       "accent": {
         "family": "neutral",
@@ -1005,13 +1006,47 @@
       "source": "derived"
     },
     {
+      "slug": "pixel-hellfire",
+      "label": "Pixel Hellfire",
+      "intent": "Pixel Hellfire：衬线标题，圆角 0.5rem，深色模式为深底",
+      "hue": {
+        "family": "warm",
+        "peak": 27.5,
+        "chroma": 0.1887
+      },
+      "accent": {
+        "family": "cool",
+        "peak": 246,
+        "chroma": 0.0999
+      },
+      "radius": "soft",
+      "surfaces": {
+        "lightL": 0.845,
+        "darkL": 0.218
+      },
+      "fonts": {
+        "sans": "Oxanium, \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "ui-serif, Georgia, Cambria, \"Times New Roman\", Times, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "mono": "\"Source Code Pro\", monospace"
+      },
+      "tags": [
+        "暖",
+        "棕橙",
+        "高饱和",
+        "中性深底",
+        "微圆",
+        "无衬线字"
+      ],
+      "source": "derived"
+    },
+    {
       "slug": "quantum-rose",
       "label": "Quantum Rose",
       "intent": "Quantum Rose：衬线标题，圆角 0.5rem，深色模式为深底",
       "hue": {
         "family": "warm",
-        "peak": 0.1,
-        "chroma": 0.2414
+        "peak": 360,
+        "chroma": 0.2413
       },
       "accent": {
         "family": "warm",
@@ -1080,9 +1115,9 @@
       "label": "Sage Garden",
       "intent": "Sage Garden：衬线标题，圆角 0.35rem，深色模式为深底",
       "hue": {
-        "family": "fresh",
-        "peak": 154.9,
-        "chroma": 0.0309
+        "family": "neutral",
+        "peak": 155.4,
+        "chroma": 0.0299
       },
       "accent": {
         "family": "neutral",
@@ -1100,12 +1135,48 @@
         "mono": "JetBrains Mono, Courier New, monospace"
       },
       "tags": [
-        "清新",
-        "绿",
+        "中性",
+        "灰",
         "低饱和",
         "深色底",
         "浅色底",
         "方角",
+        "衬线标题",
+        "无衬线字"
+      ],
+      "source": "derived"
+    },
+    {
+      "slug": "sky-blue",
+      "label": "Sky Blue",
+      "intent": "Sky Blue：衬线标题，圆角 1.3rem，深色模式为深底",
+      "hue": {
+        "family": "cool",
+        "peak": 248.4,
+        "chroma": 0.1532
+      },
+      "accent": {
+        "family": "neutral",
+        "peak": 250.8,
+        "chroma": 0.0166
+      },
+      "radius": "round",
+      "surfaces": {
+        "lightL": 1,
+        "darkL": 0
+      },
+      "fonts": {
+        "sans": "\"Open Sans\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "Georgia, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "mono": "Menlo, monospace"
+      },
+      "tags": [
+        "冷",
+        "蓝",
+        "中饱和",
+        "深色底",
+        "浅色底",
+        "大圆",
         "衬线标题",
         "无衬线字"
       ],
@@ -1255,83 +1326,13 @@
       "source": "derived"
     },
     {
-      "slug": "supabase",
-      "label": "Supabase",
-      "intent": "Supabase：衬线标题，圆角 0.5rem，深色模式为深底",
-      "hue": {
-        "family": "fresh",
-        "peak": 160.9,
-        "chroma": 0.1302
-      },
-      "accent": {
-        "family": "neutral",
-        "peak": 89.9,
-        "chroma": 0
-      },
-      "radius": "soft",
-      "surfaces": {
-        "lightL": 0.991,
-        "darkL": 0.182
-      },
-      "fonts": {
-        "sans": "Outfit, \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "ui-serif, Georgia, Cambria, \"Times New Roman\", Times, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
-        "mono": "monospace"
-      },
-      "tags": [
-        "清新",
-        "绿",
-        "中饱和",
-        "深色底",
-        "浅色底",
-        "微圆",
-        "无衬线字"
-      ],
-      "source": "derived"
-    },
-    {
-      "slug": "t3-chat",
-      "label": "T3 Chat",
-      "intent": "T3 Chat：衬线标题，圆角 0.5rem，深色模式为深底",
-      "hue": {
-        "family": "warm",
-        "peak": 355.2,
-        "chroma": 0.1409
-      },
-      "accent": {
-        "family": "warm",
-        "peak": 334.9,
-        "chroma": 0.0675
-      },
-      "radius": "soft",
-      "surfaces": {
-        "lightL": 0.975,
-        "darkL": 0.241
-      },
-      "fonts": {
-        "sans": "ui-sans-serif, system-ui, \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "ui-serif, Georgia, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
-        "mono": ""
-      },
-      "tags": [
-        "暖",
-        "玫红",
-        "中饱和",
-        "中性深底",
-        "浅色底",
-        "微圆",
-        "无衬线字"
-      ],
-      "source": "derived"
-    },
-    {
       "slug": "tangerine",
       "label": "Tangerine",
       "intent": "Tangerine：衬线标题，圆角 0.75rem，深色模式为深底",
       "hue": {
         "family": "warm",
         "peak": 36.4,
-        "chroma": 0.172
+        "chroma": 0.1726
       },
       "accent": {
         "family": "neutral",
@@ -1360,84 +1361,13 @@
       "source": "derived"
     },
     {
-      "slug": "twitter",
-      "label": "Twitter",
-      "intent": "Twitter：衬线标题，圆角 1.3rem，深色模式为深底",
-      "hue": {
-        "family": "cool",
-        "peak": 245.1,
-        "chroma": 0.1609
-      },
-      "accent": {
-        "family": "neutral",
-        "peak": 250.8,
-        "chroma": 0.0166
-      },
-      "radius": "round",
-      "surfaces": {
-        "lightL": 1,
-        "darkL": 0
-      },
-      "fonts": {
-        "sans": "\"Open Sans\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "Georgia, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
-        "mono": "Menlo, monospace"
-      },
-      "tags": [
-        "冷",
-        "蓝",
-        "中饱和",
-        "深色底",
-        "浅色底",
-        "大圆",
-        "衬线标题",
-        "无衬线字"
-      ],
-      "source": "derived"
-    },
-    {
-      "slug": "vercel",
-      "label": "Vercel",
-      "intent": "Vercel：衬线标题，圆角 0.5rem，深色模式为深底",
-      "hue": {
-        "family": "neutral",
-        "peak": 0,
-        "chroma": 0
-      },
-      "accent": {
-        "family": "neutral",
-        "peak": 0,
-        "chroma": 0
-      },
-      "radius": "soft",
-      "surfaces": {
-        "lightL": 0.99,
-        "darkL": 0
-      },
-      "fonts": {
-        "sans": "Geist, \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
-        "serif": "Georgia, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
-        "mono": "Geist Mono, monospace"
-      },
-      "tags": [
-        "中性",
-        "灰",
-        "深色底",
-        "浅色底",
-        "微圆",
-        "衬线标题",
-        "无衬线字"
-      ],
-      "source": "derived"
-    },
-    {
       "slug": "vintage-paper",
       "label": "Vintage Paper",
       "intent": "暖米色纸张底 + 衬线标题，节奏松弛，适合内容与阅读类页面",
       "hue": {
         "family": "warm",
-        "peak": 65.5,
-        "chroma": 0.0778
+        "peak": 65.2,
+        "chroma": 0.0771
       },
       "accent": {
         "family": "fresh",
@@ -1498,6 +1428,76 @@
         "浅色底",
         "大圆",
         "衬线标题",
+        "无衬线字"
+      ],
+      "source": "derived"
+    },
+    {
+      "slug": "violet-chat",
+      "label": "Violet Chat",
+      "intent": "Violet Chat：衬线标题，圆角 0.5rem，深色模式为深底",
+      "hue": {
+        "family": "warm",
+        "peak": 355.2,
+        "chroma": 0.1409
+      },
+      "accent": {
+        "family": "warm",
+        "peak": 334.9,
+        "chroma": 0.0675
+      },
+      "radius": "soft",
+      "surfaces": {
+        "lightL": 0.975,
+        "darkL": 0.241
+      },
+      "fonts": {
+        "sans": "ui-sans-serif, system-ui, \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "ui-serif, Georgia, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "mono": ""
+      },
+      "tags": [
+        "暖",
+        "玫红",
+        "中饱和",
+        "中性深底",
+        "浅色底",
+        "微圆",
+        "无衬线字"
+      ],
+      "source": "derived"
+    },
+    {
+      "slug": "warm-clay",
+      "label": "Warm Clay",
+      "intent": "Warm Clay：衬线标题，圆角 0.5rem，深色模式为深底",
+      "hue": {
+        "family": "warm",
+        "peak": 39,
+        "chroma": 0.1378
+      },
+      "accent": {
+        "family": "neutral",
+        "peak": 93,
+        "chroma": 0.0138
+      },
+      "radius": "soft",
+      "surfaces": {
+        "lightL": 0.982,
+        "darkL": 0.268
+      },
+      "fonts": {
+        "sans": "ui-sans-serif, system-ui, \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "serif": "ui-serif, Georgia, \"Songti SC\", SimSun, \"Noto Serif CJK SC\", \"Source Han Serif SC\", serif",
+        "mono": ""
+      },
+      "tags": [
+        "暖",
+        "棕橙",
+        "中饱和",
+        "中性深底",
+        "浅色底",
+        "微圆",
         "无衬线字"
       ],
       "source": "derived"

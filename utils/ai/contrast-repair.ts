@@ -105,7 +105,9 @@ export function repairThemeContrast(styles: ThemeStyles): ContrastRepairResult {
     const set = get();
     if (!set) continue;
     for (const [fgKey, bgKey, min] of pairs) {
-      if (!(fgKey in set) && !(bgKey in set)) continue; // 这一档没声明这对，不算失败
+      // 任一侧没声明就跳过：没有颜色可修，也不该报成「修不动」。
+      // （判定侧把「只声明一半」记 unknown 是对的，但修复侧无从下手。）
+      if (!(fgKey in set) || !(bgKey in set)) continue;
       const fg = set[fgKey];
       const bg = set[bgKey];
       const ratio = contrastRatio(fg, bg);

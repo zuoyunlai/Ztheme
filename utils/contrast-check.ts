@@ -161,23 +161,14 @@ function evaluateSets(
       continue;
     }
     const label = `${scope} ${fg}/${bg}=${ratio.toFixed(2)}`;
-    if (min >= 4.5 && ratio < min) {
-      const line = `${label} < ${min}（正文级）`;
+    if (ratio < min) {
+      // 两档都按 min 硬判：按钮标签是 14px 小文本，4.5 就是下限，
+      // 原先把 control 放在 2.6–3.0 的「边界带」里，等于给不达标开了个后门。
+      const suffix = tier === "text" ? "正文级" : "控件级";
+      const line = `${label} < ${min}（${suffix}）`;
       buckets.fails.push(line);
       tierBucket.fails.push(line);
-      items.push({ scope, fg, bg, ratio, min, boundary, tier, outcome: "fail", reason: `低于正文级阈值 ${min}` });
-    } else if (ratio < min) {
-      if (ratio < boundary) {
-        const line = `${label} < ${boundary}`;
-        buckets.fails.push(line);
-        tierBucket.fails.push(line);
-        items.push({ scope, fg, bg, ratio, min, boundary, tier, outcome: "fail", reason: `低于边界 ${boundary}` });
-      } else {
-        const line = `${label}（${boundary}–${min} 边界）`;
-        buckets.warns.push(line);
-        tierBucket.warns.push(line);
-        items.push({ scope, fg, bg, ratio, min, boundary, tier, outcome: "warn", reason: `处于 ${boundary}–${min} 边界` });
-      }
+      items.push({ scope, fg, bg, ratio, min, boundary, tier, outcome: "fail", reason: `低于${suffix}阈值 ${min}` });
     } else {
       items.push({ scope, fg, bg, ratio, min, boundary, tier, outcome: "pass" });
     }

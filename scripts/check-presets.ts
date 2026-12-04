@@ -145,12 +145,9 @@ for (const name of onDisk) {
       }
       const tier: ContrastTier = CHECKS.pairTier?.[fg + "/" + bg] ?? (min >= 4.5 ? "text" : "control");
       const label3 = name + "（" + mode + "）：" + fg + "/" + bg + "=" + ratio.toFixed(2);
-      if (tier === "text") {
-        c3MustFix.push(label3 + " < " + min + "（正文级）");
-        continue;
-      }
-      if (ratio < C3_BOUNDARY) c3MustFix.push(label3 + " < " + C3_BOUNDARY + "（控件级）");
-      else c3Border.push(label3 + "（" + C3_BOUNDARY + "–" + min + "）");
+      // 两档都按 min 硬判（按钮标签是小文本，4.5 是下限），不存在 2.6–3.0 的边界带
+      c3MustFix.push(label3 + " < " + min + "（" + (tier === "text" ? "正文级" : "控件级") + "）");
+      continue;
     }
 
     // C3-n：非文本 1.4.11，或逻辑（任一子项达标即算可识别）

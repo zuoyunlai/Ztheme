@@ -55,7 +55,7 @@ test("桶里的字符串格式保持原样", () => {
     )
   );
   assert.ok(
-    report.fails.some((item) => /^light primary\/primary-foreground=\d+\.\d{2} < 2\.6$/.test(item))
+    report.fails.some((item) => /^light primary\/primary-foreground=\d+\.\d{2} < 3（控件级）$/.test(item))
   );
 });
 

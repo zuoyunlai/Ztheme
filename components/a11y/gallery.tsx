@@ -95,7 +95,7 @@ export function A11yGallery() {
             <p className="bg-accent text-accent-foreground rounded-md p-3 text-sm">
               强调底上的强调文字：`accent-foreground / accent`。
             </p>
-            <p className="bg-destructive text-white rounded-md p-3 text-sm">
+            <p className="bg-destructive text-destructive-foreground rounded-md p-3 text-sm">
               危险底上的白字：`destructive-foreground / destructive`。
             </p>
           </CardContent>
@@ -113,7 +113,7 @@ export function A11yGallery() {
             <caption className="text-muted-foreground px-3 py-2 text-left text-xs">
               最近三次发布
             </caption>
-            <thead className="bg-muted/60">
+            <thead className="bg-muted">
               <tr>
                 <th scope="col" className="px-3 py-2 text-left font-medium">
                   主题
