@@ -5,6 +5,14 @@ import * as ResizablePrimitive from "react-resizable-panels"
 
 import { cn } from "@/lib/utils"
 
+/*
+ * ⚠️ react-resizable-panels v4 的单位约定：**数字 = 像素，字符串 = 百分比**。
+ *
+ * `defaultSize={30}` 是 30px，`defaultSize="30%"` 才是三成宽。2026-12-04 就踩过：
+ * 为了让 axe 拿到 aria-valuenow，把 `"30%"` 改成 `{30}`，左栏立刻变成 30px、
+ * min/max 一起变成 20–40px，表现为「左栏被挤成一条且拖不动」。
+ * 尺寸参数一律写成带 % 的字符串。
+ */
 function ResizablePanelGroup({
   className,
   ...props
