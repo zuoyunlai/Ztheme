@@ -103,11 +103,13 @@ function checkLocalFonts(strictFlag: boolean): number {
     return 1;
   }
 
-  const families = manifest.families ?? {};
+  const families = manifest.families as Record<
+    string,
+    { weights?: string[]; files?: Record<string, string>; css?: string }
+  >;
   const names = Object.keys(families);
   if (names.length === 0) return 0;
 
-  const css = existsSync(cssPath) ? readFileSync(cssPath, "utf8") : "";
   const problems: string[] = [];
 
   for (const [family, entry] of Object.entries(families)) {
@@ -123,8 +125,14 @@ function checkLocalFonts(strictFlag: boolean): number {
         problems.push(family + "@" + weight + "：文件不存在 " + rel);
       }
     }
-    if (!css.includes('font-family: "' + family + '"')) {
-      problems.push(family + "：public/fonts/local-fonts.css 里没有对应的 @font-face");
+    const cssCandidates = [cssPath];
+    if (entry.css) cssCandidates.push(join("public", entry.css.replace(/^\//, "")));
+    const hasFace = cssCandidates.some((file) => {
+      if (!existsSync(file)) return false;
+      return readFileSync(file, "utf8").includes('font-family: "' + family + '"');
+    });
+    if (!hasFace) {
+      problems.push(family + "：样式表里没有对应的 @font-face（" + cssCandidates.join(" / ") + "）");
     }
   }
 

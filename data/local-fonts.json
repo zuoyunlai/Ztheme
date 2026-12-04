@@ -280,6 +280,21 @@
       },
       "license": "OFL-1.1",
       "licenseSource": "https://fonts.google.com/specimen/Poppins"
+    },
+    "Ztheme Han": {
+      "weights": [
+        "400",
+        "700"
+      ],
+      "files": {
+        "400": "/fonts/local/zh-sans/400.woff2",
+        "700": "/fonts/local/zh-sans/700.woff2"
+      },
+      "license": "OFL-1.1",
+      "licenseSource": "https://fonts.google.com/noto/specimen/Noto+Sans+SC",
+      "derivedFrom": "Noto Sans SC（Windows 自带 NotoSansSC-VF.ttf，子集化后改名）",
+      "note": "仅含站内出现的字形 + 常用标点/拉丁；子集外字符回退系统中文栈。",
+      "css": "/fonts/zh-sans.css"
     }
   }
 }
