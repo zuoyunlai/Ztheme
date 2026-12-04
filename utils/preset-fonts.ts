@@ -22,7 +22,7 @@ const CHAINS: Record<"sans" | "serif", string[]> = {
   // Ztheme Han 是随包分发的 Noto Sans SC 子集（约 440KB），放最前保证跨平台中文一致；
   // 子集外的生僻字/用户输入回退到后面的系统字体。
   sans: ["Ztheme Han", "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC"],
-  serif: ["Songti SC", "SimSun", "Noto Serif CJK SC", "Source Han Serif SC"],
+  serif: ["Ztheme Han Serif", "Songti SC", "SimSun", "Noto Serif CJK SC", "Source Han Serif SC"],
 };
 
 const unquote = (family: string) =>

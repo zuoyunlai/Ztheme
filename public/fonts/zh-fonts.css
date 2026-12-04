@@ -14,3 +14,19 @@
   font-display: swap;
   src: url("/fonts/local/zh-sans/700.woff2") format("woff2");
 }
+
+@font-face {
+  font-family: "Ztheme Han Serif";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/local/zh-serif/400.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Ztheme Han Serif";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/local/zh-serif/700.woff2") format("woff2");
+}

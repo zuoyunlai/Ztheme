@@ -292,9 +292,36 @@
       },
       "license": "OFL-1.1",
       "licenseSource": "https://fonts.google.com/noto/specimen/Noto+Sans+SC",
-      "derivedFrom": "Noto Sans SC（Windows 自带 NotoSansSC-VF.ttf，子集化后改名）",
+      "derivedFrom": "Noto Sans SC（Windows 自带 VF，子集化后改名）",
       "note": "仅含站内出现的字形 + 常用标点/拉丁；子集外字符回退系统中文栈。",
-      "css": "/fonts/zh-sans.css"
+      "css": "/fonts/zh-fonts.css"
+    },
+    "Ztheme Han Serif": {
+      "weights": [
+        "400",
+        "700"
+      ],
+      "files": {
+        "400": "/fonts/local/zh-serif/400.woff2",
+        "700": "/fonts/local/zh-serif/700.woff2"
+      },
+      "license": "OFL-1.1",
+      "licenseSource": "https://fonts.google.com/noto/specimen/Noto+Serif+SC",
+      "derivedFrom": "Noto Serif SC（Windows 自带 VF，子集化后改名）",
+      "note": "仅含站内出现的字形 + 常用标点/拉丁；子集外字符回退系统中文栈。",
+      "css": "/fonts/zh-fonts.css"
+    },
+    "Ubuntu Mono": {
+      "weights": [
+        "400",
+        "700"
+      ],
+      "files": {
+        "400": "/fonts/local/ubuntu-mono/400.woff2",
+        "700": "/fonts/local/ubuntu-mono/700.woff2"
+      },
+      "license": "OFL-1.1",
+      "licenseSource": "https://fonts.google.com/specimen/Ubuntu+Mono"
     }
   }
 }

@@ -19,8 +19,8 @@ import { join } from "node:path";
 const SCAN_DIRS = ["app", "components", "utils", "lib", "config", "data"];
 const COVERAGE = join("data", "cjk-glyph-coverage.json");
 const MANIFEST = join("data", "local-fonts.json");
-const CSS = join("public", "fonts", "zh-sans.css");
-const FAMILY = "Ztheme Han";
+const CSS = join("public", "fonts", "zh-fonts.css");
+const FAMILIES = ["Ztheme Han", "Ztheme Han Serif"] as const;
 
 function collectSourceGlyphs(): Set<string> {
   const glyphs = new Set<string>();
@@ -62,6 +62,7 @@ function main(): void {
   const coverage = JSON.parse(readFileSync(COVERAGE, "utf8")) as {
     builtAt?: string;
     glyphCount?: number;
+    families?: string[];
     glyphs?: string;
   };
   const covered = new Set(Array.from(coverage.glyphs ?? ""));
@@ -85,24 +86,35 @@ function main(): void {
         families?: Record<string, { files?: Record<string, string>; license?: string }>;
       })
     : null;
-  const entry = manifest?.families?.[FAMILY];
-  if (!entry) problems.push(`data/local-fonts.json 里没有 "${FAMILY}" 条目`);
-  if (entry?.license !== "OFL-1.1") problems.push(`"${FAMILY}" 的 license 应为 OFL-1.1`);
-  for (const weight of ["400", "700"]) {
-    const file = entry?.files?.[weight];
-    if (!file) {
-      problems.push(`"${FAMILY}" 缺 ${weight} 的文件路径`);
+  const css = existsSync(CSS) ? readFileSync(CSS, "utf8") : "";
+
+  for (const family of FAMILIES) {
+    const entry = manifest?.families?.[family];
+    if (!entry) {
+      problems.push(`data/local-fonts.json 里没有 "${family}" 条目`);
       continue;
     }
-    const path = join("public", file.replace(/^\//, ""));
-    if (!existsSync(path)) problems.push(`缺文件 ${file}`);
-    else if (readFileSync(path).byteLength < 50_000) problems.push(`${file} 体积异常（可能不是完整子集）`);
+    if (entry.license !== "OFL-1.1") problems.push(`"${family}" 的 license 应为 OFL-1.1`);
+    for (const weight of ["400", "700"]) {
+      const file = entry.files?.[weight];
+      if (!file) {
+        problems.push(`"${family}" 缺 ${weight} 的文件路径`);
+        continue;
+      }
+      const path = join("public", file.replace(/^\//, ""));
+      if (!existsSync(path)) problems.push(`缺文件 ${file}`);
+      else if (readFileSync(path).byteLength < 50_000)
+        problems.push(`${file} 体积异常（可能不是完整子集）`);
+    }
+    if (!css.includes(`font-family: "${family}"`)) {
+      problems.push(`public/fonts/zh-fonts.css 缺 "${family}" 的 @font-face`);
+    }
   }
-  if (!existsSync(join("public", "fonts", "local", "zh-sans", "OFL.txt"))) {
-    problems.push("缺 OFL 许可文本 public/fonts/local/zh-sans/OFL.txt");
-  }
-  if (!existsSync(CSS) || !readFileSync(CSS, "utf8").includes(`font-family: "${FAMILY}"`)) {
-    problems.push("public/fonts/zh-sans.css 缺 @font-face");
+
+  for (const slug of ["zh-sans", "zh-serif"]) {
+    if (!existsSync(join("public", "fonts", "local", slug, "OFL.txt"))) {
+      problems.push(`缺 OFL 许可文本 public/fonts/local/${slug}/OFL.txt`);
+    }
   }
 
   for (const note of notes) console.log(note);
