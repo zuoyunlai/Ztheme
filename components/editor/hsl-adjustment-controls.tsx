@@ -7,7 +7,7 @@ import { COMMON_STYLES, defaultThemeState } from "../../config/theme";
 import { ThemeEditorState } from "@/types/editor";
 
 import { debounce } from "@/utils/debounce";
-import { adjustBrandsByHsl, adjustColorByHsl } from "@/utils/hsl-adjust";
+import { adjustBrandsByOklch, adjustColorByOklch } from "@/utils/hsl-adjust";
 import { isDeepEqual } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -86,7 +86,7 @@ const HslAdjustmentControls = () => {
           const colorKey = key as keyof typeof lightStyles;
           return {
             ...acc,
-            [key]: adjustColorByHsl(
+            [key]: adjustColorByOklch(
               lightStyles[colorKey] || "",
               adjustments.hueShift,
               adjustments.saturationScale,
@@ -101,7 +101,7 @@ const HslAdjustmentControls = () => {
           const colorKey = key as keyof typeof darkStyles;
           return {
             ...acc,
-            [key]: adjustColorByHsl(
+            [key]: adjustColorByOklch(
               darkStyles[colorKey] || "",
               adjustments.hueShift,
               adjustments.saturationScale,
@@ -118,7 +118,7 @@ const HslAdjustmentControls = () => {
           ...state.styles,
           light: { ...lightStyles, ...updatedLightStyles },
           dark: { ...darkStyles, ...updatedDarkStyles },
-          brands: adjustBrandsByHsl(state.styles.brands, adjustments),
+          brands: adjustBrandsByOklch(state.styles.brands, adjustments),
         },
       });
     }, 10);
@@ -171,7 +171,7 @@ const HslAdjustmentControls = () => {
               currentHslAdjustments.saturationScale === preset.saturationScale &&
               currentHslAdjustments.lightnessScale === preset.lightnessScale
             }
-            adjustColorByHsl={adjustColorByHsl}
+            adjustColorByOklch={adjustColorByOklch}
             onClick={() => {
               handleBatchHslChange(preset);
             }}

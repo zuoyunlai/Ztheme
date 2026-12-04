@@ -15,7 +15,7 @@ interface HslPresetButtonProps {
   baseSecondary?: string;
   onClick: () => void;
   selected: boolean;
-  adjustColorByHsl: (
+  adjustColorByOklch: (
     color: string,
     hueShift: number,
     saturationScale: number,
@@ -33,11 +33,11 @@ export const HslPresetButton: React.FC<HslPresetButtonProps> = ({
   baseSecondary = "#888888",
   onClick,
   selected,
-  adjustColorByHsl,
+  adjustColorByOklch,
 }) => {
-  const previewBg = adjustColorByHsl(baseBg, hueShift, saturationScale, lightnessScale);
-  const previewPrimary = adjustColorByHsl(basePrimary, hueShift, saturationScale, lightnessScale);
-  const previewSecondary = adjustColorByHsl(
+  const previewBg = adjustColorByOklch(baseBg, hueShift, saturationScale, lightnessScale);
+  const previewPrimary = adjustColorByOklch(basePrimary, hueShift, saturationScale, lightnessScale);
+  const previewSecondary = adjustColorByOklch(
     baseSecondary,
     hueShift,
     saturationScale,
