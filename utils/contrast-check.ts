@@ -52,6 +52,8 @@ export type ContrastItem = {
   /** text / control：该配对属于契约的哪一档 */
   tier: ContrastTier;
   outcome: ContrastOutcome;
+  /** 台账标记：只在审计页装配时写入，判定本身不看它 */
+  deviation?: "accepted" | "expired";
   reason?: string;
 };
 

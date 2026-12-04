@@ -15,7 +15,7 @@ const cjkOk = {
 function report(overrides: Partial<VerificationReport> = {}): VerificationReport {
   return {
     ok: true,
-    contrast: { ok: true, fails: [], unknown: [] },
+    contrast: { ok: true, fails: [], unknown: [], accepted: [], expired: [] },
     rules: { ok: true, failed: [], basis: "derived" },
     cjk: cjkOk,
     ...overrides,
@@ -46,6 +46,8 @@ test("对比度失败与无法解析分开列出，都算未通过", () => {
         ok: false,
         fails: ["light background/foreground=3.10 < 4.5（正文级）"],
         unknown: ["dark card/card-foreground（无法解析的颜色）"],
+        accepted: [],
+        expired: [],
       },
     })
   );

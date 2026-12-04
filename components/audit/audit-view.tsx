@@ -278,6 +278,15 @@ export function AuditView({
                     {item.reason && item.outcome !== "pass" && (
                       <span className="text-muted-foreground mt-0.5 block text-xs">{item.reason}</span>
                     )}
+                    {item.deviation && (
+                      <span
+                        className={`mt-0.5 block text-xs font-medium ${
+                          item.deviation === "accepted" ? "text-muted-foreground" : "text-destructive"
+                        }`}
+                      >
+                        {item.deviation === "accepted" ? "已记档（见台账理由）" : "台账已过期，按失败计"}
+                      </span>
+                    )}
                   </td>
                 </tr>
               ))}

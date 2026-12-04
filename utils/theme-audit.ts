@@ -1,4 +1,5 @@
 import { analyzeCjk } from "./cjk-check";
+import { applyDeviations } from "./a11y-deviations";
 import type { ApcaFinding } from "./contrast-apca";
 import { summarizeThemeContrastApca } from "./contrast-apca-config";
 import {
@@ -44,6 +45,10 @@ export type AuditReport = {
     fails: string[];
     warns: string[];
     unknown: string[];
+    /** 被台账有效豁免的失败 */
+    accepted: string[];
+    /** 命中台账但已过期的失败 */
+    expired: string[];
     items: ContrastItem[];
   };
   apca: { advisory: true; findings: ApcaFinding[] };
@@ -122,11 +127,17 @@ export function assembleAudit(input: {
 
   const pairs = PRESET_CHECKS.pairs as ContrastPair[];
   const detailed = evaluateThemeContrastDetailed(styles, pairs, PRESET_CHECKS.boundary);
+  const deviations = applyDeviations(slug, detailed.items);
   const verification = composeVerification({
-    contrast: { ...detailed.report, judged: judgedFromContrastItems(detailed.items) },
+    contrast: {
+      ...detailed.report,
+      fails: deviations.effectiveFails,
+      judged: judgedFromContrastItems(detailed.items),
+    },
     results,
     cjk: analyzeCjk(styles),
     basis: rules.assertions?.length ? "curated" : "derived",
+    deviations,
   });
   const apca = summarizeThemeContrastApca(styles ?? undefined);
 
@@ -146,7 +157,12 @@ export function assembleAudit(input: {
       fails: detailed.report.fails,
       warns: detailed.report.warns,
       unknown: detailed.report.unknown,
-      items: sortItems(detailed.items, pairs),
+      accepted: deviations.accepted,
+      expired: deviations.expired,
+      items: sortItems(detailed.items, pairs).map((item) => ({
+        ...item,
+        deviation: deviations.badges.get(item),
+      })),
     },
     apca: { advisory: true, findings: apca },
     rules: {
