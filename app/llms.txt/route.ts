@@ -59,6 +59,8 @@ export async function GET() {
     // 因此按「体积从小到大」把入口排好，并在每一层写清什么时候该用它。
     "- 轻量主题索引（**先看这个**，< 8KB，含主色与圆角）：" + SITE + "/r/themes/index.json",
     "- 单个主题（挑定一套后取它的完整令牌）：" + SITE + "/r/themes/<slug>",
+    "- 设计令牌（DTCG，给 Figma / Style Dictionary）：" + SITE + "/r/themes/<slug>/tokens",
+    "- 扁平令牌（给脚本：下划线键 + hex/rgb/hsl/oklch 投影）：" + SITE + "/r/themes/<slug>/tokens.flat",
     "- 全部主题的令牌清单（约 11KB）：" + SITE + "/llms-full.txt",
     "- 完整注册表（含每套的全部 cssVars，**约 300KB、≈9 万 token，通常不需要**）：" +
       SITE +

@@ -66,6 +66,7 @@ test("匿名访问：私有草稿各公开端点 404，已发布主题 200", asy
   const routes = [
     ["单主题", "../app/r/themes/[id]/route"],
     ["规则", "../app/r/themes/[id]/rules/route"],
+    ["扁平令牌", "../app/r/themes/[id]/tokens.flat/route"],
   ] as const;
 
   for (const [name, path] of routes) {

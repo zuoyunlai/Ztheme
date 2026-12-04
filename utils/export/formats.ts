@@ -1,7 +1,7 @@
 import type { ColorFormat } from "@/types";
 import type { ThemeEditorState } from "@/types/editor";
 import { themeToDtcg } from "@/utils/dtcg-export";
-import { buildThemeTokenView } from "@/utils/export/token-view";
+import { buildFlatTokenDocument } from "@/utils/export/flat-token";
 import { themeToAndroidColors, themeToIosColors } from "@/utils/platform-export";
 import {
   generateLayoutCode,
@@ -109,27 +109,12 @@ export const EXPORT_FORMATS: ExportFormat[] = [
      * 键是下划线形式，颜色附带 `_hex` / `_rgb` / `_oklch` 投影，外加 `dark_theme` 等派生元数据。
      * 给脚本、CI、外部工具消费——它们不需要解析嵌套 light/dark 结构。
      */
-    render: (request) => {
-      const view = buildThemeTokenView({ name: request.name, styles: request.state.styles });
-      const brands = Object.fromEntries(
-        Object.entries(view.brands).map(([id, pair]) => [
-          id,
-          { light: pair.light.values, dark: pair.dark.values },
-        ])
-      );
-      return JSON.stringify(
-        {
-          name: view.name,
-          slug: view.slug,
-          dark_theme: view.isDark,
-          light: view.light.values,
-          dark: view.dark.values,
-          ...(Object.keys(brands).length ? { brands } : {}),
-        },
+    render: (request) =>
+      JSON.stringify(
+        buildFlatTokenDocument({ name: request.name, styles: request.state.styles }),
         null,
         2
-      );
-    },
+      ),
   },
   {
     id: "ios",
