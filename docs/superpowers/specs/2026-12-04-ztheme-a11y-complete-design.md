@@ -195,7 +195,13 @@
 
 兼容性风险：ESLint 10 生态里 `jsx-a11y` 的 peer 可能只到 9。**规避方式**：flat config 里手动 `plugins: { "jsx-a11y": jsxA11y }` + 显式列规则，不依赖插件声明的 peer 范围（规则本身与 ESLint 版本无关）。
 
-**退路**：若插件在 ESLint 10 下仍报 API 不兼容，B 层直接跳过，**不手写 eslint 规则**（维护成本高于收益）。同类问题由 C 层兜：§8.3 第 4 项「可点非按钮」扫描覆盖 `no-static-element-interactions` / `click-events-have-key-events` 的主场景，`alt-text` / `anchor-is-valid` 由 axe 的 `image-alt` / `link-name` 覆盖。
+**退路（已于 2026-12-04 触发）**：插件在 ESLint 10 下装不干净——6.10.2 的 peer 只到 `^9`，
+用 `--legacy-peer-deps` 安装会重排整棵依赖树（added 88 / removed 37），`next build` 随即
+`module-not-found` 失败（recharts → react-is）。已还原并 `npm ci` 复原。**B 层跳过、不手写
+eslint 规则**，同类问题由 C 层兜：§8.3 第 4 项「可点非按钮」扫描覆盖
+`no-static-element-interactions` / `click-events-have-key-events`，`alt-text` / `anchor-is-valid`
+由 axe 的 `image-alt` / `link-name` 覆盖。重开条件：ESLint 升到插件支持的主版本，或插件发布
+ESLint 10 支持；**不要**再用 `--legacy-peer-deps` 绕 peer。
 
 ## 8. C 层：真实浏览器审计
 
