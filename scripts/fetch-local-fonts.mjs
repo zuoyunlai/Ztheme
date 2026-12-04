@@ -54,17 +54,6 @@ const kebab = (value) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 
-/** 取 latin 子集（unicode-range 覆盖 Basic Latin）的 woff2 URL。 */
-function pickLatinUrl(css) {
-  const blocks = css.split("@font-face").slice(1);
-  for (const block of blocks) {
-    if (!/unicode-range:[^;]*U\+0000-00FF/i.test(block)) continue;
-    const url = block.match(/url\((https:\/\/[^)]+\.woff2)\)/i)?.[1];
-    if (url) return url;
-  }
-  return null;
-}
-
 const manifest = JSON.parse(readFileSync(MANIFEST, "utf8"));
 
 if (process.argv.includes("--rebuild")) {
@@ -148,34 +137,53 @@ async function fetchWithRetry(url, attempts = 2) {
   throw lastError;
 }
 
+/** 从一份 CSS 里解析「字重 → latin woff2 URL」。 */
+function parseLatinFaces(css) {
+  const map = {};
+  for (const block of css.split("@font-face").slice(1)) {
+    if (!/unicode-range:[^;]*U\+0000-00FF/i.test(block)) continue;
+    const weight = block.match(/font-weight:\s*([0-9]{3})/i)?.[1];
+    const url = block.match(/url\((https:\/\/[^)]+\.woff2)\)/i)?.[1];
+    if (weight && url) map[weight] = url;
+  }
+  return map;
+}
+
 for (const family of families) {
   const files = {};
-  for (const weight of weights) {
-    // 每个权重单独取一次，避免拿到别的字面
-    let weightCss;
-    try {
-      const cssRes = await fetchWithRetry(
-        `${CSS_ORIGIN}?family=${encodeURIComponent(family)}:wght@${weight}&display=swap`
-      );
-      if (!cssRes.ok) {
-        console.error(`[fonts:fetch] ${family}@${weight}: CSS HTTP ${cssRes.status}`);
-        process.exitCode = 1;
-        continue;
-      }
-      weightCss = await cssRes.text();
-    } catch (error) {
-      console.error(`[fonts:fetch] ${family}@${weight}: CSS 拉取失败（${String(error).slice(0, 60)}）`);
+  let faces;
+  try {
+    const cssRes = await fetchWithRetry(
+      `${CSS_ORIGIN}?family=${encodeURIComponent(family)}:wght@${weights.join(";")}&display=swap`
+    );
+    if (!cssRes.ok) {
+      console.error(`[fonts:fetch] ${family}: CSS HTTP ${cssRes.status}`);
       process.exitCode = 1;
       continue;
     }
-    const url = pickLatinUrl(weightCss);
+    faces = parseLatinFaces(await cssRes.text());
+  } catch (error) {
+    console.error(`[fonts:fetch] ${family}: CSS 拉取失败（${String(error).slice(0, 60)}）`);
+    process.exitCode = 1;
+    continue;
+  }
+
+  // 可变字体：同一 URL 覆盖多个字重时只落一份文件，多个字重指向它
+  const seenUrl = new Map();
+  for (const weight of weights) {
+    const url = faces[weight];
     if (!url) {
       console.error(`[fonts:fetch] ${family}@${weight}: 找不到 latin woff2`);
       process.exitCode = 1;
       continue;
     }
+    if (seenUrl.has(url)) {
+      files[weight] = seenUrl.get(url);
+      continue;
+    }
     const relative = `fonts/local/${kebab(family)}/${weight}.woff2`;
     files[weight] = "/" + relative;
+    seenUrl.set(url, files[weight]);
     if (dryRun) {
       console.log(`[fonts:fetch] 将下载 ${url} → public/${relative}`);
       continue;
@@ -197,6 +205,7 @@ for (const family of families) {
     writeFileSync(join("public", relative), Buffer.from(await binary.arrayBuffer()));
     console.log(`[fonts:fetch] ${family}@${weight} → public/${relative}`);
   }
+
   if (Object.keys(files).length !== weights.length) {
     console.error(
       `[fonts:fetch] ${family}: 只拿到 ${Object.keys(files).length}/${weights.length} 个权重，不写入清单（避免缺字重时静默回退）`
@@ -212,7 +221,9 @@ for (const family of families) {
   };
 }
 
-if (!dryRun) {
+const filesOnly = process.argv.includes("--files-only");
+
+if (!dryRun && !filesOnly) {
   const merged = { ...(manifest.families ?? {}), ...entries };
   writeFileSync(
     MANIFEST,

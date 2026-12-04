@@ -64,6 +64,18 @@
       },
       "license": "OFL-1.1",
       "licenseSource": "https://fonts.google.com/specimen/Source+Serif+4"
+    },
+    "Fira Code": {
+      "weights": [
+        "400",
+        "700"
+      ],
+      "files": {
+        "400": "/fonts/local/fira-code/400.woff2",
+        "700": "/fonts/local/fira-code/400.woff2"
+      },
+      "license": "OFL-1.1",
+      "licenseSource": "https://fonts.google.com/specimen/Fira+Code"
     }
   }
 }
