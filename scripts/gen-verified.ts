@@ -17,6 +17,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { join } from "node:path";
 
 import { defaultPresets } from "../utils/theme-presets";
+import { a11yForTheme } from "../utils/a11y-baseline";
 import { verifyTheme } from "../utils/theme-verified";
 
 const OUT = join("public", "r", "verified");
@@ -103,7 +104,7 @@ function main(): void {
       },
       rules: { ok: report.rules.ok, basis: report.rules.basis, failed: report.rules.failed },
       cjk: { ok: report.cjk.ok, checks: report.cjk.checks },
-      a11y: null,
+      a11y: a11yForTheme(slug),
       reproduce: `POST {base}/r/check with /r/themes/${slug} tokens`,
     };
 

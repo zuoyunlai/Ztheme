@@ -1,9 +1,9 @@
 {
   "schema": "ztheme.verified/1",
   "slug": "midnight-bloom",
-  "generatedAt": "2026-12-04T16:22:37Z",
+  "generatedAt": "2026-12-04T16:35:00Z",
   "source": {
-    "commit": "35f6a0f6bd6b7e1c97da6a32462f6c519ddb7e12",
+    "commit": "105330a67dbe130fb0b9b5388439b6278bac51a5",
     "checksVersion": "2",
     "apcaVersion": "0.0.98G-4g"
   },
@@ -37,6 +37,18 @@
       }
     ]
   },
-  "a11y": null,
+  "a11y": {
+    "audited": true,
+    "generatedAt": "2026-12-04T15:37:07.888Z",
+    "light": {
+      "nodes": 0,
+      "rules": []
+    },
+    "dark": {
+      "nodes": 0,
+      "rules": []
+    },
+    "nodes": 0
+  },
   "reproduce": "POST {base}/r/check with /r/themes/midnight-bloom tokens"
 }
