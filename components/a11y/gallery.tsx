@@ -20,20 +20,20 @@ import { Separator } from "@/components/ui/separator";
  * 表格、次级文字），不读 store、不发请求、不渲染 portal——portal 会逃出作用域，
  * 让「按主题隔离」的 CSS 变量失效。
  */
-export function A11yGallery() {
+export function A11yGallery({ scope }: { scope: "light" | "dark" }) {
   return (
     <div className="mx-auto w-full max-w-3xl space-y-8 px-6 py-10">
       <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">组件样本</h1>
+        <h2 className="text-2xl font-semibold tracking-tight">组件样本</h2>
         <p className="text-muted-foreground text-sm">
           固定画廊：按钮、表单、徽章、卡片、表格、次级文字。
         </p>
       </header>
 
-      <section className="space-y-3" aria-labelledby="gallery-buttons">
-        <h2 id="gallery-buttons" className="text-base font-semibold">
+      <div className="space-y-3">
+        <h3 id={`gallery-${scope}-buttons`} className="text-base font-semibold">
           按钮
-        </h2>
+        </h3>
         <div className="flex flex-wrap items-center gap-3">
           <Button>默认</Button>
           <Button variant="secondary">次要</Button>
@@ -44,38 +44,38 @@ export function A11yGallery() {
           <Button size="sm">小号</Button>
           <Button disabled>禁用</Button>
         </div>
-      </section>
+      </div>
 
       <Separator />
 
-      <section className="space-y-3" aria-labelledby="gallery-forms">
-        <h2 id="gallery-forms" className="text-base font-semibold">
+      <div className="space-y-3">
+        <h3 id={`gallery-${scope}-forms`} className="text-base font-semibold">
           表单
-        </h2>
+        </h3>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <Label htmlFor="a11y-email">邮箱</Label>
-            <Input id="a11y-email" type="email" placeholder="you@example.com" />
+            <Label htmlFor={`${scope}-email`}>邮箱</Label>
+            <Input id={`${scope}-email`} type="email" placeholder="you@example.com" />
             <p className="text-muted-foreground text-xs">只用于示例，不会提交。</p>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="a11y-disabled">禁用输入</Label>
-            <Input id="a11y-disabled" disabled defaultValue="只读内容" />
+            <Label htmlFor={`${scope}-disabled`}>禁用输入</Label>
+            <Input id={`${scope}-disabled`} disabled defaultValue="只读内容" />
             <p className="text-muted-foreground text-xs">禁用态也要能看清标签。</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <Checkbox id="a11y-agree" />
-          <Label htmlFor="a11y-agree">我已阅读并同意示例条款</Label>
+          <Checkbox id={`${scope}-agree`} />
+          <Label htmlFor={`${scope}-agree`}>我已阅读并同意示例条款</Label>
         </div>
-      </section>
+      </div>
 
       <Separator />
 
-      <section className="space-y-3" aria-labelledby="gallery-badges">
-        <h2 id="gallery-badges" className="text-base font-semibold">
+      <div className="space-y-3">
+        <h3 id={`gallery-${scope}-badges`} className="text-base font-semibold">
           徽章与卡片
-        </h2>
+        </h3>
         <div className="flex flex-wrap items-center gap-2">
           <Badge>默认</Badge>
           <Badge variant="secondary">次要</Badge>
@@ -100,14 +100,14 @@ export function A11yGallery() {
             </p>
           </CardContent>
         </Card>
-      </section>
+      </div>
 
       <Separator />
 
-      <section className="space-y-3" aria-labelledby="gallery-table">
-        <h2 id="gallery-table" className="text-base font-semibold">
+      <div className="space-y-3">
+        <h3 id={`gallery-${scope}-table`} className="text-base font-semibold">
           表格
-        </h2>
+        </h3>
         <div className="overflow-x-auto rounded-md border">
           <table className="w-full text-sm">
             <caption className="text-muted-foreground px-3 py-2 text-left text-xs">
@@ -140,20 +140,20 @@ export function A11yGallery() {
             </tbody>
           </table>
         </div>
-      </section>
+      </div>
 
-      <section className="space-y-2" aria-labelledby="gallery-links">
-        <h2 id="gallery-links" className="text-base font-semibold">
+      <div className="space-y-2">
+        <h3 id={`gallery-${scope}-links`} className="text-base font-semibold">
           链接与焦点
-        </h2>
+        </h3>
         <p className="text-sm">
           行内链接：
-          <a className="underline underline-offset-4" href="#gallery-links">
+          <a className="underline underline-offset-4" href={`#gallery-${scope}-links`}>
             跳到本节
           </a>
           ；键盘 Tab 到按钮应有可见焦点环。
         </p>
-      </section>
+      </div>
     </div>
   );
 }

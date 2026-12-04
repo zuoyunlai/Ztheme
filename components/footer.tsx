@@ -27,7 +27,7 @@ export function Footer() {
             </div>
           </div>
           <div className="space-y-4">
-            <h4 className="text-sm font-bold">产品</h4>
+            <h3 className="text-sm font-bold">产品</h3>
             <ul className="space-y-2 text-sm">
               <li>
                 <Link
@@ -64,7 +64,7 @@ export function Footer() {
             </ul>
           </div>
           <div className="space-y-4">
-            <h4 className="text-sm font-bold">资源</h4>
+            <h3 className="text-sm font-bold">资源</h3>
             <ul className="space-y-2 text-sm">
               <li>
                 <Link

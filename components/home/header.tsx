@@ -106,8 +106,8 @@ export function Header({ isScrolled, mobileMenuOpen, setMobileMenuOpen }: Header
                 rel="noopener noreferrer"
                 className="font-semibold"
               >
-                <GitHubIcon className="size-5" />
-                {stargazersCount > 0 && formatCompactNumber(stargazersCount)}
+                <GitHubIcon className="size-5" aria-hidden="true" />
+                {stargazersCount > 0 ? formatCompactNumber(stargazersCount) : <span className="sr-only">GitHub 仓库</span>}
               </a>
             </Button>
           </motion.div>

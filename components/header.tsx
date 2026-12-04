@@ -23,6 +23,7 @@ export function Header() {
         <div className="flex items-center gap-3.5">
           <SocialLink
             href="https://github.com/zuoyunlai/Ztheme"
+            aria-label="GitHub 仓库（新窗口打开）"
             className="flex items-center gap-2 text-sm font-bold"
           >
             <GitHubIcon className="size-4" />

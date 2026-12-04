@@ -70,7 +70,8 @@ export default async function ThemeA11yPage({ params }: PageProps) {
   const css = `[data-a11y-scope="light"]{${light}}[data-a11y-scope="dark"]{${dark}}`;
 
   return (
-    <main data-a11y-page="1" data-a11y-theme={loaded.slug} data-a11y-label={loaded.label}>
+    <div data-a11y-page="1" data-a11y-theme={loaded.slug} data-a11y-label={loaded.label}>
+      <h1 className="sr-only">无障碍组件样本（{loaded.label}）</h1>
       <style dangerouslySetInnerHTML={{ __html: css }} />
       {(["light", "dark"] as const).map((mode) => (
         <section
@@ -79,9 +80,9 @@ export default async function ThemeA11yPage({ params }: PageProps) {
           data-a11y-mode={mode}
           className="bg-background text-foreground"
         >
-          <A11yGallery />
+          <A11yGallery scope={mode} />
         </section>
       ))}
-    </main>
+    </div>
   );
 }

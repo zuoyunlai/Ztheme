@@ -5,12 +5,13 @@ interface SocialLinkProps extends React.ComponentProps<"a"> {
   showIcon?: boolean;
 }
 
-export function SocialLink({ href, children, className, showIcon = false }: SocialLinkProps) {
+export function SocialLink({ href, children, className, showIcon = false, ...props }: SocialLinkProps) {
   return (
     <a
       href={href}
       target="_blank"
       rel="noopener noreferrer"
+      {...props}
       className={cn(
         "text-foreground/60 hover:text-foreground inline-flex w-fit items-center transition-colors",
         className

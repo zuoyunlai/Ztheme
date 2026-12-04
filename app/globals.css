@@ -169,3 +169,16 @@ body {
 @utility scrollbar-gutter-both {
   scrollbar-gutter: stable both-edges;
 }
+
+/*
+ * 键盘焦点的兜底可见环（WCAG 2.4.7）。
+ *
+ * 为什么不只靠组件里的 ring：`outline-none` 会把 outline-style 置 none，
+ * 而 focus-visible:ring 走的是 box-shadow——两者在不同主题/浏览器下都可能落空。
+ * 这里给所有可聚焦控件一条确定的 outline，环色跟随 --ring。
+ */
+/* 不放进 @layer：base 层会被 utilities 里的 outline-none 压掉，这里要赢 */
+:where(a, button, [role="button"], input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
