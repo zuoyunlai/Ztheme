@@ -32,6 +32,7 @@ export type ExportFormatId =
   | "tokens.json"
   | "tokens.flat.json"
   | "registry.json"
+  | "cssvars.json"
   | "ios"
   | "android"
   | "android-night";
@@ -56,6 +57,42 @@ export type ExportFormat = {
   available?: (request: ExportRequest) => boolean;
   render: (request: ExportRequest) => string;
 };
+
+/** 兼容形态只带这些颜色变量：都是 shadcn 语义色的标准名，扩展项一律不带。 */
+const COMPAT_COLOR_KEYS = [
+  "background",
+  "foreground",
+  "card",
+  "card-foreground",
+  "popover",
+  "popover-foreground",
+  "primary",
+  "primary-foreground",
+  "secondary",
+  "secondary-foreground",
+  "muted",
+  "muted-foreground",
+  "accent",
+  "accent-foreground",
+  "destructive",
+  "destructive-foreground",
+  "border",
+  "input",
+  "ring",
+  "chart-1",
+  "chart-2",
+  "chart-3",
+  "chart-4",
+  "chart-5",
+  "sidebar",
+  "sidebar-foreground",
+  "sidebar-primary",
+  "sidebar-primary-foreground",
+  "sidebar-accent",
+  "sidebar-accent-foreground",
+  "sidebar-border",
+  "sidebar-ring",
+] as const;
 
 const platformInput = (request: ExportRequest) => ({
   name: request.name,
@@ -95,6 +132,36 @@ export const EXPORT_FORMATS: ExportFormat[] = [
     available: (request) => request.tailwindVersion === "3",
     render: (request) =>
       generateTailwindConfigCode(request.state, request.colorFormat, request.tailwindVersion),
+  },
+  {
+    /**
+     * 只含「颜色变量」的兼容形态：`{ "cssVars": { "light": { "--primary": ... }, "dark": {...} } }`。
+     *
+     * 有些应用不吃完整的 registry 条目（会逐条报 "cssVars.light.background is not a supported
+     * theme variable"），只认 cssVars.light/dark 下带 `--` 前缀的变量。这里就只给这一层：
+     * 不带 name/type/css，不带 theme 组，也不带 shadows/tracking/fonts 这些扩展项。
+     */
+    id: "cssvars.json",
+    label: "变量 JSON（兼容）",
+    language: "json",
+    render: (request) => {
+      const item = generateThemeRegistryItemFromStyles(request.name, request.state.styles) as {
+        cssVars: { light: Record<string, unknown>; dark: Record<string, unknown> };
+      };
+      const pick = (set: Record<string, unknown>) => {
+        const out: Record<string, string> = {};
+        for (const key of COMPAT_COLOR_KEYS) {
+          const value = set[key];
+          if (typeof value === "string") out["--" + key] = value;
+        }
+        return out;
+      };
+      return JSON.stringify(
+        { cssVars: { light: pick(item.cssVars.light), dark: pick(item.cssVars.dark) } },
+        null,
+        2
+      );
+    },
   },
   {
     id: "layout.tsx",

@@ -124,3 +124,19 @@ test("Registry JSON 与站点端点 /r/themes/<slug> 同源同构", () => {
   const direct = generateThemeRegistryItemFromStyles(req.name, req.state.styles);
   assert.deepEqual(parsed, JSON.parse(JSON.stringify(direct)));
 });
+
+test("兼容形态只给 cssVars.light/dark，键带 -- 前缀，不带扩展项", () => {
+  const req = request({});
+  const parsed = JSON.parse(renderExport("cssvars.json", req));
+
+  // 有些应用只吃这一层：{"cssVars": {"light": {"--primary": ...}}}
+  assert.deepEqual(Object.keys(parsed), ["cssVars"]);
+  assert.deepEqual(Object.keys(parsed.cssVars).sort(), ["dark", "light"]);
+  for (const mode of ["light", "dark"] as const) {
+    const keys = Object.keys(parsed.cssVars[mode]);
+    assert.ok(keys.includes("--primary"), mode + " 缺 --primary");
+    assert.ok(keys.every((k) => k.startsWith("--")), mode + " 有没前缀的键");
+    assert.ok(!keys.some((k) => /shadow|tracking|spacing|font/.test(k)), mode + " 不应带扩展项");
+  }
+  assert.match(parsed.cssVars.light["--primary"], /^(oklch|hsl|#)/);
+});
