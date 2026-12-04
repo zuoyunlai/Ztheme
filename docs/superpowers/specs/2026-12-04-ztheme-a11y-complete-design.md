@@ -265,7 +265,7 @@ Playwright **不进** `npm run test`（那是 `node --test`），单独 `npm run
 | A2 | 修主题：`RAW_PRESETS` 144 处改动 + 重新生成 registry + 修 `pushForeground` 双向推色 | `npm run check:presets` 的 C3-a / C3-b 均为 0；`42/42` 过 11 组；`check:provenance` 绿且证据已补记；13 处大位移逐套留截图或色值记录；CHANGELOG 已写 |
 | A3 | 台账（空）+ `verifyTheme` 合成 + 审计页明细列 | 单测覆盖：命中/过期/不在白名单三态；空台账下 42/42 仍成立 |
 | A4 | `/r/check` 与 API v1 跟随 | 老响应字段不变；新增字段有测试 |
-| A5 | 与上游解绑：重写 `contrast-baseline.md`、清理 `check-publish-readiness.mjs` 与 README 的上游引用 | 全仓 grep 无「跟随上游」表述；`check-publish-readiness` 仍绿 |
+| A5 | 与上游解绑：重写 `contrast-baseline.md`、在 README 注明独立维护；**不动**来源声明与 fork 合规检查（那是 Apache-2.0 §4(d) 的义务，不是维护口径） | 全仓 grep 无「跟随上游 / 刻意保留上游」表述；`check-publish-readiness` 仍绿 |
 | B | jsx-a11y warn → 清零 → error | `npm run lint` 零 error；`pre-commit` 生效 |
 | C1 | 夹具页 + `a11y:themes`（只 color-contrast + target-size） | 连跑 3 次结果逐字节一致；记录真实耗时并回填 §8.5 |
 | C2 | `a11y:app` + 四项手写检查 + 基线 | 能列出真实违规清单；基线可 diff |
