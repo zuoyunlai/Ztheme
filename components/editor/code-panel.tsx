@@ -22,17 +22,11 @@ import { usePostHog } from "posthog-js/react";
 import { useBrandStore } from "@/store/brand-store";
 import { useEditorStore } from "@/store/editor-store";
 import { usePreferencesStore } from "@/store/preferences-store";
-import {
-  generateThemeCode,
-  generateTailwindConfigCode,
-  generateLayoutCode,
-} from "@/utils/theme-style-generator";
 import { useThemePresetStore } from "@/store/theme-preset-store";
 import { useDialogActions } from "@/hooks/use-dialog-actions-context";
 import { ColorFormat } from "@/types";
-import { themeToDtcg } from "@/utils/dtcg-export";
 import { composeBrandStyles } from "@/utils/brand-compose";
-import { themeToAndroidColors, themeToIosColors } from "@/utils/platform-export";
+import { ExportRequest, renderExport, visibleExportFormats } from "@/utils/export/formats";
 import { buildThemeCardMarkdown, downloadTextFile, themeCardFilename } from "@/utils/theme-card-download";
 
 interface CodePanelProps {
@@ -69,45 +63,17 @@ const CodePanel: React.FC<CodePanelProps> = ({ themeEditorState, themeId }) => {
     styles: composeBrandStyles(themeEditorState.styles, activeBrand),
   };
 
-  const code = generateThemeCode(composedState, colorFormat, tailwindVersion);
-  const configCode = generateTailwindConfigCode(composedState, colorFormat, tailwindVersion);
-  const layoutCode = generateLayoutCode(composedState);
-  // DTCG 导出：给设计工具/ Figma Tokens / Style Dictionary 消费的那一份
-  const dtcgCode = JSON.stringify(
-    themeToDtcg({
-      name: preset ?? "custom",
-      light: composedState.styles.light,
-      dark: composedState.styles.dark,
-      brands: composedState.styles.brands,
-    }),
-    null,
-    2
-  );
-
-  // 平台落地代码：同一份 styles 转成 SwiftUI / Android XML（颜色统一转 hex）
-  const platformInput = {
+  // 导出统一走注册表（R-03）：面板只负责组装输入与出 tab，不再逐个格式维护三元链。
+  // 输入与旧实现逐项对齐（同一份 composedState、同一个 name/colorFormat/tailwindVersion），
+  // 因此既有 7 个格式的输出保持逐字节不变。
+  const exportRequest: ExportRequest = {
+    state: composedState,
     name: preset ?? "custom",
-    light: composedState.styles.light,
-    dark: composedState.styles.dark,
+    colorFormat,
+    tailwindVersion,
   };
-  const iosCode = themeToIosColors(platformInput);
-  const androidCode = themeToAndroidColors(platformInput, "light");
-  const androidNightCode = themeToAndroidColors(platformInput, "dark");
-
-  const activeCode =
-    activeTab === "index.css"
-      ? code
-      : activeTab === "layout.tsx"
-        ? layoutCode
-        : activeTab === "tokens.json"
-          ? dtcgCode
-          : activeTab === "ios"
-            ? iosCode
-            : activeTab === "android"
-              ? androidCode
-              : activeTab === "android-night"
-                ? androidNightCode
-                : configCode;
+  const visibleFormats = visibleExportFormats(exportRequest);
+  const activeCode = renderExport(activeTab, exportRequest);
 
   const getRegistryCommand = (id: string, isSaved: boolean) => {
     const url = isSaved
@@ -298,29 +264,15 @@ const CodePanel: React.FC<CodePanelProps> = ({ themeEditorState, themeId }) => {
       >
         <div className="bg-muted/50 flex flex-none items-center justify-between border-b px-4 py-2">
           <TabsList className="h-8 bg-transparent p-0">
-            <TabsTrigger value="index.css" className="h-7 px-3 text-sm font-medium">
-              index.css
-            </TabsTrigger>
-            {tailwindVersion === "3" && (
-              <TabsTrigger value="tailwind.config.ts" className="h-7 px-3 text-sm font-medium">
-                tailwind.config.ts
+            {visibleFormats.map((format) => (
+              <TabsTrigger
+                key={format.id}
+                value={format.id}
+                className="h-7 px-3 text-sm font-medium"
+              >
+                {format.label}
               </TabsTrigger>
-            )}
-            <TabsTrigger value="layout.tsx" className="h-7 px-3 text-sm font-medium">
-              Next.js 布局
-            </TabsTrigger>
-            <TabsTrigger value="tokens.json" className="h-7 px-3 text-sm font-medium">
-              DTCG 令牌
-            </TabsTrigger>
-            <TabsTrigger value="ios" className="h-7 px-3 text-sm font-medium">
-              iOS 颜色
-            </TabsTrigger>
-            <TabsTrigger value="android" className="h-7 px-3 text-sm font-medium">
-              Android 颜色
-            </TabsTrigger>
-            <TabsTrigger value="android-night" className="h-7 px-3 text-sm font-medium">
-              Android 夜间颜色
-            </TabsTrigger>
+            ))}
             <TabsIndicator className="bg-background rounded-sm" />
           </TabsList>
 
@@ -347,75 +299,19 @@ const CodePanel: React.FC<CodePanelProps> = ({ themeEditorState, themeId }) => {
           </div>
         </div>
 
-        <TabsContent value="tokens.json" className="overflow-hidden">
-          <ScrollArea className="relative h-full">
-            <CodeBlock code={dtcgCode} language="json" className="h-full rounded-none border-0" />
-            <ScrollBar orientation="horizontal" />
-            <ScrollBar orientation="vertical" />
-          </ScrollArea>
-        </TabsContent>
-
-        <TabsContent value="ios" className="overflow-hidden">
-          <ScrollArea className="relative h-full">
-            <CodeBlock code={iosCode} language="swift" className="h-full rounded-none border-0" />
-            <ScrollBar orientation="horizontal" />
-            <ScrollBar orientation="vertical" />
-          </ScrollArea>
-        </TabsContent>
-
-        <TabsContent value="android" className="overflow-hidden">
-          <ScrollArea className="relative h-full">
-            <CodeBlock code={androidCode} language="xml" className="h-full rounded-none border-0" />
-            <ScrollBar orientation="horizontal" />
-            <ScrollBar orientation="vertical" />
-          </ScrollArea>
-        </TabsContent>
-
-        <TabsContent value="android-night" className="overflow-hidden">
-          <ScrollArea className="relative h-full">
-            <CodeBlock
-              code={androidNightCode}
-              language="xml"
-              className="h-full rounded-none border-0"
-            />
-            <ScrollBar orientation="horizontal" />
-            <ScrollBar orientation="vertical" />
-          </ScrollArea>
-        </TabsContent>
-
-        <TabsContent value="index.css" className="overflow-hidden">
-          <ScrollArea className="relative h-full">
-            <CodeBlock code={code} language="css" className="h-full rounded-none border-0" />
-            <ScrollBar orientation="horizontal" />
-            <ScrollBar orientation="vertical" />
-          </ScrollArea>
-        </TabsContent>
-
-        {tailwindVersion === "3" && (
-          <TabsContent value="tailwind.config.ts" className="overflow-hidden">
+        {visibleFormats.map((format) => (
+          <TabsContent key={format.id} value={format.id} className="overflow-hidden">
             <ScrollArea className="relative h-full">
               <CodeBlock
-                code={configCode}
-                language="typescript"
+                code={renderExport(format.id, exportRequest)}
+                language={format.language}
                 className="h-full rounded-none border-0"
               />
               <ScrollBar orientation="horizontal" />
               <ScrollBar orientation="vertical" />
             </ScrollArea>
           </TabsContent>
-        )}
-
-        <TabsContent value="layout.tsx" className="overflow-hidden">
-          <ScrollArea className="relative h-full">
-            <CodeBlock
-              code={layoutCode}
-              language="tsx"
-              className="h-full rounded-none border-0"
-            />
-            <ScrollBar orientation="horizontal" />
-            <ScrollBar orientation="vertical" />
-          </ScrollArea>
-        </TabsContent>
+        ))}
       </Tabs>
     </div>
   );

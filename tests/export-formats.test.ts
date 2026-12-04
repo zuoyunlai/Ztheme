@@ -1,0 +1,109 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { defaultDarkThemeStyles, defaultLightThemeStyles } from "@/config/theme";
+import type { ThemeEditorState } from "@/types/editor";
+import { themeToDtcg } from "@/utils/dtcg-export";
+import {
+  EXPORT_FORMATS,
+  exportFormatById,
+  renderExport,
+  visibleExportFormats,
+  type ExportRequest,
+} from "@/utils/export/formats";
+import { themeToAndroidColors, themeToIosColors } from "@/utils/platform-export";
+import {
+  generateLayoutCode,
+  generateTailwindConfigCode,
+  generateThemeCode,
+} from "@/utils/theme-style-generator";
+
+const state: ThemeEditorState = {
+  preset: "modern-minimal",
+  styles: { light: defaultLightThemeStyles, dark: defaultDarkThemeStyles },
+  currentMode: "light",
+};
+
+const request = (overrides: Partial<ExportRequest> = {}): ExportRequest => ({
+  state,
+  name: "modern-minimal",
+  colorFormat: "hsl",
+  tailwindVersion: "3",
+  ...overrides,
+});
+
+test("注册表里的 7 个既有格式输出与直调生成器逐字节相等", () => {
+  const req = request();
+  const platform = {
+    name: req.name,
+    light: req.state.styles.light,
+    dark: req.state.styles.dark,
+  };
+
+  const expected: Record<string, string> = {
+    "index.css": generateThemeCode(req.state, req.colorFormat, req.tailwindVersion),
+    "tailwind.config.ts": generateTailwindConfigCode(req.state, req.colorFormat, req.tailwindVersion),
+    "layout.tsx": generateLayoutCode(req.state),
+    "tokens.json": JSON.stringify(
+      themeToDtcg({
+        name: req.name,
+        light: req.state.styles.light,
+        dark: req.state.styles.dark,
+        brands: req.state.styles.brands,
+      }),
+      null,
+      2
+    ),
+    ios: themeToIosColors(platform),
+    android: themeToAndroidColors(platform, "light"),
+    "android-night": themeToAndroidColors(platform, "dark"),
+  };
+
+  for (const [id, text] of Object.entries(expected)) {
+    assert.equal(renderExport(id, req), text, id + " 输出发生变化");
+  }
+});
+
+test("v4 隐藏 tailwind.config.ts，其余 7 个仍可见；v3 全 8 个可见", () => {
+  const v3 = visibleExportFormats(request({ tailwindVersion: "3" })).map((f) => f.id);
+  const v4 = visibleExportFormats(request({ tailwindVersion: "4" })).map((f) => f.id);
+
+  assert.equal(v3.length, EXPORT_FORMATS.length);
+  assert.ok(v3.includes("tailwind.config.ts"));
+  assert.equal(v4.length, EXPORT_FORMATS.length - 1);
+  assert.ok(!v4.includes("tailwind.config.ts"));
+  assert.equal(new Set(v3).size, v3.length, "格式 id 必须唯一");
+});
+
+test("不可用的格式被渲染请求回落到第一个可见格式，而不是空白", () => {
+  const v4 = request({ tailwindVersion: "4" });
+  const fallback = renderExport("tailwind.config.ts", v4);
+
+  assert.equal(fallback, renderExport(visibleExportFormats(v4)[0].id, v4));
+});
+
+test("扁平令牌是机器可读的拍平表：下划线键 + 颜色投影 + 派生元数据", () => {
+  const text = renderExport("tokens.flat.json", request());
+  const flat = JSON.parse(text) as {
+    name: string;
+    slug: string;
+    dark_theme: boolean;
+    light: Record<string, string>;
+    dark: Record<string, string>;
+  };
+
+  assert.equal(flat.name, "modern-minimal");
+  assert.equal(flat.slug, "modern-minimal");
+  assert.equal(typeof flat.dark_theme, "boolean");
+  assert.equal("primary_foreground" in flat.light, true);
+  assert.match(flat.light.primary_hex, /^#[0-9a-f]{6}$/);
+  assert.equal(flat.light.radius_rem, defaultLightThemeStyles.radius);
+  assert.equal("font_sans" in flat.light, true);
+  // 扁平表里不应再出现连字符键：模板/脚本只认下划线
+  assert.equal(Object.keys(flat.light).some((key) => key.includes("-")), false);
+});
+
+test("注册表按 id 可查，未知 id 返回 undefined", () => {
+  assert.equal(exportFormatById("tokens.flat.json")?.language, "json");
+  assert.equal(exportFormatById("nope"), undefined);
+});
