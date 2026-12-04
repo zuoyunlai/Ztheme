@@ -34,9 +34,9 @@
       "note": "本仓内置预设，随仓库 Apache-2.0 分发"
     },
     "catppuccin": {
-      "license": "unknown",
+      "license": "MIT",
       "source": "https://github.com/catppuccin/catppuccin",
-      "note": "以上游公开色板为灵感，本仓版本自行映射到 shadcn 语义 token，未逐值复制；授权口径待确认，不得作为 Catppuccin 官方主题再分发"
+      "note": "亮色取 Latte、暗色取 Mocha 的语义映射（background/foreground/primary/muted/card 实测与上游色板一致）；上游 MIT，保留 Catppuccin 署名，不得声称是官方主题"
     },
     "claude": {
       "license": "unknown",
