@@ -76,6 +76,198 @@
       },
       "license": "OFL-1.1",
       "licenseSource": "https://fonts.google.com/specimen/Fira+Code"
+    },
+    "Lora": {
+      "weights": [
+        "400",
+        "700"
+      ],
+      "files": {
+        "400": "/fonts/local/lora/400.woff2",
+        "700": "/fonts/local/lora/400.woff2"
+      },
+      "license": "OFL-1.1",
+      "licenseSource": "https://fonts.google.com/specimen/Lora"
+    },
+    "DM Sans": {
+      "weights": [
+        "400",
+        "700"
+      ],
+      "files": {
+        "400": "/fonts/local/dm-sans/400.woff2",
+        "700": "/fonts/local/dm-sans/400.woff2"
+      },
+      "license": "OFL-1.1",
+      "licenseSource": "https://fonts.google.com/specimen/DM+Sans"
+    },
+    "Source Code Pro": {
+      "weights": [
+        "400",
+        "700"
+      ],
+      "files": {
+        "400": "/fonts/local/source-code-pro/400.woff2",
+        "700": "/fonts/local/source-code-pro/400.woff2"
+      },
+      "license": "OFL-1.1",
+      "licenseSource": "https://fonts.google.com/specimen/Source+Code+Pro"
+    },
+    "Space Mono": {
+      "weights": [
+        "400",
+        "700"
+      ],
+      "files": {
+        "400": "/fonts/local/space-mono/400.woff2",
+        "700": "/fonts/local/space-mono/700.woff2"
+      },
+      "license": "OFL-1.1",
+      "licenseSource": "https://fonts.google.com/specimen/Space+Mono"
+    },
+    "Libre Baskerville": {
+      "weights": [
+        "400",
+        "700"
+      ],
+      "files": {
+        "400": "/fonts/local/libre-baskerville/400.woff2",
+        "700": "/fonts/local/libre-baskerville/400.woff2"
+      },
+      "license": "OFL-1.1",
+      "licenseSource": "https://fonts.google.com/specimen/Libre+Baskerville"
+    },
+    "Outfit": {
+      "weights": [
+        "400",
+        "700"
+      ],
+      "files": {
+        "400": "/fonts/local/outfit/400.woff2",
+        "700": "/fonts/local/outfit/400.woff2"
+      },
+      "license": "OFL-1.1",
+      "licenseSource": "https://fonts.google.com/specimen/Outfit"
+    },
+    "Geist Mono": {
+      "weights": [
+        "400",
+        "700"
+      ],
+      "files": {
+        "400": "/fonts/local/geist-mono/400.woff2",
+        "700": "/fonts/local/geist-mono/400.woff2"
+      },
+      "license": "OFL-1.1",
+      "licenseSource": "https://fonts.google.com/specimen/Geist+Mono"
+    },
+    "Open Sans": {
+      "weights": [
+        "400",
+        "700"
+      ],
+      "files": {
+        "400": "/fonts/local/open-sans/400.woff2",
+        "700": "/fonts/local/open-sans/400.woff2"
+      },
+      "license": "OFL-1.1",
+      "licenseSource": "https://fonts.google.com/specimen/Open+Sans"
+    },
+    "Geist": {
+      "weights": [
+        "400",
+        "700"
+      ],
+      "files": {
+        "400": "/fonts/local/geist/400.woff2",
+        "700": "/fonts/local/geist/400.woff2"
+      },
+      "license": "OFL-1.1",
+      "licenseSource": "https://fonts.google.com/specimen/Geist"
+    },
+    "Oxanium": {
+      "weights": [
+        "400",
+        "700"
+      ],
+      "files": {
+        "400": "/fonts/local/oxanium/400.woff2",
+        "700": "/fonts/local/oxanium/400.woff2"
+      },
+      "license": "OFL-1.1",
+      "licenseSource": "https://fonts.google.com/specimen/Oxanium"
+    },
+    "Quicksand": {
+      "weights": [
+        "400",
+        "700"
+      ],
+      "files": {
+        "400": "/fonts/local/quicksand/400.woff2",
+        "700": "/fonts/local/quicksand/400.woff2"
+      },
+      "license": "OFL-1.1",
+      "licenseSource": "https://fonts.google.com/specimen/Quicksand"
+    },
+    "Roboto": {
+      "weights": [
+        "400",
+        "700"
+      ],
+      "files": {
+        "400": "/fonts/local/roboto/400.woff2",
+        "700": "/fonts/local/roboto/400.woff2"
+      },
+      "license": "OFL-1.1",
+      "licenseSource": "https://fonts.google.com/specimen/Roboto"
+    },
+    "IBM Plex Mono": {
+      "weights": [
+        "400",
+        "700"
+      ],
+      "files": {
+        "400": "/fonts/local/ibm-plex-mono/400.woff2",
+        "700": "/fonts/local/ibm-plex-mono/700.woff2"
+      },
+      "license": "OFL-1.1",
+      "licenseSource": "https://fonts.google.com/specimen/IBM+Plex+Mono"
+    },
+    "Plus Jakarta Sans": {
+      "weights": [
+        "400",
+        "700"
+      ],
+      "files": {
+        "400": "/fonts/local/plus-jakarta-sans/400.woff2",
+        "700": "/fonts/local/plus-jakarta-sans/400.woff2"
+      },
+      "license": "OFL-1.1",
+      "licenseSource": "https://fonts.google.com/specimen/Plus+Jakarta+Sans"
+    },
+    "Playfair Display": {
+      "weights": [
+        "400",
+        "700"
+      ],
+      "files": {
+        "400": "/fonts/local/playfair-display/400.woff2",
+        "700": "/fonts/local/playfair-display/400.woff2"
+      },
+      "license": "OFL-1.1",
+      "licenseSource": "https://fonts.google.com/specimen/Playfair+Display"
+    },
+    "Roboto Mono": {
+      "weights": [
+        "400",
+        "700"
+      ],
+      "files": {
+        "400": "/fonts/local/roboto-mono/400.woff2",
+        "700": "/fonts/local/roboto-mono/400.woff2"
+      },
+      "license": "OFL-1.1",
+      "licenseSource": "https://fonts.google.com/specimen/Roboto+Mono"
     }
   }
 }
