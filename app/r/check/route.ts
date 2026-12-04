@@ -7,7 +7,8 @@ import {
 } from "@/lib/read-json-with-limit";
 import { rateLimit, clientIp } from "@/lib/rate-limit";
 import { PRESET_CHECKS } from "@/utils/preset-rules";
-import { evaluateThemeContrast, type ContrastPair } from "@/utils/contrast-check";
+import { evaluateThemeContrastDetailed, type ContrastPair } from "@/utils/contrast-check";
+import { evaluateThemeAdvisory } from "@/utils/contrast-nontext";
 import { evaluateAssertions, type RuleAssertion } from "@/utils/preset-rules";
 import { analyzeCjkForProject } from "@/utils/cjk-check";
 import { z } from "zod";
@@ -161,11 +162,14 @@ export async function POST(req: Request) {
     );
   }
 
-  const report = evaluateThemeContrast(
+  const detailed = evaluateThemeContrastDetailed(
     { light, dark, brands },
     PRESET_CHECKS.pairs as ContrastPair[],
     PRESET_CHECKS.boundary
   );
+  const report = detailed.report;
+  // 非文本 1.4.11（或逻辑）：只进 advisory，不进 verified；老调用方可忽略
+  const advisory = evaluateThemeAdvisory({ light, dark, brands });
 
   // 可选：把规则断言一并发来，这里逐条判（断言仍然只有一份实现，
   // 在 utils/preset-rules.ts 的 evaluateAssertions）
@@ -191,6 +195,9 @@ export async function POST(req: Request) {
   return NextResponse.json(
     {
       ...report,
+      // 分档明细与非文本 advisory：只增不改，老调用方可以忽略
+      byTier: detailed.byTier,
+      advisory,
       // 项目侧 CJK：只判声明了的字体令牌；declared=false 时调用方应跳过而不是判失败
       cjk: analyzeCjkForProject({ light, dark }),
       boundary: PRESET_CHECKS.boundary,

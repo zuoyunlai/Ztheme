@@ -203,6 +203,9 @@ export const postCheck = async (vars, assertions) => {
     warns: body.warns,
     unknown: Array.isArray(body.unknown) ? body.unknown : [],
     assertionResults: Array.isArray(body.assertionResults) ? body.assertionResults : undefined,
+    // 分档明细与非文本 advisory：新站点才有；旧站点缺这两个字段时按 undefined 处理，不报错
+    byTier: body.byTier && typeof body.byTier === "object" ? body.byTier : undefined,
+    advisory: Array.isArray(body.advisory) ? body.advisory : undefined,
     // 项目侧 CJK：站点只对「声明了的字体令牌」下结论；旧站点没有这个字段
     cjk:
       body.cjk && typeof body.cjk === "object" && Array.isArray(body.cjk.checks)

@@ -208,3 +208,34 @@ function runCli(
     child.on("close", (status) => resolve({ status, stdout, stderr }));
   });
 }
+
+test("/r/check 增补 byTier 与 advisory，三桶格式不变", async () => {
+  const res = await check({
+    light: {
+      background: "#ffffff",
+      foreground: "#111111",
+      primary: "#f0f0f0",
+      "primary-foreground": "#ffffff",
+      input: "#eeeeee",
+    },
+  });
+  const body = (await res.json()) as {
+    fails: string[];
+    warns: string[];
+    unknown: string[];
+    byTier: { text: { fails: string[] }; control: { fails: string[] } };
+    advisory: { id: string; outcome: string }[];
+  };
+  assert.equal(res.status, 200);
+  assert.ok(Array.isArray(body.fails) && Array.isArray(body.warns) && Array.isArray(body.unknown));
+  assert.ok(body.byTier, "响应应带 byTier");
+  assert.ok(Array.isArray(body.byTier.text.fails) && Array.isArray(body.byTier.control.fails));
+  assert.ok(Array.isArray(body.advisory), "响应应带 advisory");
+  assert.ok(
+    body.advisory.every((item) => typeof item.id === "string" && typeof item.outcome === "string"),
+    "advisory 每条都要有 id 与 outcome"
+  );
+  // 白底浅灰主色：控件级失败应落在 control 桶，不该混进 text
+  assert.equal(body.byTier.control.fails.length, 1, body.byTier.control.fails.join("；"));
+  assert.equal(body.byTier.text.fails.length, 0, body.byTier.text.fails.join("；"));
+});
