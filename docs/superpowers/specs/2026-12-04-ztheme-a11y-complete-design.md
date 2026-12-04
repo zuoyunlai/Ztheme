@@ -10,7 +10,7 @@
 仓库当前只有 WCAG 的**颜色对比度**一项检查，且实现质量不低：单一实现（`utils/contrast-check.ts`）、阈值单一真源（`data/preset-checks.json`）、解析不了的配色进 `unknown` 而不是静默放行。缺口在覆盖面：
 
 1. 只查 5 组配对，`muted` / `accent` / `destructive` / `sidebar-*` 全在契约外。
-2. `check:presets` 的对比度档（C3）只告警不阻断，`verify` 永远 exit 0。
+2. `check:presets` 的对比度档（C3）只告警不阻断，所以 `verify` 不会因对比度不达标而红——门是开的。
 3. 无 `axe-core` / `jsx-a11y` / Playwright，键盘可达、焦点可见、ARIA、语义、动效、缩放重排全部未查。
 4. 只算不透明纯色，真实叠层、半透明、`color-mix()` 一律 `unknown`。
 5. 徽章「已验证」只覆盖对比度 + 规则 + CJK，容易读成「无障碍已验证」。
@@ -22,8 +22,8 @@
 | 契约宽度 | 全过主题数 | 失败集数分布 |
 |---|---|---|
 | 核心 5 组（现状） | 37 / 42 | `primary/primary-foreground`=5、`secondary/secondary-foreground`=1 |
-| + 6 组文本（10 组合计） | 2 / 42 | `destructive-foreground/destructive`=46、`muted-foreground/muted`=35、`sidebar-primary-foreground/sidebar-primary`=34、`sidebar-accent`=12、`accent`=11 |
-| + 5 组非文本（15 组合计） | 0 / 42 | 另加 `input/background`=79、`border/background`=78、`ring/background`=15、`primary/background`=13、`destructive/background`=10 |
+| + 6 组文本（11 组合计） | 2 / 42 | `destructive-foreground/destructive`=46、`muted-foreground/muted`=35、`sidebar-primary-foreground/sidebar-primary`=34、`sidebar-accent`=12、`accent`=11 |
+| + 5 组非文本（16 组合计） | 0 / 42 | 另加 `input/background`=79、`border/background`=78、`ring/background`=15、`primary/background`=13、`destructive/background`=10 |
 
 结论：**契约宽度与存量主题存在直接冲突**。全量进 verified 会让 42 套全部掉徽章，且非文本项里 `border` / `input` 的 1.2:1 发丝线是 shadcn 体系的设计选择，不属于 1.4.11 要管的「识别控件所必需的边界」。因此分档，并且——按 2026-12-04 的修订——**直接修主题**，台账只留逃生口。
 
@@ -231,7 +231,7 @@
 ### 8.4 结果与基线
 
 - 输出 `reports/a11y/<scope>.json`（需在 `.gitignore` 增加 `reports/`）+ `data/a11y-baseline.json`（入库）：记录规则 id、影响级别、节点选择器、页面/主题/mode、首次发现时间。
-- 基线比对：新增违规才算回归；存量违规按 `baseline` 记档，与 §6 台账同构（**有理由才能记，有 reviewBy**）。
+- 基线比对：新增违规才算回归；存量违规按 `baseline` 记档，与 §6.5 台账同构（**有理由才能记，有 reviewBy**）。
 
 ### 8.5 稳定性与预算
 
@@ -262,7 +262,7 @@ Playwright **不进** `npm run test`（那是 `node --test`），单独 `npm run
 | 批次 | 内容 | 验收（可执行） |
 |---|---|---|
 | A1 | 契约分档 + `contrast-nontext` + 门禁分段输出 | `npm run check:presets` 输出 text/control/nontext 三段计数；42 套失败数与 §2 基线一致 |
-| A2 | 修主题：`RAW_PRESETS` 144 处改动 + 重新生成 registry + 修 `pushForeground` 双向推色 | `npm run check:presets` 的 C3-a / C3-b 均为 0；`42/42` 过 11 组；13 处大位移逐套留截图或色值记录；CHANGELOG 已写 |
+| A2 | 修主题：`RAW_PRESETS` 144 处改动 + 重新生成 registry + 修 `pushForeground` 双向推色 | `npm run check:presets` 的 C3-a / C3-b 均为 0；`42/42` 过 11 组；`check:provenance` 绿且证据已补记；13 处大位移逐套留截图或色值记录；CHANGELOG 已写 |
 | A3 | 台账（空）+ `verifyTheme` 合成 + 审计页明细列 | 单测覆盖：命中/过期/不在白名单三态；空台账下 42/42 仍成立 |
 | A4 | `/r/check` 与 API v1 跟随 | 老响应字段不变；新增字段有测试 |
 | A5 | 与上游解绑：重写 `contrast-baseline.md`、清理 `check-publish-readiness.mjs` 与 README 的上游引用 | 全仓 grep 无「跟随上游」表述；`check-publish-readiness` 仍绿 |
@@ -279,12 +279,13 @@ Playwright **不进** `npm run test`（那是 `node --test`），单独 `npm run
 > 本仓已定「独立维护、不再跟随上游」，因此「与上游分叉」不再是风险，而是前提（配套动作见 §6.4）。剩余风险：
 
 1. **已发布产物变更**：`public/r/themes/*.json` 是公开分发物，CLI 用户拉到的主题色值会变。必须有 CHANGELOG 与（如果 CLI 有版本号语义）一次版本说明，否则属于静默改用户资产。
-2. **13 处大位移需人眼过**：`twitter` 的 accent 从浅蓝翻成深蓝、`amber-minimal` 的 sidebar-primary 从橙变棕橙，这类改动公式上正确、观感上可能不接受——A2 必须先看图再合并。
-3. **预算未知**：168 次审计的真实耗时必须在 C1 实测，不能拿估计值当验收标准。
-4. **夹具页的真实性**：`components/examples/*` 若依赖 store 或数据，需先脱敏成纯展示版；这会影响「审计结果是否代表真实页面」。
-5. **jsx-a11y × ESLint 10**：peer 范围可能不兼容，退路见 §7。
-6. **导出链未纳入**：`scripts/ztheme-to-dsh.mjs` 自带 `contrastHex` 与 `--aa-shift`，与本契约是两条链路。注意它会在导出时**再改一次**品牌色，可能与本次压深后的预设叠加；导出链要不要跟随，单独评估。
-7. **本仓无 CI workflow**：门禁全靠 `.githooks/pre-commit`（lint）与 `pre-push`（`verify:full`）。Playwright 若进 verify，等于把推送时间拉长，必须用 C1 的实测耗时来定；MSYS 下还要注意 `npx` 与路径解析。
+2. **provenance 门禁的证据链（2026-12-04 新增的并发约束）**：`check:provenance` 已进 `verify`，它拿 42 套的色值去对 `data/upstream-palettes.json` 语料逐值命中。改色后原本精确命中的值会掉出命中，许可台账的证据变弱——按该脚本口径「未命中 ≠ 原创」，所以 A2 必须补记「仍属派生、只是明度被调整」，并确认 `check:licenses` 不翻红。
+3. **13 处大位移需人眼过**：`twitter` 的 accent 从浅蓝翻成深蓝、`amber-minimal` 的 sidebar-primary 从橙变棕橙，这类改动公式上正确、观感上可能不接受——A2 必须先看图再合并。
+4. **预算未知**：168 次审计的真实耗时必须在 C1 实测，不能拿估计值当验收标准。
+5. **夹具页的真实性**：`components/examples/*` 若依赖 store 或数据，需先脱敏成纯展示版；这会影响「审计结果是否代表真实页面」。
+6. **jsx-a11y × ESLint 10**：peer 范围可能不兼容，退路见 §7。
+7. **导出链未纳入**：`scripts/ztheme-to-dsh.mjs` 自带 `contrastHex` 与 `--aa-shift`，与本契约是两条链路。注意它会在导出时**再改一次**品牌色，可能与本次压深后的预设叠加；导出链要不要跟随，单独评估。
+8. **本仓无 CI workflow**：门禁全靠 `.githooks/pre-commit`（lint）与 `pre-push`（`verify:full`）。Playwright 若进 verify，等于把推送时间拉长，必须用 C1 的实测耗时来定；MSYS 下还要注意 `npx` 与路径解析。
 
 ## 12. 明确不做
 
