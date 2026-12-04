@@ -75,3 +75,8 @@ cli/*.tgz
 
 # Claude Code 本地个人配置（权限、钩子等，不入库）
 /.claude/settings.local.json
+
+# 无障碍审计产物（可重跑，不入库）
+/reports/
+/test-results/
+/playwright-report/

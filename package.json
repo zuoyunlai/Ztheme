@@ -62,7 +62,10 @@
     "generate-theme-registry": "tsx scripts/generate-theme-registry.ts && tsx scripts/generate-registry.ts",
     "minify-live-preview": "terser public/live-preview.js -o public/live-preview.min.js -c -m",
     "prebuild": "npm run generate-theme-registry",
-    "postbuild": "npm run minify-live-preview"
+    "postbuild": "npm run minify-live-preview",
+    "a11y:themes": "playwright test tests-a11y/themes.spec.ts",
+    "a11y:app": "playwright test tests-a11y/app.spec.ts",
+    "a11y:summary": "node scripts/a11y-summary.mjs"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.128",
@@ -134,11 +137,13 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@electric-sql/pglite": "^0.6.0",
     "@eslint-react/eslint-plugin": "^5.30.6",
     "@eslint/eslintrc": "^3",
     "@next/eslint-plugin-next": "^16.4.6",
     "@ngard/tiny-isequal": "^1.1.0",
+    "@playwright/test": "^1.65.2",
     "@svgr/webpack": "^8.1.0",
     "@tailwindcss/postcss": "^4",
     "@types/culori": "^4.0.1",
