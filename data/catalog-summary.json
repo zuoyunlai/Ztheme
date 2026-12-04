@@ -19,11 +19,11 @@
     "matchCases": 9
   },
   "snapshots": {
-    "utils/theme-presets.ts": "b4e4ce32131a37ea292612d4f198fb9f5ddbc7b7d86c731158280f9b310c9121",
+    "utils/theme-presets.ts": "26b989fec2d5fb6700474e68e558a32f237870ac553bcc2f3145c09be4f0fd41",
     "data/preset-rules.json": "706aea6c5f0ea178e15dfe03cf9945fd954cf00af18efe896284f9122f94a5f7",
     "data/preset-checks.json": "e0eeb210c73c2d8d582bb9c5ef848f08885bbb51d38ef55ade189ff9547e85b5",
-    "data/preset-index.json": "6977e5f20a15f4a72115152dc714f34a1be4bef1d753df832703a42b6573f831",
-    "data/preset-licenses.json": "771a330992a2a373ba359fb58cd7c8a652e91f20268240105673a6607243c3c5",
+    "data/preset-index.json": "66e7ad776ff1b0b875f8a83315143ff3d179ee2e17c5ec6630e2e8d275df24cc",
+    "data/preset-licenses.json": "b9cb7a29afec6689c44ae0ea70949e7441459c776696d2b0922fe99f1f67efe4",
     "data/upstream-palettes.json": "cc007d5cd65053c09d511b8ce7a281ecbe1d259492bc2dd8235a56b975c8be12",
     "data/preset-lifecycle.json": "9731b87f9442cbc09b4b3b68fb5add47e2df5378e192b1d8864855177cf9e5eb",
     "lib/ai/prompts.ts": "e0eb9872ebc3fabaeb4b5f7398e0d0cd598a24d93ad154e73d768c13e945b357",

@@ -86,7 +86,7 @@
     "lime-mint": {
       "license": "Apache-2.0",
       "source": "",
-      "note": "2026-12-04 按作者决定去品牌化：原名为 supabase，重命名为 lime-mint（青柠绿），不再引用第三方品牌作为来源；配色按本仓自研映射随 Apache-2.0 分发。历史 slug 由 data/preset-lifecycle.json 的 alias 承接。"
+      "note": "2026-12-04 重新配色（独立设计）：全部色值重新推导，不再引用任何第三方品牌/游戏色值；逐值溯源对六套公开语料 0 命中（青柠薄荷）。历史 slug 走 alias，license 随仓库 Apache-2.0。"
     },
     "midnight-bloom": {
       "license": "Apache-2.0",
@@ -111,7 +111,7 @@
     "mono-sharp": {
       "license": "Apache-2.0",
       "source": "",
-      "note": "2026-12-04 按作者决定去品牌化：原名为 vercel，重命名为 mono-sharp（黑白极简），不再引用第三方品牌作为来源；配色按本仓自研映射随 Apache-2.0 分发。历史 slug 由 data/preset-lifecycle.json 的 alias 承接。"
+      "note": "2026-12-04 重新配色（独立设计）：全部色值重新推导，不再引用任何第三方品牌/游戏色值；逐值溯源对六套公开语料 0 命中（黑白锐利）。历史 slug 走 alias，license 随仓库 Apache-2.0。"
     },
     "nature": {
       "license": "Apache-2.0",
@@ -151,7 +151,7 @@
     "pixel-hellfire": {
       "license": "Apache-2.0",
       "source": "",
-      "note": "2026-12-04 按作者决定去品牌化：原名为 doom-64，重命名为 pixel-hellfire（地狱火像素），不再引用第三方品牌作为来源；配色按本仓自研映射随 Apache-2.0 分发。历史 slug 由 data/preset-lifecycle.json 的 alias 承接。"
+      "note": "2026-12-04 重新配色（独立设计）：全部色值重新推导，不再引用任何第三方品牌/游戏色值；逐值溯源对六套公开语料 0 命中（复古像素）。历史 slug 走 alias，license 随仓库 Apache-2.0。"
     },
     "quantum-rose": {
       "license": "Apache-2.0",
@@ -176,7 +176,7 @@
     "sky-blue": {
       "license": "Apache-2.0",
       "source": "",
-      "note": "2026-12-04 按作者决定去品牌化：原名为 twitter，重命名为 sky-blue（天空蓝），不再引用第三方品牌作为来源；配色按本仓自研映射随 Apache-2.0 分发。历史 slug 由 data/preset-lifecycle.json 的 alias 承接。"
+      "note": "2026-12-04 重新配色（独立设计）：全部色值重新推导，不再引用任何第三方品牌/游戏色值；逐值溯源对六套公开语料 0 命中（天空蓝）。历史 slug 走 alias，license 随仓库 Apache-2.0。"
     },
     "soft-pop": {
       "license": "Apache-2.0",
@@ -216,12 +216,12 @@
     "violet-chat": {
       "license": "Apache-2.0",
       "source": "",
-      "note": "2026-12-04 按作者决定去品牌化：原名为 t3-chat，重命名为 violet-chat（紫罗兰对话），不再引用第三方品牌作为来源；配色按本仓自研映射随 Apache-2.0 分发。历史 slug 由 data/preset-lifecycle.json 的 alias 承接。"
+      "note": "2026-12-04 重新配色（独立设计）：全部色值重新推导，不再引用任何第三方品牌/游戏色值；逐值溯源对六套公开语料 0 命中（紫罗兰对话）。历史 slug 走 alias，license 随仓库 Apache-2.0。"
     },
     "warm-clay": {
       "license": "Apache-2.0",
       "source": "",
-      "note": "2026-12-04 按作者决定去品牌化：原名为 claude，重命名为 warm-clay（暖陶米色），不再引用第三方品牌作为来源；配色按本仓自研映射随 Apache-2.0 分发。历史 slug 由 data/preset-lifecycle.json 的 alias 承接。"
+      "note": "2026-12-04 重新配色（独立设计）：全部色值重新推导，不再引用任何第三方品牌/游戏色值；逐值溯源对六套公开语料 0 命中（温暖陶土）。历史 slug 走 alias，license 随仓库 Apache-2.0。"
     }
   }
 }

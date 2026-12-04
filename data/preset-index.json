@@ -545,18 +545,18 @@
       "intent": "Lime Mint：衬线标题，圆角 0.5rem，深色模式为深底",
       "hue": {
         "family": "fresh",
-        "peak": 159.4,
-        "chroma": 0.1243
+        "peak": 160.8,
+        "chroma": 0.1035
       },
       "accent": {
-        "family": "neutral",
-        "peak": 89.9,
-        "chroma": 0
+        "family": "fresh",
+        "peak": 159.2,
+        "chroma": 0.0489
       },
       "radius": "soft",
       "surfaces": {
-        "lightL": 0.991,
-        "darkL": 0.182
+        "lightL": 0.981,
+        "darkL": 0.208
       },
       "fonts": {
         "sans": "Outfit, \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
@@ -567,7 +567,7 @@
         "清新",
         "绿",
         "中饱和",
-        "深色底",
+        "中性深底",
         "浅色底",
         "微圆",
         "无衬线字"
@@ -725,18 +725,18 @@
       "intent": "Mono Sharp：衬线标题，圆角 0.5rem，深色模式为深底",
       "hue": {
         "family": "neutral",
-        "peak": 0,
+        "peak": 89.9,
         "chroma": 0
       },
       "accent": {
         "family": "neutral",
-        "peak": 0,
+        "peak": 89.9,
         "chroma": 0
       },
       "radius": "soft",
       "surfaces": {
-        "lightL": 0.99,
-        "darkL": 0
+        "lightL": 0.991,
+        "darkL": 0.159
       },
       "fonts": {
         "sans": "Geist, \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
@@ -746,6 +746,7 @@
       "tags": [
         "中性",
         "灰",
+        "低饱和",
         "深色底",
         "浅色底",
         "微圆",
@@ -1011,18 +1012,18 @@
       "intent": "Pixel Hellfire：衬线标题，圆角 0.5rem，深色模式为深底",
       "hue": {
         "family": "warm",
-        "peak": 27.4,
-        "chroma": 0.1887
+        "peak": 31.6,
+        "chroma": 0.1626
       },
       "accent": {
-        "family": "cool",
-        "peak": 246,
-        "chroma": 0.0999
+        "family": "warm",
+        "peak": 66.9,
+        "chroma": 0.0596
       },
       "radius": "soft",
       "surfaces": {
-        "lightL": 0.845,
-        "darkL": 0.218
+        "lightL": 0.954,
+        "darkL": 0.18
       },
       "fonts": {
         "sans": "Oxanium, \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
@@ -1032,8 +1033,9 @@
       "tags": [
         "暖",
         "棕橙",
-        "高饱和",
-        "中性深底",
+        "中饱和",
+        "深色底",
+        "浅色底",
         "微圆",
         "无衬线字"
       ],
@@ -1152,18 +1154,18 @@
       "intent": "Sky Blue：衬线标题，圆角 1.3rem，深色模式为深底",
       "hue": {
         "family": "cool",
-        "peak": 248.4,
-        "chroma": 0.1532
+        "peak": 248.9,
+        "chroma": 0.1035
       },
       "accent": {
-        "family": "neutral",
-        "peak": 250.8,
-        "chroma": 0.0166
+        "family": "cool",
+        "peak": 230.3,
+        "chroma": 0.0346
       },
       "radius": "round",
       "surfaces": {
-        "lightL": 1,
-        "darkL": 0
+        "lightL": 0.977,
+        "darkL": 0.198
       },
       "fonts": {
         "sans": "\"Open Sans\", \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
@@ -1437,19 +1439,19 @@
       "label": "Violet Chat",
       "intent": "Violet Chat：衬线标题，圆角 0.5rem，深色模式为深底",
       "hue": {
-        "family": "warm",
-        "peak": 355.2,
-        "chroma": 0.1409
+        "family": "cool",
+        "peak": 300.6,
+        "chroma": 0.1792
       },
       "accent": {
-        "family": "warm",
-        "peak": 334.9,
-        "chroma": 0.0675
+        "family": "cool",
+        "peak": 309.2,
+        "chroma": 0.0609
       },
       "radius": "soft",
       "surfaces": {
-        "lightL": 0.975,
-        "darkL": 0.241
+        "lightL": 0.971,
+        "darkL": 0.186
       },
       "fonts": {
         "sans": "ui-sans-serif, system-ui, \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
@@ -1457,10 +1459,10 @@
         "mono": ""
       },
       "tags": [
-        "暖",
-        "玫红",
+        "冷",
+        "紫",
         "中饱和",
-        "中性深底",
+        "深色底",
         "浅色底",
         "微圆",
         "无衬线字"
@@ -1473,18 +1475,18 @@
       "intent": "Warm Clay：衬线标题，圆角 0.5rem，深色模式为深底",
       "hue": {
         "family": "warm",
-        "peak": 38.9,
-        "chroma": 0.1384
+        "peak": 45.7,
+        "chroma": 0.1226
       },
       "accent": {
         "family": "neutral",
-        "peak": 93,
-        "chroma": 0.0138
+        "peak": 63.9,
+        "chroma": 0.0276
       },
       "radius": "soft",
       "surfaces": {
-        "lightL": 0.982,
-        "darkL": 0.268
+        "lightL": 0.972,
+        "darkL": 0.238
       },
       "fonts": {
         "sans": "ui-sans-serif, system-ui, \"PingFang SC\", \"Microsoft YaHei\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
