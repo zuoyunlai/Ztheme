@@ -167,9 +167,9 @@ const Editor: React.FC<EditorProps> = ({ themePromise }) => {
         <div className="size-full">
           <ResizablePanelGroup orientation="horizontal" className="isolate">
             <ResizablePanel
-              defaultSize={30}
-              minSize={20}
-              maxSize={40}
+              defaultSize="30%"
+              minSize="20%"
+              maxSize="40%"
               className="z-1"
             >
               <div className="relative isolate flex h-full flex-1 flex-col overflow-hidden">
@@ -184,7 +184,7 @@ const Editor: React.FC<EditorProps> = ({ themePromise }) => {
                 我们补的值会被库覆盖（实测 props 与 setAttribute 都留不住）。
                 这里只给可访问名，语义值缺口记在设计文档的残留清单里。 */}
             <ResizableHandle aria-label="拖拽调整左侧编辑面板宽度" />
-            <ResizablePanel defaultSize={70}>
+            <ResizablePanel defaultSize="70%">
               <div className="flex h-full flex-col">
                 <div className="flex min-h-0 flex-1 flex-col">
                   <ActionBar />
