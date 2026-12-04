@@ -304,15 +304,16 @@ const ThemePresetSelect: React.FC<ThemePresetSelectProps> = ({
                     />
                   </div>
                 )}
-              <span className="truncate text-left font-medium capitalize">
-                {presets[currentPresetName || "default"]?.label ||
+              <span className="truncate text-left font-medium">
+                {presetNameZh(currentPresetName || "default") ||
+                  presets[currentPresetName || "default"]?.label ||
                   currentPresetName ||
                   "default"}
                 {mounted && hasUnsavedChanges() && "*"}
               </span>
               {presetNameZh(currentPresetName || "default") && (
-                <span className="text-muted-foreground truncate text-xs">
-                  {presetNameZh(currentPresetName || "default")}
+                <span className="text-muted-foreground truncate text-xs capitalize">
+                  {presets[currentPresetName || "default"]?.label || currentPresetName}
                 </span>
               )}
               {currentPresetName &&
@@ -382,12 +383,12 @@ const ThemePresetSelect: React.FC<ThemePresetSelectProps> = ({
                         >
                           <ThemeColors presetName={presetName} mode={mode} />
                           <div className="flex flex-1 items-center gap-2">
-                            <span className="line-clamp-1 text-sm font-medium capitalize">
-                              {presets[presetName]?.label || presetName}
+                            <span className="line-clamp-1 text-sm font-medium">
+                              {presetNameZh(presetName) || presets[presetName]?.label || presetName}
                             </span>
                             {presetNameZh(presetName) && (
-                              <span className="text-muted-foreground text-xs">
-                                {presetNameZh(presetName)}
+                              <span className="text-muted-foreground text-xs capitalize">
+                                {presets[presetName]?.label || presetName}
                               </span>
                             )}
                             {presets[presetName] && isThemeNew(presets[presetName]) && (
@@ -435,12 +436,12 @@ const ThemePresetSelect: React.FC<ThemePresetSelectProps> = ({
                     >
                       <ThemeColors presetName={presetName} mode={mode} />
                       <div className="flex flex-1 items-center gap-2">
-                        <span className="truncate text-sm font-medium capitalize">
-                          {presets[presetName]?.label || presetName}
+                        <span className="truncate text-sm font-medium">
+                          {presetNameZh(presetName) || presets[presetName]?.label || presetName}
                         </span>
                         {presetNameZh(presetName) && (
-                          <span className="text-muted-foreground text-xs">
-                            {presetNameZh(presetName)}
+                          <span className="text-muted-foreground text-xs capitalize">
+                            {presets[presetName]?.label || presetName}
                           </span>
                         )}
                         {presets[presetName] && isThemeNew(presets[presetName]) && (
