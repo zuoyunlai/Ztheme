@@ -66,8 +66,20 @@ type Edit = {
   ratioAfter: number;
 };
 
-const edits: Edit[] = [];
-const unfixable: string[] = [];
+/**
+ * 某些 token 同时承担两种角色，只能固定改另一侧。
+ *
+ * `primary` 既是按钮底色（白字压上来）又是链接文字色（压背景）。暗色模式下这两个要求
+ * 方向相反，没法同时满足——所以：链接那对只动 primary，按钮那对只动 primary-foreground。
+ * 结果是暗色模式的按钮变成深色字，与 shadcn 官方 dark 主题一致。
+ */
+const FORCE_TOKEN: Record<string, string> = {
+  "primary/background": "primary",
+  "primary/primary-foreground": "primary-foreground",
+};
+
+const editsByKey = new Map<string, Edit>();
+const unfixable = new Set<string>();
 
 for (const [slug, preset] of Object.entries(defaultPresets)) {
   const styles = preset.styles as unknown as Record<
@@ -78,81 +90,99 @@ for (const [slug, preset] of Object.entries(defaultPresets)) {
     const set = styles[mode];
     if (!set) continue;
     const working = { ...set };
-    for (const [fgKey, bgKey, min] of PRESET_CHECKS.pairs) {
-      const fg = working[fgKey];
-      const bg = working[bgKey];
-      if (fg === undefined && bg === undefined) continue;
-      if (fg === undefined || bg === undefined) {
-        unfixable.push(slug + " " + mode + " " + fgKey + "/" + bgKey + "（令牌缺失）");
-        continue;
+
+    // 不动点迭代：修完 primary/background 可能让主按钮那对失效，再来一轮
+    for (let pass = 0; pass < 10; pass++) {
+      let changed = 0;
+      for (const [fgKey, bgKey, min] of PRESET_CHECKS.pairs) {
+        const fg = working[fgKey];
+        const bg = working[bgKey];
+        if (fg === undefined || bg === undefined) {
+          unfixable.add(slug + " " + mode + " " + fgKey + "/" + bgKey + "（令牌缺失）");
+          continue;
+        }
+        const before = contrastRatio(fg, bg);
+        if (before === null) {
+          unfixable.add(slug + " " + mode + " " + fgKey + "/" + bgKey + "（无法判定）");
+          continue;
+        }
+        if (before >= min) continue;
+
+        const forced = FORCE_TOKEN[fgKey + "/" + bgKey];
+        const baseAttempts: { target: string; other: string }[] = PREFER_BACKGROUND.has(bgKey)
+          ? [
+              { target: bgKey, other: fgKey },
+              { target: fgKey, other: bgKey },
+            ]
+          : [
+              { target: fgKey, other: bgKey },
+              { target: bgKey, other: fgKey },
+            ];
+        const attempts: { target: string; other: string }[] = forced
+          ? [
+              { target: forced, other: forced === fgKey ? bgKey : fgKey },
+              // 亮色模式下 primary 压深对「链接」和「按钮」同向，强制目标够不到时允许退一步
+              // 改另一侧；暗色模式方向相反，退让会来回震荡，所以只认强制目标
+              ...(mode === "light"
+                ? baseAttempts.filter((attempt) => attempt.target !== forced)
+                : []),
+            ]
+          : baseAttempts;
+
+        const candidates = attempts
+          .map((attempt) => {
+            const result = push(working[attempt.target], working[attempt.other], min);
+            return result ? { ...attempt, ...result } : null;
+          })
+          .filter((c): c is { target: string; other: string; hex: string; delta: number } => c !== null);
+
+        if (!candidates.length) {
+          unfixable.add(slug + " " + mode + " " + fgKey + "/" + bgKey + "（推不动，" + before.toFixed(2) + "）");
+          continue;
+        }
+
+        const chosen = forced
+          ? candidates[0]
+          : PREFER_BACKGROUND.has(bgKey)
+            ? (candidates.find((c) => c.target === bgKey) ?? candidates[0])
+            : candidates.reduce((a, b) => (b.delta < a.delta ? b : a));
+
+        const target = chosen.target;
+        const key = slug + "|" + mode + "|" + target;
+        const previous = editsByKey.get(key);
+        working[target] = chosen.hex;
+        changed += 1;
+        editsByKey.set(key, {
+          slug,
+          mode,
+          token: target,
+          // 第一次记录时留源码里的原值；之后同一 token 被再推一次只更新 after
+          before: previous ? previous.before : set[target],
+          after: chosen.hex,
+          pair: fgKey + "/" + bgKey,
+          ratioBefore: previous ? previous.ratioBefore : before,
+          ratioAfter: contrastRatio(working[fgKey], working[bgKey]) ?? min,
+        });
       }
-      const before = contrastRatio(fg, bg);
-      if (before === null) {
-        unfixable.push(slug + " " + mode + " " + fgKey + "/" + bgKey + "（无法判定）");
-        continue;
-      }
-      if (before >= min) continue;
-
-      const preferBg = PREFER_BACKGROUND.has(bgKey);
-      // 先按偏好试一次，失败再换另一侧；两侧都不行才算修不动。注意存的是**键**。
-      const attempts: { target: string; other: string }[] = preferBg
-        ? [
-            { target: bgKey, other: fgKey },
-            { target: fgKey, other: bgKey },
-          ]
-        : [
-            { target: fgKey, other: bgKey },
-            { target: bgKey, other: fgKey },
-          ];
-
-      // 两侧都算一遍，再按策略挑：白字按钮族强制压底色，其余取视觉位移更小的那一侧。
-      const candidates = attempts
-        .map((attempt) => {
-          const result = push(working[attempt.target], working[attempt.other], min);
-          return result ? { ...attempt, ...result } : null;
-        })
-        .filter((c): c is { target: string; other: string; hex: string; delta: number } => c !== null);
-
-      if (!candidates.length) {
-        unfixable.push(slug + " " + mode + " " + fgKey + "/" + bgKey + "（推不动，" + before.toFixed(2) + "）");
-        continue;
-      }
-
-      const chosen = PREFER_BACKGROUND.has(bgKey)
-        ? (candidates.find((c) => c.target === bgKey) ?? candidates[0])
-        : candidates.reduce((a, b) => (b.delta < a.delta ? b : a));
-
-      const target = chosen.target;
-      const prev = working[target];
-      const fixed = chosen.hex;
-      working[target] = fixed;
-      const after = contrastRatio(working[fgKey], working[bgKey]) ?? min;
-      edits.push({
-        slug,
-        mode,
-        token: target,
-        before: prev,
-        after: fixed,
-        pair: fgKey + "/" + bgKey,
-        ratioBefore: before,
-        ratioAfter: after,
-      });
+      if (!changed) break;
     }
   }
 }
+
+const edits: Edit[] = [...editsByKey.values()];
 
 const write = process.argv.includes("--write");
 const changesBySlug = new Map<string, number>();
 for (const edit of edits) changesBySlug.set(edit.slug, (changesBySlug.get(edit.slug) ?? 0) + 1);
 
 console.log(
-  "[fix-preset-contrast] " + edits.length + " 处改动，涉及 " + changesBySlug.size + " 套主题；修不动 " + unfixable.length + " 处"
+  "[fix-preset-contrast] " + edits.length + " 处改动，涉及 " + changesBySlug.size + " 套主题；修不动 " + unfixable.size + " 处"
 );
 for (const byPair of groupBy(edits, (e) => e.pair)) {
   console.log("  " + byPair[0] + " × " + byPair[1].length);
 }
 
-if (unfixable.length) {
+if (unfixable.size) {
   console.error("[fix-preset-contrast] 有修不动的：");
   for (const s of unfixable) console.error("  × " + s);
   process.exit(1);

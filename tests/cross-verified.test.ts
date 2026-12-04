@@ -214,8 +214,8 @@ test("/r/check 增补 byTier 与 advisory，三桶格式不变", async () => {
     light: {
       background: "#ffffff",
       foreground: "#111111",
-      primary: "#f0f0f0",
-      "primary-foreground": "#ffffff",
+      primary: "#555555",
+      "primary-foreground": "#777777",
       input: "#eeeeee",
     },
   });

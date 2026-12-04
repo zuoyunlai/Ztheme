@@ -9,9 +9,9 @@
       "label": "Amber Minimal",
       "intent": "Amber Minimal：衬线标题，圆角 0.375rem，深色模式为深底",
       "hue": {
-        "family": "fresh",
-        "peak": 70.1,
-        "chroma": 0.1647
+        "family": "warm",
+        "peak": 58.6,
+        "chroma": 0.1371
       },
       "accent": {
         "family": "neutral",
@@ -29,8 +29,8 @@
         "mono": "JetBrains Mono, monospace"
       },
       "tags": [
-        "清新",
-        "黄",
+        "暖",
+        "棕橙",
         "中饱和",
         "中性深底",
         "浅色底",
@@ -119,7 +119,7 @@
       "hue": {
         "family": "warm",
         "peak": 348.2,
-        "chroma": 0.1809
+        "chroma": 0.1801
       },
       "accent": {
         "family": "fresh",
@@ -188,8 +188,8 @@
       "intent": "Candyland：衬线标题，圆角 0.5rem，深色模式为深底",
       "hue": {
         "family": "warm",
-        "peak": 7.1,
-        "chroma": 0.0735
+        "peak": 6.9,
+        "chroma": 0.0738
       },
       "accent": {
         "family": "fresh",
@@ -260,7 +260,7 @@
       "hue": {
         "family": "cool",
         "peak": 277.3,
-        "chroma": 0.2041
+        "chroma": 0.2045
       },
       "accent": {
         "family": "neutral",
@@ -294,8 +294,8 @@
       "intent": "Clean Slate：衬线标题，圆角 0.5rem，深色模式为深底",
       "hue": {
         "family": "cool",
-        "peak": 277.3,
-        "chroma": 0.2041
+        "peak": 277.1,
+        "chroma": 0.2046
       },
       "accent": {
         "family": "cool",
@@ -366,8 +366,8 @@
       "intent": "Cyberpunk：衬线标题，圆角 0.5rem，深色模式为深底",
       "hue": {
         "family": "warm",
-        "peak": 342.4,
-        "chroma": 0.258
+        "peak": 342.5,
+        "chroma": 0.2515
       },
       "accent": {
         "family": "cool",
@@ -511,7 +511,7 @@
       "hue": {
         "family": "fresh",
         "peak": 118.5,
-        "chroma": 0.1048
+        "chroma": 0.1047
       },
       "accent": {
         "family": "fresh",
@@ -545,8 +545,8 @@
       "intent": "Lime Mint：衬线标题，圆角 0.5rem，深色模式为深底",
       "hue": {
         "family": "fresh",
-        "peak": 160.9,
-        "chroma": 0.1302
+        "peak": 159.4,
+        "chroma": 0.1243
       },
       "accent": {
         "family": "neutral",
@@ -616,8 +616,8 @@
       "intent": "Mocha Mousse：衬线标题，圆角 0.5rem，深色模式为深底",
       "hue": {
         "family": "warm",
-        "peak": 43.7,
-        "chroma": 0.0617
+        "peak": 42.4,
+        "chroma": 0.062
       },
       "accent": {
         "family": "warm",
@@ -831,8 +831,8 @@
       "intent": "Northern Lights：衬线标题，圆角 0.5rem，深色模式为深底",
       "hue": {
         "family": "fresh",
-        "peak": 149.9,
-        "chroma": 0.152
+        "peak": 149.5,
+        "chroma": 0.1493
       },
       "accent": {
         "family": "cool",
@@ -903,8 +903,8 @@
       "intent": "Ocean Breeze：衬线标题，圆角 0.5rem，深色模式为深底",
       "hue": {
         "family": "fresh",
-        "peak": 149.6,
-        "chroma": 0.192
+        "peak": 144.2,
+        "chroma": 0.1718
       },
       "accent": {
         "family": "fresh",
@@ -924,7 +924,7 @@
       "tags": [
         "清新",
         "绿",
-        "高饱和",
+        "中饱和",
         "中性深底",
         "浅色底",
         "微圆",
@@ -939,8 +939,8 @@
       "intent": "Pastel Dreams：衬线标题，圆角 1.5rem，深色模式为深底",
       "hue": {
         "family": "cool",
-        "peak": 293.3,
-        "chroma": 0.1592
+        "peak": 293.2,
+        "chroma": 0.1586
       },
       "accent": {
         "family": "neutral",
@@ -975,8 +975,8 @@
       "intent": "Perpetuity：衬线标题，圆角 0.125rem，深色模式为深底",
       "hue": {
         "family": "cool",
-        "peak": 203.3,
-        "chroma": 0.0945
+        "peak": 204,
+        "chroma": 0.089
       },
       "accent": {
         "family": "neutral",
@@ -1011,7 +1011,7 @@
       "intent": "Pixel Hellfire：衬线标题，圆角 0.5rem，深色模式为深底",
       "hue": {
         "family": "warm",
-        "peak": 27.5,
+        "peak": 27.4,
         "chroma": 0.1887
       },
       "accent": {
@@ -1045,8 +1045,8 @@
       "intent": "Quantum Rose：衬线标题，圆角 0.5rem，深色模式为深底",
       "hue": {
         "family": "warm",
-        "peak": 360,
-        "chroma": 0.2413
+        "peak": 1,
+        "chroma": 0.2316
       },
       "accent": {
         "family": "warm",
@@ -1082,7 +1082,7 @@
       "hue": {
         "family": "warm",
         "peak": 355.9,
-        "chroma": 0.2025
+        "chroma": 0.2027
       },
       "accent": {
         "family": "warm",
@@ -1115,9 +1115,9 @@
       "label": "Sage Garden",
       "intent": "Sage Garden：衬线标题，圆角 0.35rem，深色模式为深底",
       "hue": {
-        "family": "neutral",
+        "family": "fresh",
         "peak": 155.4,
-        "chroma": 0.0299
+        "chroma": 0.0302
       },
       "accent": {
         "family": "neutral",
@@ -1135,8 +1135,8 @@
         "mono": "JetBrains Mono, Courier New, monospace"
       },
       "tags": [
-        "中性",
-        "灰",
+        "清新",
+        "绿",
         "低饱和",
         "深色底",
         "浅色底",
@@ -1295,8 +1295,8 @@
       "intent": "Sunset Horizon：衬线标题，圆角 0.625rem，深色模式为深底",
       "hue": {
         "family": "warm",
-        "peak": 34.7,
-        "chroma": 0.1641
+        "peak": 34.2,
+        "chroma": 0.1642
       },
       "accent": {
         "family": "warm",
@@ -1332,7 +1332,7 @@
       "hue": {
         "family": "warm",
         "peak": 36.4,
-        "chroma": 0.1726
+        "chroma": 0.1722
       },
       "accent": {
         "family": "neutral",
@@ -1366,8 +1366,8 @@
       "intent": "暖米色纸张底 + 衬线标题，节奏松弛，适合内容与阅读类页面",
       "hue": {
         "family": "warm",
-        "peak": 65.2,
-        "chroma": 0.0771
+        "peak": 65.7,
+        "chroma": 0.0767
       },
       "accent": {
         "family": "fresh",
@@ -1473,8 +1473,8 @@
       "intent": "Warm Clay：衬线标题，圆角 0.5rem，深色模式为深底",
       "hue": {
         "family": "warm",
-        "peak": 39,
-        "chroma": 0.1378
+        "peak": 38.9,
+        "chroma": 0.1384
       },
       "accent": {
         "family": "neutral",

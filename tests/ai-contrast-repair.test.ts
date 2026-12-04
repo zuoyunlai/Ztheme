@@ -19,6 +19,8 @@ function baseStyles(): ThemeStyles {
       "primary-foreground": "#ffffff", // 1.61:1，正是 AI 常交出来的东西
       secondary: "#f5f5f5",
       "secondary-foreground": "#111111",
+      muted: "#f5f5f5",
+      "muted-foreground": "#555555",
     },
     dark: {
       background: "#111111",
@@ -27,10 +29,12 @@ function baseStyles(): ThemeStyles {
       "card-foreground": "#ffffff",
       popover: "#111111",
       "popover-foreground": "#ffffff",
-      primary: "#333333",
-      "primary-foreground": "#ffffff",
+      primary: "#d4d4d4",
+      "primary-foreground": "#111111",
       secondary: "#222222",
       "secondary-foreground": "#ffffff",
+      muted: "#222222",
+      "muted-foreground": "#a3a3a3",
     },
   } as unknown as ThemeStyles;
 }

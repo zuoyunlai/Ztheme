@@ -89,6 +89,11 @@
       "muted-foreground",
       "popover",
       4.5
+    ],
+    [
+      "primary",
+      "background",
+      4.5
     ]
   ],
   "advisoryPairs": [
@@ -203,6 +208,7 @@
     "secondary/secondary-foreground": "control",
     "muted-foreground/background": "text",
     "muted-foreground/card": "text",
-    "muted-foreground/popover": "text"
+    "muted-foreground/popover": "text",
+    "primary/background": "text"
   }
 }
