@@ -19,12 +19,13 @@ import { checkTheme } from "./commands/check.mjs";
 import { initTheme } from "./commands/init.mjs";
 import { addTheme, listThemes, showTheme } from "./commands/themes.mjs";
 import { upgradeTheme } from "./commands/upgrade.mjs";
+import { verifyThemeCommand } from "./commands/verify.mjs";
 import { BASE, argv, cmd, die, flags } from "./runtime.mjs";
 
 // 参数白名单：拼写错误的 flag 不能被静默忽略，否则 CI 里 --strcit 也能退出 0。
 const BOOL_FLAGS = new Set([
   "help", "print", "dry-run", "strict", "check", "pr", "write", "force", "fix", "json", "quiet",
-  "explain",
+  "explain", "allow-missing", "allow-unknown",
 ]);
 // lock/rules 的值可省略（省略时取默认锁文件或位置参数），其余带值参数必须给值。
 const VALUE_FLAGS = new Set(["out", "patch", "dir", "file", "theme", "max-warnings", "token"]);
@@ -33,6 +34,7 @@ const COMMAND_FLAGS = {
   add: ["out", "print", "patch", "dry-run"],
   init: ["dir"],
   check: ["strict", "file", "lock", "rules", "a11y"],
+  verify: ["allow-missing", "allow-unknown"],
   upgrade: ["check", "pr", "lock", "strict", "write", "force", "file"],
   audit: ["json", "quiet", "fix", "write", "theme", "max-warnings", "explain", "token"],
   list: [],
@@ -68,6 +70,7 @@ const COMMANDS = {
   init: initTheme,
   upgrade: upgradeTheme,
   check: checkTheme,
+  verify: verifyThemeCommand,
   audit: auditTheme,
 };
 
@@ -97,6 +100,9 @@ const main = async () => {
                                     与锁文件比对站点当前主题：列出令牌增删改与对比度影响（--strict 判失败）
   ztheme upgrade --pr [--write] [--force]
                                     按站点当前版本生成本地升级分支（默认 dry-run；不 push、不合入）
+  ztheme verify <slug> [--allow-missing] [--allow-unknown]
+                                    拉站点已发布验证结论并本地复算比对；两者一致才 PASS。
+                                    --allow-missing 无结论时跳过；--allow-unknown 容忍无法判定的配对
   ztheme audit [path] [--json] [--theme <slug>] [--max-warnings <n>] [--quiet]
   ztheme audit [path] --fix [--write]    打印可审阅的 patch；--write 才落盘
   ztheme audit [path] --explain [--token <PAT>]  让站点 AI 解释发现（只读，不写盘）
