@@ -10,7 +10,7 @@
     "curatedRules": 3,
     "derivedRules": 39,
     "assertions": 253,
-    "contrastPairs": 5,
+    "contrastPairs": 11,
     "apcaRoles": 4,
     "deprecatedPresets": 0,
     "aliases": 0,
@@ -19,10 +19,10 @@
     "matchCases": 9
   },
   "snapshots": {
-    "utils/theme-presets.ts": "67470cbe3eab019ed00ffdd55f74814a7b3a696073bad7945f06ef3f52e47b6e",
+    "utils/theme-presets.ts": "0a8d85f3e1195be39050abb12027abbd8c2b4e3f8d223cc8940e976e8cc46c36",
     "data/preset-rules.json": "706aea6c5f0ea178e15dfe03cf9945fd954cf00af18efe896284f9122f94a5f7",
-    "data/preset-checks.json": "a47ae22b4f771647dcab28cfe2e3e59ca154052f2a779361273b10f00a0160e5",
-    "data/preset-index.json": "eceefab1c30a37a778ecdded94fb929a09947657ed77e07355b7a92496451b34",
+    "data/preset-checks.json": "533fef982c5f1476cb11d939234247a5740c5593eb25b6008c6e7777bdee7b41",
+    "data/preset-index.json": "7eb109f8841f72a6364b5dbe63f98ea0b85721055bb1307815ab8999e0451913",
     "data/preset-licenses.json": "c9e6728cb61eea52b715c7639c5aa93ea90a7e22b0db16e22db20db166538c5b",
     "data/upstream-palettes.json": "cc007d5cd65053c09d511b8ce7a281ecbe1d259492bc2dd8235a56b975c8be12",
     "data/preset-lifecycle.json": "bab7342f5fff8888c1efd7ef7b870c5e80892cdddf35a8aba3be974ad6547c6b",

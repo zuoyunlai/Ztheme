@@ -17,11 +17,11 @@
  */
 import * as culori from "culori";
 
-import { PRESET_CHECKS } from "./preset-rules";
+import { PRESET_CHECKS, contrastTierOf, type ContrastTier } from "./preset-rules";
 
 export type ContrastPair = [foreground: string, background: string, min: number];
 
-export type ContrastReport = {
+export type ContrastBucket = {
   /** 低于边界（默认 2.6）：真读不清，值得修 */
   fails: string[];
   /** 边界到阈值之间：肉眼基本看不出，仅提示 */
@@ -29,6 +29,11 @@ export type ContrastReport = {
   /** 无法判定的配对（缺值 / 不支持的颜色写法 / 半透明）：既不算通过也不算失败 */
   unknown: string[];
 };
+
+export type ContrastReport = ContrastBucket;
+
+/** 分档明细：只有 text / control 两档进契约；nontext 走 advisoryPairs。 */
+export type ContrastTierBuckets = Record<"text" | "control", ContrastBucket>;
 
 export type ContrastOutcome = "pass" | "warn" | "fail" | "unknown" | "skip";
 
@@ -44,6 +49,8 @@ export type ContrastItem = {
   ratio: number | null;
   min: number;
   boundary: number;
+  /** text / control：该配对属于契约的哪一档 */
+  tier: ContrastTier;
   outcome: ContrastOutcome;
   reason?: string;
 };
@@ -126,14 +133,17 @@ function evaluateSets(
   vars: TokenSet,
   pairs: ContrastPair[],
   boundary: number,
-  buckets: { fails: string[]; warns: string[]; unknown: string[] },
+  buckets: ContrastBucket,
+  tierBuckets: ContrastTierBuckets,
   items: ContrastItem[]
 ) {
   for (const [fg, bg, min] of pairs) {
+    const tier = contrastTierOf(fg, bg, min);
+    const tierBucket = tier === "control" ? tierBuckets.control : tierBuckets.text;
     // 这一档根本没声明这对令牌（例如品牌只覆盖了 light）：整档跳过，不算「无法判定」。
     // 只有「声明了一半」才是真正判定不了，进 unknown。
     if (!(fg in vars) && !(bg in vars)) {
-      items.push({ scope, fg, bg, ratio: null, min, boundary, outcome: "skip", reason: "该配对在本档未声明" });
+      items.push({ scope, fg, bg, ratio: null, min, boundary, tier, outcome: "skip", reason: "该配对在本档未声明" });
       continue;
     }
     const ratio = contrastRatio(vars[fg], vars[bg]);
@@ -142,24 +152,32 @@ function evaluateSets(
         (r) => r !== "无法解析的颜色"
       );
       const why = Array.from(new Set(reasons.length ? reasons : ["无法解析的颜色"])).join("、");
-      buckets.unknown.push(`${scope} ${fg}/${bg}（${why}）`);
-      items.push({ scope, fg, bg, ratio: null, min, boundary, outcome: "unknown", reason: why });
+      const label = `${scope} ${fg}/${bg}（${why}）`;
+      buckets.unknown.push(label);
+      tierBucket.unknown.push(label);
+      items.push({ scope, fg, bg, ratio: null, min, boundary, tier, outcome: "unknown", reason: why });
       continue;
     }
     const label = `${scope} ${fg}/${bg}=${ratio.toFixed(2)}`;
     if (min >= 4.5 && ratio < min) {
-      buckets.fails.push(`${label} < ${min}（正文级）`);
-      items.push({ scope, fg, bg, ratio, min, boundary, outcome: "fail", reason: `低于正文级阈值 ${min}` });
+      const line = `${label} < ${min}（正文级）`;
+      buckets.fails.push(line);
+      tierBucket.fails.push(line);
+      items.push({ scope, fg, bg, ratio, min, boundary, tier, outcome: "fail", reason: `低于正文级阈值 ${min}` });
     } else if (ratio < min) {
       if (ratio < boundary) {
-        buckets.fails.push(`${label} < ${boundary}`);
-        items.push({ scope, fg, bg, ratio, min, boundary, outcome: "fail", reason: `低于边界 ${boundary}` });
+        const line = `${label} < ${boundary}`;
+        buckets.fails.push(line);
+        tierBucket.fails.push(line);
+        items.push({ scope, fg, bg, ratio, min, boundary, tier, outcome: "fail", reason: `低于边界 ${boundary}` });
       } else {
-        buckets.warns.push(`${label}（${boundary}–${min} 边界）`);
-        items.push({ scope, fg, bg, ratio, min, boundary, outcome: "warn", reason: `处于 ${boundary}–${min} 边界` });
+        const line = `${label}（${boundary}–${min} 边界）`;
+        buckets.warns.push(line);
+        tierBucket.warns.push(line);
+        items.push({ scope, fg, bg, ratio, min, boundary, tier, outcome: "warn", reason: `处于 ${boundary}–${min} 边界` });
       }
     } else {
-      items.push({ scope, fg, bg, ratio, min, boundary, outcome: "pass" });
+      items.push({ scope, fg, bg, ratio, min, boundary, tier, outcome: "pass" });
     }
   }
 }
@@ -179,29 +197,33 @@ export function evaluateThemeContrast(
 }
 
 /**
- * 与 evaluateThemeContrast 同一次遍历，额外返回逐条结构化明细。
+ * 与 evaluateThemeContrast 同一次遍历，额外返回逐条结构化明细与分档桶。
  *
  * 审计页需要「哪一对、比值多少、阈值多少」；三个桶的字符串是既有对外契约，
- * 不能为了明细去改格式，所以在这里把两者一起产出。
+ * 不能为了明细去改格式，所以在这里把三者一起产出。
  */
 export function evaluateThemeContrastDetailed(
   styles: StylesLike,
   pairs: ContrastPair[],
   boundary = 2.6
-): { report: ContrastReport; items: ContrastItem[] } {
-  const buckets = { fails: [] as string[], warns: [] as string[], unknown: [] as string[] };
+): { report: ContrastReport; items: ContrastItem[]; byTier: ContrastTierBuckets } {
+  const buckets: ContrastBucket = { fails: [], warns: [], unknown: [] };
+  const byTier: ContrastTierBuckets = {
+    text: { fails: [], warns: [], unknown: [] },
+    control: { fails: [], warns: [], unknown: [] },
+  };
   const items: ContrastItem[] = [];
 
-  evaluateSets("light", styles?.light ?? {}, pairs, boundary, buckets, items);
-  evaluateSets("dark", styles?.dark ?? {}, pairs, boundary, buckets, items);
+  evaluateSets("light", styles?.light ?? {}, pairs, boundary, buckets, byTier, items);
+  evaluateSets("dark", styles?.dark ?? {}, pairs, boundary, buckets, byTier, items);
 
   for (const [brandId, brand] of Object.entries(styles?.brands ?? {})) {
     if (!brand) continue;
-    evaluateSets(`brand:${brandId} light`, brand.light ?? {}, pairs, boundary, buckets, items);
-    evaluateSets(`brand:${brandId} dark`, brand.dark ?? {}, pairs, boundary, buckets, items);
+    evaluateSets(`brand:${brandId} light`, brand.light ?? {}, pairs, boundary, buckets, byTier, items);
+    evaluateSets(`brand:${brandId} dark`, brand.dark ?? {}, pairs, boundary, buckets, byTier, items);
   }
 
-  return { report: buckets, items };
+  return { report: buckets, items, byTier };
 }
 
 /**

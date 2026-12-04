@@ -37,7 +37,8 @@ export const defaultLightThemeStyles = {
   secondary: "oklch(0.97 0 0)",
   "secondary-foreground": "oklch(0.205 0 0)",
   muted: "oklch(0.97 0 0)",
-  "muted-foreground": "oklch(0.556 0 0)",
+  // 4.5 契约：原 0.556 对 muted 只有 4.34，压到 0.547 得 4.505（见 data/preset-checks.json）
+  "muted-foreground": "oklch(0.547 0 0)",
   accent: "oklch(0.97 0 0)",
   "accent-foreground": "oklch(0.205 0 0)",
   destructive: "oklch(0.577 0.245 27.325)",
@@ -91,7 +92,8 @@ export const defaultDarkThemeStyles = {
   "muted-foreground": "oklch(0.708 0 0)",
   accent: "oklch(0.371 0 0)",
   "accent-foreground": "oklch(0.985 0 0)",
-  destructive: "oklch(0.704 0.191 22.216)",
+  // 4.5 契约：原 0.704 对白字只有 2.75，压到 0.581 得 4.502
+  destructive: "oklch(0.581 0.191 22.216)",
   "destructive-foreground": "oklch(0.985 0 0)",
   border: "oklch(0.275 0 0)", // in place of oklch(1 0 0 / 10%)
   input: "oklch(0.325 0 0)", // in place of oklch(1 0 0 / 15%)

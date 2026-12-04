@@ -1,32 +1,53 @@
 {
-  "$comment": "对比度检查的唯一真源：scripts/check-presets.mjs（门禁）、utils/preset-rules.ts（/r/themes/[id]/rules 的 checks 字段）、cli 共用。改这里就等于改三者。",
+  "$comment": "对比度检查的唯一真源：scripts/check-presets.ts（门禁）、utils/preset-rules.ts（/r/themes/[id]/rules 的 checks 字段）、cli 共用。改这里就等于改三者。pairs 是 verified 集（text + control），advisoryPairs 是非文本档，只进 advisory，不进 verified。",
+  "version": 2,
   "boundary": 2.6,
+  "tiers": {
+    "text": { "min": 4.5, "verified": true, "wcag": "1.4.3 小文本" },
+    "control": { "min": 3, "verified": true, "wcag": "1.4.3 大文本 / 1.4.11 控件标签" },
+    "nontext": { "min": 3, "verified": false, "wcag": "1.4.11 控件可识别边界" }
+  },
   "pairs": [
-    [
-      "background",
-      "foreground",
-      4.5
-    ],
-    [
-      "card",
-      "card-foreground",
-      4.5
-    ],
-    [
-      "popover",
-      "popover-foreground",
-      4.5
-    ],
-    [
-      "primary",
-      "primary-foreground",
-      3
-    ],
-    [
-      "secondary",
-      "secondary-foreground",
-      3
-    ]
+    ["background", "foreground", 4.5],
+    ["card", "card-foreground", 4.5],
+    ["popover", "popover-foreground", 4.5],
+    ["muted-foreground", "muted", 4.5],
+    ["accent-foreground", "accent", 4.5],
+    ["destructive-foreground", "destructive", 4.5],
+    ["sidebar-foreground", "sidebar", 4.5],
+    ["sidebar-primary-foreground", "sidebar-primary", 4.5],
+    ["sidebar-accent-foreground", "sidebar-accent", 4.5],
+    ["primary", "primary-foreground", 3],
+    ["secondary", "secondary-foreground", 3]
+  ],
+  "advisoryPairs": [
+    {
+      "id": "input-boundary",
+      "tier": "nontext",
+      "any": [
+        ["input", "background", 3],
+        ["border", "background", 3]
+      ],
+      "note": "输入框靠 3:1 的填充或 3:1 的边框识别，二者其一即可"
+    },
+    {
+      "id": "ring-focus",
+      "tier": "nontext",
+      "any": [["ring", "background", 3]],
+      "note": "焦点环与页面底色的对比"
+    },
+    {
+      "id": "primary-surface",
+      "tier": "nontext",
+      "any": [["primary", "background", 3]],
+      "note": "主色按钮面与页面底色"
+    },
+    {
+      "id": "destructive-surface",
+      "tier": "nontext",
+      "any": [["destructive", "background", 3]],
+      "note": "危险色按钮面与页面底色"
+    }
   ],
   "apca": {
     "$comment": "APCA 第二道门（C3-c）：WCAG 放行但感知对比度不足的配对只告警，不阻断。阈值随字重/字号变化，roles 是缺省近似，真需要精确时按角色查表。",

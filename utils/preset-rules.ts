@@ -43,9 +43,24 @@ export const PRESET_RULES = curatedRulesJson as Record<string, PresetRuleEntry>;
  */
 export type ApcaRole = { id: string; weight?: number; sizePx?: number; mono?: boolean; minLc: number };
 
+/** 契约分档：text / control 进 verified，nontext 只进 advisory（见 data/preset-checks.json 的 tiers）。 */
+export type ContrastTier = "text" | "control" | "nontext";
+
+/** 非文本档：`any` 是或逻辑——任一子项达标即算可识别（1.4.11 判的是「控件能否被识别」）。 */
+export type AdvisoryPair = {
+  id: string;
+  tier?: ContrastTier;
+  any: [foreground: string, background: string, min: number][];
+  note?: string;
+};
+
 export const PRESET_CHECKS = presetChecksJson as unknown as {
+  version?: number;
   boundary: number;
   pairs: [string, string, number][];
+  tiers?: Record<ContrastTier, { min: number; verified: boolean; wcag?: string }>;
+  pairTier?: Record<string, ContrastTier>;
+  advisoryPairs?: AdvisoryPair[];
   apca?: {
     version?: string;
     minLc?: number;
@@ -54,11 +69,32 @@ export const PRESET_CHECKS = presetChecksJson as unknown as {
   };
 };
 
-/** 正文级阈值（配对里最高的 min）；提示词与面板自查都从这里取，避免第二处字面量。 */
-export const CONTRAST_TEXT_MIN = Math.max(...PRESET_CHECKS.pairs.map((pair) => pair[2]));
+/**
+ * 某个配对属于哪一档：`pairTier` 显式覆盖优先，否则按阈值推断。
+ *
+ * 推断规则只服务「没写进 pairTier」的配对；真要改分档就改 JSON，别改这里。
+ */
+export function contrastTierOf(fg: string, bg: string, min: number): ContrastTier {
+  const declared = PRESET_CHECKS.pairTier?.[fg + "/" + bg];
+  if (declared) return declared;
+  return min >= 4.5 ? "text" : "control";
+}
 
-/** 控件级阈值（配对里最低的 min）。 */
-export const CONTRAST_UI_MIN = Math.min(...PRESET_CHECKS.pairs.map((pair) => pair[2]));
+/** 该档是否计入 verified；JSON 没写 tiers 时退回「非 nontext 即 verified」。 */
+export function isVerifiedTier(tier: ContrastTier): boolean {
+  return PRESET_CHECKS.tiers?.[tier]?.verified ?? tier !== "nontext";
+}
+
+/** 非文本档的配对表（只进 advisory，不进 verified）。 */
+export const ADVISORY_PAIRS: AdvisoryPair[] = PRESET_CHECKS.advisoryPairs ?? [];
+
+/** 正文级阈值（text 档）；提示词与面板自查都从这里取，避免第二处字面量。 */
+export const CONTRAST_TEXT_MIN =
+  PRESET_CHECKS.tiers?.text?.min ?? Math.max(...PRESET_CHECKS.pairs.map((pair) => pair[2]));
+
+/** 控件级阈值（control 档）。 */
+export const CONTRAST_UI_MIN =
+  PRESET_CHECKS.tiers?.control?.min ?? Math.min(...PRESET_CHECKS.pairs.map((pair) => pair[2]));
 
 type StylesLike = { light?: Record<string, unknown>; dark?: Record<string, unknown> } | undefined;
 

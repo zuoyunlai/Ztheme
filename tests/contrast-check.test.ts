@@ -12,15 +12,20 @@ test("同色对比度是 1", () => {
   assert.equal(Math.round(contrastRatio("#4f46e5", "#4f46e5") ?? 0), 1);
 });
 
-test("summarizeThemeContrast：干净预设不报警，边界预设只给 warn", () => {
-  const clean = (defaultPresets as Record<string, { styles: never }>)["modern-minimal"].styles;
-  const cleanReport = summarizeThemeContrast(clean);
-  assert.deepEqual(cleanReport.fails, []);
-  assert.deepEqual(cleanReport.warns, []);
-  const borderline = (defaultPresets as Record<string, { styles: never }>)["twitter"].styles;
-  const borderlineReport = summarizeThemeContrast(borderline);
-  assert.deepEqual(borderlineReport.fails, []);
-  assert.ok(borderlineReport.warns.length > 0);
+test("内置预设全部无失败：42 套都过 11 组契约", () => {
+  for (const [slug, preset] of Object.entries(defaultPresets)) {
+    const report = summarizeThemeContrast((preset as { styles: never }).styles);
+    assert.deepEqual(report.fails, [], slug + " 仍有失败：" + report.fails.join("；"));
+  }
+});
+
+test("边界预设只给 warn：2.6–3.0 的控件配对不进 fails", () => {
+  // 白字压 #9a9a9a ≈ 2.8:1，正落在边界里
+  const report = summarizeThemeContrast({
+    light: { primary: "#9a9a9a", "primary-foreground": "#ffffff" },
+  });
+  assert.deepEqual(report.fails, []);
+  assert.equal(report.warns.length, 1, report.warns.join("；"));
 });
 
 test("C3-a 修过的 5 对现在都过 4.5", () => {

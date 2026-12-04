@@ -21,10 +21,15 @@ import { join } from "node:path";
 
 import { apcaLc, minLcForPair } from "./lib/apca.mjs";
 import { contrastRatio, unknownReason } from "../utils/contrast-check";
+import { evaluateAdvisoryPair } from "../utils/contrast-nontext";
+import type { AdvisoryPair, ContrastTier } from "../utils/preset-rules";
 
 type Checks = {
   boundary?: number;
+  tiers?: Record<string, { min: number; verified: boolean }>;
   pairs: [string, string, number][];
+  pairTier?: Record<string, ContrastTier>;
+  advisoryPairs?: AdvisoryPair[];
   apca?: { minLc?: number; roles?: Record<string, number>; pairRoles?: Record<string, string> };
 };
 
@@ -44,6 +49,8 @@ const c3Unknown: string[] = [];
 // C3-c：APCA 第二道门。阈值真源是 preset-checks.json 的 apca 段。
 const APCA_MIN_LC = CHECKS.apca?.minLc ?? 60;
 const c3Apca: string[] = [];
+// C3-n：非文本 1.4.11（只告警，不进 verified）
+const c3NonText: string[] = [];
 
 const isKebab = (s: string) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(s);
 // 非颜色令牌：字体、字距、圆角、间距、阴影（letter-spacing 属字距一族）
@@ -136,10 +143,22 @@ for (const name of onDisk) {
         }
         continue;
       }
+      const tier: ContrastTier = CHECKS.pairTier?.[fg + "/" + bg] ?? (min >= 4.5 ? "text" : "control");
       const label3 = name + "（" + mode + "）：" + fg + "/" + bg + "=" + ratio.toFixed(2);
-      if (min >= 4.5) { c3MustFix.push(label3 + " < " + min + "（正文级）"); continue; }
-      if (ratio < C3_BOUNDARY) c3MustFix.push(label3 + " < " + C3_BOUNDARY);
+      if (tier === "text") {
+        c3MustFix.push(label3 + " < " + min + "（正文级）");
+        continue;
+      }
+      if (ratio < C3_BOUNDARY) c3MustFix.push(label3 + " < " + C3_BOUNDARY + "（控件级）");
       else c3Border.push(label3 + "（" + C3_BOUNDARY + "–" + min + "）");
+    }
+
+    // C3-n：非文本 1.4.11，或逻辑（任一子项达标即算可识别）
+    for (const pair of CHECKS.advisoryPairs ?? []) {
+      const item = evaluateAdvisoryPair(mode, styles as Record<string, unknown>, pair);
+      if (item.outcome === "fail" || item.outcome === "unknown") {
+        c3NonText.push(name + "（" + mode + "）：" + pair.id + " " + item.detail + "（" + item.outcome + "）");
+      }
     }
   }
 }
@@ -150,16 +169,21 @@ for (const [k, n] of Object.entries(softC1)) {
 
 console.log("[check:presets] 检查 " + onDisk.size + " 个主题文件（" + THEMES_DIR + "）");
 if (c3MustFix.length) {
-  console.log("[check:presets] C3-a 建议修 " + c3MustFix.length + " 条（对比度 < " + C3_BOUNDARY + "）：");
+  console.log("[check:presets] C3-a 建议修 " + c3MustFix.length + " 条（正文级 < 4.5 / 控件级 < " + C3_BOUNDARY + "）：");
   for (const s of c3MustFix) console.log("  × " + s);
 }
 if (c3Border.length) {
-  console.log("[check:presets] C3-b 边界 " + c3Border.length + " 条（" + C3_BOUNDARY + "–3.0，肉眼基本看不出）：");
+  console.log("[check:presets] C3-b 边界 " + c3Border.length + " 条（控件级 " + C3_BOUNDARY + "–3.0，肉眼基本看不出）：");
   for (const s of c3Border) console.log("  · " + s);
 }
 if (c3Apca.length) {
   console.log("[check:presets] C3-c APCA 未达正文级 " + c3Apca.length + " 条（WCAG 已放行，|Lc| < " + APCA_MIN_LC + "，只告警）：");
   for (const s of c3Apca) console.log("  · " + s);
+}
+if (c3NonText.length) {
+  console.log("[check:presets] C3-n 非文本未达 3:1 " + c3NonText.length + " 条（1.4.11，或逻辑，只告警，不进 verified）：");
+  for (const s of c3NonText.slice(0, 20)) console.log("  · " + s);
+  if (c3NonText.length > 20) console.log("  · …另有 " + (c3NonText.length - 20) + " 条");
 }
 if (c3Unknown.length) {
   console.log("[check:presets] C3-u 无法判定 " + c3Unknown.length + " 条（不算通过，请改用可解析的颜色写法）：");
@@ -179,5 +203,5 @@ if (hard.length) {
 }
 console.log(
   "[check:presets] 通过（阻断 0 条；C3-a " + c3MustFix.length + " 条 / C3-b " + c3Border.length +
-    " 条 / C3-c " + c3Apca.length + " 条 / C3-u " + c3Unknown.length + " 条）"
+    " 条 / C3-c " + c3Apca.length + " 条 / C3-n " + c3NonText.length + " 条 / C3-u " + c3Unknown.length + " 条）"
 );

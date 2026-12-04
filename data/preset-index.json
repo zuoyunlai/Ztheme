@@ -1,7 +1,7 @@
 {
   "$comment": "由 scripts/gen-preset-index.ts 从 utils/theme-presets.ts 与 data/preset-rules.json 派生，勿手改。用途：AI 生成前的候选检索（utils/preset-match.ts）。",
   "schemaVersion": 1,
-  "verifiedAt": "2026-11-28",
+  "verifiedAt": "2026-12-04",
   "count": 42,
   "items": [
     {
@@ -228,8 +228,8 @@
       },
       "accent": {
         "family": "cool",
-        "peak": 235.4,
-        "chroma": 0.1448
+        "peak": 241.3,
+        "chroma": 0.1315
       },
       "radius": "sharp",
       "surfaces": {
@@ -478,8 +478,8 @@
       },
       "accent": {
         "family": "cool",
-        "peak": 245.7,
-        "chroma": 0.0993
+        "peak": 246,
+        "chroma": 0.0999
       },
       "radius": "soft",
       "surfaces": {
@@ -579,8 +579,8 @@
       "intent": "Kodama Grove：衬线标题，圆角 0.425rem，深色模式为深底",
       "hue": {
         "family": "fresh",
-        "peak": 118.9,
-        "chroma": 0.105
+        "peak": 118.4,
+        "chroma": 0.1048
       },
       "accent": {
         "family": "fresh",
@@ -619,8 +619,8 @@
       },
       "accent": {
         "family": "fresh",
-        "peak": 117.4,
-        "chroma": 0.0642
+        "peak": 117.1,
+        "chroma": 0.0629
       },
       "radius": "soft",
       "surfaces": {
@@ -938,8 +938,8 @@
       "intent": "Pastel Dreams：衬线标题，圆角 1.5rem，深色模式为深底",
       "hue": {
         "family": "cool",
-        "peak": 293.5,
-        "chroma": 0.1592
+        "peak": 293.4,
+        "chroma": 0.159
       },
       "accent": {
         "family": "neutral",
@@ -1194,8 +1194,8 @@
       },
       "accent": {
         "family": "cool",
-        "peak": 234,
-        "chroma": 0.0714
+        "peak": 234.6,
+        "chroma": 0.0718
       },
       "radius": "soft",
       "surfaces": {
@@ -1365,8 +1365,8 @@
       "intent": "Twitter：衬线标题，圆角 1.3rem，深色模式为深底",
       "hue": {
         "family": "cool",
-        "peak": 245,
-        "chroma": 0.1606
+        "peak": 245.1,
+        "chroma": 0.1609
       },
       "accent": {
         "family": "neutral",
