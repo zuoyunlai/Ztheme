@@ -1,6 +1,6 @@
 {
   "$comment": "真机无障碍审计基线。由 npm run a11y:baseline 从 reports/a11y 合并；只记计数与规则 id。主题维度跑 42 套 × 亮暗（color-contrast / target-size），站点维度跑 8 条核心路由（全量 axe）。",
-  "generatedAt": "2026-12-04T13:37:47.798Z",
+  "generatedAt": "2026-12-04T14:18:16.344Z",
   "themes": {
     "amber-minimal": {
       "nodes": 0,
@@ -501,8 +501,8 @@
       ]
     },
     "/themes/modern-minimal": {
-      "status": 404,
-      "skipped": "404：主题 slug 不存在（并发改名期间常见）",
+      "status": 200,
+      "skipped": null,
       "nodes": 0,
       "rules": []
     },

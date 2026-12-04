@@ -5,6 +5,10 @@ import { PageViewBeacon } from "@/components/page-view-beacon";
 import ThemeView from "@/components/theme-view";
 import { verifyTheme } from "@/utils/theme-verified";
 import { Metadata } from "next";
+import type { Theme, ThemeStyles } from "@/types/theme";
+import { resolveSlug } from "@/utils/preset-lifecycle";
+import { presetDisplayName } from "@/utils/preset-names";
+import { defaultPresets } from "@/utils/theme-presets";
 
 interface ThemePageProps {
   params: Promise<{
@@ -12,10 +16,42 @@ interface ThemePageProps {
   }>;
 }
 
+
+/**
+ * 详情页取数：**先内置预设，再查库**。
+ *
+ * 这里原先直接调 getViewableTheme，而它只查库（已发布或本人草稿），
+ * 于是 /themes/<preset> 一直 404——审计页、卡片、徽章、/rules 都是「预设优先」，
+ * 只有详情页漏了这一步。预设不是数据库行，这里现场构造一个只读 Theme。
+ */
+async function loadTheme(rawId: string): Promise<Theme | null> {
+  const slug = resolveSlug(rawId.replace(/\.json$/, ""));
+  const preset = defaultPresets[slug];
+  if (preset) {
+    const epoch = new Date(0);
+    return {
+      id: slug,
+      userId: "preset",
+      name: presetDisplayName(slug, preset.label),
+      styles: preset.styles as ThemeStyles,
+      createdAt: epoch,
+      updatedAt: epoch,
+    };
+  }
+
+  try {
+    return await getViewableTheme(slug);
+  } catch (error) {
+    // 不要用 instanceof：跨 bundle 时类身份会变（见下方页面里的同类注释）
+    if ((error as { name?: string })?.name === "ThemeNotFoundError") return null;
+    throw error;
+  }
+}
+
 export async function generateMetadata({ params }: ThemePageProps): Promise<Metadata> {
   const { themeId } = await params;
   const [theme, communityData] = await Promise.all([
-    getViewableTheme(themeId).catch(() => null),
+    loadTheme(themeId),
     getCommunityDataForTheme(themeId),
   ]);
 
@@ -60,10 +96,7 @@ export default async function ThemePage({ params }: ThemePageProps) {
   // 两个坑：① 不要用 instanceof——服务端模块可能被打进多个 bundle，类身份会变，
   // 判断失败就把 ThemeNotFoundError 当普通异常抛进 error boundary；
   // ② 不要在 promise 的 catch 里调 notFound()——它抛出的是控制流信号，必须在同步位置抛。
-  const themePromise = getViewableTheme(themeId).catch((error) => {
-    if ((error as { name?: string })?.name === "ThemeNotFoundError") return null;
-    throw error;
-  });
+  const themePromise = loadTheme(themeId);
   const communityPromise = getCommunityDataForTheme(themeId);
 
   const theme = await themePromise;

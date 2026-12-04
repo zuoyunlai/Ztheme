@@ -65,6 +65,7 @@ async function withFakeSite(fn: (base: string) => Promise<void>) {
   try {
     await fn("http://127.0.0.1:" + port);
   } finally {
+    server.closeAllConnections?.();
     await new Promise<void>((r) => server.close(() => r()));
   }
 }
@@ -89,7 +90,12 @@ function runCli(base: string, args: string[], cwd = process.cwd()): Promise<RunR
     let stdout = "";
     child.stdout.on("data", (c) => (stdout += c));
     child.stderr.on("data", (c) => (stdout += c));
-    child.on("close", (code) => resolve({ code, stdout }));
+    // 看门狗：子进程卡住时杀掉并回 -1，让用例失败得明确，而不是把整套拖住
+    const watchdog = setTimeout(() => child.kill("SIGKILL"), 30_000);
+    child.on("close", (code) => {
+      clearTimeout(watchdog);
+      resolve({ code, stdout });
+    });
   });
 }
 

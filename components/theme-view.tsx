@@ -175,7 +175,12 @@ export default function ThemeView({ theme, communityData, verification }: ThemeV
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
             {communityData && <LikeButton communityData={communityData} />}
-            <Button variant="outline" size="icon" onClick={toggleTheme}>
+            <Button
+              aria-label={currentMode === "dark" ? "切换到浅色模式" : "切换到深色模式"}
+              variant="outline"
+              size="icon"
+              onClick={toggleTheme}
+            >
               {currentMode === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
             </Button>
             <CodeButton variant="outline" size="default" onClick={() => setCodePanelOpen(true)} />

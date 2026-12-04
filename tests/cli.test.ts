@@ -88,6 +88,7 @@ async function withFakeSite(
   try {
     await fn("http://127.0.0.1:" + port);
   } finally {
+    server.closeAllConnections?.();
     await new Promise<void>((r) => server.close(() => r()));
   }
 }
@@ -107,7 +108,12 @@ function runCli(
     let stdout = "";
     child.stdout.on("data", (c) => (stdout += c));
     child.stderr.on("data", (c) => (stdout += c));
-    child.on("close", (code) => resolve({ code, stdout }));
+    // 看门狗：子进程卡住时杀掉并回 -1，让用例失败得明确，而不是把整套拖住
+    const watchdog = setTimeout(() => child.kill("SIGKILL"), 30_000);
+    child.on("close", (code) => {
+      clearTimeout(watchdog);
+      resolve({ code, stdout });
+    });
   });
 }
 
@@ -170,6 +176,7 @@ test("站点首次连接失败会有限重试，而不是直接判失败", async
     assert.equal(run.code, 0, run.stdout);
     assert.ok(calls >= 2, "应至少重试一次");
   } finally {
+    server.closeAllConnections?.();
     await new Promise<void>((r) => server.close(() => r()));
   }
 });
@@ -356,6 +363,7 @@ test("站点没返回 cjk 时明确提示跳过，而不是静默当成通过", 
     assert.equal(run.code, 1, "旧站点没判 CJK，strict 必须失败");
     assert.match(run.stdout, /CJK 判定.*站点版本过旧|站点版本过旧.*CJK/);
   } finally {
+    server.closeAllConnections?.();
     await new Promise<void>((r) => server.close(() => r()));
   }
 });
@@ -599,6 +607,7 @@ test("audit --explain 带令牌把发现发给站点并打印解释", async () =
     assert.ok(res.stdout.includes("命中 1 条漂移"), res.stdout);
     assert.ok(res.stdout.includes("换成 bg-primary"), res.stdout);
   } finally {
+    server.closeAllConnections?.();
     await new Promise<void>((r) => server.close(() => r()));
   }
 });
