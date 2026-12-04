@@ -59,12 +59,27 @@ test("索引带出许可，且与内置台账同源；台账漏登记时兜底 u
   assert.equal(injected.items[0].license, "unknown");
 });
 
-test("索引带 verified 标记，结论与 verifyTheme 一致", () => {
+test("索引带 verified 三态标记，结论与 verifyTheme 同源", () => {
   const index = buildThemeIndex("https://ztheme.example.com");
   for (const item of index.items) {
-    assert.equal(typeof item.verified, "boolean", item.slug);
+    // V2 起是三态（verified / failing / unverified），不再是布尔
+    assert.ok(
+      ["verified", "failing", "unverified"].includes(item.verified),
+      item.slug + " → " + String(item.verified)
+    );
     const preset = defaultPresets[item.slug];
-    const expected = verifyTheme(item.slug, preset.label ?? item.slug, preset.styles as never).ok;
+    const report = verifyTheme(item.slug, preset.label ?? item.slug, preset.styles as never);
+    const failures =
+      report.contrast.fails.length +
+      report.rules.failed.length +
+      (report.cjk.ok ? 0 : 1);
+    const expected = report.ok
+      ? "verified"
+      : failures > 0
+        ? "failing"
+        : report.contrast.unknown.length > 0
+          ? "unverified"
+          : "failing";
     assert.equal(item.verified, expected, item.slug);
   }
 });

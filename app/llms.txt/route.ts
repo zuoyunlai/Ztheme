@@ -1,4 +1,5 @@
 import { presetDisplayName } from "@/utils/preset-names";
+import { isVerifiedPreset } from "@/utils/preset-verified";
 import { defaultPresets } from "@/utils/theme-presets";
 import { SITE_URL } from "@/lib/site";
 
@@ -38,6 +39,13 @@ export async function GET() {
       "）" +
       "｜" +
       parts.join("｜") +
+      "｜" +
+      (isVerifiedPreset(slug) ? "verified ✓" : "unverified") +
+      "｜结论 " +
+      SITE +
+      "/r/themes/" +
+      slug +
+      "/verified" +
       "｜JSON " +
       SITE +
       "/r/themes/" +

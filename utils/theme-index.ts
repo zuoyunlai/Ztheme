@@ -22,8 +22,13 @@ export type ThemeIndexItem = {
   intent: string;
   /** 主色（light 模式），一眼分辨冷暖 */
   primary: string;
-  /** 对比度 + 规则 + CJK 三项都通过（判定依据见 {base}/r/themes/{slug}/rules） */
-  verified: boolean;
+  /**
+   * 语义层对外契约的三态结论（V2）。
+   * verified / failing / unverified，与 /r/themes/{slug}/verified.json 的 badgeState 同源
+   * （unverified = 没有 known 失败但有判不了的配对，不能算通过——假绿防线）。
+   * 完整结论在 {base}/r/themes/{slug}/verified.json。
+   */
+  verified: "verified" | "failing" | "unverified";
   /**
    * 许可（SPDX / unknown / nonfree，与内置台账同源）。
    *
@@ -39,6 +44,17 @@ const LICENSE_BY_SLUG: Record<string, string> = Object.fromEntries(
     (licenseLedger as { items?: Record<string, { license?: string }> }).items ?? {}
   ).map(([slug, entry]) => [slug, entry.license ?? "unknown"])
 );
+
+/** 与 theme-audit 的 badgeStateOf 同语义；索引只引结论不引整个 audit 管道。 */
+function badgeStateOfReport(report: { ok: boolean; contrast: { fails: string[]; unknown: string[] }; rules: { failed: string[] }; cjk: { ok: boolean } }): "verified" | "failing" | "unverified" {
+  if (report.ok) return "verified";
+  const failures =
+    report.contrast.fails.length +
+    report.rules.failed.length +
+    (report.cjk.ok ? 0 : 1);
+  if (failures > 0) return "failing";
+  return report.contrast.unknown.length > 0 ? "unverified" : "failing";
+}
 
 export type ThemeIndex = {
   $comment: string;
@@ -71,7 +87,7 @@ export function buildThemeIndex(origin: string, presets: Record<string, { label?
         label: presetDisplayName(slug, label),
         intent: trimIntent(rules.intent || deriveRules(label, preset.styles).intent, label),
         primary,
-        verified: verifyTheme(slug, label, preset.styles).ok,
+        verified: badgeStateOfReport(verifyTheme(slug, label, preset.styles)),
         license: LICENSE_BY_SLUG[slug] ?? "unknown",
       };
     });

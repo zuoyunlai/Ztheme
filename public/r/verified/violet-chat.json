@@ -1,0 +1,42 @@
+{
+  "schema": "ztheme.verified/1",
+  "slug": "violet-chat",
+  "generatedAt": "2026-12-04T16:22:37Z",
+  "source": {
+    "commit": "35f6a0f6bd6b7e1c97da6a32462f6c519ddb7e12",
+    "checksVersion": "2",
+    "apcaVersion": "0.0.98G-4g"
+  },
+  "ok": true,
+  "badgeState": "verified",
+  "contrast": {
+    "ok": true,
+    "fails": [],
+    "unknown": [],
+    "accepted": [],
+    "expired": [],
+    "boundary": 2.6
+  },
+  "rules": {
+    "ok": true,
+    "basis": "derived",
+    "failed": []
+  },
+  "cjk": {
+    "ok": true,
+    "checks": [
+      {
+        "name": "cjk-sans",
+        "ok": true,
+        "detail": "light：font-sans 含无衬线中文回退 pingfang sc；dark：font-sans 含无衬线中文回退 pingfang sc"
+      },
+      {
+        "name": "cjk-serif",
+        "ok": true,
+        "detail": "light：font-serif 含衬线中文回退 songti sc；dark：font-serif 含衬线中文回退 songti sc"
+      }
+    ]
+  },
+  "a11y": null,
+  "reproduce": "POST {base}/r/check with /r/themes/violet-chat tokens"
+}
