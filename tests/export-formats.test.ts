@@ -12,6 +12,7 @@ import {
   type ExportRequest,
 } from "@/utils/export/formats";
 import { themeToAndroidColors, themeToIosColors } from "@/utils/platform-export";
+import { generateThemeRegistryItemFromStyles } from "@/utils/registry/themes";
 import {
   generateLayoutCode,
   generateTailwindConfigCode,
@@ -106,4 +107,20 @@ test("扁平令牌是机器可读的拍平表：下划线键 + 颜色投影 + �
 test("注册表按 id 可查，未知 id 返回 undefined", () => {
   assert.equal(exportFormatById("tokens.flat.json")?.language, "json");
   assert.equal(exportFormatById("nope"), undefined);
+});
+
+test("Registry JSON 与站点端点 /r/themes/<slug> 同源同构", () => {
+  const req = request({});
+  const parsed = JSON.parse(renderExport("registry.json", req));
+
+  // 很多应用「粘贴主题 JSON」认的就是 shadcn registry 条目
+  assert.equal(parsed.type, "registry:style");
+  assert.ok(parsed.cssVars, "必须带 cssVars");
+  assert.ok(Object.keys(parsed.cssVars.light).length > 40, "亮色令牌不应为空");
+  assert.ok(Object.keys(parsed.cssVars.dark).length > 40, "暗色令牌不应为空");
+  assert.equal(typeof parsed.cssVars.theme.radius, "string");
+
+  // 与端点用的是同一个生成函数：面板复制到的就是站点会给的那一份
+  const direct = generateThemeRegistryItemFromStyles(req.name, req.state.styles);
+  assert.deepEqual(parsed, JSON.parse(JSON.stringify(direct)));
 });
