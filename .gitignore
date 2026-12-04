@@ -80,3 +80,6 @@ cli/*.tgz
 /reports/
 /test-results/
 /playwright-report/
+
+# 本地验收截图（可重新截，不入库；报告里按路径引用）
+/.screenshots/
