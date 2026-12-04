@@ -164,4 +164,15 @@ export const aiRuntimeInfo = {
       PRESETS[RAW_PROVIDER as Exclude<DomesticProvider, "custom">]?.visionModel ??
       process.env.AI_MODEL ??
       ""),
+  /**
+   * 是否**显式**具备多模态能力。
+   *
+   * 注意和上一个字段的区别：visionModel 在缺省时会回落成文本模型（历史行为，保留），
+   * 所以「有模型名」不等于「能读图」。图片类功能用它来判断是否必须拒绝请求，
+   * 见 lib/ai/vision-guard.ts。
+   */
+  visionExplicit:
+    IS_GOOGLE ||
+    Boolean(process.env.AI_VISION_MODEL) ||
+    Boolean(PRESETS[RAW_PROVIDER as Exclude<DomesticProvider, "custom">]?.visionModel),
 };

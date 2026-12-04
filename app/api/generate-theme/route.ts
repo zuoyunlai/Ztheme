@@ -19,6 +19,8 @@ import { AdditionalAIContext, ChatMessage } from "@/types/ai";
 import { ValidationError } from "@/types/errors";
 import { convertMessagesToModelMessages } from "@/utils/ai/message-converter";
 import { presetDisplayName } from "@/utils/preset-names";
+import { messagesHaveImage, visionGuardError } from "@/lib/ai/vision-guard";
+import { aiRuntimeInfo } from "@/lib/ai/providers";
 import {
   RequestBodyInvalidJsonError,
   RequestBodyTooLargeError,
@@ -58,6 +60,14 @@ export async function POST(req: NextRequest) {
       throw new ValidationError("生成请求参数无效", parsed.error.format());
     }
     const messages = parsed.data.messages as unknown as ChatMessage[];
+
+    // 多模态守卫：带图但当前 provider 没有显式 vision 模型时拒绝，而不是静默降级
+    const visionError = visionGuardError({
+      hasImage: messagesHaveImage(messages),
+      provider: aiRuntimeInfo.provider,
+      visionExplicit: aiRuntimeInfo.visionExplicit,
+    });
+    if (visionError) throw new ValidationError(visionError);
     // 检索前置（切片 A）：先从自有预设里收敛候选，把「选型」变成可复现的检索。
     // 读不出信号时返回空数组，此时行为与改动前完全一致。
     const shortlist = buildShortlist(messages);
