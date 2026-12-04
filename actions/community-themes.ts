@@ -155,6 +155,7 @@ async function fetchCommunityThemesCore(
     authorImage: userTable.image,
     likeCount: communityTheme.likeCount,
     license: communityTheme.license,
+    sourceUrl: communityTheme.sourceUrl,
     ...(userId
       ? {
           isLikedByMe: sql<boolean>`exists(
@@ -248,6 +249,7 @@ async function fetchCommunityThemesCore(
     publishedAt: row.publishedAt.toISOString(),
     tags: tagsMap.get(row.id) ?? [],
     license: row.license ?? UNKNOWN_LICENSE,
+    sourceUrl: row.sourceUrl ?? null,
   }));
 
   return { themes: mappedThemes, nextCursor };

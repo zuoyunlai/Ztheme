@@ -72,6 +72,17 @@ export function licenseShortLabel(license: string | null | undefined): string {
   return value;
 }
 
+/** 来源链接 → 展示用 host；无效或空返回空串（卡片据此决定是否渲染链接）。 */
+export function sourceHostOf(url: string | null | undefined): string {
+  const raw = (url ?? "").trim();
+  if (!raw) return "";
+  try {
+    return new URL(raw).host;
+  } catch {
+    return raw;
+  }
+}
+
 /** 来源链接：空串或 http(s) URL。 */
 export function isAttributionSourceUrl(value: unknown): boolean {
   if (typeof value !== "string") return false;

@@ -18,6 +18,8 @@ export interface CommunityTheme {
   tags: string[];
   /** 社区溯源：许可（历史行由读侧兜底成 unknown）。 */
   license: string;
+  /** 社区溯源：来源链接（历史行可能为 null）。 */
+  sourceUrl: string | null;
 }
 
 export type CommunitySortOption = "popular" | "newest" | "oldest";

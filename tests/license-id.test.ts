@@ -13,6 +13,7 @@ import {
   licenseShortLabel,
   NONFREE_LICENSE,
   normalizeAttribution,
+  sourceHostOf,
   UNKNOWN_LICENSE,
 } from "@/utils/license-id";
 
@@ -34,6 +35,15 @@ test("unknown / nonfree 可以存在，但不是可再分发许可", () => {
   assert.equal(isRedistributableLicense(NONFREE_LICENSE), false);
   assert.equal(isRedistributableLicense("MIT"), true);
   assert.equal(isAllowedLicense("proprietary"), false);
+});
+
+test("来源链接 → host：正常解析，坏值原样返回，空值返回空串", () => {
+  assert.equal(sourceHostOf("https://ethanschoonover.com/solarized"), "ethanschoonover.com");
+  assert.equal(sourceHostOf("http://example.com/x"), "example.com");
+  assert.equal(sourceHostOf("not a url"), "not a url");
+  assert.equal(sourceHostOf(""), "");
+  assert.equal(sourceHostOf(null), "");
+  assert.equal(sourceHostOf(undefined), "");
 });
 
 test("来源链接：空串合法，必须是 http(s)", () => {

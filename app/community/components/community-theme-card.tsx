@@ -7,7 +7,8 @@ import { Heart } from "lucide-react";
 
 import { formatShortDate } from "@/utils/format-date";
 import { themeTagLabel } from "@/utils/theme-tag-labels";
-import { licenseShortLabel } from "@/utils/license-id";
+import { licenseShortLabel, sourceHostOf } from "@/utils/license-id";
+import { ExternalLink } from "lucide-react";
 
 import { useTheme } from "@/components/theme-provider";
 import { useToggleLike } from "@/hooks/themes";
@@ -55,6 +56,8 @@ export function CommunityThemeCard({ theme, onPreview }: CommunityThemeCardProps
     .toUpperCase();
 
   const publishedDate = formatShortDate(theme.publishedAt);
+  // 来源只显示 host：卡片宽度有限，完整 URL 放 title 与 href
+  const sourceHost = sourceHostOf(theme.sourceUrl);
 
   return (
     <div
@@ -116,6 +119,19 @@ export function CommunityThemeCard({ theme, onPreview }: CommunityThemeCardProps
             <span className="text-xs text-muted-foreground/60">
               {publishedDate}
             </span>
+            {sourceHost && (
+              <a
+                href={theme.sourceUrl ?? undefined}
+                title={"来源：" + (theme.sourceUrl ?? "")}
+                target="_blank"
+                rel="noreferrer noopener"
+                onClick={(event) => event.stopPropagation()}
+                className="text-muted-foreground hover:text-foreground inline-flex min-w-0 items-center gap-0.5 text-xs underline-offset-2 hover:underline"
+              >
+                <ExternalLink className="size-3 shrink-0" />
+                <span className="truncate">{sourceHost}</span>
+              </a>
+            )}
           </div>
         </div>
         <button
