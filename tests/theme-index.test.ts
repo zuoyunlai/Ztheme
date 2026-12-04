@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import ledger from "../data/preset-licenses.json";
 import { buildThemeIndex } from "../utils/theme-index";
+import { ALLOWED_LICENSES } from "../utils/license-id";
 import { defaultPresets } from "../utils/theme-presets";
 import { verifyTheme } from "../utils/theme-verified";
 
@@ -34,6 +36,23 @@ test("索引条目按 slug 稳定排序，且不含 cssVars", () => {
   const slugs = index.items.map((i) => i.slug);
   assert.deepEqual(slugs, [...slugs].sort());
   assert.equal(JSON.stringify(index).includes("cssVars"), false);
+});
+
+test("索引带出许可，且与内置台账同源；台账漏登记时兜底 unknown", () => {
+  const index = buildThemeIndex("https://ztheme.example.com");
+  const items = (ledger as { items: Record<string, { license?: string }> }).items;
+
+  for (const item of index.items) {
+    assert.equal(typeof item.license, "string", item.slug);
+    assert.ok(ALLOWED_LICENSES.includes(item.license), item.slug + " 的许可不在白名单：" + item.license);
+    assert.equal(item.license, items[item.slug]?.license ?? "unknown", item.slug);
+  }
+
+  // 注入一套台账里没有的预设：必须兜底成 unknown，而不是缺字段或空串
+  const injected = buildThemeIndex("https://ztheme.example.com", {
+    "not-in-ledger": { label: "未登记", styles: defaultPresets["modern-minimal"].styles },
+  } as never);
+  assert.equal(injected.items[0].license, "unknown");
 });
 
 test("索引带 verified 标记，结论与 verifyTheme 一致", () => {

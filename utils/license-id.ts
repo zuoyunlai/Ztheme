@@ -52,6 +52,26 @@ export function isRedistributableLicense(value: unknown): boolean {
   return isSpdxLicense(value);
 }
 
+/**
+ * 对外展示用的短标签（社区卡片、主题页共用）。
+ *
+ * 刻意不用英文原值兜底 `unknown`：页面上「未声明许可」比 `unknown` 更能让人明白后果。
+ */
+export function licenseLabel(license: string | null | undefined): string {
+  const value = (license ?? "").trim();
+  if (value === "" || value === UNKNOWN_LICENSE) return "未声明许可";
+  if (value === NONFREE_LICENSE) return "不允许再分发";
+  return value;
+}
+
+/** 更短的标签：给卡片角标这种空间极小的地方用。 */
+export function licenseShortLabel(license: string | null | undefined): string {
+  const value = (license ?? "").trim();
+  if (value === "" || value === UNKNOWN_LICENSE) return "未声明";
+  if (value === NONFREE_LICENSE) return "不可再分发";
+  return value;
+}
+
 /** 来源链接：空串或 http(s) URL。 */
 export function isAttributionSourceUrl(value: unknown): boolean {
   if (typeof value !== "string") return false;

@@ -10,6 +10,7 @@ import { useForkTheme, useToggleLike } from "@/hooks/themes";
 import { useSessionGuard } from "@/hooks/use-guards";
 import { usePostLoginAction } from "@/hooks/use-post-login-action";
 import type { Theme } from "@/types/theme";
+import { licenseLabel } from "@/utils/license-id";
 import type { VerificationReport } from "@/utils/theme-verified";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
@@ -245,9 +246,7 @@ function AttributionLine({ communityData }: { communityData: CommunityData }) {
       host = sourceUrl;
     }
   }
-  const license = communityData.license ?? "unknown";
-  const licenseLabel =
-    license === "unknown" ? "未声明许可" : license === "nonfree" ? "不允许再分发" : license;
+  const license = licenseLabel(communityData.license);
 
   return (
     <div className="text-muted-foreground flex flex-wrap items-center gap-1.5 text-xs">
@@ -266,7 +265,7 @@ function AttributionLine({ communityData }: { communityData: CommunityData }) {
         <span>未提供</span>
       )}
       <span aria-hidden>·</span>
-      <span>许可：{licenseLabel}</span>
+      <span>许可：{license}</span>
       {communityData.attribution ? <span aria-hidden>·</span> : null}
       {communityData.attribution ? <span>{communityData.attribution}</span> : null}
     </div>

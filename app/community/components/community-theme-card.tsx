@@ -7,6 +7,7 @@ import { Heart } from "lucide-react";
 
 import { formatShortDate } from "@/utils/format-date";
 import { themeTagLabel } from "@/utils/theme-tag-labels";
+import { licenseShortLabel } from "@/utils/license-id";
 
 import { useTheme } from "@/components/theme-provider";
 import { useToggleLike } from "@/hooks/themes";
@@ -85,6 +86,12 @@ export function CommunityThemeCard({ theme, onPreview }: CommunityThemeCardProps
             )}
           </div>
         )}
+        {/* 许可角标：与主题页同一套文案，不从列表里藏起来 */}
+        <div className="pointer-events-none absolute top-2 right-2">
+          <Badge className="border-0 bg-background/80 px-1.5 py-0 text-[10px] text-foreground shadow-sm backdrop-blur-sm">
+            {licenseShortLabel(theme.license)}
+          </Badge>
+        </div>
       </div>
 
       <div className="flex items-start justify-between gap-2 px-1 pt-2">

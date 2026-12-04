@@ -9,6 +9,8 @@ import {
   isAttributionSourceUrl,
   isRedistributableLicense,
   isSpdxLicense,
+  licenseLabel,
+  licenseShortLabel,
   NONFREE_LICENSE,
   normalizeAttribution,
   UNKNOWN_LICENSE,
@@ -62,6 +64,19 @@ test("缺省一律落 unknown，不猜上游；入库值为 null 而不是空串
     }),
     { sourceUrl: "https://x.test/p", license: "MIT", attribution: "参考 Solarized" }
   );
+});
+
+test("展示文案：unknown 说人话，SPDX 原样，nonfree 明说不许再分发", () => {
+  assert.equal(licenseLabel("unknown"), "未声明许可");
+  assert.equal(licenseLabel(null), "未声明许可");
+  assert.equal(licenseLabel(""), "未声明许可");
+  assert.equal(licenseLabel("MIT"), "MIT");
+  assert.equal(licenseLabel("nonfree"), "不允许再分发");
+
+  assert.equal(licenseShortLabel("unknown"), "未声明");
+  assert.equal(licenseShortLabel(undefined), "未声明");
+  assert.equal(licenseShortLabel("nonfree"), "不可再分发");
+  assert.equal(licenseShortLabel("Apache-2.0"), "Apache-2.0");
 });
 
 test("下拉候选都在白名单内，且包含两个兜底值", () => {

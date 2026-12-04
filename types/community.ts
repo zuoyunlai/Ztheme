@@ -16,6 +16,8 @@ export interface CommunityTheme {
   isLikedByMe: boolean;
   publishedAt: string;
   tags: string[];
+  /** 社区溯源：许可（历史行由读侧兜底成 unknown）。 */
+  license: string;
 }
 
 export type CommunitySortOption = "popular" | "newest" | "oldest";

@@ -1,3 +1,4 @@
+import licenseLedger from "@/data/preset-licenses.json";
 import { deriveRules, getPresetRules } from "@/utils/preset-rules";
 import { defaultPresets } from "@/utils/theme-presets";
 import { verifyTheme } from "@/utils/theme-verified";
@@ -21,7 +22,21 @@ export type ThemeIndexItem = {
   primary: string;
   /** 对比度 + 规则 + CJK 三项都通过（判定依据见 {base}/r/themes/{slug}/rules） */
   verified: boolean;
+  /**
+   * 许可（SPDX / unknown / nonfree，与内置台账同源）。
+   *
+   * 为什么放进索引：挑主题的人有权先知道「这套能不能拿去做商用产品」，
+   * 而不是下回来才在主题页发现是 unknown。
+   */
+  license: string;
 };
+
+/** 台账 → slug 索引；缺条目按 unknown 处理（check:licenses 会拦住真正缺条目的情况）。 */
+const LICENSE_BY_SLUG: Record<string, string> = Object.fromEntries(
+  Object.entries(
+    (licenseLedger as { items?: Record<string, { license?: string }> }).items ?? {}
+  ).map(([slug, entry]) => [slug, entry.license ?? "unknown"])
+);
 
 export type ThemeIndex = {
   $comment: string;
@@ -55,6 +70,7 @@ export function buildThemeIndex(origin: string, presets: Record<string, { label?
         intent: trimIntent(rules.intent || deriveRules(label, preset.styles).intent, label),
         primary,
         verified: verifyTheme(slug, label, preset.styles).ok,
+        license: LICENSE_BY_SLUG[slug] ?? "unknown",
       };
     });
 
