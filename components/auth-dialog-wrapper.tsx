@@ -7,7 +7,11 @@ import { authClient } from "@/lib/auth-client";
 import { executePostLoginAction } from "@/hooks/use-post-login-action";
 import { usePostHog } from "posthog-js/react";
 
-export function AuthDialogWrapper() {
+export function AuthDialogWrapper({
+  passwordSignupEnabled = true,
+}: {
+  passwordSignupEnabled?: boolean;
+}) {
   const { isOpen, mode, closeAuthDialog, postLoginAction, clearPostLoginAction } = useAuthStore();
   const { data: session } = authClient.useSession();
   const posthog = usePostHog();
@@ -38,6 +42,7 @@ export function AuthDialogWrapper() {
       onOpenChange={closeAuthDialog}
       initialMode={mode}
       postLoginActionType={postLoginAction?.type}
+      passwordSignupEnabled={passwordSignupEnabled}
     />
   );
 }

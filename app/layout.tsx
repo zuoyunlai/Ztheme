@@ -8,7 +8,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { SITE_NAME, SITE_URL, SITE_TITLE, SITE_DESCRIPTION } from "@/lib/site";
 import { FONT_CSS_ORIGIN, LOCAL_FONT_CSS } from "@/lib/fonts-cdn";
-import { LocaleProvider } from "@/i18n/provider";
+import { getPasswordSignupPolicy } from "@/lib/auth-signup";
 import { QueryProvider } from "@/lib/query-client";
 import type { Metadata, Viewport } from "next";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
@@ -46,6 +46,8 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  // 邮箱密码注册是否可用：生产默认关闭，弹窗据此隐藏注册入口。
+  const passwordSignupEnabled = getPasswordSignupPolicy().enabled;
   // suppressHydrationWarning：ThemeScript 在 hydration 前就把主题变量写到 <html>，
   // React 会把它判成属性不匹配；该属性只豁免这个元素自身的属性对比，不影响子节点。
   return (
@@ -77,21 +79,19 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <meta name="darkreader-lock" />
       </head>
       <body>
-        <LocaleProvider>
         <NuqsAdapter>
           <QueryProvider>
-              <ThemeProvider defaultTheme="light">
-                <TooltipProvider>
-                  <AuthDialogWrapper />
-                  <GetProDialogWrapper />
-                  <Toaster />
-                  {children}
-                </TooltipProvider>
-              </ThemeProvider>
-            </QueryProvider>
+            <ThemeProvider defaultTheme="light">
+              <TooltipProvider>
+                <AuthDialogWrapper passwordSignupEnabled={passwordSignupEnabled} />
+                <GetProDialogWrapper />
+                <Toaster />
+                {children}
+              </TooltipProvider>
+            </ThemeProvider>
+          </QueryProvider>
         </NuqsAdapter>
         <PostHogInit />
-        </LocaleProvider>
       </body>
     </html>
   );

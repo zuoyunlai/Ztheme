@@ -14,6 +14,11 @@ const RULES: { match: RegExp; zh: string }[] = [
   { match: /password too short|password_too_short/i, zh: "密码太短，至少需要 8 位" },
   { match: /invalid email|email_not_valid|invalid_email/i, zh: "邮箱格式不正确" },
   { match: /email not verified|email_not_verified/i, zh: "邮箱尚未验证" },
+  {
+    match: /failed to send verification email|send verification email/i,
+    zh: "验证邮件发送失败，请联系管理员或稍后重试",
+  },
+  { match: /invite code|invalid invite|邀请码/i, zh: "邀请码无效或已过期" },
   { match: /too many requests|rate.?limit/i, zh: "操作过于频繁，请稍后再试" },
   { match: /user not found/i, zh: "该邮箱尚未注册，请先创建账号" },
   { match: /missing or null origin|invalid origin/i, zh: "当前访问地址不被允许，请用本站地址访问" },

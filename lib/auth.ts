@@ -1,7 +1,14 @@
 import { betterAuth } from "better-auth";
+import { captcha } from "better-auth/plugins";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { APIError } from "@better-auth/core/error";
+import { createAuthMiddleware } from "@better-auth/core/api";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
+import { getPasswordSignupPolicy } from "@/lib/auth-signup";
+import { captchaConfigFromEnv } from "@/lib/captcha";
+import { isEmailConfigured, sendEmail } from "@/lib/email";
+import { isInviteCodeValid, isInviteRequired } from "@/lib/invite";
 
 // better-auth 需要知道自己的对外地址，否则会退回 http://localhost:3000 去校验
 // 请求的 Origin，浏览器端口一变就报 "Invalid origin"。
@@ -47,6 +54,57 @@ const trustedProxies = (process.env.TRUSTED_PROXY_CIDRS ?? "")
   .map((cidr) => cidr.trim())
   .filter(Boolean);
 
+const emailConfigured = isEmailConfigured();
+const signupPolicy = getPasswordSignupPolicy();
+
+if (
+  process.env.NODE_ENV === "production" &&
+  process.env.AUTH_ALLOW_PASSWORD_SIGNUP === "1" &&
+  !emailConfigured
+) {
+  console.warn(
+    "[auth] AUTH_ALLOW_PASSWORD_SIGNUP=1 但未配置 AUTH_EMAIL_WEBHOOK_URL：已关闭邮箱密码注册（已有账号仍可登录）"
+  );
+}
+
+const captchaConfig = captchaConfigFromEnv();
+if (process.env.AUTH_CAPTCHA_PROVIDER && !captchaConfig) {
+  console.warn("[auth] AUTH_CAPTCHA_PROVIDER 已设置但缺少 secret，CAPTCHA 未启用");
+}
+const captchaPlugin = captchaConfig
+  ? captchaConfig.provider === "turnstile"
+    ? captcha({
+        provider: "cloudflare-turnstile",
+        secretKey: captchaConfig.secretKey,
+        endpoints: ["/sign-up/email"],
+        expectedAction: captchaConfig.expectedAction,
+        ...(captchaConfig.allowedHostnames
+          ? { allowedHostnames: captchaConfig.allowedHostnames }
+          : {}),
+      })
+    : captcha({
+        provider: "hcaptcha",
+        secretKey: captchaConfig.secretKey,
+        siteKey: captchaConfig.siteKey,
+        endpoints: ["/sign-up/email"],
+      })
+  : null;
+
+const inviteRequired = isInviteRequired();
+const inviteHook = inviteRequired
+  ? {
+      before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== "/sign-up/email") return;
+        const body = (ctx.body ?? {}) as Record<string, unknown>;
+        if (!isInviteCodeValid(body.inviteCode)) {
+          throw new APIError("FORBIDDEN", { message: "邀请码无效" });
+        }
+        // 不把邀请码写进用户记录。
+        delete body.inviteCode;
+      }),
+    }
+  : undefined;
+
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
     provider: "pg",
@@ -54,11 +112,40 @@ export const auth = betterAuth({
   }),
   baseURL,
   trustedOrigins: Array.from(new Set([baseURL, ...devOrigins, ...extraOrigins])),
-  // 邮箱密码登录：自托管 / 本地开发没有 OAuth 凭据时也能注册登录。
-  // 不依赖邮件服务（不要求邮箱验证），因此部署到公网前请自行加验证或关闭该开关。
+  // 邮箱密码登录：已有账号始终可登录；注册策略见 lib/auth-signup.ts。
+  // 生产默认关闭注册；显式开启时必须配置邮件 webhook，并强制邮箱验证。
   emailAndPassword: {
     enabled: true,
+    disableSignUp: !signupPolicy.enabled,
+    requireEmailVerification: signupPolicy.requireEmailVerification,
   },
+  emailVerification: {
+    sendOnSignUp: signupPolicy.requireEmailVerification,
+    autoSignInAfterVerification: true,
+    sendVerificationEmail: async ({ user, url }) => {
+      await sendEmail({
+        to: user.email,
+        subject: "验证你的 Ztheme 邮箱",
+        text: "点击链接验证邮箱（1 小时内有效）：\n" + url,
+        html:
+          '<p>点击下面的链接验证邮箱（1 小时内有效）：</p><p><a href="' +
+          url +
+          '">验证邮箱</a></p>',
+      });
+    },
+  },
+  // 注册按 IP 限流：5 次/分钟（比 better-auth 默认 10 秒 3 次更严）。
+  // 只在生产开启，避免本地开发反复注册被误伤。
+  rateLimit: {
+    enabled: process.env.NODE_ENV === "production",
+    window: 60,
+    max: 30,
+    customRules: {
+      "/sign-up/email": { window: 60, max: 5 },
+    },
+  },
+  plugins: captchaPlugin ? [captchaPlugin] : [],
+  hooks: inviteHook,
   advanced: {
     ipAddress: {
       ipAddressHeaders,
