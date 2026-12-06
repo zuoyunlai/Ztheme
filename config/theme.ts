@@ -128,10 +128,11 @@ export const defaultThemeState: ThemeEditorState = {
     light: defaultLightThemeStyles,
     dark: defaultDarkThemeStyles,
   },
-  currentMode:
-    typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches
-      ? "dark"
-      : "light",
+  // 不在模块顶层读 matchMedia：服务端没有 window，客户端有，会让 SSR 输出
+  // light、首帧客户端输出 dark，造成 hydration mismatch + 首屏白屏跳变。
+  // 首访统一 light；用户切换后由 persist 记住。需要“跟随 OS”时应走
+  // cookie/SSR 方案，而不是把环境探测塞进模块初始化。
+  currentMode: "light",
   hslAdjustments: {
     hueShift: 0,
     saturationScale: 1,

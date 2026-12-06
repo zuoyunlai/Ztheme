@@ -44,8 +44,10 @@ const HSL_PRESETS = [
 const HslAdjustmentControls = () => {
   const themeState = useEditorStore((state) => state.themeState);
   const setThemeState = useEditorStore((state) => state.setThemeState);
-  const saveThemeCheckpoint = useEditorStore((state) => state.saveThemeCheckpoint);
-  const themeCheckpoint = useEditorStore((state) => state.themeCheckpoint);
+  // HSL 调色需要「调整前的样式」作为基线，避免每次滑块都叠加一次。
+  // 这是组件内的临时概念，不能复用 themeCheckpoint（那是“已保存基线”，
+  // 撤销/预览/保存都会移动它）。
+  const hslBaseStylesRef = useRef(themeState.styles);
   const debouncedUpdateRef = useRef<
     | ((
         hslAdjustments: ThemeEditorState["hslAdjustments"]
@@ -60,12 +62,12 @@ const HslAdjustmentControls = () => {
     [themeState.hslAdjustments]
   );
 
-  // Save checkpoint if HSL adjustments are at default values
+  // 每次回到默认调整值时，把当前样式记为新的 HSL 基线。
   useEffect(() => {
     if (isDeepEqual(themeState.hslAdjustments, defaultThemeState.hslAdjustments)) {
-      saveThemeCheckpoint();
+      hslBaseStylesRef.current = themeState.styles;
     }
-  }, [themeState.hslAdjustments, saveThemeCheckpoint]);
+  }, [themeState.hslAdjustments, themeState.styles]);
 
   // Setup debounced update function
   useEffect(() => {
@@ -77,8 +79,8 @@ const HslAdjustmentControls = () => {
       } = hslAdjustments ?? {};
 
       const adjustments = { hueShift, saturationScale, lightnessScale };
-      const state = themeCheckpoint ?? themeState;
-      const { light: lightStyles, dark: darkStyles } = state.styles;
+      const baseStyles = hslBaseStylesRef.current;
+      const { light: lightStyles, dark: darkStyles } = baseStyles;
 
       const updatedLightStyles = Object.keys(lightStyles)
         .filter((key) => !COMMON_STYLES.includes(key))
@@ -115,16 +117,16 @@ const HslAdjustmentControls = () => {
         ...themeState,
         hslAdjustments,
         styles: {
-          ...state.styles,
-          light: { ...lightStyles, ...updatedLightStyles },
-          dark: { ...darkStyles, ...updatedDarkStyles },
-          brands: adjustBrandsByOklch(state.styles.brands, adjustments),
+          ...themeState.styles,
+          light: { ...themeState.styles.light, ...updatedLightStyles },
+          dark: { ...themeState.styles.dark, ...updatedDarkStyles },
+          brands: adjustBrandsByOklch(baseStyles.brands, adjustments),
         },
       });
     }, 10);
 
     return () => debouncedUpdateRef.current?.cancel();
-  }, [themeState, setThemeState, themeCheckpoint]);
+  }, [themeState, setThemeState]);
 
   // Handle HSL value changes
   const handleHslChange = useCallback(
@@ -145,7 +147,7 @@ const HslAdjustmentControls = () => {
     }
   }, []);
 
-  const currentStyles = (themeCheckpoint ?? themeState).styles[themeState.currentMode];
+  const currentStyles = themeState.styles[themeState.currentMode];
 
   return (
     <div className="@container">

@@ -74,8 +74,11 @@ export function ThemeScript() {
         console.warn("Theme initialization: Failed to read/parse localStorage:", e);
       }
 
-      const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-      const mode = themeState?.currentMode ?? (prefersDark ? "dark" : "light");
+      // 首访不跟随 OS：SSR 无法知道 OS，跟随会在 hydration 时跳变。
+      // 有持久化状态时用持久化值；没有则与 defaultThemeState 一样取 light。
+      const mode = themeState?.currentMode ?? "light";
+      if (mode === "dark") root.classList.add("dark");
+      else root.classList.remove("dark");
 
       const activeStyles =
         mode === "dark"

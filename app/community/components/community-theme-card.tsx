@@ -64,6 +64,12 @@ export function CommunityThemeCard({ theme, onPreview }: CommunityThemeCardProps
       role="button"
       tabIndex={0}
       onClick={() => onPreview(theme)}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          onPreview(theme);
+        }
+      }}
       className="group cursor-pointer"
     >
       <div className="relative h-44 w-full overflow-hidden rounded-xl border shadow-sm transition-all duration-200 group-hover:shadow-md group-hover:border-foreground/20">

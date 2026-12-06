@@ -230,10 +230,8 @@ export function CommunityThemesContent() {
                     className="gap-1.5"
                   >
                     {sort === "popular"
-                      ? `Popular / ${popularOptions.find((o) => o.timeRange === timeRange)?.label ?? "全部时间"}`
-                      : sort === "newest"
-                        ? "Newest"
-                        : "Oldest"}
+                      ? `热门 / ${popularOptions.find((o) => o.timeRange === timeRange)?.label ?? "全部时间"}`
+                      : otherSortOptions.find((o) => o.sort === sort)?.label ?? "最新"}
                     <ChevronDown className="size-3.5 opacity-50" />
                   </Button>
                 </DropdownMenuTrigger>

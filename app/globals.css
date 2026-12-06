@@ -77,8 +77,15 @@
   }
 }
 
+:root {
+  color-scheme: light;
+}
+
+.dark {
+  color-scheme: dark;
+}
+
 * {
-  color-scheme: light dark;
   border-color: var(--color-border);
 }
 

@@ -5,8 +5,6 @@ import Logo from "@/assets/logo.svg";
 import { Button } from "@/components/ui/button";
 import { useGithubStars } from "@/hooks/use-github-stars";
 import { cn } from "@/lib/utils";
-import { useT } from "@/i18n/provider";
-import { LocaleSwitcher } from "@/components/locale-switcher";
 import { formatCompactNumber } from "@/utils/format";
 import { ChevronRight, Menu, X } from "lucide-react";
 import { motion } from "motion/react";
@@ -21,30 +19,29 @@ interface HeaderProps {
 
 const navbarItems = [
   {
-    key: "nav.features",
+    label: "功能",
     href: "#features",
   },
   {
-    key: "nav.ai",
+    label: "AI",
     href: "/ai",
   },
   {
-    key: "nav.pricing",
+    label: "定价",
     href: "/pricing",
   },
   {
-    key: "nav.community",
+    label: "社区",
     href: "/community",
   },
   {
-    key: "nav.faq",
+    label: "常见问题",
     href: "#faq",
   },
 ] as const;
 
 export function Header({ isScrolled, mobileMenuOpen, setMobileMenuOpen }: HeaderProps) {
   const { stargazersCount } = useGithubStars();
-  const t = useT();
 
   const handleScrollToSection = (e: React.MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
@@ -74,7 +71,7 @@ export function Header({ isScrolled, mobileMenuOpen, setMobileMenuOpen }: Header
         <nav className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-4 md:flex lg:gap-8">
           {navbarItems.map((item, i) => (
             <motion.a
-              key={t(item.key)}
+              key={item.label}
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3, delay: 0.1 + i * 0.05 }}
@@ -82,7 +79,7 @@ export function Header({ isScrolled, mobileMenuOpen, setMobileMenuOpen }: Header
               onClick={item.href.startsWith("#") ? handleScrollToSection : undefined}
               className="text-muted-foreground hover:text-foreground group relative text-xs font-medium transition-colors lg:text-sm"
             >
-              {t(item.key)}
+              {item.label}
               <span className="bg-primary absolute -bottom-1 left-0 h-0.5 w-0 transition-all duration-300 group-hover:w-full"></span>
             </motion.a>
           ))}
@@ -124,17 +121,6 @@ export function Header({ isScrolled, mobileMenuOpen, setMobileMenuOpen }: Header
             />
           </motion.div>
 
-          {process.env.NODE_ENV !== "production" && (
-            <motion.div
-              className="hidden lg:block"
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.3, delay: 0.5 }}
-            >
-              <LocaleSwitcher />
-            </motion.div>
-          )}
-
           <motion.div
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
@@ -142,7 +128,7 @@ export function Header({ isScrolled, mobileMenuOpen, setMobileMenuOpen }: Header
           >
             <Link href="/editor/theme" prefetch>
               <Button className="cursor-pointer rounded-full font-medium transition-transform hover:scale-105">
-                {t("common.getStarted")}
+                立即体验
                 <ChevronRight className="ml-1 size-4" />
               </Button>
             </Link>
@@ -167,7 +153,7 @@ export function Header({ isScrolled, mobileMenuOpen, setMobileMenuOpen }: Header
           <div className="container mx-auto flex flex-col gap-4 px-4 py-4">
             {navbarItems.map((item, i) => (
               <motion.a
-                key={t(item.key)}
+                key={item.label}
                 initial={{ opacity: 0, x: -10 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ duration: 0.2, delay: i * 0.05 }}
@@ -178,7 +164,7 @@ export function Header({ isScrolled, mobileMenuOpen, setMobileMenuOpen }: Header
                 }}
                 className="group relative overflow-hidden py-2 text-sm font-medium"
               >
-                <span className="relative z-10">{t(item.key)}</span>
+                <span className="relative z-10">{item.label}</span>
                 <span className="bg-primary absolute bottom-0 left-0 h-0.5 w-0 transition-all duration-300 group-hover:w-full"></span>
               </motion.a>
             ))}
@@ -190,7 +176,7 @@ export function Header({ isScrolled, mobileMenuOpen, setMobileMenuOpen }: Header
             >
               <Link href="/editor/theme" onClick={() => setMobileMenuOpen(false)}>
                 <Button className="w-full rounded-full">
-                  {t("common.getStarted")}
+                  立即体验
                   <ChevronRight className="ml-2 size-4" />
                 </Button>
               </Link>

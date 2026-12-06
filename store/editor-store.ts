@@ -16,6 +16,8 @@ interface ThemeHistoryEntry {
 interface EditorStore {
   themeState: ThemeEditorState;
   themeCheckpoint: ThemeEditorState | null;
+  /** 只读预览的临时快照；与 themeCheckpoint 分离，预览不能改写“已保存基线”。 */
+  previewSnapshot: ThemeEditorState | null;
   history: ThemeHistoryEntry[];
   future: ThemeHistoryEntry[];
   setThemeState: (state: ThemeEditorState) => void;
@@ -76,6 +78,7 @@ export const useEditorStore = create<EditorStore>()(
     (set, get) => ({
       themeState: defaultThemeState,
       themeCheckpoint: null,
+      previewSnapshot: null,
       suggestedThemeName: null,
       setSuggestedThemeName: (name: string | null) => set({ suggestedThemeName: name }),
       history: [],
@@ -182,19 +185,21 @@ export const useEditorStore = create<EditorStore>()(
         }
       },
       previewThemeStyles: (styles) => {
-        const { themeState, saveThemeCheckpoint } = get();
+        const { themeState, previewSnapshot } = get();
         if (themeState.styles === styles) return;
-        saveThemeCheckpoint();
-        // 与 setThemeState 的区别：预览不是编辑，不进 undo 栈、也不清空 redo
-        set({ themeState: { ...get().themeState, styles } });
+        // 只在第一次预览时快照；连续预览多套主题不应把中间态当基线。
+        set({
+          previewSnapshot: previewSnapshot ?? themeState,
+          themeState: { ...themeState, styles },
+        });
       },
       clearPreviewStyles: () => {
-        const { themeCheckpoint, themeState } = get();
-        if (!themeCheckpoint) return;
-        // 还原预览前的样式，保留预览期间切换的明暗模式；同样不写 history
+        const { previewSnapshot, themeState } = get();
+        if (!previewSnapshot) return;
+        // 还原预览前的样式，保留预览期间切换的明暗模式；不碰 themeCheckpoint。
         set({
-          themeState: { ...themeCheckpoint, currentMode: themeState.currentMode },
-          themeCheckpoint: null,
+          themeState: { ...previewSnapshot, currentMode: themeState.currentMode },
+          previewSnapshot: null,
         });
       },
       hasThemeChangedFromCheckpoint: () => hasThemeChangedFromCheckpointState(get()),
@@ -236,7 +241,6 @@ export const useEditorStore = create<EditorStore>()(
             ...lastHistoryEntry.state,
             currentMode: currentThemeState.currentMode,
           },
-          themeCheckpoint: lastHistoryEntry.state,
           history: newHistory,
           future: newFuture,
         });
@@ -264,7 +268,6 @@ export const useEditorStore = create<EditorStore>()(
             ...firstFutureEntry.state,
             currentMode: currentThemeState.currentMode,
           },
-          themeCheckpoint: firstFutureEntry.state,
           history: updatedHistory,
           future: newFuture,
         });

@@ -39,5 +39,33 @@ export async function settle(page: Page, attempts = 3): Promise<void> {
 export async function openAndSettle(page: Page, path: string): Promise<number> {
   const response = await page.goto(path, { waitUntil: "domcontentloaded", timeout: 120_000 });
   await settle(page);
+  // resizable handle 的 aria-valuenow 由 react-resizable-panels 在客户端注册后写入；
+  // axe 跑得比水合早会读到服务端 HTML，误报 aria-required-attr。
+  await page
+    .waitForFunction(
+      () => {
+        const handles = Array.from(
+          document.querySelectorAll('[data-slot="resizable-handle"]')
+        );
+        return handles.every((element) => element.getAttribute("aria-valuenow") !== null);
+      },
+      null,
+      { timeout: 5_000 }
+    )
+    .catch(() => null);
+  // 客户端内容/入场动画：motion 的初始 opacity 是 0，axe 扫到中间帧会误报对比度；
+  // 社区页的 h1 也在客户端组件里，等它出现再扫。
+  await page
+    .waitForFunction(
+      () => {
+        const h1 = document.querySelector("h1");
+        if (!h1) return false;
+        const animated = Array.from(document.querySelectorAll('[style*="opacity"]'));
+        return animated.every((element) => Number(getComputedStyle(element).opacity) >= 0.99);
+      },
+      null,
+      { timeout: 5_000 }
+    )
+    .catch(() => null);
   return response?.status() ?? 0;
 }

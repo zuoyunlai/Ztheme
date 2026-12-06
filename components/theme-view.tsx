@@ -86,8 +86,11 @@ export default function ThemeView({ theme, communityData, verification }: ThemeV
   };
 
   const handleOpenInEditor = () => {
+    // 查看/打开不是“更新原主题”：必须切断 preset，否则保存对话框会把
+    // 当前主题的样式写回到之前选中的另一条主题（与 ThemeCard.handleQuickApply 同因）。
     setThemeState({
       ...themeState,
+      preset: undefined,
       styles: theme.styles,
     });
     saveThemeCheckpoint();
@@ -155,9 +158,7 @@ export default function ThemeView({ theme, communityData, verification }: ThemeV
                   </div>
                   <div className="flex items-center gap-1.5">
                     <Heart className="size-3.5" />
-                    <span>
-                      {communityData.likeCount} {communityData.likeCount === 1 ? "like" : "likes"}
-                    </span>
+                    <span>{communityData.likeCount} 人点赞</span>
                   </div>
                 </div>
                 <AttributionLine communityData={communityData} />
