@@ -2,7 +2,7 @@ import { and, asc, eq, gt, isNull } from "drizzle-orm";
 
 import { db } from "@/db";
 import { paymentOrder, subscription } from "@/db/schema";
-import { refundTrade } from "@/lib/alipay";
+import { queryRefund, refundTrade } from "@/lib/alipay";
 import { PaymentConflictError } from "@/lib/payment-service";
 import { buildRefundRequestNo, planStackedShift, quoteRefund } from "@/lib/refund-policy";
 
@@ -17,78 +17,47 @@ export type RefundOutcome =
   | { status: "db_conflict"; detail: string }
   | { status: "refunded"; refundCents: number; outRequestNo: string };
 
+type PaymentOrderRow = typeof paymentOrder.$inferSelect;
+type RefundQuote = ReturnType<typeof quoteRefund>;
+type RefundGateway = typeof refundTrade;
+type RefundQueryGateway = typeof queryRefund;
+
 /**
- * 对一笔已支付订单发起退款。
+ * 把「支付宝已确认退款」落成本地状态：订单 + 订阅回滚。
  *
- * 为什么不做「用户自助一键退款」：现在是个体收款 + 支付宝收银台，
- * 没有客服工单系统，也没有风控。自动退款一旦逻辑有洞，被刷一次就是真金白银。
- * 所以做成**需要显式调用**的服务函数，由维护者在确认后触发
- * （见 scripts/refund-order.ts），并保留完整审计字段。
- *
- * 顺序刻意是「先问支付宝、再落库」：
- * 若先落库再调接口，接口失败会留下「本地已退、实际没退」的脏状态，
- * 用户拿不到钱却看到已退款。反过来最坏只是「支付宝退了、本地没记」，
- * 可以靠对账补上，且重复退款会被支付宝按 out_request_no 拒绝。
+ * 正常路径与「查询确认已退」的恢复路径共用这一份，避免两条路径的订阅
+ * 回滚逻辑漂移。refundCents 可由查询结果覆盖：恢复时不能重新按今天的
+ * 天数再算一遍，必须用支付宝实际退的金额。
  */
-export async function refundPaidOrder(input: {
-  outTradeNo: string;
-  now?: Date;
+async function settleRefund(input: {
+  order: PaymentOrderRow;
+  quote: RefundQuote;
+  outRequestNo: string;
+  now: Date;
+  refundCents?: number;
 }): Promise<RefundOutcome> {
-  const now = input.now ?? new Date();
+  const { order, quote, outRequestNo, now } = input;
+  const refundCents = input.refundCents ?? quote.refundCents;
 
-  const [order] = await db
-    .select()
-    .from(paymentOrder)
-    .where(eq(paymentOrder.id, input.outTradeNo))
-    .limit(1);
-
-  if (!order) return { status: "not_found" };
-  if (order.status === "refunded") {
-    return { status: "already_refunded", refundCents: order.refundCents ?? 0 };
-  }
-  if (order.status !== "paid" || !order.paidAt) return { status: "not_paid" };
-
-  const quote = quoteRefund({
-    paidCents: order.amountCents,
-    totalDays: order.days,
-    paidAt: order.paidAt,
-    now,
-  });
-
-  if (!quote.eligible) {
-    return { status: "not_eligible", reason: quote.reason ?? "不可退款" };
-  }
-
-  const outRequestNo = buildRefundRequestNo(order.id, now);
-  const gateway = await refundTrade({
-    outTradeNo: order.id,
-    refundCents: quote.refundCents,
-    outRequestNo,
-    reason: `Ztheme 退款：已用 ${quote.usedDays} 天，剩余 ${quote.remainingDays} 天按比例退还`,
-  });
-
-  if (!gateway.success) {
-    return {
-      status: "gateway_failed",
-      detail: JSON.stringify(gateway.raw).slice(0, 500),
-    };
-  }
-
-  // 支付宝已退成功，再落库。
   try {
     await db.transaction(async (tx) => {
-      // 状态守卫：只有仍是「已支付」的订单才落退款状态。
-      // 没有这个条件，并发/重跑时后一次落库会覆盖前一次的退款金额与请求号。
+      // 状态守卫：只有仍是「已支付」且预占号匹配的订单才落退款状态。
       const updated = await tx
         .update(paymentOrder)
         .set({
           status: "refunded",
-          refundCents: quote.refundCents,
+          refundCents,
           refundOutRequestNo: outRequestNo,
           refundedAt: now,
           updatedAt: now,
         })
-        .where(and(eq(paymentOrder.id, order.id), eq(paymentOrder.status, "paid")))
+        .where(
+          and(
+            eq(paymentOrder.id, order.id),
+            eq(paymentOrder.status, "paid"),
+            eq(paymentOrder.refundOutRequestNo, outRequestNo)
+          )
+        )
         .returning({ id: paymentOrder.id });
 
       if (updated.length === 0) {
@@ -98,8 +67,6 @@ export async function refundPaidOrder(input: {
       // 用户已删号时没有订阅可回收，订单状态照样落库（用于对账）
       if (!order.userId) return;
 
-      // 权益回收：把这条订单开出来的那段订阅截到现在，
-      // 并把后续顺延的行整体前移同样天数（否则用户白拿被退订单没用的那些天）。
       const [refundedRow] = await tx
         .select()
         .from(subscription)
@@ -175,7 +142,208 @@ export async function refundPaidOrder(input: {
     throw error;
   }
 
-  return { status: "refunded", refundCents: quote.refundCents, outRequestNo };
+  return { status: "refunded", refundCents, outRequestNo };
+}
+
+/**
+ * 退款结果不确定时查支付宝。
+ *
+ * 返回 null 表示「支付宝确认没有这笔退款」，调用方可以释放预占后重试；
+ * 返回 outcome 表示「已经退了（并落库）」或「查询失败，必须人工对账」。
+ */
+async function recoverRefund(input: {
+  order: PaymentOrderRow;
+  quote: RefundQuote;
+  outRequestNo: string;
+  now: Date;
+  queryGateway: RefundQueryGateway;
+}): Promise<RefundOutcome | null> {
+  let result: Awaited<ReturnType<RefundQueryGateway>>;
+  try {
+    result = await input.queryGateway({
+      outTradeNo: input.order.id,
+      outRequestNo: input.outRequestNo,
+    });
+  } catch {
+    return {
+      status: "db_conflict",
+      detail: "退款结果不确定：查询支付宝失败，请先人工对账，不要再次发起退款",
+    };
+  }
+
+  if (!result.success) {
+    return {
+      status: "db_conflict",
+      detail: "退款结果不确定：支付宝查询未成功，请先人工对账，不要再次发起退款",
+    };
+  }
+
+  if (!result.refunded) return null;
+
+  return settleRefund({
+    order: input.order,
+    quote: input.quote,
+    outRequestNo: input.outRequestNo,
+    now: input.now,
+    refundCents: result.refundCents,
+  });
+}
+
+/**
+ * 对一笔已支付订单发起退款。
+ *
+ * 顺序是「预占 → 问支付宝 → 落库」：
+ * - 预占是一次带条件的原子 UPDATE（status=paid 且 refundOutRequestNo 为空），
+ *   并发/重跑只有一个能拿到退款权；
+ * - outRequestNo 由订单号确定性生成，网关重试用同一个号，支付宝按幂等处理；
+ * - 网关失败/超时先查 `alipay.trade.fastpay.refund.query`：
+ *   确认已退就补落库，确认没退才释放预占；
+ * - 查询也失败时保留预占并返回 db_conflict，要求人工对账，
+ *   绝不在结果不确定时再发一笔新退款。
+ */
+export async function refundPaidOrder(input: {
+  outTradeNo: string;
+  now?: Date;
+  /** 测试注入；生产不传，走 lib/alipay。 */
+  refundGateway?: RefundGateway;
+  queryGateway?: RefundQueryGateway;
+}): Promise<RefundOutcome> {
+  const now = input.now ?? new Date();
+  const queryGateway = input.queryGateway ?? queryRefund;
+
+  const [order] = await db
+    .select()
+    .from(paymentOrder)
+    .where(eq(paymentOrder.id, input.outTradeNo))
+    .limit(1);
+
+  if (!order) return { status: "not_found" };
+  if (order.status === "refunded") {
+    return { status: "already_refunded", refundCents: order.refundCents ?? 0 };
+  }
+  if (order.status !== "paid" || !order.paidAt) return { status: "not_paid" };
+
+  const quote = quoteRefund({
+    paidCents: order.amountCents,
+    totalDays: order.days,
+    paidAt: order.paidAt,
+    now,
+  });
+
+  // 上一次退款预占后没有释放：先查支付宝真实结果。
+  // - 已退：补落库；
+  // - 未退：释放陈旧预占，继续正常流程；
+  // - 查询失败：保留预占，人工对账。
+  if (order.refundOutRequestNo) {
+    const recovered = await recoverRefund({
+      order,
+      quote,
+      outRequestNo: order.refundOutRequestNo,
+      now,
+      queryGateway,
+    });
+    if (recovered) return recovered;
+
+    await db
+      .update(paymentOrder)
+      .set({ refundOutRequestNo: null, updatedAt: now })
+      .where(
+        and(
+          eq(paymentOrder.id, order.id),
+          eq(paymentOrder.status, "paid"),
+          eq(paymentOrder.refundOutRequestNo, order.refundOutRequestNo)
+        )
+      );
+  }
+
+  if (!quote.eligible) {
+    return { status: "not_eligible", reason: quote.reason ?? "不可退款" };
+  }
+
+  const outRequestNo = buildRefundRequestNo(order.id);
+
+  // 原子预占：并发调用只有一个能成功。预占失败时重新读一次，
+  // 区分「已经退完」与「另一笔在途/结果不确定」。
+  const [claimed] = await db
+    .update(paymentOrder)
+    .set({ refundOutRequestNo: outRequestNo, updatedAt: now })
+    .where(
+      and(
+        eq(paymentOrder.id, order.id),
+        eq(paymentOrder.status, "paid"),
+        isNull(paymentOrder.refundOutRequestNo)
+      )
+    )
+    .returning({ id: paymentOrder.id });
+
+  if (!claimed) {
+    const [fresh] = await db
+      .select()
+      .from(paymentOrder)
+      .where(eq(paymentOrder.id, order.id))
+      .limit(1);
+    if (fresh?.status === "refunded") {
+      return { status: "already_refunded", refundCents: fresh.refundCents ?? 0 };
+    }
+    return {
+      status: "db_conflict",
+      detail: "另一笔退款已预占该订单，或订单状态已变化；请稍后重试或人工对账",
+    };
+  }
+
+  const releaseClaim = async () => {
+    await db
+      .update(paymentOrder)
+      .set({ refundOutRequestNo: null, updatedAt: now })
+      .where(
+        and(
+          eq(paymentOrder.id, order.id),
+          eq(paymentOrder.status, "paid"),
+          eq(paymentOrder.refundOutRequestNo, outRequestNo)
+        )
+      );
+  };
+
+  const gatewayFn = input.refundGateway ?? refundTrade;
+  let gateway: Awaited<ReturnType<RefundGateway>>;
+  try {
+    gateway = await gatewayFn({
+      outTradeNo: order.id,
+      refundCents: quote.refundCents,
+      outRequestNo,
+      reason: `Ztheme 退款：已用 ${quote.usedDays} 天，剩余 ${quote.remainingDays} 天按比例退还`,
+    });
+  } catch (error) {
+    const recovered = await recoverRefund({
+      order,
+      quote,
+      outRequestNo,
+      now,
+      queryGateway,
+    });
+    if (recovered) return recovered;
+    await releaseClaim();
+    throw error;
+  }
+
+  if (!gateway.success) {
+    // 失败响应也可能是「上一次其实已成功」；先查，再决定释放。
+    const recovered = await recoverRefund({
+      order,
+      quote,
+      outRequestNo,
+      now,
+      queryGateway,
+    });
+    if (recovered) return recovered;
+    await releaseClaim();
+    return {
+      status: "gateway_failed",
+      detail: JSON.stringify(gateway.raw).slice(0, 500),
+    };
+  }
+
+  return settleRefund({ order, quote, outRequestNo, now });
 }
 
 /** 只算不退：给客服核对用。 */

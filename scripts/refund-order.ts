@@ -73,12 +73,12 @@ async function main() {
       break;
     case "gateway_failed":
       console.error("支付宝退款失败：", result.detail);
-      console.error("注意：本地状态未改。请先用 refund.query 复查真实结果，不要直接重试。");
+      console.error("服务已尝试查询真实退款结果；如仍不确定，请人工核对后再处理。");
       process.exit(1);
       break;
     case "db_conflict":
-      console.error("支付宝已退款，但本地订单状态没能落库：", result.detail);
-      console.error("请人工核对订单状态后再重跑；不要再次发起退款。");
+      console.error("退款结果不确定或落库冲突：", result.detail);
+      console.error("请先人工核对支付宝退款状态，不要再次发起退款。");
       process.exit(1);
       break;
   }

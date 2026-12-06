@@ -69,12 +69,11 @@ test("退款金额取整不会超过原价", () => {
   assert.ok(odd.refundCents <= 999);
 });
 
-test("退款请求号唯一：同一订单多次退款不会撞号", () => {
-  const a = buildRefundRequestNo("ORDER1", PAID);
-  const b = buildRefundRequestNo("ORDER1", PAID);
-  assert.notEqual(a, b, "同一毫秒也必须不同，否则支付宝会当成重复请求");
-  assert.ok(a.startsWith("rf_ORDER1_"));
-  // 长度在支付宝限制内（64 字符）
+test("退款请求号按订单确定性生成：重试复用同一个号", () => {
+  const a = buildRefundRequestNo("ORDER1");
+  const b = buildRefundRequestNo("ORDER1");
+  assert.equal(a, b, "同一订单重试必须复用 out_request_no，支付宝才能幂等");
+  assert.equal(a, "rf_ORDER1");
   assert.ok(a.length < 64);
 });
 

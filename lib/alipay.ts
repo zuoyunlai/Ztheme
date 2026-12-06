@@ -149,3 +149,42 @@ export async function refundTrade(input: {
 export function verifyNotifySignature(params: Record<string, string>): boolean {
   return getAlipaySdk().checkNotifySign(params);
 }
+
+/**
+ * 查询某笔退款请求的真实结果。
+ *
+ * 退款接口超时/网络异常时，**不要重试退款**，先查这里：
+ * - `success: true, refunded: true`：钱已经退了，把本地状态补上；
+ * - `success: true, refunded: false`：支付宝确认没有这笔退款，可以释放预占后重试；
+ * - `success: false`：查询本身失败，结果仍不确定，必须人工对账。
+ */
+export async function queryRefund(input: {
+  outTradeNo: string;
+  outRequestNo: string;
+}): Promise<{
+  success: boolean;
+  refunded: boolean;
+  refundCents?: number;
+  raw: unknown;
+}> {
+  const result = (await getAlipaySdk().exec("alipay.trade.fastpay.refund.query", {
+    bizContent: {
+      out_trade_no: input.outTradeNo,
+      out_request_no: input.outRequestNo,
+    },
+  })) as {
+    code?: string;
+    refundStatus?: string;
+    refund_amount?: string | number;
+    [key: string]: unknown;
+  };
+
+  const amount = Number(result?.refund_amount);
+  const refundCents = Number.isFinite(amount) ? Math.round(amount * 100) : undefined;
+  const success = result?.code === "10000";
+  const refundStatus = String(result?.refundStatus ?? result?.refund_status ?? "");
+  const refunded =
+    success && (refundStatus === "REFUND_SUCCESS" || (refundCents !== undefined && refundCents > 0));
+
+  return { success, refunded, refundCents, raw: result };
+}

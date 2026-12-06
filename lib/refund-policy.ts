@@ -96,14 +96,14 @@ export function quoteRefund(input: {
 /**
  * 退款请求号。
  *
- * 支付宝的部分退款**必须**带唯一 out_request_no，否则会把请求当成整单退款、
- * 并因为金额对不上报 ACQ.REFUND_AMT_NOT_EQUAL_TOTAL。
- * 用「订单号 + 时间戳 + 随机数」保证同一订单多次退款也互不重复。
+ * 支付宝的部分退款**必须**带唯一 out_request_no；但这里的“唯一”是
+ * **每笔订单唯一**，不是“每次调用唯一”。同一个订单只允许退一次（退款后
+ * 订单状态变为 refunded），因此请求号由订单号确定性生成：
+ * 重试会复用同一个 out_request_no，支付宝按幂等处理，不会重复退款。
+ * 用随机数会让每次重试都变成一笔新退款，正是要避免的事。
  */
-export function buildRefundRequestNo(outTradeNo: string, now: Date = new Date()): string {
-  const stamp = now.getTime().toString(36);
-  const rand = Math.random().toString(36).slice(2, 8);
-  return `rf_${outTradeNo}_${stamp}${rand}`;
+export function buildRefundRequestNo(outTradeNo: string): string {
+  return `rf_${outTradeNo}`;
 }
 
 /** 参与重算的一条订阅（只需要周期与 id）。 */
