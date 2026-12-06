@@ -1,7 +1,21 @@
 import { type NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
 
+/**
+ * 开发期允许访问 Next dev 资源（HMR、dev overlay）的主机。
+ *
+ * 只给 127.0.0.1 / localhost 不够：用局域网 IP 或 127.0.0.1 打开时，
+ * Next 16 会拦 `/_next/hmr`，客户端拿不到 HMR 连接就不水合——页面能渲染，
+ * 但按钮、链接、主题切换全都没反应。生产构建不使用这些允许列表。
+ */
+const devAllowedOrigins = (process.env.NEXT_DEV_ALLOWED_ORIGINS ??
+  "localhost,127.0.0.1,[::1],192.168.0.176")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
 const nextConfig: NextConfig = {
+  allowedDevOrigins: process.env.NODE_ENV === "production" ? undefined : devAllowedOrigins,
   // Docker 生产镜像只带运行时所需文件（.next/standalone + static + public）
   output: "standalone",
   // 允许把构建产物写到临时目录：dev server 正在占用 .next 时也能安全跑一次 build

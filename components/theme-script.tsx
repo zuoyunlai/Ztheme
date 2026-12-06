@@ -1,17 +1,13 @@
-"use client";
-
-import { useServerInsertedHTML } from "next/navigation";
-
 import { defaultDarkThemeStyles, defaultLightThemeStyles } from "@/config/theme";
 import { FONT_CSS_ORIGIN } from "@/lib/fonts-cdn";
 
 /**
  * 主题初始化脚本。
  *
- * 不能用「组件直接 return <script>」的写法：React 19 会把组件里的 script 判成
- * 「客户端不会执行」并报 "Encountered a script tag while rendering React component"。
- * 这里改用 useServerInsertedHTML —— 它只在服务端把脚本注入到 HTML 流（head 末尾），
- * 浏览器解析时就同步执行，赶在首帧前把 CSS 变量写到 <html>；客户端不渲染 script。
+ * 直接在服务端渲染一次 <script>，而不是 useServerInsertedHTML：
+ * App Router 流式渲染下，useServerInsertedHTML 会在每个 RSC 分片边界重复插入
+ * 同一个 7KB 脚本，首屏 HTML 里出现几十份，页面体积和解析时间都被放大。
+ * 这里是 server component，脚本随初始 HTML 进 <head>，只执行一次。
  */
 export function ThemeScript() {
   const scriptContent = `
@@ -118,13 +114,11 @@ export function ThemeScript() {
     })();
   `;
 
-  useServerInsertedHTML(() => (
+  return (
     <script
       id="ztheme-theme-init"
       dangerouslySetInnerHTML={{ __html: scriptContent }}
       suppressHydrationWarning
     />
-  ));
-
-  return null;
+  );
 }
