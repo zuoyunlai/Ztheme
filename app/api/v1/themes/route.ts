@@ -1,11 +1,18 @@
 import { db } from "@/db";
 import { theme as themeTable } from "@/db/schema";
 import { requireAuth } from "@/lib/oauth";
+import {
+  RequestBodyInvalidJsonError,
+  RequestBodyTooLargeError,
+  readJsonWithLimit,
+} from "@/lib/read-json-with-limit";
 import { createThemeForUser } from "@/lib/theme-service";
 import { summarizeThemeContrast } from "@/utils/contrast-check";
 import type { ThemeStyles } from "@/types/theme";
 import { count, desc, eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
+
+const MAX_BODY_BYTES = 64 * 1024;
 
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 100;
@@ -70,9 +77,15 @@ export async function POST(req: NextRequest) {
 
   let body: { name?: unknown; styles?: unknown };
   try {
-    body = await req.json();
-  } catch {
-    return Response.json({ error: "invalid_json" }, { status: 400 });
+    body = (await readJsonWithLimit(req, MAX_BODY_BYTES)) as { name?: unknown; styles?: unknown };
+  } catch (error) {
+    if (error instanceof RequestBodyTooLargeError) {
+      return Response.json({ error: "body_too_large" }, { status: 413 });
+    }
+    if (error instanceof RequestBodyInvalidJsonError) {
+      return Response.json({ error: "invalid_json" }, { status: 400 });
+    }
+    throw error;
   }
 
   const name = typeof body.name === "string" ? body.name.trim() : "";
@@ -83,11 +96,14 @@ export async function POST(req: NextRequest) {
 
   const styles = body.styles as ThemeStyles;
   const contrast = summarizeThemeContrast(styles);
-  if (contrast.fails.length > 0) {
+  // unknown（color-mix / 半透明 / 半声明）和「零配对」都不是通过。
+  // CLI --strict 与 /r/check 同口径；v1 写入不能比它们更松。
+  const judged = contrast.judged.light + contrast.judged.dark;
+  if (contrast.fails.length > 0 || contrast.unknown.length > 0 || judged === 0) {
     return Response.json(
       {
         error: "contrast_failed",
-        message: "对比度不达标，未写入。请调整后重试。",
+        message: "对比度不达标或无法判定，未写入。请调整后重试。",
         details: contrast,
       },
       { status: 422 }

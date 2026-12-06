@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 export const metadata = {
   title: "ztheme CLI — 在终端里守住设计系统",
   description:
-    "零依赖命令行工具：从站点契约拉取主题、检查设计漂移、生成 AGENTS.md，并把对比度与场景规则接进 CI。",
+    "轻量命令行工具：从站点契约拉取主题、检查设计漂移、生成 AGENTS.md，并把对比度与场景规则接进 CI。",
 };
 
 const NPM_URL = "https://www.npmjs.com/package/ztheme-cli";
@@ -76,8 +76,8 @@ const REASONS = [
   },
   {
     icon: Package,
-    title: "零依赖",
-    body: "只用 Node 内置的 fetch、fs 与 crypto，不引入额外包，npx 即可运行。",
+    title: "单运行时依赖",
+    body: "只依赖 postcss 解析 CSS AST；其余使用 Node 内置的 fetch、fs 与 crypto，npx 即可运行。",
   },
   {
     icon: GitBranch,
@@ -128,7 +128,7 @@ export default function CliPage() {
       <div className="relative container mx-auto space-y-24 px-4 py-20 md:px-6">
         <section className="mx-auto max-w-3xl space-y-6 text-center">
           <Badge variant="secondary" className="mx-auto">
-            零依赖 · 与站点同一套判定
+            轻量 CLI · 与站点同一套判定
           </Badge>
           <h1 className="text-4xl font-bold tracking-tight text-pretty md:text-6xl">
             在终端里守住设计系统

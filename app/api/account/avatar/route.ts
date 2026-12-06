@@ -4,9 +4,11 @@ import {
   checkAvatarUploadLength,
   deleteAvatarByUrl,
   detectAvatarMime,
+  pruneAvatarsForUser,
   saveAvatar,
 } from "@/lib/avatar-storage";
 import { auth } from "@/lib/auth";
+import { rateLimit } from "@/lib/rate-limit";
 import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 
@@ -51,6 +53,18 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "请先登录" }, { status: 401 });
   }
 
+  // 头像上传是写盘操作：每用户每分钟最多 10 次，避免重复上传/并发孤儿刷盘。
+  const limited = await rateLimit(`avatar:${session.user.id}`, {
+    limit: 10,
+    windowSeconds: 60,
+  });
+  if (!limited.success) {
+    return NextResponse.json(
+      { error: "头像上传过于频繁，请稍后再试" },
+      { status: 429, headers: { "Retry-After": "60" } }
+    );
+  }
+
   const lengthCheck = checkAvatarUploadLength(request.headers.get("content-length"));
   if (lengthCheck === "missing") {
     return NextResponse.json({ error: "缺少 Content-Length，请使用普通表单上传" }, { status: 411 });
@@ -89,6 +103,10 @@ export async function POST(request: Request) {
   await deleteAvatarByUrl(previous, session.user.id).catch((error) => {
     console.warn("[avatar] 旧头像清理失败", error);
   });
+  // 并发上传/失败回滚可能留下孤儿；按用户保留最近 3 个，其余清掉。
+  await pruneAvatarsForUser(session.user.id).catch((error) => {
+    console.warn("[avatar] 孤儿头像清理失败", error);
+  });
 
   return jsonWithCookie({ url: saved.url }, setCookie);
 }
@@ -102,6 +120,7 @@ export async function DELETE(request: Request) {
   const previous = await currentImage(session.user.id);
   const setCookie = await updateUserImage(request, null);
   await deleteAvatarByUrl(previous, session.user.id).catch(() => {});
+  await pruneAvatarsForUser(session.user.id).catch(() => {});
 
   return jsonWithCookie({ url: null }, setCookie);
 }

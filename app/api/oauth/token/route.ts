@@ -1,5 +1,9 @@
 import { db } from "@/db";
 import { clientIp } from "@/lib/rate-limit";
+import {
+  RequestBodyTooLargeError,
+  readTextWithLimit,
+} from "@/lib/read-json-with-limit";
 import { oauthAuthorizationCode, oauthToken } from "@/db/schema";
 import {
   oauthAuthFailureLimit,
@@ -15,13 +19,32 @@ import {
 import { eq, and, isNull } from "drizzle-orm";
 import { NextRequest } from "next/server";
 
+const MAX_BODY_BYTES = 16 * 1024;
+
 export async function POST(req: NextRequest) {
   // client_id 维度放在**认证失败**那条路径上（oauthAuthFailureLimit）——
   // 那时 body 已解析，不必在这里提前读表单。
   const limited = await oauthRateLimit(req, "oauth-token", 120);
   if (limited) return limited;
 
-  const body = await req.formData().catch(() => null);
+  // OAuth token 端点未认证，不能直接 formData()：chunked 请求没有
+  // content-length，超大 body 会先整块进内存。先按字节上限读文本再解析。
+  let body: FormData | null = null;
+  try {
+    const text = await readTextWithLimit(req, MAX_BODY_BYTES);
+    const contentType = req.headers.get("content-type") ?? "";
+    body = await new Response(text, {
+      headers: contentType ? { "content-type": contentType } : undefined,
+    }).formData();
+  } catch (error) {
+    if (error instanceof RequestBodyTooLargeError) {
+      return Response.json(
+        { error: "invalid_request", error_description: "request body too large" },
+        { status: 413 }
+      );
+    }
+    body = null;
+  }
   if (!body) {
     return oauthError("invalid_request", "Request body must be form-encoded");
   }
@@ -134,7 +157,9 @@ async function handleAuthorizationCode(body: FormData, req: Request) {
   // Create tokens
   const tokenResponse = await createTokenPair(app.id, authCode.userId, authCode.scopes);
 
-  return Response.json(tokenResponse);
+  return Response.json(tokenResponse, {
+    headers: { "Cache-Control": "no-store", Pragma: "no-cache" },
+  });
 }
 
 async function handleRefreshToken(body: FormData, req: Request) {

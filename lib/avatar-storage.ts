@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, stat, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 /**
@@ -127,4 +127,51 @@ export async function readAvatar(fileName: string) {
   } catch {
     return null;
   }
+}
+
+/**
+ * 只保留该用户最近 N 个头像文件。
+ *
+ * 并发上传会在「读旧 URL → 写新文件 → 删旧文件」之间留下孤儿；
+ * 没有配额时长期重复上传可以填满存储。这里按 mtime 保留最新 N 个，
+ * 其余清理掉；失败不影响主流程（头像已经保存成功）。
+ */
+export async function pruneAvatarsForUser(userId: string, maxFiles = 3): Promise<number> {
+  const tag = avatarOwnerTag(userId);
+  let names: string[];
+  try {
+    names = await readdir(AVATAR_DIR);
+  } catch {
+    return 0;
+  }
+
+  const owned = names.filter((name) => name.startsWith(`${tag}__`) && FILE_NAME_RE.test(name));
+  if (owned.length <= maxFiles) return 0;
+
+  const entries = await Promise.all(
+    owned.map(async (name) => {
+      try {
+        const info = await stat(path.join(AVATAR_DIR, name));
+        return { name, mtime: info.mtimeMs };
+      } catch {
+        return null;
+      }
+    })
+  );
+
+  const stale = entries
+    .filter((entry): entry is { name: string; mtime: number } => entry !== null)
+    .sort((left, right) => right.mtime - left.mtime)
+    .slice(maxFiles);
+
+  let removed = 0;
+  for (const entry of stale) {
+    try {
+      await unlink(path.join(AVATAR_DIR, entry.name));
+      removed += 1;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    }
+  }
+  return removed;
 }

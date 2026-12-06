@@ -1,4 +1,4 @@
-import { and, isNotNull, lt, or } from "drizzle-orm";
+import { and, isNotNull, isNull, lt, or } from "drizzle-orm";
 
 import { db } from "@/db";
 import { aiUsage, oauthAuthorizationCode, oauthToken, themeAccessToken } from "@/db/schema";
@@ -51,9 +51,10 @@ export async function cleanupExpiredData(
         lt(oauthToken.accessTokenExpiresAt, now),
         or(
           isNotNull(oauthToken.revokedAt),
-          oauthToken.refreshTokenExpiresAt === null
-            ? lt(oauthToken.accessTokenExpiresAt, now)
-            : lt(oauthToken.refreshTokenExpiresAt, now)
+          // 没有刷新令牌有效期的行：访问令牌过期即可删除。
+          // 不能用 `column === null`，那是拿列对象和 null 比较，永远为 false。
+          isNull(oauthToken.refreshTokenExpiresAt),
+          lt(oauthToken.refreshTokenExpiresAt, now)
         )
       )
     )

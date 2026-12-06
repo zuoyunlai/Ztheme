@@ -1,6 +1,7 @@
 import { db } from "@/db";
 import { communityTheme, theme } from "@/db/schema";
 import { SITE_URL } from "@/lib/site";
+import { defaultPresets } from "@/utils/theme-presets";
 import { desc, eq } from "drizzle-orm";
 import type { MetadataRoute } from "next";
 
@@ -60,6 +61,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     return [
       ...staticRoutes,
+      // 42 套内置预设是核心目录页；此前只列社区主题，导致它们完全不可发现。
+      ...Object.keys(defaultPresets).map((slug) => ({
+        url: `${baseUrl}/themes/${slug}`,
+        lastModified: new Date(),
+        changeFrequency: "monthly" as const,
+        priority: 0.6,
+      })),
       ...publicThemes.map((item) => ({
         url: `${baseUrl}/themes/${item.themeId}`,
         lastModified: item.updatedAt,

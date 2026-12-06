@@ -98,3 +98,17 @@ test("旧的无归属头像文件不可被任何用户删除", async () => {
   // 文件本来就不存在，这里只断言调用不抛错；归属校验在实现里返回 false
   assert.equal(localAvatarPath(`/api/avatars/${UUID}.webp`) !== null, true);
 });
+
+test("按用户清理孤儿头像：maxFiles=0 时删掉该用户全部文件", async () => {
+  const { pruneAvatarsForUser } = await import("../lib/avatar-storage");
+  const saved = [
+    await saveAvatar("user-prune", WEBP_BYTES, "image/webp"),
+    await saveAvatar("user-prune", WEBP_BYTES, "image/webp"),
+    await saveAvatar("user-prune", WEBP_BYTES, "image/webp"),
+  ];
+  const removed = await pruneAvatarsForUser("user-prune", 0);
+  assert.equal(removed, 3);
+  for (const item of saved) {
+    assert.equal(await readAvatar(item.fileName), null, item.fileName + " 应被清理");
+  }
+});

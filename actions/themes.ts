@@ -318,6 +318,9 @@ export async function deleteTheme(themeId: string) {
       throw new ThemeNotFoundError("Theme not found or not owned by user");
     }
 
+    // 公开列表与徽章都挂在 community-themes 标签上；删除后必须立即失效，
+    // 否则已下架主题还能在缓存窗口内被看到。
+    revalidateTag(CACHE_TAGS.communityThemes, { expire: 0 });
     return deletedTheme;
   } catch (error) {
     logError(error as Error, { action: "deleteTheme", themeId });

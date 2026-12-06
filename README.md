@@ -1,17 +1,106 @@
 <div align="center">
-  <h1>Ztheme</h1>
-  <p>中文可视化设计系统编辑器：为任何 Tailwind 项目生成配色、排版与组件主题</p>
+
+# Ztheme
+
+**中文可视化设计系统编辑器**：为任意 Tailwind + CSS 变量项目生成配色、排版与组件主题，并给出可复算的对比度、规则与 CJK 结论。
+
 </div>
 
-<div align="center">
-  <a href="https://vercel.com/oss">
-    <img alt="Vercel OSS Program" src="https://vercel.com/oss/program-badge.svg" />
-  </a>
-  <br />
-  <br />
-  <a href="https://discord.gg/Phs4u2NM3n" target="_blank">
-    <img alt="Discord" src="https://img.shields.io/discord/1353416868769173576?style=for-the-badge&logo=discord&logoColor=%23ffffff">
-> **来源声明**：本仓库 fork 自 [jnsahaj/tweakcn](https://github.com/jnsahaj/tweakcn)（作者 Sahaj Jain，Apache-2.0），
-> 在此基础上完成了中文化、品牌改名为 Ztheme 与本地嵌入式数据库等修改。原始许可证见 [LICENSE](LICENSE)。
-> 自 2026-12-04 起本仓**独立维护**：预设色值、对比度契约与门禁均以本仓为准，不再跟随上游发布节奏；
-> Apache-2.0 要求的来源声明与许可证义务不因独立维护而变化。
+---
+
+## 这是什么
+
+Ztheme 是一个可自托管的设计系统编辑器与主题库：
+
+- **42 套 shadcn/ui 兼容主题**：亮暗两套 CSS 变量、圆角、字体与图表色。
+- **可视化编辑器**：调色、字体、圆角、间距、阴影，实时预览，导出 CSS / JSON / DTCG / 平台令牌。
+- **可验证的结论**：WCAG 对比度、规则断言、CJK 回退、真机 a11y 结果同源发布，提供 `verified.json` 与可嵌入徽章。
+- **给 agent 的 HTTP 面**：`/llms.txt`、`/llms-full.txt`、`/r/themes/*`，不安装 CLI、不依赖 MCP 也能读。
+- **可选 CLI**：`ztheme-cli`，在本地或 CI 检查主题漂移、扫描硬编码颜色、生成 `AGENTS.md`。
+
+## 快速开始
+
+要求：Node.js **>= 24**（CLI 单独支持 Node >= 18）。
+
+```bash
+git clone https://github.com/zuoyunlai/Ztheme.git
+cd Ztheme
+npm install
+cp .env.example .env.local   # 按需填写数据库、OAuth、支付等配置
+npm run dev                  # http://localhost:3001
+```
+
+默认使用本地嵌入式数据库 PGlite，无需额外启动 Postgres。生产环境请把 `DATABASE_URL` 指向真实 PostgreSQL；生产环境禁止使用 PGlite（启动时会明确拒绝）。
+
+### 常用命令
+
+```bash
+npm run verify          # 类型、lint、测试、契约、许可、AI 端点等 24 道门禁
+npm run build           # 生产构建
+npm run test            # node:test 单元/集成测试
+npm run check:presets   # 42 套预设的对比度与结构门禁
+npm run check:verified  # 校验已发布 verified.json 与现算结论一致
+```
+
+## CLI（可选）
+
+```bash
+# 挑主题、落进项目
+npx ztheme-cli@0.0.15 list
+npx ztheme-cli@0.0.15 init modern-minimal --dir .
+npx ztheme-cli@0.0.15 check --file app/globals.css --rules modern-minimal --strict
+
+# 扫描组件里的硬编码颜色 / 任意尺寸
+npx ztheme-cli@0.0.15 audit . --json
+```
+
+CLI 默认连接 `http://localhost:3001`，用 `ZTHEME_BASE` 指向自托管实例。完整用法见 [cli/README.md](cli/README.md)。
+
+## HTTP 入口
+
+| 入口 | 用途 |
+|---|---|
+| `/llms.txt` | 给 agent 的轻量主题索引 |
+| `/llms-full.txt` | 全量令牌文本 |
+| `/r/themes/index.json` | 机器可读的轻量索引（< 8KB） |
+| `/r/themes/<slug>` | 单套主题的完整 registry JSON |
+| `/r/themes/<slug>/rules` | 规则、断言、APCA、a11y、面层关系 |
+| `/r/themes/<slug>/verified` | 已发布的验证结论（schema `ztheme.verified/1`） |
+| `/r/check` | 对任意 light/dark 令牌做即时对比度判定 |
+
+## 仓库结构
+
+```text
+app/             Next.js App Router 页面与 API/公开端点
+components/      编辑器、预览、审计页、UI 组件
+utils/           主题、对比度、规则、导出、AI 等纯函数
+data/            契约真源（preset-checks、rules、surface-ladder、许可与基线）
+scripts/         门禁与生成器（registry、verified、catalog、字体等）
+cli/             独立发布的 ztheme-cli（MIT）
+tests/           node:test 单元/集成测试
+tests-a11y/      Playwright + axe 真机审计
+docs/            ADR、规格、预设指南与审计报告
+drizzle/         数据库迁移
+```
+
+## 质量与验证
+
+- 对比度、规则、CJK 判定都收口在 `utils/*`，CLI 通过 `/r/check` 复用，不复制算法。
+- 42 套预设的结论由 `scripts/gen-verified.ts` 发布为 `public/r/verified/*.json`；
+  `check:verified` 用完整指纹校验“发布面没有落后于判定管道”。
+- `npm run verify` 覆盖类型、lint、测试、契约、许可、溯源、权益、AI 端点、字体、EOL 等门禁。
+- 生产构建、真实 PostgreSQL 迁移与并发测试在 CI 中单独运行。
+
+## 许可证与来源
+
+- 仓库主体：**Apache-2.0**，见 [LICENSE](LICENSE)。
+- `cli/` 目录：**MIT**，见 [cli/LICENSE](cli/LICENSE)。
+- 本仓库 fork 自 [jnsahaj/tweakcn](https://github.com/jnsahaj/tweakcn)（作者 Sahaj Jain，Apache-2.0），
+  并完成中文化、品牌改名、独立维护与本地嵌入式数据库等修改；来源声明见 [NOTICE](NOTICE)。
+- 预设的许可与溯源登记在 `data/preset-licenses.json` 与 `data/upstream-palettes.json`。
+
+## 参与贡献
+
+请先读 [CONTRIBUTING.md](CONTRIBUTING.md)。新增或修改主题时，按
+[docs/presets/ADDITION-CHECKLIST.md](docs/presets/ADDITION-CHECKLIST.md) 执行，
+并确保 `npm run verify` 全绿。

@@ -20,7 +20,9 @@ import {
 } from "@/types/errors";
 import { deleteAvatarByUrl } from "@/lib/avatar-storage";
 import { auth } from "@/lib/auth";
+import { revalidateTag } from "next/cache";
 import { headers } from "next/headers";
+import { CACHE_TAGS } from "@/utils/cache-tags";
 
 /**
  * 当前账号是否设置了邮箱密码。
@@ -95,6 +97,9 @@ export async function deleteAccount(): Promise<ActionResult<boolean>> {
     await deleteAvatarByUrl(current?.image, userId).catch((error) => {
       console.warn("[avatar] 删除账号时清理头像失败", error);
     });
+
+    // 删号会 CASCADE 掉该用户的公开主题，社区列表与徽章缓存必须立即失效。
+    revalidateTag(CACHE_TAGS.communityThemes, { expire: 0 });
 
     return actionSuccess(true);
   } catch (error) {

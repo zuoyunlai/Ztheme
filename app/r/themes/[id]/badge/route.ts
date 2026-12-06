@@ -86,13 +86,17 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const data = await loadBadgeData(slug);
   if (!data) return plain404();
 
-  // 徽章点击跳到该主题的机器可读验证结论（契约 V1）；无结论（自定义主题）不包链接
+  // 只有内置预设发布了 verified.json；社区主题的自定义结论没有发布面，
+  // 不能把徽章链到一个必然 404 的地址。
   const origin = new URL(req.url).origin;
+  const target = defaultPresets[slug]
+    ? `${origin}/r/themes/${slug}/verified`
+    : undefined;
   const svg = renderAuditBadgeSvg({
     label,
     state: data.state,
     style,
-    target: `${origin}/r/themes/${slug}/verified`,
+    target,
   });
 
   return new Response(svg, {

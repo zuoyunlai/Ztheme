@@ -110,7 +110,7 @@ test("themes:write 才能写；对比度不达标 422；只读令牌 403；他�
   assert.equal(bad.status, 422, await bad.clone().text());
   const badBody = (await bad.json()) as { error: string; details: { fails: string[] } };
   assert.equal(badBody.error, "contrast_failed");
-  assert.ok(badBody.details.fails.some((f) => f.includes("primary/primary-foreground")));
+  assert.ok(badBody.details.fails.some((f) => f.includes("primary-foreground/primary")));
 
   const afterBad = await database.select().from(theme).where(eq(theme.userId, "w-owner"));
   assert.equal(afterBad.length, 0, "不达标时不该落库");

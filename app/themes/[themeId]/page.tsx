@@ -64,6 +64,7 @@ export async function generateMetadata({ params }: ThemePageProps): Promise<Meta
 
   const tags = communityData?.tags ?? [];
   const authorName = communityData?.author?.name;
+  const isPreset = theme.userId === "preset";
   const description =
     tags.length > 0 && authorName
       ? `A ${tags.join(", ")} shadcn/ui theme by ${authorName}`
@@ -83,8 +84,9 @@ export async function generateMetadata({ params }: ThemePageProps): Promise<Meta
       title: `${theme?.name} - Ztheme`,
       description,
     },
+    // 内置预设是产品核心资产，必须可被检索；社区主题只在已发布时可索引。
     robots: {
-      index: !!communityData,
+      index: isPreset || !!communityData,
       follow: true,
     },
   };
