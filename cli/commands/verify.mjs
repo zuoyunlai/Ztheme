@@ -39,6 +39,9 @@ export const verifyThemeCommand = async () => {
   if (published.schema !== "ztheme.verified/1") {
     die("结论 schema 版本不支持：" + published.schema + "（需要 ztheme.verified/1，请升级 CLI）");
   }
+  if (published.slug !== target) {
+    die("结论 slug 不匹配：请求 " + target + "，站点返回 " + published.slug);
+  }
 
   // 2. 拉该主题令牌并复算
   const theme = await getJson("/r/themes/" + published.slug);
@@ -51,20 +54,24 @@ export const verifyThemeCommand = async () => {
   if (!checkRes.ok) die("复算请求失败 " + checkRes.status + "：" + BASE_OF() + "/r/check");
   const recomputed = await checkRes.json();
 
-  const publishedFails = published.contrast.fails.length;
-  const recomputedFails = recomputed.fails.length;
-  const recomputedUnknown = recomputed.unknown.length;
+  const publishedFails = published.contrast.fails;
+  const publishedUnknown = published.contrast.unknown ?? [];
+  const recomputedFails = recomputed.fails;
+  const recomputedUnknown = recomputed.unknown;
+  const sameSet = (left, right) =>
+    left.length === right.length && left.every((item) => right.includes(item));
   const consistent =
-    published.ok === (recomputedFails === 0 && recomputedUnknown === 0) &&
-    publishedFails === recomputedFails;
+    published.ok === (recomputedFails.length === 0 && recomputedUnknown.length === 0) &&
+    sameSet(publishedFails, recomputedFails) &&
+    sameSet(publishedUnknown, recomputedUnknown);
 
   const tier = published.badgeState ?? (published.ok ? "verified" : "failing");
   console.log(
     "结论  " + published.slug + "：" + published.ok + "（badgeState=" + tier + "，schema " + published.schema + "）"
   );
   console.log(
-    "复算  fails=" + recomputedFails + " unknown=" + recomputedUnknown +
-      "（发布版 fails=" + publishedFails + "）"
+    "复算  fails=" + recomputedFails.length + " unknown=" + recomputedUnknown.length +
+      "（发布版 fails=" + publishedFails.length + "）"
   );
 
   if (!consistent) {
@@ -78,7 +85,7 @@ export const verifyThemeCommand = async () => {
   if (published.ok) {
     console.log("PASS " + published.slug + "：结论与复算一致");
   } else {
-    console.error("FAIL " + published.slug + "：站点结论为未通过（fails=" + publishedFails + "）");
+    console.error("FAIL " + published.slug + "：站点结论为未通过（fails=" + publishedFails.length + "）");
     for (const f of published.contrast.fails) console.error("  × " + f);
     process.exit(1);
   }

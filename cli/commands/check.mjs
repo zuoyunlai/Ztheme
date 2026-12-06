@@ -6,9 +6,11 @@ import {
   die,
   digestOf,
   expandCssTargets,
+  failWith,
   flags,
   getChecks,
   getJson,
+  isValidSlug,
   parseCssVars,
   positionals,
   postCheck,
@@ -32,50 +34,56 @@ export const checkTheme = async () => {
     let drift = 0;
 
     if (isFile && target) {
-      const vars = parseCssVars(readFileSync(target, "utf8"));
-      const verdict = await postCheck(vars, lock.assertions);
-      const thenFails = new Set(lock.result?.fails ?? []);
-      const thenUnknown = new Set(lock.result?.unknown ?? []);
-      console.log(
-        "锁定结果：建议修 " + thenFails.size + " / 无法判定 " + thenUnknown.size +
-          "；当前文件：建议修 " + verdict.fails.length + " / 无法判定 " + verdict.unknown.length
-      );
+      const files = expandCssTargets(target);
+      if (!files.length) die("在 " + target + " 下没找到 .css 文件");
 
-      // 按集合比较而不是条数：修好 A、弄坏 B 时条数不变，但仍然是漂移
-      const newFails = verdict.fails.filter((item) => !thenFails.has(item));
-      if (newFails.length) {
-        console.log("漂移：当前文件新增 " + newFails.length + " 处对比度问题");
-        for (const f of newFails) console.log("  × " + f);
-        drift += 1;
-      }
+      for (const file of files) {
+        const vars = parseCssVars(readFileSync(file, "utf8"));
+        const verdict = await postCheck(vars, lock.assertions);
+        const thenFails = new Set(lock.result?.fails ?? []);
+        const thenUnknown = new Set(lock.result?.unknown ?? []);
+        const prefix = files.length > 1 ? file + "：" : "";
+        console.log(
+          prefix + "锁定结果：建议修 " + thenFails.size + " / 无法判定 " + thenUnknown.size +
+            "；当前文件：建议修 " + verdict.fails.length + " / 无法判定 " + verdict.unknown.length
+        );
 
-      // unknown 增加同样不是「无漂移」：无法判定不等于通过
-      const newUnknown = verdict.unknown.filter((item) => !thenUnknown.has(item));
-      if (newUnknown.length) {
-        console.log("漂移：当前文件新增 " + newUnknown.length + " 处无法判定");
-        for (const u of newUnknown) console.log("  ? " + u);
-        drift += 1;
-      }
+        // 按集合比较而不是条数：修好 A、弄坏 B 时条数不变，但仍然是漂移
+        const newFails = verdict.fails.filter((item) => !thenFails.has(item));
+        if (newFails.length) {
+          console.log(prefix + "漂移：当前文件新增 " + newFails.length + " 处对比度问题");
+          for (const f of newFails) console.log("  × " + f);
+          drift += 1;
+        }
 
-      // 规则断言回归：锁文件里记录的失败之外又出现新的失败
-      const thenAssertionFails = new Set(lock.result?.assertionFails ?? []);
-      const newAssertionFails = (verdict.assertionResults ?? []).filter(
-        (result) => !result.ok && !thenAssertionFails.has(result.about)
-      );
-      if (newAssertionFails.length) {
-        console.log("漂移：规则断言新增 " + newAssertionFails.length + " 条失败");
-        for (const item of newAssertionFails) console.log("  × " + item.about + " —— " + item.detail);
-        drift += 1;
-      }
+        // unknown 增加同样不是「无漂移」：无法判定不等于通过
+        const newUnknown = verdict.unknown.filter((item) => !thenUnknown.has(item));
+        if (newUnknown.length) {
+          console.log(prefix + "漂移：当前文件新增 " + newUnknown.length + " 处无法判定");
+          for (const u of newUnknown) console.log("  ? " + u);
+          drift += 1;
+        }
 
-      if (verdict.cjk === undefined) {
-        console.log("漂移：站点未返回 CJK 判定（站点版本过旧），不能当成通过");
-        drift += 1;
-      } else if (verdict.cjk.declared && !verdict.cjk.ok) {
-        const bad = verdict.cjk.checks.filter((check) => !check.ok);
-        console.log("漂移：本地 CSS 的 CJK 回退不满足 " + bad.length + " 条");
-        for (const b of bad) console.log("  × " + b.detail);
-        drift += 1;
+        // 规则断言回归：锁文件里记录的失败之外又出现新的失败
+        const thenAssertionFails = new Set(lock.result?.assertionFails ?? []);
+        const newAssertionFails = (verdict.assertionResults ?? []).filter(
+          (result) => !result.ok && !thenAssertionFails.has(result.about)
+        );
+        if (newAssertionFails.length) {
+          console.log(prefix + "漂移：规则断言新增 " + newAssertionFails.length + " 条失败");
+          for (const item of newAssertionFails) console.log("  × " + item.about + " —— " + item.detail);
+          drift += 1;
+        }
+
+        if (verdict.cjk === undefined) {
+          console.log(prefix + "漂移：站点未返回 CJK 判定（站点版本过旧），不能当成通过");
+          drift += 1;
+        } else if (verdict.cjk.declared && !verdict.cjk.ok) {
+          const bad = verdict.cjk.checks.filter((check) => !check.ok);
+          console.log(prefix + "漂移：本地 CSS 的 CJK 回退不满足 " + bad.length + " 条");
+          for (const b of bad) console.log("  × " + b.detail);
+          drift += 1;
+        }
       }
     }
 
@@ -94,16 +102,23 @@ export const checkTheme = async () => {
 
 
   // 契约（阈值与配对）仍从站点读，CLI 不持有第二份
-  const checks = await getChecks();
-  const boundary = checks.boundary ?? 2.6;
+  if (!isFile && target && !isValidSlug(target)) {
+    failWith("slug 非法：" + target + "（只允许小写字母、数字与连字符）", 2);
+  }
 
   // --rules [slug]：把这些主题的规则断言一并交给站点判定（批次 D）
   const rulesAt = argv.indexOf("--rules");
-  const rulesSlug = rulesAt >= 0 ? (argv[rulesAt + 1] && !argv[rulesAt + 1].startsWith("--") ? argv[rulesAt + 1] : positionals[0]) : null;
+  const rulesValue = rulesAt >= 0 ? argv[rulesAt + 1] : undefined;
+  const explicitRulesSlug =
+    rulesValue && !rulesValue.startsWith("--") ? rulesValue : undefined;
   let assertions = null;
   if (rulesAt >= 0) {
-    const slugForRules = rulesSlug ?? positionals[0];
-    if (!slugForRules) die("--rules 需要一个 slug：ztheme check --file x.css --rules modern-minimal");
+    // --file 场景下 positionals[0] 是 CSS 路径，不能拿它当 slug 去请求规则。
+    const slugForRules = explicitRulesSlug ?? (isFile ? undefined : positionals[0]);
+    if (!slugForRules) {
+      failWith("--rules 需要一个显式 slug：ztheme check --file x.css --rules modern-minimal", 2);
+    }
+    if (!isValidSlug(slugForRules)) failWith("--rules 的 slug 非法：" + slugForRules, 2);
     const rulesRes = await getJson("/r/themes/" + slugForRules + "/rules");
     assertions = rulesRes.assertions;
     if (!Array.isArray(assertions) || !assertions.length) die("该主题没有返回 assertions（站点版本过旧？）");
@@ -115,8 +130,12 @@ export const checkTheme = async () => {
   const a11yAt = argv.indexOf("--a11y");
   if (a11yAt >= 0) {
     const next = argv[a11yAt + 1];
-    const slugForA11y = next && !next.startsWith("--") ? next : positionals[0];
-    if (!slugForA11y) die("--a11y 需要一个 slug：ztheme check --a11y modern-minimal");
+    const explicitA11ySlug = next && !next.startsWith("--") ? next : undefined;
+    const slugForA11y = explicitA11ySlug ?? (isFile ? undefined : positionals[0]);
+    if (!slugForA11y) {
+      failWith("--a11y 需要一个显式 slug：ztheme check --a11y modern-minimal", 2);
+    }
+    if (!isValidSlug(slugForA11y)) failWith("--a11y 的 slug 非法：" + slugForA11y, 2);
     const rulesRes = await getJson("/r/themes/" + slugForA11y + "/rules");
     const a11y = rulesRes.a11y;
     if (!a11y || typeof a11y !== "object") {
@@ -136,6 +155,10 @@ export const checkTheme = async () => {
     }
   }
 
+  // 契约（阈值与配对）仍从站点读，CLI 不持有第二份。
+  // 放在参数校验之后：--rules/--a11y 缺 slug 时应在联网前就以 2 退出。
+  const checks = await getChecks();
+
   // --file 支持目录：一次 CI 跑完整个项目
   let targets;
   if (isFile) {
@@ -147,7 +170,6 @@ export const checkTheme = async () => {
   }
 
   let totalFails = 0;
-  let totalWarns = 0;
   let totalUnknown = 0;
   let totalCjk = 0;
   let totalSkipped = 0;
@@ -186,9 +208,7 @@ export const checkTheme = async () => {
       }
     }
 
-    console.log(
-      label + "：检查 " + checks.pairs.length + " 组配对（边界 " + boundary + "，站点契约）"
-    );
+    console.log(label + "：检查 " + checks.pairs.length + " 组配对（站点契约）");
     if (fails.length) {
       console.log("建议修 " + fails.length + " 条：");
       for (const f of fails) console.log("  × " + f);
@@ -228,30 +248,33 @@ export const checkTheme = async () => {
         console.log("规则断言 " + assertionResults.length + " 条全部满足");
       }
       totalFails += bad.length;
+    } else if (assertions) {
+      // 请求了 --rules，但站点没回 assertionResults：不能当成「没有失败」。
+      console.log("规则断言：站点未返回 assertionResults（版本过旧？），本次不能当成通过");
+      totalUnknown += 1;
     }
     if (
       !fails.length &&
       !warns.length &&
       !unknown.length &&
-      !assertionResults &&
+      !assertions &&
       missingPairModes.length === 0
     ) {
       console.log("对比度全部达标");
     }
     totalFails += fails.length;
-    totalWarns += warns.length;
     totalUnknown += unknown.length;
   }
 
   if (targets.length > 1 || totalSkipped) {
     console.log(
-      "合计：" + targets.length + " 个文件，建议修 " + totalFails + " / 边界 " + totalWarns +
+      "合计：" + targets.length + " 个文件，建议修 " + totalFails +
         " / 无法判定 " + totalUnknown +
         (totalCjk ? " / CJK 未就绪 " + totalCjk : "") +
         (totalSkipped ? " / 跳过 " + totalSkipped : "")
     );
   }
-  // --strict：不达标、无法判定、CJK 未判定、被跳过的文件都算失败（边界档保持只提示）
+  // --strict：不达标、无法判定、CJK 未判定、被跳过的文件都算失败
   if (strict && (totalFails || totalUnknown || totalCjk || totalSkipped || cjkUnsupported)) {
     process.exit(1);
   }

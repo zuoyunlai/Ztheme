@@ -29,10 +29,10 @@ const BOOL_FLAGS = new Set([
 ]);
 // lock/rules 的值可省略（省略时取默认锁文件或位置参数），其余带值参数必须给值。
 const VALUE_FLAGS = new Set(["out", "patch", "dir", "file", "theme", "max-warnings", "token"]);
-const OPTIONAL_VALUE_FLAGS = new Set(["lock", "rules"]);
+const OPTIONAL_VALUE_FLAGS = new Set(["lock", "rules", "a11y"]);
 const COMMAND_FLAGS = {
-  add: ["out", "print", "patch", "dry-run"],
-  init: ["dir"],
+  add: ["out", "print", "patch", "dry-run", "force"],
+  init: ["dir", "force"],
   check: ["strict", "file", "lock", "rules", "a11y"],
   verify: ["allow-missing", "allow-unknown"],
   upgrade: ["check", "pr", "lock", "strict", "write", "force", "file"],

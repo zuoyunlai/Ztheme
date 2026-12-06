@@ -1,8 +1,18 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve, sep } from "node:path";
 
 import { toCss } from "../css.mjs";
-import { BASE, argv, die, flags, getJson, outDir, positionals } from "../runtime.mjs";
+import {
+  BASE,
+  argv,
+  die,
+  failWith,
+  flags,
+  getJson,
+  isValidSlug,
+  outDir,
+  positionals,
+} from "../runtime.mjs";
 
 export const listThemes = async () => {
   const reg = await getJson("/r/themes/registry.json");
@@ -19,6 +29,7 @@ export const showTheme = async () => {
 
 export const addTheme = async () => {
   const slug = positionals[0] ?? die("缺少 slug");
+  if (!isValidSlug(slug)) failWith("slug 非法：" + slug + "（只允许小写字母、数字与连字符）", 2);
   const item = await getJson("/r/themes/" + slug);
   const css = toCss(slug, item, BASE);
 
@@ -37,7 +48,13 @@ export const addTheme = async () => {
     let next;
     let action;
     if (bIdx >= 0 && eIdx > bIdx) {
-      next = raw.slice(0, bIdx) + marker + raw.slice(eIdx + end.length + 1);
+      const after = raw.slice(eIdx + end.length);
+      const rest = after.startsWith("\r\n")
+        ? after.slice(2)
+        : after.startsWith("\n")
+          ? after.slice(1)
+          : after;
+      next = raw.slice(0, bIdx) + marker + rest;
       action = "replace";
     } else {
       const sep = raw.endsWith("\n") ? "\n" : "\n\n";
@@ -61,6 +78,12 @@ export const addTheme = async () => {
   }
   mkdirSync(outDir, { recursive: true });
   const file = join(outDir, slug + ".css");
+  const resolved = resolve(file);
+  const root = resolve(outDir);
+  if (!resolved.startsWith(root + sep)) failWith("输出路径越界：" + file, 2);
+  if (existsSync(file) && !flags.has("force")) {
+    failWith("文件已存在：" + file + "（确认覆盖请加 --force）", 2);
+  }
   writeFileSync(file, css);
   console.log("已写入 " + file);
   console.log("在 globals.css 顶层加一行（注意放在 Tailwind 之后，覆盖优先）：");

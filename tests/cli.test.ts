@@ -12,8 +12,8 @@ import { analyzeCjkForProject } from "../utils/cjk-check";
 import { evaluateAssertions } from "../utils/preset-rules";
 
 const PAIRS: ContrastPair[] = [
-  ["primary", "primary-foreground", 3],
-  ["background", "foreground", 4.5],
+  ["primary-foreground", "primary", 3],
+  ["foreground", "background", 4.5],
 ];
 const BOUNDARY = 2.6;
 
@@ -47,7 +47,7 @@ const FAKE_DARK: Record<string, string> = {
  */
 async function withFakeSite(
   fn: (base: string) => Promise<void>,
-  options: { scenes?: boolean } = {}
+  options: { scenes?: boolean; omitAssertionResults?: boolean } = {}
 ) {
   const server = createServer((req, res) => {
     const url = req.url ?? "";
@@ -73,9 +73,13 @@ async function withFakeSite(
         json({
           ...evaluateThemeContrast({ light: body.light, dark: body.dark }, PAIRS, BOUNDARY),
           cjk: analyzeCjkForProject({ light: body.light, dark: body.dark }),
-          assertionResults: Array.isArray(body.assertions)
-            ? evaluateAssertions(body.assertions, { light: body.light, dark: body.dark })
-            : undefined,
+          ...(options.omitAssertionResults
+            ? {}
+            : {
+                assertionResults: Array.isArray(body.assertions)
+                  ? evaluateAssertions(body.assertions, { light: body.light, dark: body.dark })
+                  : undefined,
+              }),
         });
       });
       return;
@@ -194,7 +198,7 @@ test("四种颜色写法给出同一个判定", async () => {
       const file = css(name, twoModes(body, body));
       const { code, stdout } = await runCli(base, ["check", "--file", file, "--strict"]);
       assert.equal(code, 1, name + " 应判失败\n" + stdout);
-      assert.ok(stdout.includes("primary/primary-foreground=1.61"), name + " 应报出 1.61");
+      assert.ok(stdout.includes("primary-foreground/primary=1.61"), name + " 应报出 1.61");
       assert.ok(!stdout.includes("对比度全部达标"), name + " 不能报达标");
       // Windows 路径带反斜杠：两种分隔符都要归一
       outputs.push(stdout.replace(/[^\s：]*\.css/g, "<file>"));
@@ -209,7 +213,7 @@ test("末行缺分号仍能读到变量", async () => {
     const file = css("no-semi", twoModes(body, body));
     const { code, stdout } = await runCli(base, ["check", "--file", file, "--strict"]);
     assert.equal(code, 1, stdout);
-    assert.ok(stdout.includes("primary/primary-foreground=1.61"), "缺分号不该丢变量");
+    assert.ok(stdout.includes("primary-foreground/primary=1.61"), "缺分号不该丢变量");
   });
 });
 
@@ -610,4 +614,156 @@ test("audit --explain 带令牌把发现发给站点并打印解释", async () =
     server.closeAllConnections?.();
     await new Promise<void>((r) => server.close(() => r()));
   }
+});
+
+test("check --a11y 参数被接受，不再报未知参数", async () => {
+  await withFakeSite(async (base) => {
+    const result = await runCli(base, ["check", "--a11y", "fake"]);
+    assert.notEqual(result.code, 2, result.stdout);
+    assert.doesNotMatch(result.stdout, /未知参数 --a11y/);
+    assert.match(result.stdout, /站点没有返回 a11y/);
+  });
+});
+
+test("--file=value 等号形式可用", async () => {
+  const file = css(
+    "equals-form",
+    twoModes("--background: #ffffff; --foreground: #111111;", "--background: #111111; --foreground: #ffffff;")
+  );
+  const result = await runCli("http://127.0.0.1:1", ["check", `--file=${file}`, "--help"]);
+  assert.equal(result.code, 0, result.stdout);
+  assert.doesNotMatch(result.stdout, /未知参数/);
+});
+
+test("--file 场景下 --rules 缺 slug 在联网前以 2 退出", async () => {
+  const file = css(
+    "rules-missing-slug",
+    twoModes("--background: #ffffff; --foreground: #111111;", "--background: #111111; --foreground: #ffffff;")
+  );
+  const result = await runCli("http://127.0.0.1:1", ["check", "--file", file, "--rules"]);
+  assert.equal(result.code, 2, result.stdout);
+  assert.match(result.stdout, /显式 slug/);
+});
+
+test("add 拒绝路径穿越 slug，且在联网前退出", async () => {
+  const result = await runCli("http://127.0.0.1:1", ["add", "../evil"]);
+  assert.equal(result.code, 2, result.stdout);
+  assert.match(result.stdout, /slug 非法/);
+});
+
+test("audit --theme 站点不可达时只关闭建议，不阻断扫描", async () => {
+  const root = mkdtempSync(join(tmpdir(), "ztheme-audit-offline-"));
+  writeFileSync(
+    join(root, "page.tsx"),
+    'export function Page() { return <div className="bg-[#3b82f6]" />; }\n',
+    "utf8"
+  );
+  const result = await runCli("http://127.0.0.1:1", [
+    "audit",
+    root,
+    "--theme",
+    "modern-minimal",
+    "--json",
+  ]);
+  assert.equal(result.code, 0, result.stdout);
+  assert.match(result.stdout, /"summary"/);
+});
+
+test("规则断言缺失时不打印『对比度全部达标』，strict 判失败", async () => {
+  await withFakeSite(
+    async (base) => {
+      const file = css(
+        "missing-assertions",
+        twoModes(
+          "--background: #ffffff; --foreground: #111111;",
+          "--background: #111111; --foreground: #ffffff;"
+        )
+      );
+      const result = await runCli(base, [
+        "check",
+        "--file",
+        file,
+        "--rules",
+        "fake",
+        "--strict",
+      ]);
+      assert.equal(result.code, 1, result.stdout);
+      assert.match(result.stdout, /未返回 assertionResults/);
+      assert.doesNotMatch(result.stdout, /对比度全部达标/);
+    },
+    { omitAssertionResults: true }
+  );
+});
+
+test("add 默认不覆盖已有 CSS，--force 才覆盖", async () => {
+  await withFakeSite(async (base) => {
+    const out = mkdtempSync(join(tmpdir(), "ztheme-add-"));
+    const first = await runCli(base, ["add", "fake", "--out", out]);
+    assert.equal(first.code, 0, first.stdout);
+
+    const second = await runCli(base, ["add", "fake", "--out", out]);
+    assert.equal(second.code, 2, second.stdout);
+    assert.match(second.stdout, /--force/);
+
+    const forced = await runCli(base, ["add", "fake", "--out", out, "--force"]);
+    assert.equal(forced.code, 0, forced.stdout);
+  });
+});
+
+test("init 默认不覆盖已有 CSS，--force 才覆盖；slug 不允许路径穿越", async () => {
+  await withFakeSite(async (base) => {
+    const root = mkdtempSync(join(tmpdir(), "ztheme-init-"));
+    const first = await runCli(base, ["init", "fake", "--dir", root]);
+    assert.equal(first.code, 0, first.stdout);
+
+    const second = await runCli(base, ["init", "fake", "--dir", root]);
+    assert.equal(second.code, 2, second.stdout);
+    assert.match(second.stdout, /--force/);
+
+    const forced = await runCli(base, ["init", "fake", "--dir", root, "--force"]);
+    assert.equal(forced.code, 0, forced.stdout);
+  });
+
+  const malicious = await runCli("http://127.0.0.1:1", ["init", "../evil"]);
+  assert.equal(malicious.code, 2, malicious.stdout);
+  assert.match(malicious.stdout, /slug 非法/);
+});
+
+test("check --lock --file <目录> 会逐文件比对，不再 EISDIR", async () => {
+  await withFakeSite(async (base) => {
+    const root = mkdtempSync(join(tmpdir(), "ztheme-lock-dir-"));
+    const body = twoModes(
+      "--primary: #111111;\n--primary-foreground: #ffffff;\n--background: #ffffff;\n--foreground: #111111;",
+      "--primary: #ffffff;\n--primary-foreground: #111111;\n--background: #111111;\n--foreground: #ffffff;"
+    );
+    writeFileSync(join(root, "a.css"), body, "utf8");
+    writeFileSync(join(root, "b.css"), body, "utf8");
+
+    const digest = (value: unknown) =>
+      createHash("sha256").update(JSON.stringify(value)).digest("hex").slice(0, 16);
+    const lockFile = join(root, "theme-lock.json");
+    writeFileSync(
+      lockFile,
+      JSON.stringify({
+        slug: "fake",
+        themeDigest: digest({ theme: { label: "Fake" }, light: FAKE_LIGHT, dark: FAKE_DARK }),
+        assertions: [],
+        result: { fails: [], warns: [], unknown: [] },
+      }),
+      "utf8"
+    );
+
+    const result = await runCli(base, [
+      "check",
+      "--lock",
+      lockFile,
+      "--file",
+      root,
+      "--strict",
+    ]);
+    assert.equal(result.code, 0, result.stdout);
+    assert.match(result.stdout, /a\.css/);
+    assert.match(result.stdout, /b\.css/);
+    assert.match(result.stdout, /无漂移/);
+  });
 });

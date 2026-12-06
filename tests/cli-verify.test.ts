@@ -15,8 +15,8 @@ import test from "node:test";
 import { evaluateThemeContrast, type ContrastPair } from "../utils/contrast-check";
 
 const PAIRS: ContrastPair[] = [
-  ["background", "foreground", 4.5],
-  ["card", "card-foreground", 4.5],
+  ["foreground", "background", 4.5],
+  ["card-foreground", "card", 4.5],
 ];
 const BOUNDARY = 2.6;
 
@@ -55,12 +55,24 @@ async function withFakeSite(fn: (base: string) => Promise<void>, options: SiteOp
     }
     if (url === "/r/themes/fake/verified") {
       if (!options.publish) return json({ error: "not_found" }, 404);
+      const light = options.lowContrast
+        ? { background: "#eeeeee", foreground: "#aaaaaa", card: "#eeeeee", "card-foreground": "#999999" }
+        : LIGHT;
+      const dark = options.lowContrast
+        ? { background: "#111111", foreground: "#777777", card: "#1b1b1b", "card-foreground": "#888888" }
+        : DARK;
+      // 默认让发布结论与复算同源；只有显式给 publishedFails 时才用假数据。
+      const fails =
+        options.publishedFails ??
+        (options.lowContrast
+          ? evaluateThemeContrast({ light, dark }, PAIRS, BOUNDARY).fails
+          : []);
       return json({
         schema: "ztheme.verified/1",
         slug: "fake",
         ok: options.publishedOk,
         badgeState: options.publishedOk ? "verified" : "failing",
-        contrast: { fails: options.publishedFails ?? [], unknown: [] },
+        contrast: { fails, unknown: [] },
       });
     }
     if (url === "/r/check" && req.method === "POST") {
@@ -121,7 +133,6 @@ test("verify：结论为未通过（复算一致）→ FAIL，退出 1，列出�
     publishedOk: false,
     publish: true,
     lowContrast: true,
-    publishedFails: ["light/a 1.2<4.5", "dark/b 1.8<4.5", "light/card 2.0<4.5"],
   });
 });
 

@@ -12,8 +12,8 @@ import {
   failWith,
   fetchWithRetry,
   flags,
-  getJsonOptional,
   parseCssVars,
+  tryGetJson,
   unreachableHint,
   valueOf,
 } from "../runtime.mjs";
@@ -139,7 +139,9 @@ const loadAuditTheme = async (root, slug) => {
     }
   }
 
-  const item = await getJsonOptional("/r/themes/" + slug);
+  // audit 的扫描是本地静态检查，主题只用于 token 建议；
+  // 站点不可达时不能把整次扫描判成失败（README 明确承诺）。
+  const item = await tryGetJson("/r/themes/" + slug);
   if (item?.cssVars) {
     return {
       slug,

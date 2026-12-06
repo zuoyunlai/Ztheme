@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve, sep } from "node:path";
 
 import { TOKENS, toCss } from "../css.mjs";
 import {
@@ -9,15 +9,19 @@ import {
   argv,
   die,
   digestOf,
+  failWith,
+  flags,
   getChecks,
   getJson,
   getJsonOptional,
+  isValidSlug,
   positionals,
   postCheck,
 } from "../runtime.mjs";
 
 export const initTheme = async () => {
   const slug = positionals[0] ?? die("缺少 slug：ztheme init <slug>");
+  if (!isValidSlug(slug)) failWith("slug 非法：" + slug + "（只允许小写字母、数字与连字符）", 2);
   const dirAt = argv.indexOf("--dir");
   const root = dirAt >= 0 ? argv[dirAt + 1] : ".";
 
@@ -31,8 +35,12 @@ export const initTheme = async () => {
   if (!assertions.length) die("该主题没有返回 assertions（站点版本过旧？）");
 
   const outDir = join(root, "ztheme");
+  const cssFile = resolve(outDir, slug + ".css");
+  if (!cssFile.startsWith(resolve(outDir) + sep)) failWith("输出路径越界：" + cssFile, 2);
+  if (existsSync(cssFile) && !flags.has("force")) {
+    failWith("文件已存在：" + cssFile + "（确认覆盖请加 --force）", 2);
+  }
   mkdirSync(outDir, { recursive: true });
-  const cssFile = join(outDir, slug + ".css");
   // 给用户看/写进 AGENTS.md 的路径一律相对项目根：--dir 常是绝对路径，
   // 而 globals.css 与 AGENTS.md 都在项目根，绝对路径贴进去既不可移植也难看
   const relCss = "ztheme/" + slug + ".css";

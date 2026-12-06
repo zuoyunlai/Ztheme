@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readdirSync, statSync } from "node:fs";
+import { readdirSync, realpathSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 import postcss from "postcss";
@@ -13,7 +13,14 @@ export const DEFAULT_BASE = "http://localhost:3001";
 
 export const BASE = (process.env.ZTHEME_BASE ?? DEFAULT_BASE).replace(/\/$/, "");
 
-export const argv = process.argv.slice(2);
+export const argv = process.argv.slice(2).flatMap((arg) => {
+  // 统一 `--name=value`：命令实现都按 `--name value` 读取；拆开后再做
+  // 白名单校验，避免 `--file=x.css` 被当成未知参数。
+  if (!arg.startsWith("--")) return [arg];
+  const eq = arg.indexOf("=");
+  if (eq < 0) return [arg];
+  return [arg.slice(0, eq), arg.slice(eq + 1)];
+});
 export const cmd = argv[0];
 export const positionals = argv.slice(1).filter((a) => !a.startsWith("--"));
 export const flags = new Set(argv.filter((a) => a.startsWith("--")).map((a) => a.replace(/^--/, "")));
@@ -21,6 +28,9 @@ export const outDir = (() => {
   const i = argv.indexOf("--out");
   return i >= 0 ? argv[i + 1] : "ztheme";
 })();
+
+/** 预设 slug：CLI 只会写这个形态的文件名，拒绝路径分隔符与点段。 */
+export const isValidSlug = (slug) => typeof slug === "string" && /^[a-z0-9][a-z0-9-]*$/.test(slug);
 
 export const die = (msg) => {
   console.error("[ztheme] " + msg);
@@ -54,7 +64,10 @@ export const fetchWithRetry = async (url, init, attempts = 5) => {
   let lastError;
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
     try {
-      return await fetch(url, init);
+      // 服务端接受连接但不响应时，没有超时的 fetch 会一直挂住；CI 只能靠
+      // job timeout 兜底。每次尝试独立计时，超时按网络异常重试。
+      const signal = init?.signal ?? AbortSignal.timeout(10_000);
+      return await fetch(url, { ...init, signal });
     } catch (error) {
       lastError = error;
       if (attempt < attempts) {
@@ -92,6 +105,27 @@ export const getJsonOptional = async (path) => {
   }
   if (!res.ok) return null;
   return await res.json();
+};
+
+/**
+ * 真正“可选”的读取：网络不可达也返回 null。
+ *
+ * 只给 audit 用：README 承诺「拉不到主题只关闭 token 建议，不阻断扫描」。
+ * init 的 getJsonOptional 仍要在站点不可达时报错，避免生成缺小节的 AGENTS.md。
+ */
+export const tryGetJson = async (path) => {
+  let res;
+  try {
+    res = await fetchWithRetry(BASE + path);
+  } catch {
+    return null;
+  }
+  if (!res.ok) return null;
+  try {
+    return await res.json();
+  } catch {
+    return null;
+  }
 };
 
 /**
@@ -158,12 +192,17 @@ export const parseCssVars = (text) => {
 /** 把 --file 的参数展开成文件列表：目录则递归收 .css。 */
 export const expandCssTargets = (input) => {
   const out = [];
+  // 符号链接成环时 realpath + visited 既防无限递归，也避免同一文件被重复扫描。
+  const visited = new Set();
   const walk = (p) => {
-    const st = statSync(p);
+    const real = realpathSync(p);
+    if (visited.has(real)) return;
+    visited.add(real);
+    const st = statSync(real);
     if (st.isDirectory()) {
-      for (const name of readdirSync(p)) {
+      for (const name of readdirSync(real)) {
         if (name === "node_modules" || name === ".next" || name === ".git") continue;
-        walk(join(p, name));
+        walk(join(real, name));
       }
       return;
     }
