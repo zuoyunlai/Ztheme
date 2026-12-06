@@ -7,8 +7,9 @@ import { MAX_IMAGE_FILE_SIZE } from "@/lib/constants";
 import { AIPromptData } from "@/types/ai";
 import { createCurrentThemePrompt } from "@/utils/ai/ai-prompt";
 import { PROMPTS } from "@/utils/ai/prompts";
-import { ImageIcon, Sparkles } from "lucide-react";
-import { useEffect, useReducer } from "react";
+import { ImageIcon, Palette, Sparkles } from "lucide-react";
+import { useEffect, useReducer, useState } from "react";
+import { StyleLibraryDialog } from "@/components/editor/ai/style-library-dialog";
 
 export function SuggestedPillActions({
   onThemeGeneration,
@@ -18,6 +19,7 @@ export function SuggestedPillActions({
   isGeneratingTheme: boolean;
 }) {
   const [uploadedImages, dispatch] = useReducer(imageUploadReducer, []);
+  const [libraryOpen, setLibraryOpen] = useState(false);
 
   const {
     fileInputRef,
@@ -91,6 +93,16 @@ export function SuggestedPillActions({
           <Sparkles /> {label}
         </PillActionButton>
       ))}
+
+      <PillActionButton onClick={() => setLibraryOpen(true)} disabled={isGeneratingTheme}>
+        <Palette /> 更多风格
+      </PillActionButton>
+
+      <StyleLibraryDialog
+        open={libraryOpen}
+        onOpenChange={setLibraryOpen}
+        onSelect={(prompt) => void handleSetPrompt(prompt)}
+      />
     </>
   );
 }

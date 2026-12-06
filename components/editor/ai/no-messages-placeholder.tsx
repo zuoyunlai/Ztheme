@@ -8,8 +8,9 @@ import { AIPromptData } from "@/types/ai";
 import { createCurrentThemePrompt, createPromptDataFromPreset } from "@/utils/ai/ai-prompt";
 import { CREATE_PROMPTS, REMIX_PROMPTS, VARIANT_PROMPTS } from "@/utils/ai/prompts";
 import { Blend, PaintRoller, WandSparkles } from "lucide-react";
-import { ComponentProps, Fragment } from "react";
+import { ComponentProps, Fragment, useState } from "react";
 import TabsTriggerPill from "../theme-preview/tabs-trigger-pill";
+import { StyleLibraryDialog } from "./style-library-dialog";
 
 export function NoMessagesPlaceholder({
   onGenerateTheme,
@@ -19,6 +20,7 @@ export function NoMessagesPlaceholder({
   isGeneratingTheme: boolean;
 }) {
   const { data: session } = authClient.useSession();
+  const [libraryOpen, setLibraryOpen] = useState(false);
   const userName = session?.user.name?.split(" ")[0];
   const heading = `我能帮你做个什么主题${userName ? `，${userName}` : ""}？`;
 
@@ -82,6 +84,10 @@ export function NoMessagesPlaceholder({
         </TabsContent>
 
         <TabsContent value="tweak-prompts">
+          <PromptButton disabled={isGeneratingTheme} onClick={() => setLibraryOpen(true)}>
+            更多风格…
+          </PromptButton>
+          <Separator className="bg-border/50" />
           {VARIANT_PROMPTS.map((prompt, index) => (
             <Fragment key={`variant-${index}`}>
               <PromptButton
@@ -95,6 +101,12 @@ export function NoMessagesPlaceholder({
           ))}
         </TabsContent>
       </Tabs>
+
+      <StyleLibraryDialog
+        open={libraryOpen}
+        onOpenChange={setLibraryOpen}
+        onSelect={(prompt) => onGenerateTheme(createCurrentThemePrompt({ prompt }))}
+      />
     </div>
   );
 }

@@ -6,8 +6,10 @@ import { usePreferencesStore } from "@/store/preferences-store";
 import { AIPromptData } from "@/types/ai";
 import { createCurrentThemePrompt } from "@/utils/ai/ai-prompt";
 import { PROMPTS } from "@/utils/ai/prompts";
-import { Sparkles, X } from "lucide-react";
+import { Palette, Sparkles, X } from "lucide-react";
+import { useState } from "react";
 import { PillActionButton } from "./pill-action-button";
+import { StyleLibraryDialog } from "./style-library-dialog";
 
 export function ClosableSuggestedPillActions({
   onGenerateTheme,
@@ -17,6 +19,7 @@ export function ClosableSuggestedPillActions({
   isGeneratingTheme: boolean;
 }) {
   const { chatSuggestionsOpen, setChatSuggestionsOpen } = usePreferencesStore();
+  const [libraryOpen, setLibraryOpen] = useState(false);
 
   const handleSetPrompt = async (prompt: string) => {
     const promptData = createCurrentThemePrompt({ prompt });
@@ -49,7 +52,16 @@ export function ClosableSuggestedPillActions({
             <Sparkles /> {label}
           </PillActionButton>
         ))}
+        <PillActionButton onClick={() => setLibraryOpen(true)} disabled={isGeneratingTheme}>
+          <Palette /> 更多风格
+        </PillActionButton>
       </HorizontalScrollArea>
+
+      <StyleLibraryDialog
+        open={libraryOpen}
+        onOpenChange={setLibraryOpen}
+        onSelect={(prompt) => void handleSetPrompt(prompt)}
+      />
     </div>
   );
 }

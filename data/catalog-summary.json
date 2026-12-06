@@ -25,7 +25,7 @@
     "data/preset-index.json": "524f775c8f2eaaa5249f2a6bcf89f3ee93c3ddd4c2d8f0f4b136692b5697423c",
     "data/preset-licenses.json": "b9cb7a29afec6689c44ae0ea70949e7441459c776696d2b0922fe99f1f67efe4",
     "data/local-fonts.json": "972c711e7a40c7b864d3e5f99e28d38ffe1f2c6f6f68b333fd8a61e1bff33271",
-    "data/cjk-glyph-coverage.json": "a14b146e2c53f9895c9db7fcda2b96f22c6fb68881bdea8e76dd4d695157f3fd",
+    "data/cjk-glyph-coverage.json": "1c8c81c45bef75d29262a5577a6770c42fbe34174d8bbac796d128ff9518c0dd",
     "data/upstream-palettes.json": "cc007d5cd65053c09d511b8ce7a281ecbe1d259492bc2dd8235a56b975c8be12",
     "data/preset-lifecycle.json": "9731b87f9442cbc09b4b3b68fb5add47e2df5378e192b1d8864855177cf9e5eb",
     "lib/ai/prompts.ts": "e0eb9872ebc3fabaeb4b5f7398e0d0cd598a24d93ad154e73d768c13e945b357",

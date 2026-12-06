@@ -1,19 +1,13 @@
+import { QUICK_STYLES } from "./styles";
+
+/**
+ * 三个高频快捷风格。完整风格库在 `utils/ai/styles.ts`；
+ * 这里保留原有 key，避免首页/编辑器 pill 的消费者跟着改。
+ */
 export const PROMPTS = {
-  flatDesign: {
-    label: "扁平设计",
-    prompt:
-      "我想要扁平设计。让所有表面色使用同一个颜色，最好与「背景」色一致。完全去掉阴影。默认的「边框」样式可以保留。",
-  },
-  minimalStyle: {
-    label: "极简风格",
-    prompt:
-      "Generate a minimalist theme palette. All surfaces color tokens should use subtle variations of the same base color, with enough contrast to distinguish them when they are next to each other. For brand colors, keep original color palette. Minimize borders and shadows. For borders, use a subtle grayscale color. Typography should be clean, modern, and easy to read.",
-  },
-  brutalist: {
-    label: "粗野风格",
-    prompt:
-      "Make it brutalist style. Set 'radius' to '0px'. The 'border' color should strongly contrast with the 'background' color. For shadows, use a 'shadow-color' that also contrasts sharply with the 'background', set 'shadow-blur' to '0px', 'shadow-opacity' to '100%', and use 'shadow-offset', and 'shadow-spread' to create a hard offset shadow effect, do not exceed 4px. Keep original color palette, and make colors slightly more vibrant.",
-  },
+  flatDesign: { label: QUICK_STYLES[0].label, prompt: QUICK_STYLES[0].prompt },
+  minimalStyle: { label: QUICK_STYLES[1].label, prompt: QUICK_STYLES[1].prompt },
+  brutalist: { label: QUICK_STYLES[2].label, prompt: QUICK_STYLES[2].prompt },
 };
 
 interface RemixPrompt {
