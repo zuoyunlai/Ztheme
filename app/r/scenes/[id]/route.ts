@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 import { SITE_URL } from "@/lib/site";
 import { loadScenesConfig, toPublicScene } from "@/utils/scenes";
-import { loadGeneratedSceneRegistryItem } from "@/utils/scene-registry";
+import { loadGeneratedSceneRegistryItem } from "@/utils/scene-blocks";
 import { registryBlockItemSchema } from "@/utils/registry/schema";
 
 /**

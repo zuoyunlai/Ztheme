@@ -4,6 +4,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { defaultThemeState } from "@/config/theme";
 import type { SceneConfig } from "@/utils/scenes";
 import { generateThemeRegistryItemFromStyles } from "@/utils/registry/themes";
+import type { SceneRegistryItem } from "@/utils/scene-blocks";
 
 const IMPORT_RE = /\bimport\s+(?:[\s\S]*?\s+from\s+)?["']([^"']+)["']/g;
 const HOST_DEPENDENCIES = new Set(["next", "react", "react-dom"]);
@@ -37,7 +38,10 @@ function relativeImport(fromFile: string, toFile: string): string {
  * 把一个场景 entry 的静态 import 闭包转换成 shadcn registry:block。
  * 只内联本场景 examples；UI 交给 shadcn registry，避免覆盖用户已有组件。
  */
-export function buildSceneRegistryItem(scene: SceneConfig, root = process.cwd()) {
+export function buildSceneRegistryItem(
+  scene: SceneConfig,
+  root = process.cwd()
+): SceneRegistryItem {
   const sceneRoot = resolve(root, "components", "examples", scene.id);
   const files = new Map<string, { path: string; target: string; type: string; content: string }>();
   const registryDependencies = new Set<string>();
@@ -107,15 +111,4 @@ export function buildSceneRegistryItem(scene: SceneConfig, root = process.cwd())
   };
 }
 
-export type SceneRegistryItem = ReturnType<typeof buildSceneRegistryItem>;
-
-/** 路由只读生成快照，不在请求时重复遍历源码与 import 图。 */
-export function loadGeneratedSceneRegistryItem(
-  sceneId: string,
-  root = process.cwd()
-): SceneRegistryItem | null {
-  const file = join(root, "data", "scene-blocks.generated.json");
-  if (!existsSync(file)) return null;
-  const items = JSON.parse(readFileSync(file, "utf8")) as Record<string, SceneRegistryItem>;
-  return items[sceneId] ?? null;
-}
+export type { SceneRegistryItem } from "@/utils/scene-blocks";

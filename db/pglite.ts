@@ -46,7 +46,13 @@ function joinPath(base: string, relative: string): string {
  */
 export function pgliteDataDir(url: string): string {
   const dir = url.slice("pglite:".length).trim();
-  const base = process.env.INIT_CWD || process.cwd();
+  // 用 globalThis.process 取 cwd，而不是直接写 process.cwd()：
+  // instrumentation 会被同时编进 Edge 变体，Turbopack 对 `process.cwd`
+  // 做静态检查并误报；运行期这里只会在 Node 侧执行。
+  const runtimeProcess = (globalThis as typeof globalThis & {
+    process?: { cwd?: () => string };
+  }).process;
+  const base = process.env.INIT_CWD || runtimeProcess?.cwd?.() || ".";
   if (dir.length === 0) return joinPath(base, ".pglite");
   return isAbsolutePath(dir) ? dir : joinPath(base, dir);
 }

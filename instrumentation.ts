@@ -57,7 +57,12 @@ export async function register() {
     // 进程仍活着、健康检查还能过，编排器不会重启它，运维只看到一片 500。
     // 退出 1 能让容器/进程管理器立刻暴露问题（实测：原先 14 条重复错误 + 全站 500）。
     console.error("[fatal] " + message);
-    process.exit(1);
+    // 同理：直接写 process.exit 会被 Edge 静态检查误报。这里取运行期引用；
+    // Edge 变体在更早的 NEXT_RUNTIME 守卫就返回了，不会走到这里。
+    const runtimeProcess = (globalThis as typeof globalThis & {
+      process?: { exit?: (code: number) => void };
+    }).process;
+    runtimeProcess?.exit?.(1);
   }
 
   try {

@@ -62,10 +62,10 @@ test("品牌集参与判定，报告项带品牌前缀", () => {
       },
     },
   };
-  const report = evaluateThemeContrast(styles, [["primary", "primary-foreground", 3]], 2.6);
+  const report = evaluateThemeContrast(styles, [["primary-foreground", "primary", 3]], 2.6);
   assert.deepEqual(report.fails.sort(), [
-    "brand:acme dark primary/primary-foreground=1.61 < 3（控件级）",
-    "brand:acme light primary/primary-foreground=1.61 < 3（控件级）",
+    "brand:acme dark primary-foreground/primary=1.61 < 3（控件级）",
+    "brand:acme light primary-foreground/primary=1.61 < 3（控件级）",
   ]);
 });
 

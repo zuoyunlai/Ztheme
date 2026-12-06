@@ -75,7 +75,7 @@ type Edit = {
  */
 const FORCE_TOKEN: Record<string, string> = {
   "primary/background": "primary",
-  "primary/primary-foreground": "primary-foreground",
+  "primary-foreground/primary": "primary-foreground",
 };
 
 const editsByKey = new Map<string, Edit>();

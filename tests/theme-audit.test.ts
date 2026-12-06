@@ -80,7 +80,7 @@ test("对比度失败给出 failing，默认配对覆盖 light 与 dark", () => 
   assert.equal(report.verified, false);
   assert.equal(report.badgeState, "failing");
   assert.ok(
-    report.contrast.fails.some((item) => item.startsWith("light primary/primary-foreground"))
+    report.contrast.fails.some((item) => item.startsWith("light primary-foreground/primary"))
   );
   assert.ok(report.contrast.items.some((item) => item.scope === "dark"));
 });

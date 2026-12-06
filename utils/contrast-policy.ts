@@ -49,7 +49,7 @@ export type ContrastPolicyOptions = {
   maxShift?: number;
 };
 
-type Pair = [background: string, foreground: string, min: number];
+type Pair = [foreground: string, background: string, min: number];
 
 const pairs = (): Pair[] =>
   (PRESET_CHECKS.pairs as unknown as Pair[]).filter(
@@ -78,7 +78,7 @@ export function applyContrastPolicy(
     if (!source) continue;
     const patched: Partial<ThemeStyleProps> = { ...source };
 
-    for (const [background, foreground, min] of pairs()) {
+    for (const [foreground, background, min] of pairs()) {
       const bg = source[background as keyof ThemeStyleProps];
       const fg = source[foreground as keyof ThemeStyleProps];
       if (typeof bg !== "string" || typeof fg !== "string" || !bg || !fg) continue;

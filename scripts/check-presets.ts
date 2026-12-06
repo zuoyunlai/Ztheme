@@ -22,6 +22,7 @@ import { join } from "node:path";
 import { apcaLc, minLcForPair } from "./lib/apca.mjs";
 import { contrastRatio, unknownReason } from "../utils/contrast-check";
 import { evaluateAdvisoryPair } from "../utils/contrast-nontext";
+import { defaultPresets } from "../utils/theme-presets";
 import type { AdvisoryPair, ContrastTier } from "../utils/preset-rules";
 
 type Checks = {
@@ -42,9 +43,7 @@ const CHECKS = JSON.parse(readFileSync(join(process.cwd(), "data", "preset-check
 
 const hard: string[] = [];
 const soft: string[] = [];
-const C3_BOUNDARY = CHECKS.boundary ?? 2.6;
 const c3MustFix: string[] = [];
-const c3Border: string[] = [];
 const c3Unknown: string[] = [];
 // C3-c：APCA 第二道门。阈值真源是 preset-checks.json 的 apca 段。
 const APCA_MIN_LC = CHECKS.apca?.minLc ?? 60;
@@ -55,6 +54,45 @@ const c3NonText: string[] = [];
 const isKebab = (s: string) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(s);
 // 非颜色令牌：字体、字距、圆角、间距、阴影（letter-spacing 属字距一族）
 const NON_COLOR = /(radius|font-|tracking|spacing|letter-|shadow|leading)/;
+
+// 契约结构门：pairs 必须是 [foreground, background, min]，tier 键必须与 pairs 对齐。
+// 少一个 min 时 `ratio < undefined` 为 false，配对会静默通过——必须在门禁里拦住。
+const pairKeys = new Set<string>();
+for (const pair of CHECKS.pairs) {
+  if (!Array.isArray(pair) || pair.length !== 3) {
+    hard.push("C6 契约配对结构非法（需要 [fg, bg, min]）：" + JSON.stringify(pair));
+    continue;
+  }
+  const [fg, bg, min] = pair;
+  if (typeof fg !== "string" || !fg || typeof bg !== "string" || !bg || !Number.isFinite(min)) {
+    hard.push("C6 契约配对结构非法（token 或阈值）：" + JSON.stringify(pair));
+    continue;
+  }
+  if (!(fg === "foreground" || fg.endsWith("-foreground") || fg === "primary")) {
+    hard.push("C6 契约配对方向错误（第一个应是前景色）：" + fg + "/" + bg);
+  }
+  pairKeys.add(fg + "/" + bg);
+}
+for (const key of Object.keys(CHECKS.pairTier ?? {})) {
+  if (!pairKeys.has(key)) hard.push("C6 pairTier 含未声明的配对：" + key);
+}
+
+// C1-raw：直接看源预设，而不是合并后的 registry。mergePresetWithDefaults 会把
+// light 展开进 dark，生成物上的 C1 永远抓不到「dark 缺颜色」。
+for (const [name, preset] of Object.entries(defaultPresets)) {
+  const light = preset.styles.light ?? {};
+  const dark = preset.styles.dark ?? {};
+  for (const key of Object.keys(light)) {
+    if (!NON_COLOR.test(key) && !(key in dark)) {
+      hard.push("C1-raw " + name + "：dark 缺颜色令牌 " + key);
+    }
+  }
+  for (const key of Object.keys(dark)) {
+    if (!NON_COLOR.test(key) && !(key in light)) {
+      hard.push("C1-raw " + name + "：light 缺颜色令牌 " + key);
+    }
+  }
+}
 
 let registry: { items?: { name?: string }[] };
 try {
@@ -131,9 +169,10 @@ for (const name of onDisk) {
         continue;
       }
       if (ratio >= min) {
-        // C3-c：WCAG 已放行，再看 APCA 正文级门槛
-        // 极性注意：pairs 里第一个是底色、第二个才是压在上面的文字。
-        const lc = apcaLc(styles[bg], styles[fg]);
+        // C3-c：WCAG 已放行，再看 APCA 正文级门槛。
+        // 契约顺序是 [foreground, background, min]；APCA 对方向敏感，
+        // 必须按前景压背景传参，不能反过来。
+        const lc = apcaLc(styles[fg], styles[bg]);
         const need = minLcForPair(CHECKS.apca, fg + "/" + bg);
         if (lc !== null && Math.abs(lc) < need) {
           c3Apca.push(
@@ -166,12 +205,8 @@ for (const [k, n] of Object.entries(softC1)) {
 
 console.log("[check:presets] 检查 " + onDisk.size + " 个主题文件（" + THEMES_DIR + "）");
 if (c3MustFix.length) {
-  console.log("[check:presets] C3-a 建议修 " + c3MustFix.length + " 条（正文级 < 4.5 / 控件级 < " + C3_BOUNDARY + "）：");
+  console.log("[check:presets] C3-a 建议修 " + c3MustFix.length + " 条（正文级 / 控件级 < 4.5）：");
   for (const s of c3MustFix) console.log("  × " + s);
-}
-if (c3Border.length) {
-  console.log("[check:presets] C3-b 边界 " + c3Border.length + " 条（控件级 " + C3_BOUNDARY + "–3.0，肉眼基本看不出）：");
-  for (const s of c3Border) console.log("  · " + s);
 }
 if (c3Apca.length) {
   console.log("[check:presets] C3-c APCA 未达正文级 " + c3Apca.length + " 条（WCAG 已放行，|Lc| < " + APCA_MIN_LC + "，只告警）：");
@@ -199,6 +234,5 @@ if (hard.length) {
   process.exit(1);
 }
 console.log(
-  "[check:presets] 通过（阻断 0 条；C3-a " + c3MustFix.length + " 条 / C3-b " + c3Border.length +
-    " 条 / C3-c " + c3Apca.length + " 条 / C3-n " + c3NonText.length + " 条 / C3-u " + c3Unknown.length + " 条）"
+  "[check:presets] 通过（阻断 0 条；C3-a " + c3MustFix.length + " 条 / C3-c " + c3Apca.length + " 条 / C3-n " + c3NonText.length + " 条 / C3-u " + c3Unknown.length + " 条）"
 );

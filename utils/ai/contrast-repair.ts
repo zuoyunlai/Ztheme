@@ -20,7 +20,7 @@ import { isColorToken } from "@/utils/token-kinds";
 export type ContrastRepair = {
   /** light | dark | brand:<id>:light … */
   scope: string;
-  /** primary/primary-foreground */
+  /** primary-foreground/primary */
   pair: string;
   before: string;
   after: string;
@@ -38,6 +38,13 @@ export type ContrastRepairResult = {
 type TokenSet = Record<string, unknown>;
 
 const oklch = converter("oklch");
+
+/**
+ * 这些底色同时是「按钮面」：白字压上去时，优先把底色推深/推浅，
+ * 而不是把白字改灰。否则同一个 primary 还会被 `primary/background` 反向修回去，
+ * 两对互相抵消。
+ */
+const PREFER_BACKGROUND = new Set(["primary", "secondary", "destructive", "sidebar-primary", "sidebar-accent"]);
 
 function clamp(x: number, lo = 0, hi = 1) {
   return Math.max(lo, Math.min(hi, x));
@@ -124,18 +131,43 @@ export function repairThemeContrast(styles: ThemeStyles): ContrastRepairResult {
         continue;
       }
 
-      const fixed = pushForeground(fg, bg, Math.max(min, boundary + 0.01));
-      if (!fixed) {
+      const threshold = Math.max(min, boundary + 0.01);
+      // 按钮面优先改底色（白字压浅底时把底色推深），文本面优先改前景。
+      // 这样 `primary-foreground/primary` 与 `primary/background` 不会互相抵消。
+      const preferBg = PREFER_BACKGROUND.has(bgKey);
+      let changedKey = preferBg ? bgKey : fgKey;
+      let changedBefore = preferBg ? bg : fg;
+      let changedAfter = preferBg
+        ? pushForeground(bg, fg, threshold)
+        : pushForeground(fg, bg, threshold);
+
+      if (!changedAfter) {
+        const otherKey = preferBg ? fgKey : bgKey;
+        const otherBefore = preferBg ? fg : bg;
+        if (isColorToken(otherKey)) {
+          changedKey = otherKey;
+          changedBefore = otherBefore;
+          changedAfter =
+            otherKey === fgKey
+              ? pushForeground(fg, bg, threshold)
+              : pushForeground(bg, fg, threshold);
+        }
+      }
+
+      if (!changedAfter) {
         remaining.push(label + "=" + ratio.toFixed(2) + " < " + min + "（自动补光失败）");
         continue;
       }
-      const after = contrastRatio(fixed, bg);
-      set[fgKey] = fixed;
+      const after =
+        changedKey === fgKey
+          ? contrastRatio(changedAfter, bg)
+          : contrastRatio(fg, changedAfter);
+      set[changedKey] = changedAfter;
       repairs.push({
         scope,
         pair: fgKey + "/" + bgKey,
-        before: fg,
-        after: fixed,
+        before: changedBefore,
+        after: changedAfter,
         ratioBefore: ratio,
         ratioAfter: after ?? min,
       });

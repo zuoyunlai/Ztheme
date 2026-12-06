@@ -68,6 +68,24 @@ jobs:
         if: always()
         run: npm run check:rules
 
+      # 下面这组是 npm run verify 里有、但此前 CI 没跑的门禁。
+      # 不直接跑 npm run verify 是为了保留上面具名步骤的失败定位；
+      # 两边清单必须保持一致（见 check:verify-parity 规划）。
+      - name: 契约与安全门禁
+        if: always()
+        run: |
+          npm run check:verified
+          npm run check:surface
+          npm run check:scenes
+          npm run check:licenses
+          npm run check:provenance
+          npm run check:entitlements
+          npm run check:ai-endpoints
+          npm run check:cli-version
+          npm run check:cjk-font
+          npm run check:fonts -- --strict
+          npm run check:publish-readiness
+
       - name: AI 评测
         if: always()
         run: npm run check:ai-eval
@@ -77,7 +95,6 @@ jobs:
         run: |
           npm run check:catalog
           npm run check:lifecycle
-          npm run check:fonts
 
       - name: 换行符
         if: always()

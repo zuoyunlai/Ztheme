@@ -12,7 +12,7 @@ test("同色对比度是 1", () => {
   assert.equal(Math.round(contrastRatio("#4f46e5", "#4f46e5") ?? 0), 1);
 });
 
-test("内置预设全部无失败：42 套都过 11 组契约", () => {
+test("内置预设全部无失败：42 套都过 15 组契约", () => {
   for (const [slug, preset] of Object.entries(defaultPresets)) {
     const report = summarizeThemeContrast((preset as { styles: never }).styles);
     assert.deepEqual(report.fails, [], slug + " 仍有失败：" + report.fails.join("；"));

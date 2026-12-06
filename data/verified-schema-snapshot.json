@@ -11,8 +11,9 @@
     "rules",
     "cjk",
     "a11y",
-    "reproduce"
+    "reproduce",
+    "fingerprint"
   ],
-  "generatedAt": "2026-12-04T16:37:56Z",
+  "generatedAt": "2026-12-06T10:46:46Z",
   "note": "check:verified 比对生成物字段集与此处一致；删/改字段须升 schema 版本并更新本快照"
 }

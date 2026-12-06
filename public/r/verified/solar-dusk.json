@@ -1,10 +1,10 @@
 {
   "schema": "ztheme.verified/1",
   "slug": "solar-dusk",
-  "generatedAt": "2026-12-04T16:37:56Z",
+  "generatedAt": "2026-12-06T10:46:46Z",
   "source": {
-    "commit": "5b625b9f313baf84faf60d2196090935e3dcaf34",
-    "checksVersion": "2",
+    "commit": "b6d9ac6fecf696e05f735af51ad9f67d0435fef3",
+    "checksVersion": "3",
     "apcaVersion": "0.0.98G-4g"
   },
   "ok": true,
@@ -39,7 +39,7 @@
   },
   "a11y": {
     "audited": true,
-    "generatedAt": "2026-12-04T15:37:07.888Z",
+    "generatedAt": "2026-12-06T10:46:43.916Z",
     "light": {
       "nodes": 0,
       "rules": []
@@ -50,5 +50,6 @@
     },
     "nodes": 0
   },
-  "reproduce": "POST {base}/r/check with /r/themes/solar-dusk tokens"
+  "reproduce": "POST {base}/r/check with /r/themes/solar-dusk tokens",
+  "fingerprint": "7b0377afc79a2047b375cacf2ccf7f1e"
 }

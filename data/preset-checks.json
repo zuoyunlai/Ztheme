@@ -1,6 +1,6 @@
 {
-  "$comment": "对比度检查的唯一真源：scripts/check-presets.ts（门禁）、utils/preset-rules.ts（/r/themes/[id]/rules 的 checks 字段）、cli 共用。改这里就等于改三者。pairs 是 verified 集（text + control，两档都按 4.5——按钮标签是 14px 小文本），advisoryPairs 是非文本档，只进 advisory，不进 verified。",
-  "version": 2,
+  "$comment": "对比度检查的唯一真源：scripts/check-presets.ts（门禁）、utils/preset-rules.ts（/r/themes/[id]/rules 的 checks 字段）、cli 共用。改这里就等于改三者。pairs 是 [foreground, background, min] 的 verified 集（text + control，两档都按 4.5——按钮标签是 14px 小文本），advisoryPairs 是非文本档，只进 advisory，不进 verified。",
+  "version": 3,
   "boundary": 2.6,
   "$boundaryComment": "2.6 是本仓自造的工程折衷值，无标准背书：3:1（WCAG 1.4.11）管「识别控件边界」，2.6 以下是「真读不清」。它只用于非关键配对（如 primary↔background 这类大面积色块）的降档告警，绝不用于放行正文/控件文本——那些一律 4.5。出处：按 42 套预设实测分布校准（2026-12-04），类似 check:aesthetics 的做法。别把它当规范值引用。",
   "tiers": {
@@ -22,18 +22,18 @@
   },
   "pairs": [
     [
-      "background",
       "foreground",
+      "background",
       4.5
     ],
     [
-      "card",
       "card-foreground",
+      "card",
       4.5
     ],
     [
-      "popover",
       "popover-foreground",
+      "popover",
       4.5
     ],
     [
@@ -67,13 +67,13 @@
       4.5
     ],
     [
-      "primary",
       "primary-foreground",
+      "primary",
       4.5
     ],
     [
-      "secondary",
       "secondary-foreground",
+      "secondary",
       4.5
     ],
     [
@@ -188,25 +188,25 @@
       }
     ],
     "pairRoles": {
-      "background/foreground": "body",
-      "card/card-foreground": "body",
-      "popover/popover-foreground": "body",
-      "primary/primary-foreground": "control",
-      "secondary/secondary-foreground": "control"
+      "foreground/background": "body",
+      "card-foreground/card": "body",
+      "popover-foreground/popover": "body",
+      "primary-foreground/primary": "control",
+      "secondary-foreground/secondary": "control"
     }
   },
   "pairTier": {
-    "background/foreground": "text",
-    "card/card-foreground": "text",
-    "popover/popover-foreground": "text",
+    "foreground/background": "text",
+    "card-foreground/card": "text",
+    "popover-foreground/popover": "text",
     "muted-foreground/muted": "text",
     "accent-foreground/accent": "text",
     "destructive-foreground/destructive": "text",
     "sidebar-foreground/sidebar": "text",
     "sidebar-primary-foreground/sidebar-primary": "text",
     "sidebar-accent-foreground/sidebar-accent": "text",
-    "primary/primary-foreground": "control",
-    "secondary/secondary-foreground": "control",
+    "primary-foreground/primary": "control",
+    "secondary-foreground/secondary": "control",
     "muted-foreground/background": "text",
     "muted-foreground/card": "text",
     "muted-foreground/popover": "text",

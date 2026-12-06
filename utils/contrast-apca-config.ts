@@ -15,7 +15,7 @@ import {
 
 export const APCA_CONFIG = PRESET_CHECKS.apca ?? {};
 
-/** 按 pairRoles → roles 解析某个配对（形如 "primary/primary-foreground"）的 Lc 门槛。 */
+/** 按 pairRoles → roles 解析某个配对（形如 "primary-foreground/primary"）的 Lc 门槛。 */
 export const minLcForPair: MinLcResolver = (pairKey: string): number => {
   const roleId = APCA_CONFIG.pairRoles?.[pairKey];
   const role = (APCA_CONFIG.roles ?? []).find((r) => r.id === roleId);

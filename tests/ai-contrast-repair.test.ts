@@ -43,12 +43,12 @@ test("1.61 的配对会被自动修到阈值以上，其余令牌不动", () => 
   const before = baseStyles();
   const result = repairThemeContrast(before);
 
-  const pairRepairs = result.repairs.filter((r) => r.pair === "primary/primary-foreground");
-  assert.ok(pairRepairs.length >= 1, "应修 primary/primary-foreground");
+  const pairRepairs = result.repairs.filter((r) => r.pair === "primary-foreground/primary");
+  assert.ok(pairRepairs.length >= 1, "应修 primary-foreground/primary");
 
   const after = result.styles as unknown as Record<string, Record<string, string>>;
   const ratio = contrastRatio(after.light.primary, after.light["primary-foreground"]);
-  assert.ok(ratio !== null && ratio >= 3, "primary/primary-foreground 应 >= 3，实得 " + ratio);
+  assert.ok(ratio !== null && ratio >= 3, "primary-foreground/primary 应 >= 3，实得 " + ratio);
 
   // 令牌级 diff 只应包含被判定不合格的那一对
   const diff = diffThemeVersions(

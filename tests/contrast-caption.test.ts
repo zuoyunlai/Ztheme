@@ -8,7 +8,7 @@ test("全部达标时给一条肯定句，并带上配对数量", () => {
   const c = formatContrastCaption({ fails: [], warns: [], unknown: [] });
   assert.ok(c);
   assert.equal(c.tone, "ok");
-  // 配对数量随契约变化（2026-12-04 起是 11 组），这里断言的是「真源里的数量」而不是字面量
+  // 配对数量随契约变化（2026-12-06 起是 15 组），这里断言的是「真源里的数量」而不是字面量
   assert.match(c.text, new RegExp("^对比度：" + PRESET_CHECKS.pairs.length + " 组配对全部达标$"));
 });
 

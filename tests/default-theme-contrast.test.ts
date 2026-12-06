@@ -8,12 +8,12 @@ import { PRESET_CHECKS, contrastTierOf } from "../utils/preset-rules";
 /**
  * 站点自己的默认主题必须过自己的契约。
  *
- * 背景（2026-12-04）：契约从 5 组扩到 11 组后，默认主题的
+ * 背景（2026-12-04）：契约从 5 组扩到 15 组后，默认主题的
  * `muted-foreground/muted`（4.34）与 `dark destructive-foreground/destructive`（2.75）
  * 当场不达标——公共 API 写自己的默认配色会被 422。这条测试就是为了让这种
  * 「契约比默认值还严」的错位不会再悄悄发生。
  */
-test("默认主题过 11 组契约：每个维度的失败都要显示具体配对", () => {
+test("默认主题过 15 组契约：每个维度的失败都要显示具体配对", () => {
   const summary = summarizeThemeContrast(defaultThemeState.styles);
   const failure = summary.fails.join("；");
   assert.deepEqual(summary.fails, [], "默认主题不应有对比度失败：" + failure);

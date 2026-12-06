@@ -2,8 +2,9 @@
 /**
  * check:verified —— 语义层对外契约的门禁（同源 + schema + 预算三合一）。
  *
- * 1. 同源门：每份 public/r/verified/<slug>.json 的 ok 必须与 verifyTheme 现算一致。
- *    防「管道变了、JSON 没重新生成」的陈旧发布——契约面发布的是过期结论比不发更糟。
+ * 1. 同源门：每份 public/r/verified/<slug>.json 的 ok 与完整结论指纹必须与
+ *    verifyTheme / a11yForTheme 现算一致。只比 ok 会漏掉 a11y、CJK、规则明细
+ *    的陈旧发布；指纹把整份结论变成可比较的字节。
  * 2. schema 门：生成物字段集与 data/verified-schema-snapshot.json 一致（生成器已比对，
  *    这里再查快照文件本身存在且 schema 版本一致，防止快照被手改丢字段）。
  * 3. 覆盖门：verified/ 目录的文件集合必须恰好等于 42 套预设 slug（不多不少）。
@@ -15,6 +16,13 @@ import { join } from "node:path";
 
 import { defaultPresets } from "../utils/theme-presets";
 import { verifyTheme } from "../utils/theme-verified";
+import { a11yForTheme } from "../utils/a11y-baseline";
+import {
+  buildVerifiedDoc,
+  fingerprintOf,
+  type VerifiedChecks,
+  type VerifiedDoc,
+} from "../utils/verified-doc";
 
 const DIR = join("public", "r", "verified");
 const SNAPSHOT = join("data", "verified-schema-snapshot.json");
@@ -22,6 +30,18 @@ const SNAPSHOT = join("data", "verified-schema-snapshot.json");
 function main(): void {
   const problems: string[] = [];
   const slugs = Object.keys(defaultPresets).sort();
+  const checks = JSON.parse(
+    readFileSync(join("data", "preset-checks.json"), "utf8")
+  ) as VerifiedChecks;
+
+  // a11y 基线不可能每天重跑；但也不能无限期发布旧结论。
+  const baselineGeneratedAt = a11yForTheme(slugs[0] ?? "").generatedAt;
+  const baselineAgeDays = (Date.now() - Date.parse(baselineGeneratedAt)) / 86_400_000;
+  if (Number.isFinite(baselineAgeDays) && baselineAgeDays > 30) {
+    problems.push(
+      `a11y 基线已 ${Math.floor(baselineAgeDays)} 天未更新（${baselineGeneratedAt}）：重跑 npm run a11y:themes && npm run a11y:app && npm run a11y:baseline`
+    );
+  }
 
   if (!existsSync(DIR)) {
     console.error("[check:verified] 缺 public/r/verified：先跑 npm run gen:verified");
@@ -57,7 +77,7 @@ function main(): void {
     const raw = readFileSync(path, "utf8");
     if (statSync(path).size > 4096) problems.push(`${slug}.json 超预算（>4KB）`);
 
-    let doc: { ok?: boolean; schema?: string; source?: { commit?: string } };
+    let doc: Partial<VerifiedDoc> & { fingerprint?: string; source?: { commit?: string } };
     try {
       doc = JSON.parse(raw);
     } catch {
@@ -71,9 +91,25 @@ function main(): void {
 
     const preset = defaultPresets[slug];
     const report = verifyTheme(slug, preset.label ?? slug, preset.styles as never);
-    if (doc.ok !== report.ok) {
+    const expectedDoc = buildVerifiedDoc({
+      slug,
+      generatedAt: String(doc.generatedAt ?? ""),
+      commit: String(doc.source?.commit ?? "unknown"),
+      checks,
+      report,
+      a11y: a11yForTheme(slug),
+    });
+    const expectedFingerprint = fingerprintOf(expectedDoc);
+
+    if (doc.ok !== expectedDoc.ok) {
       problems.push(
-        `${slug}.json 的 ok=${String(doc.ok)} 与现算 ${String(report.ok)} 不一致——先 npm run gen:verified`
+        `${slug}.json 的 ok=${String(doc.ok)} 与现算 ${String(expectedDoc.ok)} 不一致——先 npm run gen:verified`
+      );
+      continue;
+    }
+    if (!doc.fingerprint || doc.fingerprint !== expectedFingerprint) {
+      problems.push(
+        `${slug}.json 的结论指纹不一致（a11y/规则/CJK/对比度明细可能陈旧）——先 npm run gen:verified`
       );
       continue;
     }

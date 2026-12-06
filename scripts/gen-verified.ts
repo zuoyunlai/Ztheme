@@ -19,6 +19,7 @@ import { join } from "node:path";
 import { defaultPresets } from "../utils/theme-presets";
 import { a11yForTheme } from "../utils/a11y-baseline";
 import { verifyTheme } from "../utils/theme-verified";
+import { buildVerifiedDoc, fingerprintOf } from "../utils/verified-doc";
 
 const OUT = join("public", "r", "verified");
 const SNAPSHOT = join("data", "verified-schema-snapshot.json");
@@ -37,6 +38,7 @@ const V1_FIELDS = [
   "cjk",
   "a11y",
   "reproduce",
+  "fingerprint",
 ];
 
 function gitSha(): string {
@@ -72,48 +74,24 @@ function main(): void {
     const label = preset.label ?? slug;
     const report = verifyTheme(slug, label, preset.styles as never);
 
-    // 徽章三态与 /r/themes/<id>/badge 同源（badgeStateOf 的语义）：
-    // verified / failing / unverified（有 unknown 无失败时不能算通过）
-    const failureCount =
-      report.contrast.fails.length +
-      report.rules.failed.length +
-      (report.cjk.ok ? 0 : 1);
-    const unknownCount = report.contrast.unknown.length;
-    const badgeState = report.ok
-      ? "verified"
-      : failureCount > 0
-        ? "failing"
-        : unknownCount > 0
-          ? "unverified"
-          : "failing";
-
-    const doc = {
-      schema: SCHEMA,
+    // 徽章三态、对比度、规则、CJK 与 a11y 全部由同一构造器产出；
+    // check-verified 用同一个构造器 + 指纹防止「ok 没变但明细陈旧」。
+    const doc = buildVerifiedDoc({
       slug,
       generatedAt,
-      source: { commit, checksVersion, apcaVersion },
-      ok: report.ok,
-      badgeState,
-      contrast: {
-        ok: report.contrast.ok,
-        fails: report.contrast.fails,
-        unknown: report.contrast.unknown,
-        accepted: report.contrast.accepted,
-        expired: report.contrast.expired,
-        boundary: checks.boundary,
-      },
-      rules: { ok: report.rules.ok, basis: report.rules.basis, failed: report.rules.failed },
-      cjk: { ok: report.cjk.ok, checks: report.cjk.checks },
+      commit,
+      checks,
+      report,
       a11y: a11yForTheme(slug),
-      reproduce: `POST {base}/r/check with /r/themes/${slug} tokens`,
-    };
+    });
+    const published = { ...doc, fingerprint: fingerprintOf(doc) };
 
-    const keys = Object.keys(doc).sort().join(",");
+    const keys = Object.keys(published).sort().join(",");
     if (!fieldSets.includes(keys)) fieldSets.push(keys);
-    reports[slug] = doc;
+    reports[slug] = published;
 
     const target = join(OUT, `${slug}.json`);
-    writeFileSync(target, JSON.stringify(doc, null, 2) + "\n");
+    writeFileSync(target, JSON.stringify(published, null, 2) + "\n");
   }
 
   // 字节预算：单套 ≤4KB（结论是指纹不是明细，明细用 reproduce 指针）
