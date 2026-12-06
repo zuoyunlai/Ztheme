@@ -16,6 +16,8 @@ const devAllowedOrigins = (process.env.NEXT_DEV_ALLOWED_ORIGINS ??
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: process.env.NODE_ENV === "production" ? undefined : devAllowedOrigins,
+  // next dev 默认会在仓库根生成 AGENTS.md；本仓已有自己的 agent 文档，关掉避免每次启动多一个未跟踪文件。
+  agentRules: false,
   // Docker 生产镜像只带运行时所需文件（.next/standalone + static + public）
   output: "standalone",
   // 允许把构建产物写到临时目录：dev server 正在占用 .next 时也能安全跑一次 build
