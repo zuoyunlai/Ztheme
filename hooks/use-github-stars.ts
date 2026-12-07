@@ -1,4 +1,4 @@
-import useSWR from "swr";
+import { useQuery } from "@tanstack/react-query";
 
 interface GitHubStarsResponse {
   stargazers_count: number;
@@ -24,17 +24,16 @@ async function fetchGithubStars(repo: string): Promise<GitHubStarsResponse> {
 }
 
 export function useGithubStars() {
-  const { data, isLoading, error } = useSWR(
-    REPO ? ["github-stars", REPO] : null,
-    () => {
+  const { data, isLoading, error } = useQuery({
+    queryKey: ["github-stars", REPO],
+    queryFn: () => {
       if (!REPO) throw new Error("未配置 NEXT_PUBLIC_GITHUB_REPO");
       return fetchGithubStars(REPO);
     },
-    {
-      revalidateOnFocus: false,
-      dedupingInterval: 60000, // Revalidate at most once per minute
-    }
-  );
+    enabled: Boolean(REPO),
+    staleTime: 60000, // Revalidate at most once per minute
+    refetchOnWindowFocus: false,
+  });
 
   return {
     stargazersCount: data?.stargazers_count ?? 0,

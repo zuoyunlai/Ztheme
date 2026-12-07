@@ -73,7 +73,7 @@ export function ChatInput({
 
     // Only send images that are not loading, and strip loading property
     const images = uploadedImages.filter((img) => !img.loading).map(({ url }) => ({ url }));
-    startEnhance({ ...promptData, images });
+    void startEnhance({ ...promptData, images });
   };
 
   const generateTheme = async (payload: ThemeGenerationPayload) => {
@@ -84,7 +84,7 @@ export function ChatInput({
       clearUploadedImages();
     }
 
-    onThemeGeneration(promptData);
+    void onThemeGeneration(promptData);
   };
 
   const handleGenerateSubmit = async () => {
@@ -107,11 +107,11 @@ export function ChatInput({
     if (!checkValidSession("signup", "AI_GENERATE_FROM_CHAT", payload)) return;
     if (!checkValidSubscription()) return;
 
-    generateTheme(payload);
+    void generateTheme(payload);
   };
 
   usePostLoginAction("AI_GENERATE_FROM_CHAT", (payload) => {
-    generateTheme(payload);
+    void generateTheme(payload);
   });
 
   return (

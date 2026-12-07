@@ -19,7 +19,7 @@ export const useFullscreen = () => {
 
   const toggleFullscreen = () => {
     if (screenfull.isEnabled) {
-      screenfull.toggle();
+      void screenfull.toggle();
     }
   };
 

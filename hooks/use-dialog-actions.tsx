@@ -141,7 +141,7 @@ function useDialogActionsStore(): DialogActionsContextType {
       setSuggestedThemeName(null);
       applyThemePreset(theme?.id || themeState.preset || "default");
       if (pendingAction === "share") {
-        handleShareClick(theme?.id);
+        void handleShareClick(theme?.id);
         setPendingAction(null);
       } else if (pendingAction === "v0") {
         openInV0(theme?.id);

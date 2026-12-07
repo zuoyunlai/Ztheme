@@ -37,7 +37,7 @@ export function ChatInterface() {
     if (!checkValidSession("signup", "AI_GENERATE_FROM_CHAT_SUGGESTION", { promptData })) return;
     if (!checkValidSubscription()) return;
 
-    generateThemeCore(promptData);
+    void generateThemeCore(promptData);
   };
 
   const handleRetry = (messageIndex: number) => {
@@ -48,7 +48,7 @@ export function ChatInterface() {
     const messageToRetry = messages[messageIndex];
 
     if (messageToRetry) {
-      regenerate({ messageId: messageToRetry.id });
+      void regenerate({ messageId: messageToRetry.id });
     } else {
       toast({
         title: "无法重试这条消息",
@@ -77,7 +77,7 @@ export function ChatInterface() {
     // Reset messages up to the edited message
     resetMessagesUpToIndex(messageIndex);
     setEditingMessageIndex(null);
-    generateThemeCore(promptData);
+    void generateThemeCore(promptData);
   };
 
   usePostLoginAction("AI_GENERATE_FROM_CHAT_SUGGESTION", ({ promptData }) => {

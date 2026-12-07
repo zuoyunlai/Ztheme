@@ -89,7 +89,7 @@ const ThemePreviewPanel = ({
   }
 
   const handleTabChange = (value: string) => {
-    setActiveTab(value);
+    void setActiveTab(value);
   };
 
   return (

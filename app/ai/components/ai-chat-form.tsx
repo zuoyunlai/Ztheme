@@ -53,7 +53,7 @@ export function AIChatForm({
 
     // Only send images that are not loading, and strip loading property
     const images = uploadedImages.filter((img) => !img.loading).map(({ url }) => ({ url }));
-    startEnhance({ ...promptData, images });
+    void startEnhance({ ...promptData, images });
   };
 
   const handleGenerate = async () => {

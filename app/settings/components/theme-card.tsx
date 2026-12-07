@@ -1,7 +1,6 @@
 "use client";
 
 import { Theme } from "@/types/theme";
-import type { ThemeVersionSummary } from "@/actions/theme-versions";
 import { formatDate } from "@/utils/format-date";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -13,16 +12,6 @@ import {
   DropdownMenuTrigger,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import {
   Dialog,
   DialogContent,
@@ -44,11 +33,7 @@ import {
   Globe,
   GlobeLock,
   Tag,
-  ArrowRight,
-  GitCompare,
   BadgeCheck,
-  CheckCircle2,
-  XCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
@@ -56,14 +41,10 @@ import { useEditorStore } from "@/store/editor-store";
 import { useDeleteTheme } from "@/hooks/themes";
 import {
   usePublishTheme,
-  useThemeVersions,
-  useThemeVersionDiff,
-  useRestoreThemeVersion,
   useUnpublishTheme,
   useUpdateCommunityThemeTags,
 } from "@/hooks/themes";
 import { getCommunityDataForTheme } from "@/actions/community-themes";
-import type { TokenChange } from "@/utils/theme-token-diff";
 import Link from "next/link";
 import { toast } from "@/components/ui/use-toast";
 import { ThemePreview } from "@/components/theme-preview";
@@ -73,8 +54,11 @@ import {
   EMPTY_ATTRIBUTION,
   type AttributionValue,
 } from "@/components/community/attribution-fields";
-import { verifyMyTheme } from "@/actions/themes";
 import type { VerificationSummary } from "@/utils/verification-summary";
+import { useThemeVerification } from "@/hooks/use-theme-verification";
+import { ThemeCardDeleteDialog } from "./theme-card-delete-dialog";
+import { ThemeCardHistoryDialogs } from "./theme-card-history-dialogs";
+import { ThemeCardVerifyDialog } from "./theme-card-verify-dialog";
 
 interface ThemeCardProps {
   theme: Theme;
@@ -100,50 +84,12 @@ export function ThemeCard({
   const [showPublishDialog, setShowPublishDialog] = useState(false);
   const [showEditTagsDialog, setShowEditTagsDialog] = useState(false);
   const [showVersionsDialog, setShowVersionsDialog] = useState(false);
-  const { data: versionsResult, isLoading: versionsLoading } = useThemeVersions(
-    theme.id,
-    showVersionsDialog
-  );
-  const restoreVersionMutation = useRestoreThemeVersion();
-  const [diffPair, setDiffPair] = useState<{ from: number; to: number } | null>(null);
-  const { data: diffResult, isLoading: diffLoading } = useThemeVersionDiff(
-    theme.id,
-    diffPair,
-    !!diffPair
-  );
-  const versionNumbers = new Set((versionsResult ?? []).map((v) => v.version));
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [attribution, setAttribution] = useState<AttributionValue>(EMPTY_ATTRIBUTION);
   const [tagsLoading, setTagsLoading] = useState(false);
   const mode = themeState.currentMode;
 
-  // 徽章以服务端现算结果为初始值；点「提交验证」后按最新 styles 重算并就地更新
-  const [verification, setVerification] = useState<VerificationSummary>(initialVerification);
-  const [showVerifyDialog, setShowVerifyDialog] = useState(false);
-  const [verifying, setVerifying] = useState(false);
-  const [verifyError, setVerifyError] = useState<string | null>(null);
-
-  const runVerification = async () => {
-    setVerifying(true);
-    setVerifyError(null);
-    try {
-      const result = await verifyMyTheme(theme.id);
-      if (result.success) {
-        setVerification(result.data);
-      } else {
-        setVerifyError(result.error.message);
-      }
-    } catch (error) {
-      setVerifyError(error instanceof Error ? error.message : "验证失败，请稍后重试");
-    } finally {
-      setVerifying(false);
-    }
-  };
-
-  const handleOpenVerify = () => {
-    setShowVerifyDialog(true);
-    void runVerification();
-  };
+  const verification = useThemeVerification(theme.id, initialVerification);
 
   const handleDelete = () => {
     setShowDeleteDialog(true);
@@ -232,19 +178,6 @@ export function ThemeCard({
     unpublishMutation.mutate(theme.id);
   };
 
-  // 差异按作用域分组，顺序沿用 diff 输出的稳定排序
-  const changesByScope = (diffResult?.changes ?? []).reduce<
-    Array<{ scope: string; items: TokenChange[] }>
-  >((groups, change) => {
-    const last = groups[groups.length - 1];
-    if (last && last.scope === change.scope) {
-      last.items.push(change);
-    } else {
-      groups.push({ scope: change.scope, items: [change] });
-    }
-    return groups;
-  }, []);
-
   return (
     <Card
       className={cn(
@@ -267,7 +200,7 @@ export function ThemeCard({
               <h3 className={cn("text-foreground text-sm font-medium")}>
                 {theme.name}
               </h3>
-              {verification.ok && (
+              {verification.verification.ok && (
                 <VerifiedBadge title="已验证：对比度、规则（与令牌一致）、CJK 三项都通过" />
               )}
               {isPublished && (
@@ -314,7 +247,7 @@ export function ThemeCard({
               <History className="h-4 w-4" />
               版本历史
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={handleOpenVerify} className="gap-2">
+            <DropdownMenuItem onClick={verification.openDialog} className="gap-2">
               <BadgeCheck className="h-4 w-4" />
               提交验证
             </DropdownMenuItem>
@@ -381,169 +314,20 @@ export function ThemeCard({
         </DropdownMenu>
       </div>
 
-      <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              确定要删除主题「{theme.name}」吗？
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              此操作不可撤销，主题将被永久删除。
-              {isPublished && " 同时会从社区中移除。"}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>取消</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleConfirmDelete}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              disabled={deleteThemeMutation.isPending}
-            >
-              {deleteThemeMutation.isPending ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  删除中…
-                </>
-              ) : (
-                "Delete"
-              )}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ThemeCardDeleteDialog
+        themeName={theme.name}
+        isPublished={isPublished}
+        open={showDeleteDialog}
+        onOpenChange={setShowDeleteDialog}
+        pending={deleteThemeMutation.isPending}
+        onConfirm={handleConfirmDelete}
+      />
 
-      <Dialog open={showVersionsDialog} onOpenChange={setShowVersionsDialog}>
-        <DialogContent className="max-h-[80vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>版本历史</DialogTitle>
-            <DialogDescription>
-              每次保存记一版，最多保留 20 版。回滚本身也记为新的一版，历史只增不改。
-            </DialogDescription>
-          </DialogHeader>
-          {versionsLoading ? (
-            <div className="text-muted-foreground flex items-center gap-2 py-8 text-sm">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              读取中…
-            </div>
-          ) : !versionsResult || versionsResult.length === 0 ? (
-            <p className="text-muted-foreground py-8 text-sm">
-              还没有历史版本——先保存一次就会产生快照。
-            </p>
-          ) : (
-            <ul className="divide-border divide-y">
-              {versionsResult.map((v: ThemeVersionSummary) => (
-                <li key={v.version} className="flex items-center justify-between gap-3 py-2.5">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">v{v.version} · {v.name}</p>
-                    <p className="text-muted-foreground text-xs">
-                      {new Date(v.createdAt).toLocaleString()}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    {versionNumbers.has(v.version - 1) && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => setDiffPair({ from: v.version - 1, to: v.version })}
-                      >
-                        <GitCompare className="size-3.5" />
-                        变更
-                      </Button>
-                    )}
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={restoreVersionMutation.isPending}
-                      onClick={() =>
-                        restoreVersionMutation.mutate({ themeId: theme.id, version: v.version })
-                      }
-                    >
-                      恢复
-                    </Button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={!!diffPair} onOpenChange={(open) => !open && setDiffPair(null)}>
-        <DialogContent className="max-h-[80vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>
-              版本变更 v{diffPair?.from} → v{diffPair?.to}
-            </DialogTitle>
-            <DialogDescription>
-              按 light / dark / 品牌分组列出令牌的增删改；两侧只比较真实存在的键。
-            </DialogDescription>
-          </DialogHeader>
-
-          {diffLoading ? (
-            <div className="text-muted-foreground flex items-center gap-2 py-8 text-sm">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              读取中…
-            </div>
-          ) : !diffResult ? (
-            <p className="text-muted-foreground py-8 text-sm">暂时读不到这两版的差异。</p>
-          ) : !diffResult.name.changed && diffResult.changes.length === 0 ? (
-            <p className="text-muted-foreground py-8 text-sm">两版之间没有令牌差异。</p>
-          ) : (
-            <div className="space-y-4">
-              {diffResult.name.changed && (
-                <p className="text-sm">
-                  主题名：
-                  <span className="text-muted-foreground line-through">
-                    {diffResult.name.before}
-                  </span>{" "}
-                  → {diffResult.name.after}
-                </p>
-              )}
-
-              <div className="flex flex-wrap gap-1.5 text-xs">
-                <Badge variant="secondary">新增 {diffResult.summary.added}</Badge>
-                <Badge variant="secondary">删除 {diffResult.summary.removed}</Badge>
-                <Badge variant="secondary">修改 {diffResult.summary.changed}</Badge>
-              </div>
-
-              {changesByScope.map(({ scope, items }) => (
-                <div key={scope} className="space-y-1.5">
-                  <p className="text-muted-foreground text-xs font-medium">{formatDiffScope(scope)}</p>
-                  <ul className="divide-border divide-y rounded-md border">
-                    {items.map((change) => (
-                      <li
-                        key={`${change.scope}:${change.token}`}
-                        className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-xs"
-                      >
-                        <span className="font-mono">{change.token}</span>
-                        <span className="flex items-center gap-1.5 font-mono">
-                          <span
-                            className={cn(
-                              change.kind === "added" && "text-muted-foreground/50",
-                              change.kind === "removed" && "text-destructive line-through"
-                            )}
-                          >
-                            {change.before ?? "—"}
-                          </span>
-                          <ArrowRight className="text-muted-foreground size-3" />
-                          <span
-                            className={cn(
-                              change.kind === "removed" && "text-muted-foreground/50",
-                              change.kind === "added" && "text-emerald-600"
-                            )}
-                          >
-                            {change.after ?? "—"}
-                          </span>
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+      <ThemeCardHistoryDialogs
+        themeId={theme.id}
+        open={showVersionsDialog}
+        onOpenChange={setShowVersionsDialog}
+      />
 
       <Dialog open={showPublishDialog} onOpenChange={setShowPublishDialog}>
         <DialogContent>
@@ -625,87 +409,16 @@ export function ThemeCard({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <Dialog
-        open={showVerifyDialog}
-        onOpenChange={(open) => {
-          setShowVerifyDialog(open);
-          if (!open) setVerifyError(null);
-        }}
-      >
-        <DialogContent className="max-h-[80vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>验证「{theme.name}」</DialogTitle>
-            <DialogDescription>
-              对比度、规则、CJK 三项都通过才会显示「已验证」徽章。
-              <span className="block">验证按当前保存的内容现算，不会改动主题。</span>
-            </DialogDescription>
-          </DialogHeader>
-
-          {verifying ? (
-            <div className="text-muted-foreground flex items-center gap-2 py-8 text-sm">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              验证中…
-            </div>
-          ) : verifyError ? (
-            <p className="text-destructive py-6 text-sm">验证失败：{verifyError}</p>
-          ) : (
-            <div className="space-y-4">
-              <div
-                className={cn(
-                  "flex items-center gap-2 text-sm font-medium",
-                  verification.ok ? "text-emerald-600" : "text-destructive"
-                )}
-              >
-                {verification.ok ? (
-                  <CheckCircle2 className="size-4" />
-                ) : (
-                  <XCircle className="size-4" />
-                )}
-                {verification.ok ? "三项都通过" : "未通过，原因如下"}
-              </div>
-              <ul className="space-y-3">
-                {verification.checks.map((check) => (
-                  <li key={check.id} className="rounded-md border p-3">
-                    <div className="flex items-center gap-2 text-sm font-medium">
-                      {check.ok ? (
-                        <CheckCircle2 className="size-4 text-emerald-600" />
-                      ) : (
-                        <XCircle className="text-destructive size-4" />
-                      )}
-                      {check.label}
-                    </div>
-                    <ul className="text-muted-foreground mt-1.5 space-y-1 text-xs">
-                      {check.details.map((detail) => (
-                        <li key={detail}>{detail}</li>
-                      ))}
-                    </ul>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          <DialogFooter>
-            {!verifying && !verification.ok && (
-              <Button variant="outline" asChild>
-                <Link href={`/editor/theme/${theme.id}`}>
-                  <Edit className="mr-2 size-4" />
-                  去编辑主题
-                </Link>
-              </Button>
-            )}
-            <Button onClick={() => setShowVerifyDialog(false)}>关闭</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ThemeCardVerifyDialog
+        themeId={theme.id}
+        themeName={theme.name}
+        open={verification.open}
+        onOpenChange={verification.handleOpenChange}
+        verification={verification.verification}
+        verifying={verification.verifying}
+        error={verification.error}
+      />
     </Card>
   );
 }
 
-function formatDiffScope(scope: string): string {
-  if (scope === "light") return "亮色 light";
-  if (scope === "dark") return "暗色 dark";
-  const match = /^brand:([^:]+):(light|dark)$/.exec(scope);
-  if (!match) return scope;
-  return `品牌 ${match[1]} · ${match[2] === "light" ? "亮色" : "暗色"}`;
-}

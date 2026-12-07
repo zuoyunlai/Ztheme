@@ -35,9 +35,11 @@ npm run dev                  # http://localhost:3001
 ### 常用命令
 
 ```bash
-npm run verify          # 类型、lint、测试、契约、许可、AI 端点等 24 道门禁
+npm run verify          # 类型、lint、测试、契约、许可、AI 端点、a11y 冒烟等 27 道门禁
 npm run build           # 生产构建
-npm run test            # node:test 单元/集成测试
+npm run test            # node:test 单元/集成/组件测试
+npm run check:a11y-smoke # Playwright + axe 冒烟（首次需 npx playwright install chromium）
+npm run check:a11y-themes # 42 套主题 × 亮暗的严格矩阵（同上，需要浏览器）
 npm run check:presets   # 42 套预设的对比度与结构门禁
 npm run check:verified  # 校验已发布 verified.json 与现算结论一致
 ```
@@ -88,7 +90,7 @@ drizzle/         数据库迁移
 - 对比度、规则、CJK 判定都收口在 `utils/*`，CLI 通过 `/r/check` 复用，不复制算法。
 - 42 套预设的结论由 `scripts/gen-verified.ts` 发布为 `public/r/verified/*.json`；
   `check:verified` 用完整指纹校验“发布面没有落后于判定管道”。
-- `npm run verify` 覆盖类型、lint、测试、契约、许可、溯源、权益、AI 端点、字体、EOL 等门禁。
+- `npm run verify` 覆盖类型、lint、测试、契约、许可、溯源、权益、AI 端点、字体、EOL、无障碍冒烟与 42 套主题矩阵等门禁（Playwright 需先 `npx playwright install chromium`）。
 - 生产构建、真实 PostgreSQL 迁移与并发测试在 CI 中单独运行。
 
 ## 许可证与来源

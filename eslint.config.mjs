@@ -60,6 +60,34 @@ const eslintConfig = [
   },
   ...tseslint.configs.recommended,
   {
+    // P2-11：浮空 Promise 靠人审会漏，用 type-aware 规则兜住。
+    // 只开这一条，不引入 recommended-type-checked 的整包噪声。
+    files: ["**/*.{ts,tsx}"],
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: __dirname,
+      },
+    },
+    rules: {
+      "@typescript-eslint/no-floating-promises": [
+        "error",
+        {
+          // node:test 的用例注册本来就不 await；把它们当已知安全的浮空调用。
+          allowForKnownSafeCalls: [
+            { name: "test", from: "package", package: "node:test" },
+            { name: "it", from: "package", package: "node:test" },
+            { name: "describe", from: "package", package: "node:test" },
+            { name: "before", from: "package", package: "node:test" },
+            { name: "after", from: "package", package: "node:test" },
+            { name: "beforeEach", from: "package", package: "node:test" },
+            { name: "afterEach", from: "package", package: "node:test" },
+          ],
+        },
+      ],
+    },
+  },
+  {
     rules: {
       "@typescript-eslint/no-empty-object-type": "off",
       "@typescript-eslint/no-unused-vars": [

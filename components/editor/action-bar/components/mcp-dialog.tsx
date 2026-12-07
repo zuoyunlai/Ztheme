@@ -216,7 +216,7 @@ export function MCPDialog({ open, onOpenChange }: MCPDialogProps) {
                     className="shrink-0"
                     data-row-key={row.key}
                     onClick={() => {
-                      copyToClipboard(row.value);
+                      void copyToClipboard(row.value);
                       setCopiedKey(row.key);
                       setTimeout(() => setCopiedKey((k) => (k === row.key ? null : k)), 1500);
                     }}
@@ -305,7 +305,7 @@ export function MCPDialog({ open, onOpenChange }: MCPDialogProps) {
                     className="shrink-0"
                     data-row-key="long"
                     onClick={() => {
-                      copyToClipboard(longToken);
+                      void copyToClipboard(longToken);
                       setCopiedKey("long");
                       setTimeout(() => setCopiedKey((k) => (k === "long" ? null : k)), 1500);
                     }}
@@ -329,7 +329,7 @@ export function MCPDialog({ open, onOpenChange }: MCPDialogProps) {
                   className="shrink-0"
                   data-row-key="private"
                   onClick={() => {
-                    copyToClipboard(privateUrl);
+                    void copyToClipboard(privateUrl);
                     setCopiedKey("private");
                     setTimeout(() => setCopiedKey((k) => (k === "private" ? null : k)), 1500);
                   }}

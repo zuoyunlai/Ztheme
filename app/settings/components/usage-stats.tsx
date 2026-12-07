@@ -65,7 +65,7 @@ export function UsageStats() {
       }
     };
 
-    fetchData();
+    void fetchData();
   }, [timeframe]);
 
   const formatAxisLabel = (dateString: string, timeframe: Timeframe) => {

@@ -65,12 +65,12 @@ export function ChatProvider({
       }
     },
     onFinish: () => {
-      queryClient.invalidateQueries({ queryKey: [SUBSCRIPTION_STATUS_QUERY_KEY] });
+      void queryClient.invalidateQueries({ queryKey: [SUBSCRIPTION_STATUS_QUERY_KEY] });
     },
   });
 
   const startNewChat = () => {
-    chat.stop();
+    void chat.stop();
     chat.setMessages([]);
   };
 
@@ -109,7 +109,7 @@ export function ChatProvider({
 
     // 新会话从空历史开始，别把上一轮对话带进这次生成
     chat.setMessages([]);
-    chat.sendMessage({
+    void chat.sendMessage({
       text: pending.content,
       metadata: { promptData: pending },
     });

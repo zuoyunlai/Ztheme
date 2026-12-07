@@ -99,7 +99,7 @@ export default function ThemeView({ theme, communityData, verification }: ThemeV
 
   const handleShare = () => {
     const url = `${window.location.origin}/themes/${theme.id}`;
-    navigator.clipboard.writeText(url);
+    void navigator.clipboard.writeText(url);
     toast({
       title: "主题链接已复制到剪贴板！",
     });

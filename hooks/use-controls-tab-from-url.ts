@@ -21,11 +21,11 @@ export const useControlsTabFromUrl = () => {
     // If the incoming tab is invalid, fallback to the default tab
     if (!TABS.includes(tab)) {
       console.warn(`Invalid tab value: ${tab}. Falling back to default.`);
-      setTab(DEFAULT_TAB);
+      void setTab(DEFAULT_TAB);
       return;
     }
 
-    setTab(tab);
+    void setTab(tab);
   };
 
   return { tab, handleSetTab };

@@ -15,11 +15,31 @@ type ThemeFile = {
   };
 };
 
+type PresetSource = {
+  label?: string;
+  styles: {
+    light: Record<string, string>;
+    dark: Record<string, string>;
+  };
+};
+
+// 不用 public/r/themes 的生成产物做夹具：那是构建产物且被 .gitignore 忽略，
+// 干净检出（CI、新克隆）里没有，会让 npm test 直接 ENOENT。
+const SOURCE_PRESETS = JSON.parse(
+  readFileSync(join(process.cwd(), "data", "theme-presets.json"), "utf8")
+) as Record<string, PresetSource>;
+
 function runWithTheme(mutate: (item: ThemeFile) => void) {
   const dir = mkdtempSync(join(tmpdir(), "ztheme-presets-"));
-  const original = JSON.parse(
-    readFileSync(join(process.cwd(), "public", "r", "themes", "amber-minimal.json"), "utf8")
-  ) as ThemeFile;
+  const source = SOURCE_PRESETS["amber-minimal"];
+  assert.ok(source, "data/theme-presets.json 缺 amber-minimal");
+  const original: ThemeFile = {
+    cssVars: {
+      light: { ...source.styles.light },
+      dark: { ...source.styles.dark },
+      theme: { label: source.label ?? "Amber Minimal" },
+    },
+  };
   mutate(original);
   writeFileSync(join(dir, "amber-minimal.json"), JSON.stringify(original), "utf8");
   writeFileSync(join(dir, "registry.json"), JSON.stringify({ items: [{ name: "amber-minimal" }] }), "utf8");

@@ -16,7 +16,7 @@ export function useAIThemeGenerationCore() {
     if (!promptData) throw new Error("主题生成失败，请重试。");
     if (!ctx) throw new Error("当前页面没有 AI 对话，请在编辑器中继续。");
 
-    ctx.sendMessage({
+    void ctx.sendMessage({
       text: promptData.content,
       metadata: { promptData },
     });

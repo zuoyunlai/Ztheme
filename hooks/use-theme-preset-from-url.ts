@@ -14,6 +14,6 @@ export const useThemePresetFromUrl = () => {
     // 把用户未保存的草稿静默换掉。用户保存的预设是异步载入的，等它出现再应用。
     if (!presets[preset]) return;
     applyThemePreset(preset);
-    setPreset(null); // Remove the preset from URL
+    void setPreset(null); // Remove the preset from URL
   }, [preset, presets, setPreset, applyThemePreset]);
 };

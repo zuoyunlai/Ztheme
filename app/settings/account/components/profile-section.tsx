@@ -64,7 +64,7 @@ export function ProfileSection({ initialName, initialImage, initialEmail }: Prof
           image={image}
           fallbackName={name}
           onChanged={() => {
-            refetch();
+            void refetch();
             router.refresh();
           }}
         />

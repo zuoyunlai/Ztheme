@@ -64,7 +64,7 @@ export function ThemeSaveDialog({
   });
 
   const onSubmit = (values: z.infer<typeof formSchema>) => {
-    onSave(values.themeName);
+    void onSave(values.themeName);
   };
 
   useEffect(() => {
