@@ -9,7 +9,7 @@ import {
   subscription,
 } from "@/db/schema";
 import { and, eq, ne } from "drizzle-orm";
-import { getCurrentUserId } from "@/lib/shared";
+import { getCurrentSession, getCurrentUserId } from "@/lib/shared";
 import { logError } from "@/lib/shared";
 import {
   actionError,
@@ -19,9 +19,7 @@ import {
   type ActionResult,
 } from "@/types/errors";
 import { deleteAvatarByUrl } from "@/lib/avatar-storage";
-import { auth } from "@/lib/auth";
 import { revalidateTag } from "next/cache";
-import { headers } from "next/headers";
 import { CACHE_TAGS } from "@/utils/cache-tags";
 
 /**
@@ -53,7 +51,7 @@ const DELETE_ACCOUNT_FRESH_WINDOW_MS = 15 * 60 * 1000;
 
 export async function deleteAccount(): Promise<ActionResult<boolean>> {
   try {
-    const session = await auth.api.getSession({ headers: await headers() });
+    const session = await getCurrentSession();
     if (!session?.user?.id || !session.session?.id) throw new UnauthorizedError();
 
     const sessionAge = Date.now() - new Date(session.session.createdAt).getTime();
@@ -123,7 +121,7 @@ export async function deleteAccount(): Promise<ActionResult<boolean>> {
  */
 export async function revokeSessionById(sessionId: string): Promise<ActionResult<boolean>> {
   try {
-    const session = await auth.api.getSession({ headers: await headers() });
+    const session = await getCurrentSession();
     if (!session?.user?.id || !session.session?.id) throw new UnauthorizedError();
 
     // 当前设备不允许从列表里踢出：这一步会让本页立刻失效，且用户本意通常是「别的设备」
@@ -150,7 +148,7 @@ export async function revokeSessionById(sessionId: string): Promise<ActionResult
 /** 撤销除当前设备外的所有会话；返回被撤销的条数。 */
 export async function revokeMyOtherSessions(): Promise<ActionResult<number>> {
   try {
-    const session = await auth.api.getSession({ headers: await headers() });
+    const session = await getCurrentSession();
     if (!session?.user?.id || !session.session?.id) throw new UnauthorizedError();
 
     const deleted = await db

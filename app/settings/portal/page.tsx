@@ -1,4 +1,3 @@
-import { auth } from "@/lib/auth";
 import {
   getAllTimeRequestCount,
   getModelUsageForUser,
@@ -10,7 +9,7 @@ import { getEntitlementSnapshot } from "@/lib/entitlements";
 import { formatDate } from "@/utils/format-date";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { headers } from "next/headers";
+import { getCurrentSession } from "@/lib/shared";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +23,7 @@ export default async function SubscriptionPage({
   searchParams: Promise<{ order?: string }>;
 }) {
   const { order } = await searchParams;
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await getCurrentSession();
   const userId = session?.user.id;
 
   if (!userId) {

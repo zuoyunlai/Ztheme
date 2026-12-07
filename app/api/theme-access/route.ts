@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
-import { headers } from "next/headers";
 
-import { auth } from "@/lib/auth";
 import { rateLimit } from "@/lib/rate-limit";
+import { getCurrentSession } from "@/lib/shared";
 import { absoluteUrl } from "@/lib/site";
 import { DEFAULT_TTL_SECONDS, createThemeAccessToken } from "@/lib/theme-access-token";
 import { createDbToken, listDbTokens, MAX_DB_TOKENS_PER_USER } from "@/lib/theme-access-db-token";
@@ -29,7 +28,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "跨站请求不允许" }, { status: 403 });
   }
 
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await getCurrentSession();
 
   if (!session?.user) {
     return NextResponse.json({ error: "请先登录" }, { status: 401 });

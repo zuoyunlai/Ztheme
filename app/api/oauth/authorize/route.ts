@@ -9,10 +9,9 @@ import {
   validateRequestedScopes,
   validateScopes,
 } from "@/lib/oauth";
-import { auth } from "@/lib/auth";
 import { absoluteUrl } from "@/lib/site";
+import { getCurrentSession } from "@/lib/shared";
 import { RequestBodyTooLargeError, readTextWithLimit } from "@/lib/read-json-with-limit";
-import { headers } from "next/headers";
 import { NextRequest } from "next/server";
 
 type AuthorizeParams = {
@@ -184,7 +183,7 @@ export async function POST(req: NextRequest) {
     return oauthError("invalid_request", "Cross-site consent is not allowed", 403);
   }
 
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await getCurrentSession();
   if (!session?.user?.id) {
     return oauthError("login_required", "请先登录后再授权", 401);
   }

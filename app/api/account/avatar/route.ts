@@ -6,6 +6,7 @@ import {
   saveAvatar,
 } from "@/lib/avatar-storage";
 import { auth } from "@/lib/auth";
+import { getCurrentSession } from "@/lib/shared";
 import { getUserImage } from "@/lib/user-service";
 import { rateLimit } from "@/lib/rate-limit";
 import { NextResponse } from "next/server";
@@ -41,7 +42,7 @@ async function currentImage(userId: string) {
 }
 
 export async function POST(request: Request) {
-  const session = await auth.api.getSession({ headers: request.headers });
+  const session = await getCurrentSession(request);
   if (!session?.user) {
     return NextResponse.json({ error: "请先登录" }, { status: 401 });
   }
@@ -105,7 +106,7 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const session = await auth.api.getSession({ headers: request.headers });
+  const session = await getCurrentSession(request);
   if (!session?.user) {
     return NextResponse.json({ error: "请先登录" }, { status: 401 });
   }

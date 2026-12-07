@@ -1,12 +1,11 @@
 import { NextResponse } from "next/server";
-import { headers } from "next/headers";
 
-import { auth } from "@/lib/auth";
+import { getCurrentSession } from "@/lib/shared";
 import { listDbTokens, revokeDbToken } from "@/lib/theme-access-db-token";
 
 /** 列出当前用户的长期令牌（只有元数据，绝不含明文）。 */
 export async function GET() {
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await getCurrentSession();
   if (!session?.user) {
     return NextResponse.json({ error: "请先登录" }, { status: 401 });
   }
@@ -17,7 +16,7 @@ export async function GET() {
 
 /** 撤销一条令牌：只能撤销自己的，已撤销的返回 404。 */
 export async function DELETE(request: Request) {
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await getCurrentSession();
   if (!session?.user) {
     return NextResponse.json({ error: "请先登录" }, { status: 401 });
   }

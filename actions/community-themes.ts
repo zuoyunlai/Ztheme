@@ -11,8 +11,6 @@ import {
 } from "@/db/schema";
 import { eq, and, desc, asc, sql, count, inArray } from "drizzle-orm";
 import cuid from "cuid";
-import { auth } from "@/lib/auth";
-import { headers } from "next/headers";
 import {
   UnauthorizedError,
   ValidationError,
@@ -27,7 +25,7 @@ import {
   COMMUNITY_THEME_TAGS,
   MAX_TAGS_PER_THEME,
 } from "@/lib/constants";
-import { logError, getCurrentUserId } from "@/lib/shared";
+import { getCurrentSession, logError, getCurrentUserId } from "@/lib/shared";
 import {
   ATTRIBUTION_NOTE_MAX,
   isAllowedLicense,
@@ -69,9 +67,7 @@ const ratelimit = { limit: 5, windowSeconds: 3600 };
 
 async function getOptionalUserId(): Promise<string | null> {
   try {
-    const session = await auth.api.getSession({
-      headers: await headers(),
-    });
+    const session = await getCurrentSession();
     return session?.user?.id ?? null;
   } catch {
     return null;
