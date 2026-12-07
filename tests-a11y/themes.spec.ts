@@ -13,7 +13,8 @@ import { openAndSettle } from "./support";
  * （WCAG 2.2 AA 的点击目标）。键盘、ARIA、语义那些交给站点维度（app.spec.ts）。
  *
  * 默认不阻断：结果按主题写进 reports/a11y/themes/<slug>.json，跑 `npm run a11y:summary`
- * 汇总。要当门禁时加 A11Y_STRICT=1，违规即失败。
+ * 汇总。门禁用 `npm run check:a11y-themes`（包装脚本设 A11Y_STRICT=1，违规即失败），
+ * 已随 verify 与 CI 一起跑。
  */
 const THEMES_DIR = join(process.cwd(), "public", "r", "themes");
 const OUT_DIR = join(process.cwd(), "reports", "a11y", "themes");

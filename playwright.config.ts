@@ -20,6 +20,16 @@ export default defineConfig({
   // dev 下首次访问要现编译整条路由，90s 不够；生产构建会快得多
   timeout: 180_000,
   expect: { timeout: 10_000 },
+  // 门禁（smoke）要能独立跑：没有现成站点时自起 dev；A11Y_BASE_URL 指过去时不动它。
+  // predev 会顺手初始化本地 pglite；smoke 路由本身不查库，CI 无库也能跑。
+  webServer: process.env.A11Y_BASE_URL
+    ? undefined
+    : {
+        command: "npm run dev",
+        url: baseURL,
+        reuseExistingServer: true,
+        timeout: 180_000,
+      },
   reporter: [
     ["list"],
     ["json", { outputFile: "reports/a11y/playwright-raw.json" }],
