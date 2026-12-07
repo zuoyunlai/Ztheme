@@ -1,5 +1,10 @@
 import { defaultDarkThemeStyles, defaultLightThemeStyles } from "@/config/theme";
 import { FONT_CSS_ORIGIN } from "@/lib/fonts-cdn";
+import { CANONICAL_WEIGHTS, buildPlanTable } from "@/utils/fonts/plan";
+
+/** 投递方案在服务端拍平一次；内联脚本不能 import，只能吃字面量。 */
+const FONT_PLAN_TABLE = buildPlanTable();
+const FONT_PLAN_WEIGHTS = [...CANONICAL_WEIGHTS];
 
 /**
  * 主题初始化脚本。
@@ -18,7 +23,12 @@ export function ThemeScript() {
       window.__zthemeThemeInit = true;
 
     // ----- FONT LOADING UTILITIES -----
-    const DEFAULT_FONT_WEIGHTS = ["400"];
+    // 与客户端共用同一份投递方案（utils/fonts/plan.ts 在服务端拍平成字面量）。
+    // 少了这张表，内联脚本会把已自托管的家族又推回 Google CDN，并给系统字体
+    // （Georgia、Courier New 这类 Google 上没有的）打必然失败的请求。
+    const FONT_PLAN = ${JSON.stringify(FONT_PLAN_TABLE)};
+    const FONT_WEIGHTS = ${JSON.stringify(FONT_PLAN_WEIGHTS)};
+    const FONT_ORIGIN = ${JSON.stringify(FONT_CSS_ORIGIN)};
 
     function extractFontFamily(fontFamilyValue) {
       if (!fontFamilyValue) return null;
@@ -34,23 +44,35 @@ export function ThemeScript() {
       return cleanFont;
     }
 
-    function buildFontCssUrl(family, weights) {
-      weights = weights || DEFAULT_FONT_WEIGHTS;
-      const encodedFamily = encodeURIComponent(family);
-      const weightsParam = weights.join(";"); 
-      return \`${FONT_CSS_ORIGIN}/css2?family=\${encodedFamily}:wght@\${weightsParam}&display=swap\`;
+    function buildFontCssUrl(family) {
+      return FONT_ORIGIN + "/css2?family=" + encodeURIComponent(family) +
+        ":wght@" + FONT_WEIGHTS.join(";") + "&display=swap";
     }
 
-    function loadGoogleFont(family, weights) {
-      weights = weights || DEFAULT_FONT_WEIGHTS;
-      const href = buildFontCssUrl(family, weights);
-      const existing = document.querySelector(\`link[href="\${href}"]\`);
-      if (existing) return;
-
+    // 与 utils/fonts/registry.ts 同一去重键；两处都用 data-font-href，
+    // 客户端才能"接管"首屏已经注入的那张，而不是再插一张。
+    function injectFontStylesheet(href, key) {
+      const links = document.head.querySelectorAll("link[data-font-href]");
+      for (let i = 0; i < links.length; i += 1) {
+        if (links[i].getAttribute("data-font-href") === key) return;
+      }
       const link = document.createElement("link");
       link.rel = "stylesheet";
       link.href = href;
+      link.setAttribute("data-font-href", key);
       document.head.appendChild(link);
+    }
+
+    function loadGoogleFont(family) {
+      if (!family) return;
+      if (FONT_PLAN.system.indexOf(family) >= 0) return;
+      if (FONT_PLAN.local.indexOf(family) >= 0) return;
+      const cjkHref = FONT_PLAN.cjkCss[family];
+      if (cjkHref) {
+        injectFontStylesheet(cjkHref, "cjk:" + family);
+        return;
+      }
+      injectFontStylesheet(buildFontCssUrl(family), "google:" + family);
     }
 
     // ----- THEME INITIALIZATION -----
@@ -103,7 +125,7 @@ export function ThemeScript() {
           Object.entries(currentFonts).forEach(([_type, fontValue]) => {
             const fontFamily = extractFontFamily(fontValue);
             if (fontFamily) {
-              loadGoogleFont(fontFamily, DEFAULT_FONT_WEIGHTS);
+              loadGoogleFont(fontFamily);
             }
           });
         }

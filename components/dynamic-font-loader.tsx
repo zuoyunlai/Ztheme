@@ -2,7 +2,7 @@
 
 import { useMounted } from "@/hooks/use-mounted";
 import { useEditorStore } from "@/store/editor-store";
-import { extractFontFamily, getDefaultWeights } from "@/utils/fonts";
+import { extractFontFamily } from "@/utils/fonts";
 import { loadGoogleFont } from "@/utils/fonts/google-fonts";
 import { useEffect, useMemo } from "react";
 
@@ -29,8 +29,8 @@ export function DynamicFontLoader() {
       Object.entries(currentFonts).forEach(([_type, fontValue]) => {
         const fontFamily = extractFontFamily(fontValue);
         if (fontFamily) {
-          const weights = getDefaultWeights(["400", "500", "600", "700"]);
-          loadGoogleFont(fontFamily, weights);
+          // 走哪条通道、按什么权重请求，统一由 utils/fonts/plan.ts 决定。
+          loadGoogleFont(fontFamily);
         }
       });
     } catch (e) {

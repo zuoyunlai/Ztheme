@@ -1,5 +1,7 @@
 import { FontInfo, GoogleFont, GoogleFontsAPIResponse } from "@/types/fonts";
 
+import { loadFont } from "./registry";
+
 export const GOOGLE_FONTS_API_URL = "https://www.googleapis.com/webfonts/v1/webfonts";
 
 export async function fetchGoogleFonts(googleFontsApiKey: string | undefined): Promise<FontInfo[]> {
@@ -30,61 +32,14 @@ export async function fetchGoogleFonts(googleFontsApiKey: string | undefined): P
   }
 }
 
-// CSS 主机与 URL 构造统一在 lib/fonts-cdn.ts（默认境内镜像，可用环境变量覆盖）。
-// 这里 import 进本地作用域（本文件仍要调用它），再原样导出以兼容既有 import。
-import { buildFontCssUrl, LOCAL_FONT_CSS, isLocallyHosted } from "@/lib/fonts-cdn";
-import { getCjkFont } from "@/lib/cjk-fonts";
-
-export { buildFontCssUrl };
-
-function injectLink(href: string, key: string): void {
-  const existing = document.querySelector(`link[data-font-href="${key}"]`);
-  if (existing) return;
-  const link = document.createElement("link");
-  link.rel = "stylesheet";
-  link.href = href;
-  link.dataset.fontHref = key;
-  document.head.appendChild(link);
-}
-
-/** 单文件中文字体：注入 @font-face（得意黑这类只有 woff2 的） */
-function injectFontFace(family: string, face: { url: string; weight?: string; style?: string }): void {
-  const key = "face:" + family;
-  if (document.querySelector(`style[data-font-face="${key}"]`)) return;
-  const style = document.createElement("style");
-  style.dataset.fontFace = key;
-  style.textContent = `@font-face{font-family:"${family}";src:url("${face.url}") format("woff2");font-weight:${face.weight ?? "400"};font-style:${face.style ?? "normal"};font-display:swap;}`;
-  document.head.appendChild(style);
-}
-
-// Simple font loading using native browser APIs
-// Just use a <link> tag - seems to be the recommended approach
-export function loadGoogleFont(family: string, weights: string[] = ["400", "700"]): void {
+/**
+ * 加载一个字体家族（保留旧函数名，调用方语义不变）。
+ *
+ * 走哪条通道（系统 / 自托管 / CJK 特例 / Google CDN）由 `plan.ts` 决定，
+ * "只注入一次 + 失败可观测"由 `registry.ts` 决定。这里不再自己拼 URL、也不再
+ * 按权重分键——那样会让同一家族出现多份样式表（见报告 §2.2 / §2.3）。
+ */
+export function loadGoogleFont(family: string): void {
   if (typeof document === "undefined") return;
-
-  // 中文字体不在 Google 目录里：霞鹜文楷给整份 CSS，得意黑给单文件
-  const cjk = getCjkFont(family);
-  if (cjk?.system) {
-    // 系统自带字体：设备上本来就有，注入反而会 404
-    return;
-  }
-  if (cjk) {
-    if (cjk.cssUrl) {
-      injectLink(cjk.cssUrl, "cjk:" + cjk.family);
-      return;
-    }
-    if (cjk.fontFace) {
-      injectFontFace(cjk.family, cjk.fontFace);
-      return;
-    }
-    // 其余中文家族 Google 上有（Noto/ZCOOL/毛笔系），继续走下面的 Google 通道
-  }
-
-  // 已自托管的家族：样式表由 layout 统一注入，这里不再打 CDN
-  if (isLocallyHosted(family)) {
-    injectLink(LOCAL_FONT_CSS, "local-fonts");
-    return;
-  }
-
-  injectLink(buildFontCssUrl(family, weights), "google:" + family + ":" + weights.join(","));
+  loadFont(family);
 }

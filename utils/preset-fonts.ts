@@ -1,4 +1,5 @@
 import type { ThemePreset } from "@/types/theme";
+import { dedupeFamilies, formatStack, parseStack } from "@/utils/fonts/stack";
 
 /**
  * 给预设的字体栈补中文回退。
@@ -12,8 +13,6 @@ import type { ThemePreset } from "@/types/theme";
  * 中文在代码块里落到系统等宽是更常见也更可接受的行为。
  */
 
-const GENERIC = new Set(["sans-serif", "serif", "monospace", "cursive", "fantasy"]);
-
 /** 与 Tailwind / shadcn 的默认栈一致：缺令牌时声明的就是现在实际生效的那一套。 */
 const DEFAULT_SANS = "ui-sans-serif, system-ui, sans-serif";
 const DEFAULT_SERIF = "ui-serif, Georgia, serif";
@@ -25,28 +24,14 @@ const CHAINS: Record<"sans" | "serif", string[]> = {
   serif: ["Ztheme Han Serif", "Songti SC", "SimSun", "Noto Serif CJK SC", "Source Han Serif SC"],
 };
 
-const unquote = (family: string) =>
-  family
-    .trim()
-    .replace(/^['"]|['"]$/g, "")
-    .trim();
-const format = (family: string) => (/\s/.test(family) ? '"' + family + '"' : family);
-
 export function withCjkStack(value: string, kind: "sans" | "serif"): string {
   if (typeof value !== "string" || !value.trim()) return value;
 
-  const kept: string[] = [];
-  const seen = new Set<string>();
+  // 抽象族（serif/sans-serif…）从原位去掉、最后统一补一个：留在原位会让中文回退链
+  // 落到它后面。UI 关键字（system-ui / ui-sans-serif）不算抽象族，留在原位当回退项。
+  const kept = dedupeFamilies(parseStack(value), { dropAbstract: true });
 
-  for (const raw of value.split(",")) {
-    const family = unquote(raw);
-    if (!family) continue;
-    const lower = family.toLowerCase();
-    if (GENERIC.has(lower) || seen.has(lower)) continue;
-    seen.add(lower);
-    kept.push(family);
-  }
-
+  const seen = new Set(kept.map((family) => family.toLowerCase()));
   for (const family of CHAINS[kind]) {
     const lower = family.toLowerCase();
     if (seen.has(lower)) continue;
@@ -55,7 +40,7 @@ export function withCjkStack(value: string, kind: "sans" | "serif"): string {
   }
 
   kept.push(kind === "serif" ? "serif" : "sans-serif");
-  return kept.map(format).join(", ");
+  return formatStack(kept);
 }
 
 function withFonts(mode: ThemePreset["styles"]["light"]): ThemePreset["styles"]["light"] {

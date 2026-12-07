@@ -1,5 +1,5 @@
 import { ThemeEditorState } from "@/types/editor";
-import { SYSTEM_FONTS } from "@/utils/fonts";
+import { extractFontFamily } from "@/utils/fonts";
 
 const sansSerifFontNames = [
   "Inter",
@@ -19,7 +19,7 @@ const serifFontNames = [
   "Merriweather",
   "Playfair Display",
   "Lora",
-  "Source Serif Pro",
+  "Source Serif 4",
   "Libre Baskerville",
   "Space Grotesk",
 ];
@@ -53,7 +53,7 @@ export const fonts: Record<string, string> = {
   Merriweather: "Merriweather, serif",
   "Playfair Display": "Playfair Display, serif",
   Lora: "Lora, serif",
-  "Source Serif Pro": "Source Serif Pro, serif",
+  "Source Serif 4": "Source Serif 4, serif",
   "Libre Baskerville": "Libre Baskerville, serif",
   "Space Grotesk": "Space Grotesk, serif",
 
@@ -84,14 +84,7 @@ export const getAppliedThemeFont = (
   const currentStyles = state.styles[state.currentMode];
   const fontValue = currentStyles[fontKey];
 
-  // Extract the font family name from the font value
-  if (!fontValue) return null;
-
-  // Handle both old format ("Outfit, sans-serif") and new format ("Outfit", ui-sans-serif, ...)
-  const firstFont = fontValue.split(",")[0].trim();
-  const cleanFont = firstFont.replace(/['"]/g, "");
-
-  // Skip system fonts
-  if (SYSTEM_FONTS.includes(cleanFont.toLowerCase())) return null;
-  return cleanFont;
+  // 解析逻辑统一在 utils/fonts（原来这里复制了一遍 split + 去引号 + 跳过系统字体，
+  // 与 extractFontFamily 有两份实现，改判定规则时会悄悄分叉）。
+  return extractFontFamily(fontValue);
 };

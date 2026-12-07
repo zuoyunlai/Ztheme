@@ -56,7 +56,7 @@ export function ThemePreview({ styles, name, className }: ThemePreviewProps) {
       return;
     }
 
-    loadGoogleFont(fontFamily, ["400", "700"]);
+    loadGoogleFont(fontFamily);
 
     document.fonts
       .load(`700 16px "${fontFamily}"`)

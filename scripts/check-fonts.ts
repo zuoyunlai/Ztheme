@@ -20,20 +20,13 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { defaultPresets } from "../utils/theme-presets";
+import { CJK_FONTS } from "../lib/cjk-fonts";
+import { firstConcreteFamily } from "../utils/fonts/stack";
+import { POPULAR_FONTS } from "../utils/fonts/popular";
 
 const SNAPSHOT = join("data", "font-catalog.json");
 const LOCAL_MANIFEST = join("data", "local-fonts.json");
 const GOOGLE_CSS = "https://fonts.googleapis.com/css2";
-const GENERIC = new Set([
-  "sans-serif",
-  "serif",
-  "monospace",
-  "system-ui",
-  "cursive",
-  "ui-sans-serif",
-  "ui-serif",
-  "ui-monospace",
-]);
 
 /**
  * 系统字体：不依赖 Google，也不由本仓自托管。
@@ -63,11 +56,9 @@ const presets = defaultPresets as unknown as Record<
   { styles: { light?: Record<string, string>; dark?: Record<string, string> } }
 >;
 
-/** 取栈里第一个具体家族名（跳过 generic）。 */
+/** 取栈里第一个具体家族名（跳过 generic 与 UI 关键字）。 */
 function familyOf(stack: unknown): string | null {
-  const first = String(stack ?? "").split(",")[0].trim().replace(/^['"]|['"]$/g, "");
-  if (!first || GENERIC.has(first.toLowerCase())) return null;
-  return first;
+  return firstConcreteFamily(stack);
 }
 
 const used = new Map<string, string[]>();
@@ -87,6 +78,23 @@ for (const [slug, p] of Object.entries(presets)) {
 const refresh = process.argv.includes("--refresh");
 const strict = process.argv.includes("--strict");
 const allowUnavailable = process.argv.includes("--allow-unavailable");
+
+/**
+ * picker 首屏的热门字体：预设不引用，但用户点一下就会请求。
+ * 快照只覆盖"预设用到的家族"，这批家族以前完全在门禁之外
+ * （`Source Serif Pro` 这种改名残留就是从这里漏过去的）。
+ */
+const picker = new Map<string, string>();
+for (const [category, list] of Object.entries(POPULAR_FONTS)) {
+  for (const font of list) {
+    if (!picker.has(font.family)) picker.set(font.family, "popular:" + category);
+  }
+}
+for (const font of CJK_FONTS) {
+  // 系统自带的不请求；有 cssUrl / fontFace 的走自己的分发，不上 Google。
+  if (font.system || font.cssUrl || font.fontFace) continue;
+  if (!picker.has(font.family)) picker.set(font.family, "cjk");
+}
 
 function readSnapshot(): Snapshot | null {
   if (!existsSync(SNAPSHOT)) return null;
@@ -131,10 +139,12 @@ async function checkGoogleFamily(
 async function refreshSnapshot(): Promise<{ unavailable: number; google: number }> {
   const localFamilies = readLocalFamilies().sort();
   const localSet = new Set(localFamilies);
-  const googleFamilies = [...used.keys()]
+  // 预设用到的 + picker 独有的，都要复核：pick 列表是用户真正会点的。
+  const referenced = new Set([...used.keys(), ...picker.keys()]);
+  const googleFamilies = [...referenced]
     .filter((family) => !localSet.has(family) && !SYSTEM_FAMILIES.has(family))
     .sort();
-  const systemFamilies = [...used.keys()]
+  const systemFamilies = [...referenced]
     .filter((family) => SYSTEM_FAMILIES.has(family))
     .sort();
 
@@ -287,6 +297,22 @@ function main(): void {
   const unknown = [...used.keys()].filter((f) => !known.has(f)).sort();
   const unavailable = snapshot.unavailable ?? [];
 
+  // 同名家族被分到多条通道 = 分类漂移，一定是 bug（会表现为「以为自托管、其实走 CDN」）。
+  const localSet = new Set(snapshot.localFamilies ?? []);
+  const googleSet = new Set(snapshot.families ?? []);
+  const systemSet = new Set([...(snapshot.systemFamilies ?? []), ...SYSTEM_FAMILIES]);
+  const conflicts = [...new Set([...localSet, ...googleSet, ...systemSet])]
+    .filter((family) => [localSet, googleSet, systemSet].filter((set) => set.has(family)).length > 1)
+    .sort();
+  if (conflicts.length) {
+    console.error("[check:fonts] 同一家族被分到多条通道（" + conflicts.length + "）：");
+    for (const family of conflicts) console.error("  × " + family);
+    process.exit(1);
+  }
+
+  // picker 独有家族（预设不引用、用户会点击）也必须被快照覆盖。
+  const pickerUnknown = [...picker.keys()].filter((f) => !known.has(f)).sort();
+
   console.log(
     "[check:fonts] 预设用到 " +
       used.size +
@@ -310,11 +336,19 @@ function main(): void {
   }
 
   if (!unknown.length) {
-    console.log("[check:fonts] 全部命中快照");
+    console.log("[check:fonts] 预设家族全部命中快照");
+  } else {
+    console.log("[check:fonts] 快照里没有的家族 " + unknown.length + " 个：");
+    for (const f of unknown) console.log("  · " + f + "（用于 " + (used.get(f) ?? []).slice(0, 3).join("、") + "）");
+    if (strict) process.exit(1);
+  }
+
+  if (pickerUnknown.length === 0) {
+    console.log("[check:fonts] picker 家族 " + picker.size + " 个全部命中快照");
     return;
   }
-  console.log("[check:fonts] 快照里没有的家族 " + unknown.length + " 个：");
-  for (const f of unknown) console.log("  · " + f + "（用于 " + (used.get(f) ?? []).slice(0, 3).join("、") + "）");
+  console.log("[check:fonts] picker 独有、快照里没有的家族 " + pickerUnknown.length + " 个：");
+  for (const f of pickerUnknown) console.log("  · " + f + "（" + (picker.get(f) ?? "") + "）");
   if (strict) process.exit(1);
 }
 
