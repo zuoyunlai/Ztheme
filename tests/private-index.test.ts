@@ -89,6 +89,20 @@ test("私有索引只列未发布主题，且 Bearer 访问不返回空的 ?t=",
   );
   assert.equal(bearerBody.items[0]!.url.includes("?t="), false, bearerBody.items[0]!.url);
 
+  // §5.3 #6：索引链接按 SITE_URL 拼，不跟请求 Host
+  const forgedHost = await GET(
+    new Request("http://evil.example/r/private/index.json", {
+      headers: { authorization: `Bearer ${token}` },
+    })
+  );
+  const forgedBody = (await forgedHost.json()) as { items: { url: string }[] };
+  assert.equal(forgedHost.status, 200);
+  assert.ok(
+    forgedBody.items[0]!.url.startsWith("http://localhost:3001/r/private/themes/"),
+    forgedBody.items[0]!.url
+  );
+  assert.ok(!forgedBody.items[0]!.url.includes("evil.example"));
+
   const anonymous = await GET(new Request("http://localhost/r/private/index.json"));
   assert.equal(anonymous.status, 401);
 });
