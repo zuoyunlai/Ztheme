@@ -1,5 +1,5 @@
 import cuid from "cuid";
-import { and, count, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, count, eq, gte, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/db";
@@ -193,41 +193,37 @@ export async function tryConsumeFeatureQuota(input: {
  * - 计数器的下限是 0，重复退额不会把它减成负数。
  */
 export async function refundAiUsage(userId: string, usageId: string): Promise<boolean> {
-  // target 锁定「这一行属于该用户、且尚未退还」
-  const target = db.$with("refund_target").as(
-    db
-      .select({ id: aiUsage.id })
-      .from(aiUsage)
-      .where(and(eq(aiUsage.id, usageId), eq(aiUsage.userId, userId), ne(aiUsage.tier, "refunded")))
-  );
-
-  // 主查询把这一行标成 refunded。整条语句是原子的：不会出现
-  // 「行已标记、额度没退」的半状态。幂等靠 target 里的
-  // tier <> 'refunded' 保证——第二次退额不会再次命中。
-  const marked = await db
-    .with(target)
-    .update(aiUsage)
-    .set({ tier: "refunded" })
-    .where(inArray(aiUsage.id, db.select({ id: target.id }).from(target)))
-    .returning({ id: aiUsage.id, feature: aiUsage.feature });
-
-  // 按功能分档之后，退款还要把 ai_feature_quota 里对应功能的计数减回去，
-  // 否则「失败一次」会永久吃掉这个功能的一次免费机会。
-  // 订阅期用量的 feature 为 null，本来就没占过额度，不该减。
-  const feature = marked[0]?.feature;
-  if (marked.length > 0 && feature) {
-    await db
-      .update(aiFeatureQuota)
-      .set({
-        used: sql`GREATEST(0, ${aiFeatureQuota.used} - 1)`,
-        updatedAt: new Date(),
-      })
+  // 标记行与减额度必须在同一事务里：先前是两条独立语句，若进程在
+  // 「行已标 refunded、额度还没减」之间退出，这次失败额度就永久丢失，
+  // 而幂等条件又让重试无法命中——用户白扣一次。
+  return db.transaction(async (tx) => {
+    const [marked] = await tx
+      .update(aiUsage)
+      .set({ tier: "refunded" })
       .where(
-        and(eq(aiFeatureQuota.userId, userId), eq(aiFeatureQuota.feature, feature))
-      );
-  }
+        and(eq(aiUsage.id, usageId), eq(aiUsage.userId, userId), ne(aiUsage.tier, "refunded"))
+      )
+      .returning({ feature: aiUsage.feature });
 
-  return marked.length > 0;
+    // 并发退额时，后到的一条会等行锁；拿到锁后条件中的
+    // tier <> 'refunded' 已不成立，UPDATE 命中 0 行，额度不会被减第二次。
+    if (!marked) return false;
+
+    // 订阅期用量的 feature 为 null，本来就没占过额度，不该减。
+    if (marked.feature) {
+      await tx
+        .update(aiFeatureQuota)
+        .set({
+          used: sql`GREATEST(0, ${aiFeatureQuota.used} - 1)`,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(eq(aiFeatureQuota.userId, userId), eq(aiFeatureQuota.feature, marked.feature))
+        );
+    }
+
+    return true;
+  });
 }
 
 export async function getAllTimeRequestCount(userId: string): Promise<number> {
@@ -238,4 +234,24 @@ export async function getAllTimeRequestCount(userId: string): Promise<number> {
     .where(and(eq(aiUsage.userId, userId), ne(aiUsage.tier, "refunded")));
 
   return result[0]?.count ?? 0;
+}
+
+/** 窗口内按模型聚合用量；退款行按「用户没发起过请求」排除。 */
+export async function getModelUsageForUser(userId: string, sinceDay: number) {
+  return db
+    .select({
+      modelId: aiUsage.modelId,
+      requests: count(),
+      promptTokens: sql<string>`coalesce(sum((${aiUsage.promptTokens})::int), 0)`,
+      completionTokens: sql<string>`coalesce(sum((${aiUsage.completionTokens})::int), 0)`,
+    })
+    .from(aiUsage)
+    .where(
+      and(
+        eq(aiUsage.userId, userId),
+        gte(aiUsage.daysSinceEpoch, sinceDay.toString()),
+        ne(aiUsage.tier, "refunded")
+      )
+    )
+    .groupBy(aiUsage.modelId);
 }

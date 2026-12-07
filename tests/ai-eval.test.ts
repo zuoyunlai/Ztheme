@@ -26,14 +26,14 @@ test("评测真的在判：色相漂移、圆角跨档、纯白底、高色度�
     dark: Record<string, string>;
   };
   // 未改动时必须全绿，否则下面的「必须红」可能只是恒红
-  assert.equal(gradeTheme(base, cases[0].expect).filter((x) => !x.ok).length, 0);
+  assert.equal(gradeTheme(base, cases[0]!.expect).filter((x) => !x.ok).length, 0);
 
   const broken: Styles = JSON.parse(JSON.stringify(base));
   broken.light!.primary = "#2563eb";
   // 用 0rem：咖啡用例接受 soft|round（校准后 1.5rem 也算 round），方角才是它真不该有的
   broken.light!.radius = "0rem";
   broken.light!.background = "#ffffff";
-  const failed = gradeTheme(broken, cases[0].expect)
+  const failed = gradeTheme(broken, cases[0]!.expect)
     .filter((x) => !x.ok)
     .map((x) => x.name);
   // 圆角已不再是咖啡用例的断言（口味不当规格），这里只留真正的两项 + 色度子用例
@@ -44,7 +44,7 @@ test("评测真的在判：色相漂移、圆角跨档、纯白底、高色度�
   // 纯白底色度是 0，抓不到；换成高色度底才该命中 bg-chroma-max
   const tinted: Styles = JSON.parse(JSON.stringify(base));
   tinted.light!.background = "#c9b8ff";
-  const chromaFailed = gradeTheme(tinted, cases[0].expect)
+  const chromaFailed = gradeTheme(tinted, cases[0]!.expect)
     .filter((x) => !x.ok)
     .map((x) => x.name);
   assert.ok(

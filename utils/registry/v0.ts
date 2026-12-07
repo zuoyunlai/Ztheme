@@ -14,7 +14,7 @@ type FontConfig = {
 
 function extractFontFamily(fontFamilyValue: string): string | null {
   if (!fontFamilyValue) return null;
-  const firstFont = fontFamilyValue.split(",")[0].trim();
+  const firstFont = fontFamilyValue.split(",")[0]?.trim() ?? "";
   const cleanFont = firstFont.replace(/['"]/g, "");
   if (SYSTEM_FONTS.includes(cleanFont.toLowerCase())) return null;
   return cleanFont;
@@ -110,28 +110,35 @@ export function generateV0GlobalsCss(themeStyles: ThemeStyles): string {
   const darkVars = generateColorVariables(dark);
 
   // 多品牌：v0 导出的 globals.css 也要带 [data-brand] 段，否则装进 v0 后品牌丢失
-  const brandBlocks = safeStyles.brands
+  const brands = safeStyles.brands;
+  const brandBlocks = brands
     ? brandCssBlocks(
-        Object.keys(safeStyles.brands)
+        Object.keys(brands)
           .sort()
-          .map((id) => ({
-            id,
-            light: generateColorVariables({
-              ...defaultLightThemeStyles,
-              ...safeStyles.brands![id].light,
-            } as ThemeStyleProps),
-            dark: generateColorVariables({
-              ...defaultDarkThemeStyles,
-              ...safeStyles.brands![id].dark,
-            } as ThemeStyleProps),
-          }))
+          .flatMap((id) => {
+            const brand = brands[id];
+            if (!brand) return [];
+            return [
+              {
+                id,
+                light: generateColorVariables({
+                  ...defaultLightThemeStyles,
+                  ...brand.light,
+                } as ThemeStyleProps),
+                dark: generateColorVariables({
+                  ...defaultDarkThemeStyles,
+                  ...brand.dark,
+                } as ThemeStyleProps),
+              },
+            ];
+          })
       )
     : "";
 
   // Get font values with fallbacks
   // Transform "Roboto Mono, sans-serif" -> "Roboto Mono, Roboto Mono Fallback"
   const formatFontWithFallback = (fontValue: string): string => {
-    const firstFont = fontValue.split(",")[0].trim().replace(/['"]/g, "");
+    const firstFont = fontValue.split(",")[0]?.trim().replace(/['"]/g, "") ?? "";
     return `${firstFont}, ${firstFont} Fallback`;
   };
 

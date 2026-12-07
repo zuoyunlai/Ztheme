@@ -53,8 +53,8 @@ test("marketing 分发收集完整 import 闭包并生成可移植 registry:bloc
     item.dependencies.some((dependency) => dependency.startsWith("react@")),
     false
   );
-  assert.ok(item.cssVars.light.background);
-  assert.ok(item.cssVars.dark.background);
+  assert.ok(item.cssVars.light!.background);
+  assert.ok(item.cssVars.dark!.background);
   assert.ok(item.css["@layer base"]);
 });
 

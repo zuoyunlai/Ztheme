@@ -20,7 +20,8 @@ const checkOnly = process.argv.includes("--check");
 
 const remOf = (v: unknown): number => {
   const m = String(v ?? "").trim().match(/^([\d.]+)\s*rem$/);
-  return m ? parseFloat(m[1]) : 0.5;
+  const raw = m?.[1];
+  return raw ? parseFloat(raw) : 0.5;
 };
 
 type Styles = { light?: Record<string, string>; dark?: Record<string, string> };
@@ -70,15 +71,16 @@ function tagsOf(input: {
   if (input.lightL !== null && input.lightL >= 0.95) tags.push("浅色底");
   tags.push(input.radius === "sharp" ? "方角" : input.radius === "round" ? "大圆" : "微圆");
   if (/mono|courier|code/i.test(input.sans) || /mono|courier|code/i.test(input.serif)) tags.push("等宽字");
-  if (input.serif && !/^(serif|ui-serif|Times New Roman)$/i.test(input.serif.split(",")[0].trim())) tags.push("衬线标题");
+  if (input.serif && !/^(serif|ui-serif|Times New Roman)$/i.test((input.serif.split(",")[0] ?? "").trim())) tags.push("衬线标题");
   if (input.sans) tags.push("无衬线字");
   return tags;
 }
 
 const items = Object.keys(presets)
   .sort()
-  .map((slug) => {
+  .flatMap((slug) => {
     const preset = presets[slug];
+    if (!preset) return [];
     const light = preset.styles.light ?? {};
     const dark = preset.styles.dark ?? {};
     const { rules, source } = getPresetRules(slug, preset.label ?? slug, preset.styles);
@@ -89,7 +91,7 @@ const items = Object.keys(presets)
     const radiusRem = remOf(light.radius ?? dark.radius);
     // radiusTiers 的 control 档才是「这套主题的圆角性格」
     const tiers = radiusTiers(radiusRem);
-    return {
+    return [{
       slug,
       label: preset.label ?? slug,
       intent: rules.intent,
@@ -122,7 +124,7 @@ const items = Object.keys(presets)
         serif: String(light["font-serif"] ?? ""),
       }),
       source,
-    };
+    }];
   });
 
 let verifiedAt = new Date().toISOString().slice(0, 10);

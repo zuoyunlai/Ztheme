@@ -26,7 +26,7 @@ test("低于阈值一律算失败：控件档不再有 2.6–3.0 的边界带", 
   });
   assert.equal(report.fails.length, 1, report.fails.join("；"));
   assert.equal(report.warns.length, 0);
-  assert.match(report.fails[0], /控件级/);
+  assert.match(report.fails[0]!, /控件级/);
 });
 
 test("C3-a 修过的 5 对现在都过 4.5", () => {

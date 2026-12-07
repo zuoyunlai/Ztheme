@@ -6,7 +6,7 @@ import { defaultPresets } from "../utils/theme-presets";
 import { PRESET_RULES } from "../utils/preset-rules";
 
 const clone = (slug: string) =>
-  JSON.parse(JSON.stringify(defaultPresets[slug].styles)) as {
+  JSON.parse(JSON.stringify(defaultPresets[slug]!.styles)) as {
     light: Record<string, unknown>;
     dark: Record<string, unknown>;
   };
@@ -52,13 +52,13 @@ test("对比度解析不了（unknown）时不算通过", () => {
 test("没有人工规则的预设，规则腿仍是派生事实（basis=derived）", () => {
   const slug = Object.keys(defaultPresets).find((name) => !(name in PRESET_RULES));
   assert.ok(slug, "至少有一套预设没有人工规则");
-  const styles = JSON.parse(JSON.stringify(defaultPresets[slug!].styles)) as {
+  const styles = JSON.parse(JSON.stringify(defaultPresets[slug!]!.styles)) as {
     light: Record<string, unknown>;
     dark: Record<string, unknown>;
   };
   styles.light.radius = "1.5rem";
   styles.dark.radius = "1.5rem";
-  const report = verifyTheme(slug!, defaultPresets[slug!].label ?? slug!, styles as never);
+  const report = verifyTheme(slug!, defaultPresets[slug!]!.label ?? slug!, styles as never);
   // 期望值由同一份令牌派生，所以改令牌不会让断言失败——如实标出，
   // 徽章文案不能自称做了独立的质量判断。
   assert.equal(report.rules.basis, "derived");

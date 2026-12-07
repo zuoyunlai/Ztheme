@@ -7,7 +7,7 @@ test("变体提示里的当前主题提及必须与 content 中的 @ 引用同�
   const data = createCurrentThemePrompt({ prompt: "改成极简风" });
   assert.equal(data.mentions.length, 1);
 
-  const mention = data.mentions[0];
+  const mention = data.mentions[0]!;
   assert.ok(
     data.content.includes(`@${mention.label}`),
     `content 里应出现 @${mention.label}，实际为：${JSON.stringify(data.content)}`

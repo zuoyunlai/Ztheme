@@ -105,7 +105,7 @@ export function MCPDialog({ open, onOpenChange }: MCPDialogProps) {
     setPrivateLoading(true);
     setPrivateError(null);
     try {
-      const res = await fetch("/api/theme-access");
+      const res = await fetch("/api/theme-access", { method: "POST" });
       const data = await res.json().catch(() => ({}));
 
       if (!res.ok) {
@@ -125,7 +125,7 @@ export function MCPDialog({ open, onOpenChange }: MCPDialogProps) {
     setPrivateLoading(true);
     setPrivateError(null);
     try {
-      const res = await fetch("/api/theme-access?kind=long");
+      const res = await fetch("/api/theme-access?kind=long", { method: "POST" });
       const data = await res.json().catch(() => ({}));
 
       if (!res.ok) {

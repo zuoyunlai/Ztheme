@@ -1,5 +1,3 @@
-import { db } from "@/db";
-import { user as userTable } from "@/db/schema";
 import {
   checkAvatarUploadLength,
   deleteAvatarByUrl,
@@ -8,8 +6,8 @@ import {
   saveAvatar,
 } from "@/lib/avatar-storage";
 import { auth } from "@/lib/auth";
+import { getUserImage } from "@/lib/user-service";
 import { rateLimit } from "@/lib/rate-limit";
-import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
@@ -39,12 +37,7 @@ function jsonWithCookie(body: object, setCookie: string | null) {
 
 /** 旧头像从库里现查：session 里的 image 可能是缓存过的 */
 async function currentImage(userId: string) {
-  const [row] = await db
-    .select({ image: userTable.image })
-    .from(userTable)
-    .where(eq(userTable.id, userId))
-    .limit(1);
-  return row?.image ?? null;
+  return getUserImage(userId);
 }
 
 export async function POST(request: Request) {

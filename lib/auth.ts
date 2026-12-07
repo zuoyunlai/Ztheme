@@ -105,6 +105,18 @@ const inviteHook = inviteRequired
     }
   : undefined;
 
+// 只有声明了可信代理网段，才允许从请求头取客户端 IP。
+// better-auth 在未配置 trustedProxies 时会把单值 x-real-ip 当成真实地址，
+// 攻击者每次伪造一个新值就能绕开登录/注册限流（每桶 3 次 → 不限次数）。
+// 没有可信代理时宁可关掉 IP 追踪：限流键退化为共享桶（最多误伤，不能绕过）。
+const trustProxyHeaders = trustedProxies.length > 0;
+if (process.env.NODE_ENV === "production" && !trustProxyHeaders) {
+  console.warn(
+    "[auth] 未配置 TRUSTED_PROXY_CIDRS：已禁用 IP 追踪以防伪造 X-Real-IP 绕过登录限流；" +
+      "生产环境请在可信反代后设置该变量（逗号分隔的 CIDR）。"
+  );
+}
+
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
     provider: "pg",
@@ -146,12 +158,18 @@ export const auth = betterAuth({
   },
   plugins: captchaPlugin ? [captchaPlugin] : [],
   hooks: inviteHook,
-  advanced: {
-    ipAddress: {
-      ipAddressHeaders,
-      ...(trustedProxies.length > 0 ? { trustedProxies } : {}),
-    },
-  },
+  advanced: trustProxyHeaders
+    ? {
+        ipAddress: {
+          ipAddressHeaders,
+          trustedProxies,
+        },
+      }
+    : {
+        ipAddress: {
+          disableIpTracking: true,
+        },
+      },
   socialProviders: {
     google: {
       clientId: process.env.GOOGLE_CLIENT_ID ?? "",

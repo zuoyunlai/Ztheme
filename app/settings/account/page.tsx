@@ -1,7 +1,5 @@
 import { auth } from "@/lib/auth";
-import { db } from "@/db";
-import { account as accountTable, session as sessionTable } from "@/db/schema";
-import { and, desc, eq, gt } from "drizzle-orm";
+import { getUserActiveSessions, getUserLoginMethods } from "@/lib/user-service";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { SettingsHeader } from "../components/settings-header";
@@ -20,15 +18,7 @@ export default async function AccountPage() {
   if (!session) redirect("/editor/theme");
 
   // 只用来判断登录方式：password 哈希绝不往客户端传
-  const accounts = await db
-    .select({ providerId: accountTable.providerId, password: accountTable.password })
-    .from(accountTable)
-    .where(eq(accountTable.userId, session.user.id));
-
-  const hasCredentialPassword = accounts.some(
-    (row) => row.providerId === "credential" && !!row.password
-  );
-  const linkedProviders = accounts.map((row) => row.providerId);
+  const { hasCredentialPassword, linkedProviders } = await getUserLoginMethods(session.user.id);
 
   /**
    * 登录会话在这里服务端读，不走 better-auth 的 /list-sessions。
@@ -41,22 +31,7 @@ export default async function AccountPage() {
   const grantsResult = await getMyOauthGrants();
   const oauthGrants = grantsResult.success ? grantsResult.data : [];
 
-  const sessions = await db
-    .select({
-      id: sessionTable.id,
-      createdAt: sessionTable.createdAt,
-      expiresAt: sessionTable.expiresAt,
-      ipAddress: sessionTable.ipAddress,
-      userAgent: sessionTable.userAgent,
-    })
-    .from(sessionTable)
-    .where(
-      and(
-        eq(sessionTable.userId, session.user.id),
-        gt(sessionTable.expiresAt, new Date())
-      )
-    )
-    .orderBy(desc(sessionTable.createdAt));
+  const sessions = await getUserActiveSessions(session.user.id);
 
   return (
     <div className="space-y-6">

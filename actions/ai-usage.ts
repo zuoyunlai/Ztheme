@@ -143,7 +143,7 @@ export async function getMyUsageChartData(timeframe: Timeframe): Promise<ChartDa
 
       chartData.push({
         daysSinceEpoch: daysSince,
-        date: new Date(daysSince * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
+        date: new Date(daysSince * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
         totalRequests: byDay.get(daysSince) ?? 0,
       });
     }

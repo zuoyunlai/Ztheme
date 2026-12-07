@@ -56,6 +56,7 @@ test("创建主题时拒绝不安全的令牌值且不落库", async (t) => {
     (error) => error instanceof ValidationError
   );
   const [unchanged] = await database.select().from(theme);
+  assert.ok(unchanged);
   assert.equal(unchanged.name, "正常主题");
 
   // 历史版本里可能残留写入门槛上线前的注入值：回滚时也不得写回主表
@@ -74,5 +75,6 @@ test("创建主题时拒绝不安全的令牌值且不落库", async (t) => {
   const restore = await restoreThemeVersionForUser("guard-user", created.data.id, 99);
   assert.equal(restore.success, false);
   const [afterRestore] = await database.select().from(theme);
+  assert.ok(afterRestore);
   assert.equal(afterRestore.styles.light["font-sans"], defaultThemeState.styles.light["font-sans"]);
 });

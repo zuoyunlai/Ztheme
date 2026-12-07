@@ -37,7 +37,7 @@ test("真实 42 套上的检索：每个用例的候选都满足声明的属性"
       problems.push(c.id + "：只给到 " + picked.length + " 个候选");
       continue;
     }
-    const top = bySlug.get(picked[0].slug)!;
+    const top = bySlug.get(picked[0]!.slug)!;
     if (c.expect.top1Family && top.hue.family !== c.expect.top1Family) {
       problems.push(c.id + "：top1 " + top.slug + " 的族是 " + top.hue.family);
     }

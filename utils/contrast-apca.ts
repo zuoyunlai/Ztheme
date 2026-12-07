@@ -10,7 +10,15 @@
  * WCAG 的比值公式在暗底上系统性高估感知对比度。
  */
 
-type StylesLike = { light?: Record<string, unknown>; dark?: Record<string, unknown> } | undefined;
+import * as culori from "culori";
+
+type StylesLike =
+  | {
+      light?: Record<string, unknown>;
+      dark?: Record<string, unknown>;
+      brands?: Record<string, { light?: Record<string, unknown>; dark?: Record<string, unknown> }>;
+    }
+  | undefined;
 export type ContrastPair = [foreground: string, background: string, min: number];
 
 const BLK_THRS = 0.022;
@@ -34,7 +42,13 @@ const OKLCH_COLOR_RE = new RegExp(
   "i"
 );
 
-/** 任意颜色 → sRGB 分量（0–255）。支持 #rgb/#rrggbb/oklch()/rgb()。 */
+/** 半透明色没有底色就算不出真实对比度：与 WCAG 路径一样记 unknown，而不是把 alpha 丢掉。 */
+function alphaOf(raw: string | undefined): number {
+  if (raw === undefined) return 1;
+  return raw.endsWith("%") ? Number(raw.slice(0, -1)) / 100 : Number(raw);
+}
+
+/** 任意颜色 → sRGB 分量（0–255）。支持 hex / rgb / hsl / 命名色 / oklch；半透明返回 null。 */
 export function toSrgb255(input: unknown): [number, number, number] | null {
   if (typeof input !== "string") return null;
   const s = input.trim();
@@ -42,6 +56,7 @@ export function toSrgb255(input: unknown): [number, number, number] | null {
   const hex = s.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
   if (hex) {
     let h = hex[1];
+    if (!h) return null;
     if (h.length === 3) h = h.split("").map((c) => c + c).join("");
     return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
   }
@@ -49,9 +64,9 @@ export function toSrgb255(input: unknown): [number, number, number] | null {
   const rgb = s.match(RGB_COLOR_RE);
   if (rgb) {
     const channels = [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])];
-    // alpha 保持既有行为：校验语法与有限性，但不参与 APCA 合成。
-    const alpha = Number(rgb[4]?.replace(/%$/, "") ?? 0);
+    const alpha = alphaOf(rgb[4]);
     if (![...channels, alpha].every(Number.isFinite)) return null;
+    if (alpha < 1) return null;
     return channels as [number, number, number];
   }
 
@@ -60,8 +75,9 @@ export function toSrgb255(input: unknown): [number, number, number] | null {
     const rawL = Number(ok[1]);
     const C = Number(ok[3]);
     const hue = Number(ok[4]);
-    const alpha = Number(ok[5]?.replace(/%$/, "") ?? 0);
+    const alpha = alphaOf(ok[5]);
     if (![rawL, C, hue, alpha].every(Number.isFinite)) return null;
+    if (alpha < 1) return null;
 
     const L = ok[2] === "%" ? rawL / 100 : rawL;
     const H = (hue * Math.PI) / 180;
@@ -81,7 +97,23 @@ export function toSrgb255(input: unknown): [number, number, number] | null {
       return Math.max(0, Math.min(1, v)) * 255;
     });
     if (!out.every(Number.isFinite)) return null;
-    return [out[0], out[1], out[2]];
+    return out as [number, number, number];
+  }
+
+  // hsl()/hsla() 与 CSS 命名色交给 culori：这两类格式在主题里合法，
+  // 之前直接落到 return null，导致 WCAG（culori 口径）放行而 APCA 静默跳过。
+  if (/^(hsla?\(|[a-z]+$)/i.test(s)) {
+    const parsed = culori.parse(s);
+    if (!parsed) return null;
+    const alpha = parsed.alpha ?? 1;
+    if (alpha < 1) return null;
+    const converted = culori.converter("rgb")(parsed);
+    const out: [number, number, number] = [
+      converted.r * 255,
+      converted.g * 255,
+      converted.b * 255,
+    ];
+    return out.every(Number.isFinite) ? out : null;
   }
 
   return null;
@@ -150,10 +182,8 @@ export function evaluateThemeContrastApca(
   minLc: MinLcResolver = APCA_MIN_LC_BODY
 ): ApcaFinding[] {
   const out: ApcaFinding[] = [];
-  for (const [mode, vars] of [
-    ["light", styles?.light ?? {}],
-    ["dark", styles?.dark ?? {}],
-  ] as const) {
+
+  const evaluateSet = (mode: string, vars: Record<string, unknown>) => {
     for (const [fg, bg, min] of pairs) {
       const ratio = wcagRatio(vars[fg], vars[bg]);
       if (ratio === null || ratio < min) continue;
@@ -164,6 +194,15 @@ export function evaluateThemeContrastApca(
       if (abs >= need) continue;
       out.push({ mode, pair: fg + "/" + bg, wcag: ratio, lc: abs });
     }
+  };
+
+  evaluateSet("light", styles?.light ?? {});
+  evaluateSet("dark", styles?.dark ?? {});
+  for (const [brandId, brand] of Object.entries(styles?.brands ?? {})) {
+    if (!brand) continue;
+    evaluateSet(`brand:${brandId} light`, brand.light ?? {});
+    evaluateSet(`brand:${brandId} dark`, brand.dark ?? {});
   }
+
   return out;
 }

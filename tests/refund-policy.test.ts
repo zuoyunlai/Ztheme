@@ -94,8 +94,8 @@ test("退旧单时后续叠加行整体前移同样天数，各行时长不变",
   // 第 5 天退款：A 未使用 25 天 → B 整体前移 25 天（30..60 → 5..35）
   const shift = planStackedShift({ refunded, laterRows: later, unusedDays: 25 });
   assert.equal(shift.length, 1);
-  assert.equal(shift[0].currentPeriodStart.getTime(), at(5).getTime());
-  assert.equal(shift[0].currentPeriodEnd.getTime(), at(35).getTime());
+  assert.equal(shift[0]!.currentPeriodStart.getTime(), at(5).getTime());
+  assert.equal(shift[0]!.currentPeriodEnd.getTime(), at(35).getTime());
 });
 
 test("叠加两单时两行一起前移，且行与行仍然首尾相接", () => {
@@ -111,10 +111,10 @@ test("叠加两单时两行一起前移，且行与行仍然首尾相接", () =>
 
   const shift = planStackedShift({ refunded, laterRows: later, unusedDays: 26 });
   assert.equal(shift.length, 2);
-  assert.equal(shift[0].currentPeriodStart.getTime(), at(4).getTime());
-  assert.equal(shift[0].currentPeriodEnd.getTime(), at(34).getTime());
-  assert.equal(shift[1].currentPeriodStart.getTime(), at(34).getTime());
-  assert.equal(shift[1].currentPeriodEnd.getTime(), at(64).getTime());
+  assert.equal(shift[0]!.currentPeriodStart.getTime(), at(4).getTime());
+  assert.equal(shift[0]!.currentPeriodEnd.getTime(), at(34).getTime());
+  assert.equal(shift[1]!.currentPeriodStart.getTime(), at(34).getTime());
+  assert.equal(shift[1]!.currentPeriodEnd.getTime(), at(64).getTime());
 });
 
 test("没有承接关系的行不受退款影响", () => {

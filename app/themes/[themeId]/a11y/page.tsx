@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { getViewableTheme } from "@/actions/themes";
+import { isThemeNotFound } from "@/lib/error-identity";
 import { A11yGallery } from "@/components/a11y/gallery";
 import { COMMON_STYLES } from "@/config/theme";
 import type { ThemeStyles } from "@/types/theme";
@@ -55,7 +56,7 @@ async function load(themeId: string): Promise<Loaded | null> {
     const theme = await getViewableTheme(slug);
     return { slug, label: theme.name ?? slug, styles: theme.styles as ThemeStyles };
   } catch (error) {
-    if ((error as { name?: string })?.name !== "ThemeNotFoundError") throw error;
+    if (!isThemeNotFound(error)) throw error;
     return null;
   }
 }

@@ -1,15 +1,13 @@
-import { db } from "@/db";
-import { theme as themeTable } from "@/db/schema";
 import { requireAuth } from "@/lib/oauth";
 import {
   RequestBodyInvalidJsonError,
   RequestBodyTooLargeError,
   readJsonWithLimit,
 } from "@/lib/read-json-with-limit";
-import { createThemeForUser } from "@/lib/theme-service";
+import { createThemeForUser, listThemesForUser } from "@/lib/theme-service";
+import { isValidationError } from "@/lib/error-identity";
 import { summarizeThemeContrast } from "@/utils/contrast-check";
 import type { ThemeStyles } from "@/types/theme";
-import { count, desc, eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
 
 const MAX_BODY_BYTES = 64 * 1024;
@@ -38,26 +36,15 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  const where = eq(themeTable.userId, auth.tokenData.userId);
-  const [totalRow] = await db.select({ count: count() }).from(themeTable).where(where);
-
-  const themes = await db
-    .select({
-      id: themeTable.id,
-      name: themeTable.name,
-      styles: themeTable.styles,
-      createdAt: themeTable.createdAt,
-      updatedAt: themeTable.updatedAt,
-    })
-    .from(themeTable)
-    .where(where)
-    .orderBy(desc(themeTable.updatedAt))
-    .limit(limit)
-    .offset(offset);
+  const { rows: themes, total } = await listThemesForUser(
+    auth.tokenData.userId,
+    limit,
+    offset
+  );
 
   return Response.json({
     data: themes,
-    pagination: { limit, offset, total: Number(totalRow?.count ?? 0) },
+    pagination: { limit, offset, total },
   });
 }
 
@@ -130,9 +117,8 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
   } catch (error) {
-    const err = error as Error & { name?: string };
-    if (err?.name === "ValidationError") {
-      return Response.json({ error: "invalid_theme", message: err.message }, { status: 400 });
+    if (isValidationError(error)) {
+      return Response.json({ error: "invalid_theme", message: error.message }, { status: 400 });
     }
     throw error;
   }

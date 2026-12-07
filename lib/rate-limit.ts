@@ -65,7 +65,7 @@ export function clientIp(headers: Headers): string | null {
     // 左侧那些是客户端自己填的，不能拿来分桶。
     const index = parts.length - hops;
     // 跳数不够：请求没经过预期的反代层数，来源不可信
-    return index >= 0 ? parts[index] : null;
+    return index >= 0 ? (parts[index] ?? null) : null;
   }
 
   return null;

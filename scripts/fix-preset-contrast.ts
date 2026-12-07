@@ -131,7 +131,10 @@ for (const [slug, preset] of Object.entries(defaultPresets)) {
 
         const candidates = attempts
           .map((attempt) => {
-            const result = push(working[attempt.target], working[attempt.other], min);
+            const targetColor = working[attempt.target];
+            const otherColor = working[attempt.other];
+            if (targetColor === undefined || otherColor === undefined) return null;
+            const result = push(targetColor, otherColor, min);
             return result ? { ...attempt, ...result } : null;
           })
           .filter((c): c is { target: string; other: string; hex: string; delta: number } => c !== null);
@@ -141,10 +144,11 @@ for (const [slug, preset] of Object.entries(defaultPresets)) {
           continue;
         }
 
+        const fallbackCandidate = candidates[0]!;
         const chosen = forced
-          ? candidates[0]
+          ? fallbackCandidate
           : PREFER_BACKGROUND.has(bgKey)
-            ? (candidates.find((c) => c.target === bgKey) ?? candidates[0])
+            ? (candidates.find((c) => c.target === bgKey) ?? fallbackCandidate)
             : candidates.reduce((a, b) => (b.delta < a.delta ? b : a));
 
         const target = chosen.target;
@@ -157,7 +161,7 @@ for (const [slug, preset] of Object.entries(defaultPresets)) {
           mode,
           token: target,
           // 第一次记录时留源码里的原值；之后同一 token 被再推一次只更新 after
-          before: previous ? previous.before : set[target],
+          before: previous ? previous.before : (set[target] ?? ""),
           after: chosen.hex,
           pair: fgKey + "/" + bgKey,
           ratioBefore: previous ? previous.ratioBefore : before,
@@ -205,16 +209,16 @@ let mode: string | null = null;
 const index = new Map<string, number[]>();
 
 for (let i = 0; i < lines.length; i++) {
-  const line = lines[i];
+  const line = lines[i] ?? "";
   const slugMatch = /^  "?([a-z0-9-]+)"?: \{$/.exec(line);
   if (slugMatch) {
-    slug = slugMatch[1];
+    slug = slugMatch[1] ?? null;
     mode = null;
     continue;
   }
   const modeMatch = /^      (light|dark): \{$/.exec(line);
   if (modeMatch) {
-    mode = modeMatch[1];
+    mode = modeMatch[1] ?? null;
     continue;
   }
   if (/^      \},?$/.test(line) || /^    \},?$/.test(line) || /^  \},?$/.test(line)) {
@@ -223,8 +227,9 @@ for (let i = 0; i < lines.length; i++) {
     continue;
   }
   const tokenMatch = /^        ("?)([a-z0-9-]+)\1: "([^"]*)"(,?)$/.exec(line);
-  if (tokenMatch && slug && mode) {
-    const key = slug + "|" + mode + "|" + tokenMatch[2];
+  const token = tokenMatch?.[2];
+  if (tokenMatch && slug && mode && token) {
+    const key = slug + "|" + mode + "|" + token;
     const bucket = index.get(key) ?? [];
     bucket.push(i);
     index.set(key, bucket);
@@ -239,11 +244,12 @@ for (const edit of edits) {
     console.error("[fix-preset-contrast] 定位失败：" + key + " 命中 " + hits.length + " 行，已中止（未写盘）");
     process.exit(1);
   }
-  const i = hits[0];
+  const i = hits[0]!;
   // 注意 $2：分组 1 是值，分组 2 才是行尾逗号。写错会把旧值拼回行尾并把文件弄坏。
-  const updated = lines[i].replace(/: "([^"]*)"(,?)$/, ': "' + edit.after + '"$2');
-  if (updated === lines[i]) {
-    console.error("[fix-preset-contrast] 行未变化：" + key + "（" + lines[i].trim() + "），已中止");
+  const original = lines[i] ?? "";
+  const updated = original.replace(/: "([^"]*)"(,?)$/, ': "' + edit.after + '"$2');
+  if (updated === original) {
+    console.error("[fix-preset-contrast] 行未变化：" + key + "（" + original.trim() + "），已中止");
     process.exit(1);
   }
   lines[i] = updated;

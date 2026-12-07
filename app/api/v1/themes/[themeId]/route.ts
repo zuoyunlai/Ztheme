@@ -1,15 +1,13 @@
-import { db } from "@/db";
-import { theme as themeTable } from "@/db/schema";
 import { oauthError, requireAuth } from "@/lib/oauth";
 import {
   RequestBodyInvalidJsonError,
   RequestBodyTooLargeError,
   readJsonWithLimit,
 } from "@/lib/read-json-with-limit";
-import { updateThemeForUser } from "@/lib/theme-service";
+import { getThemeForUser, updateThemeForUser } from "@/lib/theme-service";
+import { isThemeNotFound, isValidationError } from "@/lib/error-identity";
 import { summarizeThemeContrast } from "@/utils/contrast-check";
 import type { ThemeStyles } from "@/types/theme";
-import { eq, and } from "drizzle-orm";
 import { NextRequest } from "next/server";
 
 const MAX_BODY_BYTES = 64 * 1024;
@@ -20,17 +18,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ them
 
   const { themeId } = await params;
 
-  const [theme] = await db
-    .select({
-      id: themeTable.id,
-      name: themeTable.name,
-      styles: themeTable.styles,
-      createdAt: themeTable.createdAt,
-      updatedAt: themeTable.updatedAt,
-    })
-    .from(themeTable)
-    .where(and(eq(themeTable.id, themeId), eq(themeTable.userId, auth.tokenData.userId)))
-    .limit(1);
+  const theme = await getThemeForUser(auth.tokenData.userId, themeId);
 
   if (!theme) {
     return oauthError("not_found", "Theme not found", 404);
@@ -102,12 +90,11 @@ export async function PATCH(
       ...(contrast ? { contrast } : {}),
     });
   } catch (error) {
-    const err = error as Error & { name?: string };
-    if (err?.name === "ThemeNotFoundError") {
+    if (isThemeNotFound(error)) {
       return oauthError("not_found", "Theme not found", 404);
     }
-    if (err?.name === "ValidationError") {
-      return Response.json({ error: "invalid_theme", message: err.message }, { status: 400 });
+    if (isValidationError(error)) {
+      return Response.json({ error: "invalid_theme", message: error.message }, { status: 400 });
     }
     throw error;
   }

@@ -1,14 +1,15 @@
-import { db } from "@/db";
-import { aiUsage } from "@/db/schema";
 import { auth } from "@/lib/auth";
-import { getAllTimeRequestCount, getUsageWindowStartDay } from "@/lib/ai-usage-core";
+import {
+  getAllTimeRequestCount,
+  getModelUsageForUser,
+  getUsageWindowStartDay,
+} from "@/lib/ai-usage-core";
 import { aiFeatureTier, type AiFeature } from "@/lib/ai/features";
 import { PRO_PACK_DAYS } from "@/lib/constants";
 import { getEntitlementSnapshot } from "@/lib/entitlements";
 import { formatDate } from "@/utils/format-date";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { and, count, eq, gte, ne, sql } from "drizzle-orm";
 import { headers } from "next/headers";
 
 export const dynamic = "force-dynamic";
@@ -41,24 +42,7 @@ export default async function SubscriptionPage({
   // 「累计 AI 请求」= 全部请求数（不含失败退还的调用），与用量页口径一致
   const requestCount = await getAllTimeRequestCount(userId);
 
-  const thirtyDaysAgo = getUsageWindowStartDay(30).toString();
-  const modelUsage = await db
-    .select({
-      modelId: aiUsage.modelId,
-      requests: count(),
-      promptTokens: sql<string>`coalesce(sum((${aiUsage.promptTokens})::int), 0)`,
-      completionTokens: sql<string>`coalesce(sum((${aiUsage.completionTokens})::int), 0)`,
-    })
-    .from(aiUsage)
-    .where(
-      and(
-        eq(aiUsage.userId, userId),
-        gte(aiUsage.daysSinceEpoch, thirtyDaysAgo),
-        // refunded = 服务端失败并已退还额度的调用，不算用户发起的请求
-        ne(aiUsage.tier, "refunded")
-      )
-    )
-    .groupBy(aiUsage.modelId);
+  const modelUsage = await getModelUsageForUser(userId, getUsageWindowStartDay(30));
 
   const isPro = snapshot.tier === "pro";
   // 额度按功能分档：已用与剩余必须取同一档，否则会出现「已用 2 次、剩 1 次、共 3 次」

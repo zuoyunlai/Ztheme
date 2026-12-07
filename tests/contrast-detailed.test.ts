@@ -73,9 +73,9 @@ test("半透明色进 unknown 并带原因", () => {
     [["background", "foreground", 4.5]],
     BOUNDARY
   );
-  assert.equal(detailed.items[0].outcome, "unknown");
-  assert.equal(detailed.items[0].ratio, null);
-  assert.match(String(detailed.items[0].reason), /半透明/);
+  assert.equal(detailed.items[0]!.outcome, "unknown");
+  assert.equal(detailed.items[0]!.ratio, null);
+  assert.match(String(detailed.items[0]!.reason), /半透明/);
   assert.equal(detailed.report.unknown.length, 1);
 });
 

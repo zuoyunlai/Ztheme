@@ -25,7 +25,9 @@ export function useAIEnhancePrompt() {
           code: normalized.code,
           status: normalized.status,
         });
-      } catch {}
+      } catch {
+      // 埋点失败不能影响主流程：PostHog 未初始化或被拦截时 capture 会抛。
+      }
 
       if (normalized.code === "SUBSCRIPTION_REQUIRED") {
         openGetProDialog();
@@ -44,7 +46,9 @@ export function useAIEnhancePrompt() {
           durationMs,
           finalLength: finalCompletion?.length ?? 0,
         });
-      } catch {}
+      } catch {
+      // 埋点失败不能影响主流程：PostHog 未初始化或被拦截时 capture 会抛。
+      }
 
       const promptData: AIPromptData = {
         content: finalCompletion,
@@ -93,7 +97,9 @@ export function useAIEnhancePrompt() {
           mentionCount: promptData?.mentions?.length ?? 0,
           imageCount: promptData?.images?.length ?? 0,
         });
-      } catch {}
+      } catch {
+      // 埋点失败不能影响主流程：PostHog 未初始化或被拦截时 capture 会抛。
+      }
 
       await complete(prompt, { body: { promptData } });
     },
@@ -110,7 +116,9 @@ export function useAIEnhancePrompt() {
     try {
       const durationMs = startTimeRef.current ? Date.now() - startTimeRef.current : undefined;
       posthog.capture("ENHANCE_PROMPT_CANCEL", { durationMs });
-    } catch {}
+    } catch {
+      // 埋点失败不能影响主流程：PostHog 未初始化或被拦截时 capture 会抛。
+    }
   }, [stop, enhancedPromptAsJsonContent]);
 
   return {

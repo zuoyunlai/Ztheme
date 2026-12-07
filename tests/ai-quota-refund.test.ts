@@ -182,3 +182,41 @@ test("退还后的用量行不计入请求总数，但保留在流水里可对�
   assert.equal(rows.length, 2);
   assert.equal(rows.find((row) => row.id === "failed-1")?.tier, "refunded");
 });
+
+test("并发退同一行：只退回一次，额度不会被减成负数", async () => {
+  const now = new Date();
+  await database.insert(user).values({
+    id: "race-user",
+    name: "并发用户",
+    email: "race@example.com",
+    emailVerified: false,
+    createdAt: now,
+    updatedAt: now,
+  });
+  await database.insert(aiFeatureQuota).values({
+    userId: "race-user",
+    feature: "generate-theme",
+    used: 1,
+    updatedAt: now,
+  });
+  await database.insert(aiUsage).values({
+    id: "usage-race",
+    userId: "race-user",
+    modelId: "test-model",
+    promptTokens: "0",
+    completionTokens: "0",
+    daysSinceEpoch: "0",
+    createdAt: now,
+    tier: "free",
+    feature: "generate-theme",
+  });
+
+  const { refundAiUsage } = await import("../lib/ai-usage-core");
+  const results = await Promise.all([
+    refundAiUsage("race-user", "usage-race"),
+    refundAiUsage("race-user", "usage-race"),
+  ]);
+
+  assert.equal(results.filter(Boolean).length, 1, "只有一次真正退还");
+  assert.equal(await quotaUsedOf("race-user", "generate-theme"), 0);
+});

@@ -22,7 +22,7 @@ test("扁平令牌文档：元数据 + 亮暗两张平表，键名无连字符",
 
   for (const mode of [doc.light, doc.dark]) {
     assert.equal(Object.keys(mode).some((key) => key.includes("-")), false);
-    assert.match(mode.primary_hex, /^#[0-9a-f]{6}$/);
+    assert.match(mode.primary_hex!, /^#[0-9a-f]{6}$/);
     assert.equal(typeof mode.primary_foreground, "string");
   }
 });
@@ -33,7 +33,7 @@ test("品牌集按 id 分组，只带 light/dark 两张表", () => {
     styles: { ...stylesOf(), brands: { acme: { light: { primary: "#ff0000" }, dark: {} } } } as unknown as ThemeStyles,
   });
 
-  assert.equal(doc.brands?.acme.light.primary, "#ff0000");
+  assert.equal(doc.brands?.acme!.light.primary, "#ff0000");
   assert.equal(doc.brands?.acme.light.primary_hex, "#ff0000");
   assert.equal(doc.light.primary_hex === "#ff0000", false, "品牌覆盖不应污染默认集");
 });

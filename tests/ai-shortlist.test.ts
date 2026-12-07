@@ -50,7 +50,7 @@ test("候选摘要只取前 2 套、每套 advisory 至多 3 条", () => {
   assert.ok(digest.includes("候选 A"));
   assert.ok(digest.includes("候选 B"));
   assert.ok(!digest.includes("候选 C"), "不应展开第三套");
-  const perBlock = digest.split("### 候选 B")[0];
+  const perBlock = digest.split("### 候选 B")[0] ?? "";
   const semicolons = perBlock.split("；").length - 1;
   assert.ok(semicolons <= 3, "advisory 条目过多：" + semicolons);
 });

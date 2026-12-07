@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { getViewableTheme } from "@/actions/themes";
+import { isThemeNotFound } from "@/lib/error-identity";
 import { applyContrastPolicy, parseContrastPolicy } from "@/utils/contrast-policy";
 import { themeToDtcg } from "@/utils/dtcg-export";
 import { resolveSlug } from "@/utils/preset-lifecycle";
@@ -17,6 +18,10 @@ import type { ThemeStyles } from "@/types/theme";
  * 可选 `?contrast=clamp`（R-04）：套用对比度钳制并把每次改动写进
  * `$extensions["com.ztheme.contrast"]`。**默认 preserve，响应逐字节不变**——
  * 策略必须由调用方显式要求，不能替作者改配色。
+ *
+ * 可选 `?strict=1`：按 DTCG 稳定版输出颜色对象 / `{value,unit}` 尺寸，
+ * 未导出的令牌键列进 `$extensions["com.ztheme.unsupported"]`；默认关闭以兼容
+ * 接受原始 CSS 字符串的消费方。
  *
  * 可见性沿用 getViewableTheme：已发布公开、本人未发布可读、其余 404。
  * 注意：这不是 shadcn registry（那个在 /r/themes/<slug>），两者刻意分开——
@@ -40,13 +45,17 @@ export async function GET(
 
     const policy = parseContrastPolicy(new URL(req.url).searchParams.get("contrast"));
     const clamped = applyContrastPolicy(styles, policy);
+    const strict = new URL(req.url).searchParams.get("strict") === "1";
 
-    const dtcg = themeToDtcg({
-      name: theme.name,
-      light: clamped.styles.light,
-      dark: clamped.styles.dark,
-      brands: clamped.styles.brands,
-    });
+    const dtcg = themeToDtcg(
+      {
+        name: theme.name,
+        light: clamped.styles.light,
+        dark: clamped.styles.dark,
+        brands: clamped.styles.brands,
+      },
+      { strict }
+    );
 
     if (clamped.adjustments.length) {
       const extensions = (dtcg.$extensions ?? {}) as Record<string, unknown>;
@@ -61,7 +70,7 @@ export async function GET(
 
     return NextResponse.json(dtcg, { headers: { "cache-control": "private, no-store" } });
   } catch (error) {
-    if ((error as Error)?.name !== "ThemeNotFoundError") throw error;
+    if (!isThemeNotFound(error)) throw error;
     return NextResponse.json({ error: "theme_not_found", slug }, { status: 404 });
   }
 }

@@ -43,7 +43,7 @@ async function main() {
         console.log("skip  " + table + "（源库 0 行）");
         continue;
       }
-      const columns = Object.keys(rows[0]);
+      const columns = Object.keys(rows[0] ?? {});
       const columnList = columns.map((c) => '"' + c + '"').join(", ");
       const placeholders = columns.map((_, index) => "$" + (index + 1)).join(", ");
       let inserted = 0;

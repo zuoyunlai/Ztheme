@@ -16,7 +16,7 @@ test("预览套用与还原都不写 history、不清 future", () => {
   // 制造一次真实编辑 + undo，得到非空 history 与 future
   useEditorStore.getState().setThemeState({
     ...before,
-    styles: defaultPresets["bold-tech"].styles as never,
+    styles: defaultPresets["bold-tech"]!.styles as never,
   });
   useEditorStore.getState().undo();
 
@@ -26,7 +26,7 @@ test("预览套用与还原都不写 history、不清 future", () => {
 
   const stylesBeforePreview = useEditorStore.getState().themeState.styles;
   const checkpointBeforePreview = useEditorStore.getState().themeCheckpoint;
-  const previewStyles = defaultPresets["modern-minimal"].styles as never;
+  const previewStyles = defaultPresets["modern-minimal"]!.styles as never;
 
   useEditorStore.getState().previewThemeStyles(previewStyles);
   assert.equal(useEditorStore.getState().themeState.styles, previewStyles);

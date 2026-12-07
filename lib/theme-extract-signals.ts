@@ -24,7 +24,7 @@ export function extractThemeSignals(cssTexts: string[]): ThemeSignals {
   for (const text of cssTexts) {
     for (const match of text.matchAll(VARIABLE)) {
       const name = match[1];
-      const value = match[2].trim().replace(/\s+/g, " ").slice(0, MAX_VALUE_CHARS);
+      const value = (match[2] ?? "").trim().replace(/\s+/g, " ").slice(0, MAX_VALUE_CHARS);
       if (!name || !value) continue;
       if (Object.keys(variables).length >= MAX_VARIABLES && !(name in variables)) continue;
       variables[name] = value;
@@ -41,7 +41,7 @@ export function extractThemeSignals(cssTexts: string[]): ThemeSignals {
     }
 
     for (const match of text.matchAll(FONT_FAMILY)) {
-      const value = match[1].trim().replace(/\s+/g, " ").slice(0, MAX_VALUE_CHARS);
+      const value = (match[1] ?? "").trim().replace(/\s+/g, " ").slice(0, MAX_VALUE_CHARS);
       if (value) fonts.add(value);
     }
   }
@@ -80,10 +80,11 @@ export function extractStylesheetHrefs(
     const tag = match[0];
     if (!/rel\s*=\s*["']?stylesheet/i.test(tag)) continue;
     const hrefMatch = /href\s*=\s*["']([^"']+)["']/i.exec(tag);
-    if (!hrefMatch) continue;
+    const href = hrefMatch?.[1];
+    if (!href) continue;
 
     try {
-      const url = new URL(hrefMatch[1], base);
+      const url = new URL(href, base);
       if (url.origin !== base.origin) continue;
       if (url.protocol !== "http:" && url.protocol !== "https:") continue;
       hrefs.push(url.toString());

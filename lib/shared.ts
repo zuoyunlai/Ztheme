@@ -1,4 +1,4 @@
-import { UnauthorizedError } from "@/types/errors";
+import { UnauthorizedError, ValidationError } from "@/types/errors";
 import { auth } from "@/lib/auth";
 import * as Sentry from "@sentry/nextjs";
 import { headers } from "next/headers";
@@ -32,7 +32,9 @@ export async function getCurrentUser(req?: NextRequest): Promise<User> {
 export function logError(error: Error, context?: Record<string, unknown>) {
   console.error("操作错误：", error, context);
 
-  if (error.name === "UnauthorizedError" || error.name === "ValidationError") {
+  // instanceof 而不是比 name：错误名可被任意构造（错误的类也能命名成
+  // UnauthorizedError），据此跳过 Sentry 等于给误报留后门。
+  if (error instanceof UnauthorizedError || error instanceof ValidationError) {
     console.warn("预期内的错误：", { error: error.message, context });
     return;
   }

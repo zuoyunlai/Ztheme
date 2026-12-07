@@ -31,7 +31,7 @@ function check(body: unknown) {
  */
 test("预设主题：/r/check 与 verifyTheme 的对比度、CJK 结论一致", async () => {
   for (const slug of ["modern-minimal", "bold-tech", "vintage-paper"]) {
-    const styles = defaultPresets[slug].styles;
+    const styles = defaultPresets[slug]!.styles;
     const verified = verifyTheme(slug, slug, styles as never);
     const res = await check({ light: styles.light, dark: styles.dark });
     assert.equal(res.status, 200);

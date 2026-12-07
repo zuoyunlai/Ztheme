@@ -9,7 +9,7 @@ import {
 } from "@/types/errors";
 import { logError } from "./shared";
 
-function jsonError(
+export function jsonError(
   code: MyErrorResponseType["code"],
   message: MyErrorResponseType["message"],
   data: MyErrorResponseType["data"],

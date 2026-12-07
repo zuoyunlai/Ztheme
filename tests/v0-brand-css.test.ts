@@ -5,7 +5,7 @@ import type { ThemeStyles } from "../types/theme";
 import { defaultPresets } from "../utils/theme-presets";
 import { generateV0GlobalsCss } from "../utils/registry/v0";
 
-const styles = (defaultPresets as Record<string, { styles: ThemeStyles }>)["soft-pop"].styles;
+const styles = (defaultPresets as Record<string, { styles: ThemeStyles }>)["soft-pop"]!.styles;
 
 test("v0 globals.css 带品牌块", () => {
   const css = generateV0GlobalsCss({

@@ -1,15 +1,35 @@
 import { themeStylesOutputSchema } from "@/lib/ai/generate-theme";
+import { defaultThemeState } from "@/config/theme";
 import { PRESET_CHECKS } from "@/utils/preset-rules";
 import { solveStyles } from "@/utils/contrast-solve";
+import { sanitizeThemeStyles } from "@/utils/theme-sanitize";
+import { sanitizeThemeValues } from "@/utils/theme-value-guard";
+import type { ThemeStyles, ThemeStylesWithoutSpacing } from "@/types/theme";
 import { baseProviderOptions, myProvider, needsJsonHint } from "@/lib/ai/providers";
 import { AdditionalAIContext } from "@/types/ai";
 import { parsePartialJson, streamObject, streamText, tool } from "ai";
 import z from "zod";
 
+/**
+ * 模型输出只保证「是字符串」，不保证是安全颜色/CSS 值。
+ * 求解器会原样搬运它不认识的键，所以必须在求值前归一：非法色回退默认集，
+ * 声明逃逸（url()/expression 之类）在这里被清掉，之后 stream 与落盘拿到的
+ * 是同一份安全结果。
+ */
+function sanitizeModelStyles(styles: ThemeStylesWithoutSpacing): ThemeStylesWithoutSpacing {
+  const candidate = {
+    light: { ...defaultThemeState.styles.light, ...styles.light },
+    dark: { ...defaultThemeState.styles.dark, ...styles.dark },
+  } as ThemeStyles;
+  const normalized = sanitizeThemeStyles(candidate, defaultThemeState.styles).styles;
+  const guarded = sanitizeThemeValues(normalized, defaultThemeState.styles).styles;
+  return { light: guarded.light, dark: guarded.dark };
+}
+
 /** 从模型输出里抠出 JSON 主体：去掉 ```json 围栏与前后多余文字 */
 function extractJsonCandidate(text: string): string {
   const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/);
-  const body = (fenced ? fenced[1] : text).trim();
+  const body = (fenced?.[1] ?? text).trim();
   const start = body.search(/[[{]/);
   return start >= 0 ? body.slice(start) : body;
 }
@@ -89,7 +109,8 @@ export const THEME_GENERATION_TOOLS = {
 
         // 求解结果必须**同时**用于流与返回值：此前只写进流、返回未求解的 parsed.data，
         // 用户看到的是修好的，落盘的却是没过对比度的（在线抽样里 wellness-calm 的 2.95 就是这么来的）。
-        const solved = solveStyles(parsed.data, pairs);
+        // 先过滤再求解：非法色回退默认集后，求解结果才是真正可落盘的安全值。
+        const solved = solveStyles(sanitizeModelStyles(parsed.data), pairs);
         writer.write({
           id: toolCallId,
           type: "data-generated-theme-styles",
@@ -121,7 +142,7 @@ export const THEME_GENERATION_TOOLS = {
       }
 
       const themeStyles = await object;
-      const solved = solveStyles(themeStyles, pairs);
+      const solved = solveStyles(sanitizeModelStyles(themeStyles), pairs);
 
       writer.write({
         id: toolCallId,

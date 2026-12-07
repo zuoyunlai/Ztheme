@@ -44,6 +44,7 @@ const parseColorVariables = (
 
   variableDeclarations.forEach((declaration) => {
     const [name, value] = declaration.split(":").map((part) => part.trim());
+    if (!name || value === undefined) return;
     const cleanName = name.replace(VARIABLE_PREFIX, "");
 
     if (validNames.includes(cleanName)) {

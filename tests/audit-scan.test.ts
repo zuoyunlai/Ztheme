@@ -149,7 +149,7 @@ test("行内、尾随与多行注释里的任意值和颜色不命中", async ()
     );
     const color = result.findings[0];
     assert.equal(color.line, 9);
-    assert.equal(color.column, content.split("\n")[8].indexOf("bg-[#3b82f6]") + 1);
+    assert.equal(color.column, content.split("\n")[8]!.indexOf("bg-[#3b82f6]") + 1);
   } finally {
     cleanup();
   }

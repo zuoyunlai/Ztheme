@@ -92,7 +92,7 @@ test("/r/check 返回项目侧 CJK 判定：只判声明了的令牌", async () 
   assert.equal(json.cjk.declared, true);
   assert.equal(json.cjk.ok, false);
   assert.equal(json.cjk.checks.length, 1);
-  assert.equal(json.cjk.checks[0].name, "cjk-sans");
+  assert.equal(json.cjk.checks[0]!.name, "cjk-sans");
 });
 
 test("/r/check 没有字体令牌时 declared=false，不制造失败", async () => {

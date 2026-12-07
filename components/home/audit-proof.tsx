@@ -25,6 +25,7 @@ const STATE_DOT: Record<AuditBadgeState, string> = {
 
 export function AuditProof() {
   const preset = defaultPresets[SLUG];
+  if (!preset) return null;
   const report = assembleAudit({
     slug: SLUG,
     label: preset.label ?? SLUG,

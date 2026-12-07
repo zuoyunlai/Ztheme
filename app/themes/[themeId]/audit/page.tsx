@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 
 import { getViewableTheme, getPublicTheme } from "@/actions/themes";
+import { isThemeNotFound } from "@/lib/error-identity";
 import { AuditView } from "@/components/audit/audit-view";
 import { AuditExplainPanel } from "@/components/audit/audit-explain";
 import { PageViewBeacon } from "@/components/page-view-beacon";
@@ -64,7 +65,7 @@ const loadAudit = cache(async function loadAudit(themeId: string): Promise<Loade
       }),
     };
   } catch (error) {
-    if ((error as { name?: string })?.name !== "ThemeNotFoundError") throw error;
+    if (!isThemeNotFound(error)) throw error;
   }
 
   try {
@@ -82,7 +83,7 @@ const loadAudit = cache(async function loadAudit(themeId: string): Promise<Loade
       }),
     };
   } catch (error) {
-    if ((error as { name?: string })?.name === "ThemeNotFoundError") return null;
+    if (isThemeNotFound(error)) return null;
     throw error;
   }
 });

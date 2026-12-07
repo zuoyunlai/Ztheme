@@ -49,8 +49,8 @@ test("applyCjkFallbacks 不改入参", () => {
   const before = JSON.stringify(presets);
   const out = applyCjkFallbacks(presets);
   assert.equal(JSON.stringify(presets), before, "原对象必须保持不变");
-  assert.ok((out.demo.styles.light["font-sans"] as string).includes("PingFang SC"));
-  assert.ok((out.demo.styles.dark["font-serif"] as string).includes("Songti SC"));
+  assert.ok((out.demo!.styles.light["font-sans"] as string).includes("PingFang SC"));
+  assert.ok((out.demo!.styles.dark["font-serif"] as string).includes("Songti SC"));
 });
 
 test("42 套预设全部 CJK ready", () => {

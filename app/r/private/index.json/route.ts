@@ -1,9 +1,7 @@
 import { NextResponse } from "next/server";
-import { and, desc, eq, isNull } from "drizzle-orm";
-
-import { db } from "@/db";
-import { communityTheme, theme as themeTable } from "@/db/schema";
 import { resolvePrivateAccess } from "@/lib/private-access";
+import { listUnpublishedThemesForUser } from "@/lib/theme-service";
+import { absoluteUrl } from "@/lib/site";
 import { themeTokenHasScope } from "@/lib/theme-access-token";
 
 /**
@@ -20,16 +18,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "链接无效或已过期" }, { status: 401 });
   }
 
-  const rows = await db
-    .select({
-      id: themeTable.id,
-      name: themeTable.name,
-      updatedAt: themeTable.updatedAt,
-    })
-    .from(themeTable)
-    .leftJoin(communityTheme, eq(themeTable.id, communityTheme.themeId))
-    .where(and(eq(themeTable.userId, access.userId), isNull(communityTheme.id)))
-    .orderBy(desc(themeTable.updatedAt));
+  const rows = await listUnpublishedThemesForUser(access.userId);
 
   // 短时链接把 ?t= 带进每条结果；Bearer 调用不能生成空的 ?t=
   const linkToken = url.searchParams.get("t");
@@ -38,7 +27,9 @@ export async function GET(request: Request) {
     {
       count: rows.length,
       items: rows.map((row) => {
-        const base = `${url.origin}/r/private/themes/${row.id}`;
+        // 对外链接用配置域名拼，不跟 Host 头：索引是给 agent 复制的，
+        // 伪造 Host 不该让链接指向别处。
+        const base = absoluteUrl(`/r/private/themes/${row.id}`);
         return {
           id: row.id,
           name: row.name,

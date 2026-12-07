@@ -270,11 +270,14 @@ function UserMessage({
     const images = promptData?.images ?? [];
 
     if (images.length === 1) {
-      return (
-        <div className="self-end mb-2">
-          <ChatImagePreview src={images[0].url} alt="图片预览" className="rounded-xl border border-border/20 shadow-sm" />
-        </div>
-      );
+      const image = images[0];
+      if (image) {
+        return (
+          <div className="self-end mb-2">
+            <ChatImagePreview src={image.url} alt="图片预览" className="rounded-xl border border-border/20 shadow-sm" />
+          </div>
+        );
+      }
     } else if (images.length > 1) {
       return (
         <div className="flex flex-row flex-wrap items-center justify-end gap-2 self-end mb-2">

@@ -1,11 +1,13 @@
 import { unstable_cache } from "next/cache";
 
 import { getPublicTheme } from "@/actions/themes";
+import { isThemeNotFound } from "@/lib/error-identity";
 import { renderAuditBadgeSvg, type AuditBadgeStyle } from "@/utils/audit-badge";
 import { resolveSlug } from "@/utils/preset-lifecycle";
 import { assembleAudit, type AuditBadgeState } from "@/utils/theme-audit";
 import { defaultPresets } from "@/utils/theme-presets";
 import { CACHE_TAGS } from "@/utils/cache-tags";
+import { absoluteUrl } from "@/lib/site";
 
 /**
  * GET /r/themes/<id>/badge
@@ -59,7 +61,7 @@ const loadBadgeData = unstable_cache(
       return { state: report.badgeState, label };
     } catch (error) {
       // 跨 bundle 时 instanceof 会失效，按 name 判定（与 /themes/[themeId] 一致）
-      if ((error as Error)?.name !== "ThemeNotFoundError") throw error;
+      if (!isThemeNotFound(error)) throw error;
       return null;
     }
   },
@@ -88,9 +90,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
 
   // 只有内置预设发布了 verified.json；社区主题的自定义结论没有发布面，
   // 不能把徽章链到一个必然 404 的地址。
-  const origin = new URL(req.url).origin;
+  // 徽章是给别人贴出去的永久链接：目标地址取配置的对外域名，
+  // 不用请求的 Host（后者可被伪造，把徽章链到攻击者站点）。
   const target = defaultPresets[slug]
-    ? `${origin}/r/themes/${slug}/verified`
+    ? absoluteUrl(`/r/themes/${slug}/verified`)
     : undefined;
   const svg = renderAuditBadgeSvg({
     label,

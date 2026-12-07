@@ -1,9 +1,9 @@
 {
   "schema": "ztheme.verified/1",
   "slug": "amber-minimal",
-  "generatedAt": "2026-12-06T10:46:46Z",
+  "generatedAt": "2026-12-07T03:20:23Z",
   "source": {
-    "commit": "b6d9ac6fecf696e05f735af51ad9f67d0435fef3",
+    "commit": "34b900938d8842cbbd67e30e5cc38da3f25bd5f0",
     "checksVersion": "3",
     "apcaVersion": "0.0.98G-4g"
   },
@@ -39,7 +39,12 @@
   },
   "a11y": {
     "audited": true,
-    "generatedAt": "2026-12-06T10:46:43.916Z",
+    "generatedAt": "2026-12-07T03:20:17.033Z",
+    "scannedAt": "2026-12-06T10:46:22.352Z",
+    "engine": {
+      "name": "axe-core",
+      "version": "4.14.1"
+    },
     "light": {
       "nodes": 0,
       "rules": []
@@ -51,5 +56,5 @@
     "nodes": 0
   },
   "reproduce": "POST {base}/r/check with /r/themes/amber-minimal tokens",
-  "fingerprint": "e83970950da891067299cbe58785a03f"
+  "fingerprint": "61bc2406807da6e2110cf68222cfc2b0"
 }

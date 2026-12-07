@@ -1,3 +1,5 @@
+import { resolveSigningSecret } from "@/lib/signing-secret";
+
 type EnvLike = Record<string, string | undefined>;
 
 export type EnvIssue = {
@@ -40,14 +42,14 @@ export function inspectEnv(env: EnvLike): EnvInspection {
       );
     }
 
-    const secret = env.BETTER_AUTH_SECRET;
+    // 与令牌签发共用同一判定（AUTH_SECRET 优先，≥32 字符、非占位值）：
+    // 体检通过但签发拒绝、或反过来，都会让「配了密钥却读不了私有主题」变成线上问题。
+    const secret = resolveSigningSecret(env);
     if (!secret) {
-      add("error", "BETTER_AUTH_SECRET", "未配置会话签名密钥");
-    } else if (secret === "YOUR_BETTER_AUTH_SECRET" || secret.length < 32) {
       add(
         "error",
         "BETTER_AUTH_SECRET",
-        "BETTER_AUTH_SECRET 仍是占位值或短于 32 字符，请生成一个高熵密钥"
+        "未配置可用的会话签名密钥（AUTH_SECRET / BETTER_AUTH_SECRET 至少 32 字符且不能是示例值）"
       );
     }
 

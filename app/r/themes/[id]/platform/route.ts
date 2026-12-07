@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { getViewableTheme } from "@/actions/themes";
+import { isThemeNotFound } from "@/lib/error-identity";
 import { themeToAndroidColors, themeToIosColors } from "@/utils/platform-export";
 import { getBuiltInThemeStyles } from "@/utils/theme-preset-defaults";
 import { sanitizeStylesForExport } from "@/utils/theme-value-guard";
@@ -52,7 +53,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       "text/xml; charset=utf-8"
     );
   } catch (error) {
-    if ((error as Error)?.name !== "ThemeNotFoundError") throw error;
+    if (!isThemeNotFound(error)) throw error;
     return NextResponse.json({ error: "theme_not_found", slug }, { status: 404 });
   }
 }

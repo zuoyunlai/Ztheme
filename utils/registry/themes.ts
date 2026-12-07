@@ -4,6 +4,7 @@ import {
 } from "@/config/theme";
 import { ThemeStyleProps, ThemeStyles } from "@/types/theme";
 import { colorFormatter } from "@/utils/color-converter";
+import { parse as parseColor } from "culori";
 import { brandRegistryCss } from "./brand-css";
 import { getShadowMap } from "@/utils/shadows";
 import { getBuiltInThemeStyles } from "@/utils/theme-preset-defaults";
@@ -13,6 +14,41 @@ import { sanitizeStylesForExport } from "@/utils/theme-value-guard";
 const convertToRegistryColor = (color: string): string => {
   return colorFormatter(color, "oklch");
 };
+
+const COLOR_KEYS: Array<keyof ThemeStyleProps> = [
+  "background",
+  "foreground",
+  "card",
+  "card-foreground",
+  "popover",
+  "popover-foreground",
+  "primary",
+  "primary-foreground",
+  "secondary",
+  "secondary-foreground",
+  "muted",
+  "muted-foreground",
+  "accent",
+  "accent-foreground",
+  "destructive",
+  "destructive-foreground",
+  "border",
+  "input",
+  "ring",
+  "chart-1",
+  "chart-2",
+  "chart-3",
+  "chart-4",
+  "chart-5",
+  "sidebar",
+  "sidebar-foreground",
+  "sidebar-primary",
+  "sidebar-primary-foreground",
+  "sidebar-accent",
+  "sidebar-accent-foreground",
+  "sidebar-border",
+  "sidebar-ring",
+];
 
 // Helper to get a value from either dark or light theme
 const getThemeValue = (
@@ -30,50 +66,18 @@ const convertThemeStyles = (styles: ThemeStyles) => {
   const convertTheme = (theme: ThemeStyleProps): ThemeStyleProps => {
     // 克隆后再改写：原实现直接改入参，会污染调用方的 themeStyles
     const result: ThemeStyleProps = { ...theme };
-    const convertColor = (color?: string) =>
-      convertToRegistryColor(color || "");
 
-    // Convert all color values
-    result.background = convertColor(theme.background);
-    result.foreground = convertColor(theme.foreground);
-    result.card = convertColor(theme.card);
-    result["card-foreground"] = convertColor(theme["card-foreground"]);
-    result.popover = convertColor(theme.popover);
-    result["popover-foreground"] = convertColor(theme["popover-foreground"]);
-    result.primary = convertColor(theme.primary);
-    result["primary-foreground"] = convertColor(theme["primary-foreground"]);
-    result.secondary = convertColor(theme.secondary);
-    result["secondary-foreground"] = convertColor(
-      theme["secondary-foreground"]
-    );
-    result.muted = convertColor(theme.muted);
-    result["muted-foreground"] = convertColor(theme["muted-foreground"]);
-    result.accent = convertColor(theme.accent);
-    result["accent-foreground"] = convertColor(theme["accent-foreground"]);
-    result.destructive = convertColor(theme.destructive);
-    result["destructive-foreground"] = convertColor(
-      theme["destructive-foreground"]
-    );
-    result.border = convertColor(theme.border);
-    result.input = convertColor(theme.input);
-    result.ring = convertColor(theme.ring);
-    result["chart-1"] = convertColor(theme["chart-1"]);
-    result["chart-2"] = convertColor(theme["chart-2"]);
-    result["chart-3"] = convertColor(theme["chart-3"]);
-    result["chart-4"] = convertColor(theme["chart-4"]);
-    result["chart-5"] = convertColor(theme["chart-5"]);
-    result.sidebar = convertColor(theme.sidebar);
-    result["sidebar-foreground"] = convertColor(theme["sidebar-foreground"]);
-    result["sidebar-primary"] = convertColor(theme["sidebar-primary"]);
-    result["sidebar-primary-foreground"] = convertColor(
-      theme["sidebar-primary-foreground"]
-    );
-    result["sidebar-accent"] = convertColor(theme["sidebar-accent"]);
-    result["sidebar-accent-foreground"] = convertColor(
-      theme["sidebar-accent-foreground"]
-    );
-    result["sidebar-border"] = convertColor(theme["sidebar-border"]);
-    result["sidebar-ring"] = convertColor(theme["sidebar-ring"]);
+    // 缺值/非法值不写键：调用方随后展开默认值。
+    // 以前无条件写 `convertColor(color || "")`，空串会把默认值覆盖成
+    // `--background: ;`，并且每个键都打一条 "Failed to convert color" 堆栈。
+    for (const key of COLOR_KEYS) {
+      const color = theme[key];
+      if (typeof color !== "string" || !color || !parseColor(color)) {
+        delete (result as Partial<ThemeStyleProps>)[key];
+        continue;
+      }
+      result[key] = convertToRegistryColor(color);
+    }
 
     return result;
   };

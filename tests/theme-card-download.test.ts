@@ -19,7 +19,7 @@ test("文件名带 slug 与日期；非法 slug 退化成 custom", () => {
 });
 
 test("导出的 Markdown 含定位、两级约束与来源标注（derived）", () => {
-  const p = presets["vintage-paper"];
+  const p = presets["vintage-paper"]!;
   const md = buildThemeCardMarkdown({ slug: "vintage-paper", label: p.label, styles: p.styles });
   assert.ok(md.startsWith("# Vintage Paper（vintage-paper）"));
   assert.ok(md.includes("## 硬约束（脚本可复算）"));

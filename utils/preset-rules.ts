@@ -101,17 +101,24 @@ type StylesLike = { light?: Record<string, unknown>; dark?: Record<string, unkno
 const numberFromRem = (value: unknown): number | null => {
   if (typeof value !== "string") return null;
   const m = value.trim().match(/^([\d.]+)\s*rem$/);
-  return m ? parseFloat(m[1]) : null;
+  const raw = m?.[1];
+  return raw ? parseFloat(raw) : null;
 };
 
 /** oklch 的 L 分量（0..1），拿不到返回 null。只用于判断底色明暗。 */
 const lightnessOf = (value: unknown): number | null => {
   if (typeof value !== "string") return null;
-  const ok = value.match(/^oklch\(\s*([\d.]+)%?/i);
-  if (ok) return ok[1].endsWith("%") ? parseFloat(ok[1]) / 100 : parseFloat(ok[1]);
+  const ok = value.match(/^oklch\(\s*([\d.]+)(%)?/i);
+  if (ok) {
+    const raw = ok[1];
+    if (!raw) return null;
+    return ok[2] ? parseFloat(raw) / 100 : parseFloat(raw);
+  }
   const hex = value.match(/^#([0-9a-f]{6})$/i);
   if (hex) {
-    const n = parseInt(hex[1], 16);
+    const hexBody = hex[1];
+    if (!hexBody) return null;
+    const n = parseInt(hexBody, 16);
     return (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
   }
   return null;

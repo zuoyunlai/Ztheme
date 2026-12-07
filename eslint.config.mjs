@@ -77,6 +77,30 @@ const eslintConfig = [
     },
   },
   {
+    // 分层门禁（P1-8）：app/ 只做协议与展示，数据访问下沉到 lib/*-service。
+    // 绕过 service 的裸 SQL 会让分页/可见性/配额出现第二套口径。
+    files: ["app/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "@/db",
+              message: "app/ 不直连数据库：把查询放进 lib/*-service 再调用（见 check-error-contract 同期约定）。",
+            },
+          ],
+          patterns: [
+            {
+              group: ["@/db/*"],
+              message: "app/ 不直连 schema：数据访问下沉到 lib/*-service。",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     ignores: [
       ".next/**",
       ".next-*/**",

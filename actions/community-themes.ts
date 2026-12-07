@@ -27,7 +27,7 @@ import {
   COMMUNITY_THEME_TAGS,
   MAX_TAGS_PER_THEME,
 } from "@/lib/constants";
-import { logError } from "@/lib/shared";
+import { logError, getCurrentUserId } from "@/lib/shared";
 import {
   ATTRIBUTION_NOTE_MAX,
   isAllowedLicense,
@@ -76,18 +76,6 @@ async function getOptionalUserId(): Promise<string | null> {
   } catch {
     return null;
   }
-}
-
-async function getCurrentUserId(): Promise<string> {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-
-  if (!session?.user?.id) {
-    throw new UnauthorizedError();
-  }
-
-  return session.user.id;
 }
 
 const getCommunityThemesSchema = z.object({
@@ -209,7 +197,7 @@ async function fetchCommunityThemesCore(
       nextCursor = (typeof cursor === "number" ? cursor : 0) + limit;
     } else {
       const lastTheme = themes[themes.length - 1];
-      nextCursor = lastTheme.publishedAt.toISOString();
+      if (lastTheme) nextCursor = lastTheme.publishedAt.toISOString();
     }
   }
 

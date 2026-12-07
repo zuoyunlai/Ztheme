@@ -91,5 +91,6 @@ test("OAuth 授权码只能兑换一次，重放返回 invalid_grant", async (t)
     .select()
     .from(oauthAuthorizationCode)
     .where(eq(oauthAuthorizationCode.id, "authorization-code"));
+  assert.ok(usedCode);
   assert.ok(usedCode.usedAt instanceof Date);
 });

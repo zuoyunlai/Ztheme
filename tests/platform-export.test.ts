@@ -5,7 +5,7 @@ import type { ThemeStyles } from "../types/theme";
 import { themeToAndroidColors, themeToIosColors } from "../utils/platform-export";
 import { defaultPresets } from "../utils/theme-presets";
 
-const styles = (defaultPresets as Record<string, { styles: ThemeStyles }>)["soft-pop"].styles;
+const styles = (defaultPresets as Record<string, { styles: ThemeStyles }>)["soft-pop"]!.styles;
 const input = { name: "Soft Pop", light: styles.light, dark: styles.dark };
 
 test("iOS 导出带 theme 前缀且颜色全是 hex", () => {
@@ -26,7 +26,7 @@ test("Android XML 注释清理连续/结尾连字符与非法控制字符", () =
     { ...input, name: "bad-\u0000-\u0001name--><injected />---" },
     "light"
   );
-  const comment = xml.split("\n")[1];
+  const comment = xml.split("\n")[1]!;
   const content = comment.slice(4, -3);
 
   assert.ok(comment.includes("bad-name-><injected />（"));

@@ -76,7 +76,8 @@ const ThemeControls = () => {
 
   const randomize = useCallback(() => {
     const random = Math.floor(Math.random() * presetNames.length);
-    applyThemePreset(presetNames[random]);
+    const picked = presetNames[random];
+    if (picked) applyThemePreset(picked);
   }, [presetNames, applyThemePreset]);
 
   return (
@@ -149,7 +150,8 @@ const ThemePresetCycleControls: React.FC<ThemePresetCycleControlsProps> = ({
         direction === "next"
           ? (currentIndex + 1) % filteredPresets.length
           : (currentIndex - 1 + filteredPresets.length) % filteredPresets.length;
-      applyThemePreset(filteredPresets[newIndex]);
+      const next = filteredPresets[newIndex];
+      if (next) applyThemePreset(next);
     },
     [currentIndex, filteredPresets, applyThemePreset]
   );

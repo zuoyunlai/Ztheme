@@ -47,7 +47,8 @@ test("1.61 的配对会被自动修到阈值以上，其余令牌不动", () => 
   assert.ok(pairRepairs.length >= 1, "应修 primary-foreground/primary");
 
   const after = result.styles as unknown as Record<string, Record<string, string>>;
-  const ratio = contrastRatio(after.light.primary, after.light["primary-foreground"]);
+  const light = after.light!;
+  const ratio = contrastRatio(light.primary, light["primary-foreground"]);
   assert.ok(ratio !== null && ratio >= 3, "primary-foreground/primary 应 >= 3，实得 " + ratio);
 
   // 令牌级 diff 只应包含被判定不合格的那一对
@@ -83,7 +84,7 @@ test("推不动时如实报 remaining，不谎称已达标", () => {
   const result = repairThemeContrast(stuck);
   assert.ok(result.repairs.length + result.remaining.length > 0, "要么修要么报，不能静默");
   if (result.remaining.length) {
-    assert.ok(result.remaining[0].includes("/"), "remaining 要指名配对");
+    assert.ok(result.remaining[0]!.includes("/"), "remaining 要指名配对");
   }
 });
 

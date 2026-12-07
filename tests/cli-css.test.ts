@@ -22,7 +22,9 @@ function legacyParseCssVars(text: string): Vars {
     const vars: Record<string, string> = {};
     for (const decl of text.slice(open + 1, close).split(";")) {
       const m = decl.match(/^\s*--([a-zA-Z0-9-]+)\s*:\s*([\s\S]+?)\s*$/);
-      if (m) vars[m[1]] = m[2].replace(/\s+/g, " ").trim();
+      const key = m?.[1];
+      const value = m?.[2];
+      if (key && value) vars[key] = value.replace(/\s+/g, " ").trim();
     }
     return vars;
   };

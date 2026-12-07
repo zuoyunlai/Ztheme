@@ -1,10 +1,10 @@
 import cuid from "cuid";
-import { and, count, eq, sql } from "drizzle-orm";
+import { and, count, desc, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/db";
 import type { DbExecutor } from "@/db";
-import { theme as themeTable } from "@/db/schema";
+import { communityTheme, theme as themeTable } from "@/db/schema";
 import { MAX_FREE_THEMES } from "@/lib/constants";
 import { themeLimitMessage } from "@/utils/pro-upsell";
 import { isProUser } from "@/lib/entitlements";
@@ -115,6 +115,7 @@ export async function createThemeForUser(
           updatedAt: now,
         })
         .returning();
+      if (!insertedTheme) throw new Error("主题写入失败：insert 未返回行");
       return { insertedTheme };
     }
   );
@@ -179,4 +180,65 @@ export async function updateThemeForUser(
   await recordThemeVersion(updatedTheme.id, updatedTheme.name, updatedTheme.styles);
 
   return updatedTheme;
+}
+
+/** 读路径：用户自己的主题分页（v1 GET 与私有索引共用同一份分页口径）。 */
+export async function listThemesForUser(userId: string, limit: number, offset: number) {
+  const where = eq(themeTable.userId, userId);
+  const [totalRow] = await db.select({ count: count() }).from(themeTable).where(where);
+
+  const rows = await db
+    .select({
+      id: themeTable.id,
+      name: themeTable.name,
+      styles: themeTable.styles,
+      createdAt: themeTable.createdAt,
+      updatedAt: themeTable.updatedAt,
+    })
+    .from(themeTable)
+    .where(where)
+    .orderBy(desc(themeTable.updatedAt))
+    .limit(limit)
+    .offset(offset);
+
+  return { rows, total: Number(totalRow?.count ?? 0) };
+}
+
+/** 读路径：按归属取单条主题；不存在或不属于该用户都返回 null（不泄露存在性）。 */
+export async function getThemeForUser(userId: string, themeId: string) {
+  const [theme] = await db
+    .select({
+      id: themeTable.id,
+      name: themeTable.name,
+      styles: themeTable.styles,
+      createdAt: themeTable.createdAt,
+      updatedAt: themeTable.updatedAt,
+    })
+    .from(themeTable)
+    .where(and(eq(themeTable.id, themeId), eq(themeTable.userId, userId)))
+    .limit(1);
+  return theme ?? null;
+}
+
+/** 私有索引：用户自己的未发布主题（已发布主题走公开索引，不重复列出）。 */
+export async function listUnpublishedThemesForUser(userId: string) {
+  return db
+    .select({
+      id: themeTable.id,
+      name: themeTable.name,
+      updatedAt: themeTable.updatedAt,
+    })
+    .from(themeTable)
+    .leftJoin(communityTheme, eq(themeTable.id, communityTheme.themeId))
+    .where(and(eq(themeTable.userId, userId), isNull(communityTheme.id)))
+    .orderBy(desc(themeTable.updatedAt));
+}
+
+/** 站点地图：社区索引里已发布的主题（与 getPublicTheme 同一可见性口径）。 */
+export async function listPublishedThemeSummaries() {
+  return db
+    .select({ themeId: themeTable.id, updatedAt: themeTable.updatedAt })
+    .from(themeTable)
+    .innerJoin(communityTheme, eq(communityTheme.themeId, themeTable.id))
+    .orderBy(desc(communityTheme.publishedAt));
 }

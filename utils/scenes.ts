@@ -92,6 +92,7 @@ export function globToRegExp(pattern: string): RegExp {
   let out = "^";
   for (let i = 0; i < pattern.length; i += 1) {
     const char = pattern[i];
+    if (char === undefined) break;
     if (char === "*") {
       if (pattern[i + 1] === "*") {
         if (pattern[i + 2] === "/") {
@@ -266,15 +267,17 @@ export function collectSceneFiles(root: string, include: string[]): SceneFile[] 
 function collectImports(text: string): Set<string> {
   const names = new Set<string>();
   for (const match of text.matchAll(/import\s+([\s\S]*?)\s+from\s+["'][^"']+["']/g)) {
-    const clause = match[1].trim();
+    const clause = match[1]?.trim();
+    if (!clause) continue;
     const named = clause.match(/\{([\s\S]*?)\}/);
-    if (named) {
-      for (const part of named[1].split(",")) {
+    const namedBody = named?.[1];
+    if (namedBody) {
+      for (const part of namedBody.split(",")) {
         const name = part
           .trim()
           .replace(/^type\s+/, "")
           .split(/\s+as\s+/)[0]
-          .trim();
+          ?.trim();
         if (name) names.add(name);
       }
     }

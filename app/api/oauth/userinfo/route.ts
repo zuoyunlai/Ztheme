@@ -1,7 +1,4 @@
-import { db } from "@/db";
-import { user as userTable } from "@/db/schema";
-import { oauthError, requireScope, resolveUserFromBearerToken } from "@/lib/oauth";
-import { eq } from "drizzle-orm";
+import { getOAuthUserProfile, oauthError, requireScope, resolveUserFromBearerToken } from "@/lib/oauth";
 import { NextRequest } from "next/server";
 
 /**
@@ -20,17 +17,7 @@ export async function GET(req: NextRequest) {
     return oauthError("insufficient_scope", "Requires profile:read scope", 403);
   }
 
-  const [profile] = await db
-    .select({
-      id: userTable.id,
-      name: userTable.name,
-      email: userTable.email,
-      emailVerified: userTable.emailVerified,
-      image: userTable.image,
-    })
-    .from(userTable)
-    .where(eq(userTable.id, tokenData.userId))
-    .limit(1);
+  const profile = await getOAuthUserProfile(tokenData.userId);
 
   if (!profile) {
     return oauthError("invalid_token", "User not found", 401);

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { getViewableTheme } from "@/actions/themes";
+import { isThemeNotFound } from "@/lib/error-identity";
 import { getBuiltInThemeStyles } from "@/utils/theme-preset-defaults";
 import { sanitizeStylesForExport } from "@/utils/theme-value-guard";
 import type { ThemeStyles } from "@/types/theme";
@@ -32,7 +33,7 @@ export async function GET(
       { headers: { "cache-control": "private, no-store" } }
     );
   } catch (error) {
-    if ((error as Error)?.name !== "ThemeNotFoundError") throw error;
+    if (!isThemeNotFound(error)) throw error;
     return NextResponse.json({ error: "theme_not_found", slug }, { status: 404 });
   }
 }

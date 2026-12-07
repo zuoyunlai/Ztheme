@@ -1,8 +1,6 @@
-import { db } from "@/db";
-import { communityTheme, theme } from "@/db/schema";
 import { SITE_URL } from "@/lib/site";
+import { listPublishedThemeSummaries } from "@/lib/theme-service";
 import { defaultPresets } from "@/utils/theme-presets";
-import { desc, eq } from "drizzle-orm";
 import type { MetadataRoute } from "next";
 
 // 公开主题随发布/取消发布变化，不能在构建期固化；构建也不应依赖业务数据库。
@@ -53,11 +51,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   try {
     // 与 getPublicTheme 同一口径：只有 community_theme 中已发布的主题才可匿名读取。
-    const publicThemes = await db
-      .select({ themeId: theme.id, updatedAt: theme.updatedAt })
-      .from(theme)
-      .innerJoin(communityTheme, eq(communityTheme.themeId, theme.id))
-      .orderBy(desc(communityTheme.publishedAt));
+    const publicThemes = await listPublishedThemeSummaries();
 
     return [
       ...staticRoutes,

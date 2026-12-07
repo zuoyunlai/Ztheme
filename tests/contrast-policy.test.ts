@@ -96,3 +96,35 @@ test("无法解析的颜色被跳过，不产生假调整", () => {
 
   assert.deepEqual(result.adjustments, []);
 });
+
+test("同一前景参与多对时按最严结果收敛，最终值必须全部达标", () => {
+  // muted-foreground 同时压在 muted/background/card/popover 四块底色上
+  const styles = stylesWith({
+    background: "#ffffff",
+    muted: "#e0e0e0",
+    card: "#fafafa",
+    popover: "#f0f0f0",
+    "muted-foreground": "#999999",
+  });
+  const result = applyContrastPolicy(styles, "clamp");
+  const final = result.styles.light["muted-foreground"];
+  assert.ok(final);
+
+  const pairs: Array<[string, number]> = [
+    ["muted", 4.5],
+    ["background", 4.5],
+    ["card", 4.5],
+    ["popover", 4.5],
+  ];
+  for (const [background, min] of pairs) {
+    const ratio = wcagRatio(final, result.styles.light[background as keyof typeof result.styles.light]);
+    assert.ok(ratio !== null && ratio >= min, `${background} 仍未达标：${ratio}`);
+  }
+
+  const records = result.adjustments.filter((item) => item.foreground === "muted-foreground");
+  assert.ok(records.length >= 4);
+  for (const item of records) {
+    assert.equal(item.after, final, "所有记录必须指向同一个最终值");
+    assert.ok(item.ratioAfter >= item.min);
+  }
+});

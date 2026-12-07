@@ -44,9 +44,9 @@ test("倒置会被判成 error：卡片提亮、浮层又跑到卡片另一侧",
   );
   const errors = summarize(result.findings).errors;
   assert.equal(errors.length, 1);
-  assert.equal(errors[0].rule, "reversal");
-  assert.equal(errors[0].mode, "dark");
-  assert.equal(errors[0].pair, "card:popover");
+  assert.equal(errors[0]!.rule, "reversal");
+  assert.equal(errors[0]!.mode, "dark");
+  assert.equal(errors[0]!.pair, "card:popover");
 });
 
 test("浮层回到页面平面不算倒置（浮层与底色同值是边框分层的常规做法）", () => {
@@ -70,8 +70,8 @@ test("深色模式下卡片比底色更暗会报 dark-sunken", () => {
   );
   const errors = summarize(result.findings).errors;
   assert.equal(errors.length, 1);
-  assert.equal(errors[0].rule, "dark-sunken");
-  assert.equal(errors[0].pair, "background:card");
+  assert.equal(errors[0]!.rule, "dark-sunken");
+  assert.equal(errors[0]!.pair, "background:card");
 });
 
 test("写了两个值却看不出台阶只提示，不阻断", () => {
@@ -85,8 +85,8 @@ test("写了两个值却看不出台阶只提示，不阻断", () => {
   const stats = summarize(result.findings);
   assert.equal(stats.errors.length, 0);
   assert.equal(stats.warns.length, 1);
-  assert.equal(stats.warns[0].rule, "invisible-step");
-  assert.equal(stats.warns[0].pair, "card:popover");
+  assert.equal(stats.warns[0]!.rule, "invisible-step");
+  assert.equal(stats.warns[0]!.pair, "card:popover");
 });
 
 test("声明分档：accepted 只记录、open 算待修、失效声明单列", () => {
@@ -109,7 +109,7 @@ test("声明分档：accepted 只记录、open 算待修、失效声明单列", 
   );
   assert.equal(accepted.errors.length, 0);
   assert.equal(accepted.accepted.length, 1);
-  assert.equal(accepted.accepted[0].level, "info");
+  assert.equal(accepted.accepted[0]!.level, "info");
 
   const open = summarize(
     evaluateSurfaceLadder(one(light, dark), {
@@ -121,7 +121,7 @@ test("声明分档：accepted 只记录、open 算待修、失效声明单列", 
   );
   assert.equal(open.errors.length, 0);
   assert.equal(open.open.length, 1);
-  assert.equal(open.open[0].level, "warn");
+  assert.equal(open.open[0]!.level, "warn");
 
   const stale = summarize(
     evaluateSurfaceLadder(one(light, dark), {
@@ -138,7 +138,7 @@ test("声明分档：accepted 只记录、open 算待修、失效声明单列", 
     }).findings
   );
   assert.equal(stale.stale.length, 1);
-  assert.equal(stale.stale[0].rule, "stale-declaration");
+  assert.equal(stale.stale[0]!.rule, "stale-declaration");
 });
 
 test("读不出明度的令牌会记 unparsable，而不是当成关系成立", () => {
@@ -199,7 +199,7 @@ test("对外描述：三层同值判 flat，并说明靠边框分层", () => {
   assert.ok(light);
   assert.equal(light.verdict, "flat");
   assert.equal(light.steps.length, 2);
-  assert.equal(light.steps[0].level, "flat");
+  assert.equal(light.steps[0]!.level, "flat");
   assert.equal(light.tokens.background, "#ffffff");
   assert.match(light.note, /边框与阴影/);
 });
@@ -209,10 +209,10 @@ test("对外描述：方向一致的台阶判 ladder，并给出两级明度差"
     { dark: { background: "#202020", card: "#303030", popover: "#3a3a3a" } },
     baseContract
   );
-  const dark = report.modes[0];
+  const dark = report.modes[0]!;
   assert.equal(dark.verdict, "ladder");
-  assert.ok((dark.steps[0].deltaL as number) > 0.008);
-  assert.ok((dark.steps[1].deltaL as number) > 0.008);
+  assert.ok((dark.steps[0]!.deltaL as number) > 0.008);
+  assert.ok((dark.steps[1]!.deltaL as number) > 0.008);
   assert.match(dark.note, /由深到浅/);
 });
 
@@ -221,7 +221,7 @@ test("对外描述：两段方向相反判 reversed，并带上具体差值", ()
     { dark: { background: "#202020", card: "#303030", popover: "#101010" } },
     baseContract
   );
-  const dark = report.modes[0];
+  const dark = report.modes[0]!;
   assert.equal(dark.verdict, "reversed");
   assert.match(dark.note, /方向相反/);
   assert.equal(dark.declared.length, 0);
@@ -232,14 +232,14 @@ test("对外描述：读不出明度判 unparsable，不冒充通过", () => {
     { light: { background: "#ffffff", card: "var(--card)", popover: "#fafafa" } },
     baseContract
   );
-  assert.equal(report.modes[0].verdict, "unparsable");
-  assert.match(report.modes[0].note, /读不出明度/);
-  assert.equal(report.modes[0].tokens.card, "var(--card)");
+  assert.equal(report.modes[0]!.verdict, "unparsable");
+  assert.match(report.modes[0]!.note, /读不出明度/);
+  assert.equal(report.modes[0]!.tokens.card, "var(--card)");
 });
 
 test("对外描述：内置预设带声明，用户主题不带", () => {
   const withSlug = describeThemeSurfaces(
-    defaultPresets.catppuccin.styles,
+    defaultPresets.catppuccin!.styles,
     contract as SurfaceLadderContract,
     "catppuccin"
   );
@@ -247,10 +247,10 @@ test("对外描述：内置预设带声明，用户主题不带", () => {
   assert.equal(withSlug.slug, "catppuccin");
   assert.equal(light?.verdict, "reversed");
   assert.equal(light?.declared.length, 1);
-  assert.equal(light?.declared[0].status, "accepted");
+  assert.equal(light?.declared[0]!.status, "accepted");
 
   const withoutSlug = describeThemeSurfaces(
-    defaultPresets.catppuccin.styles,
+    defaultPresets.catppuccin!.styles,
     contract as SurfaceLadderContract
   );
   assert.equal(withoutSlug.slug, null);

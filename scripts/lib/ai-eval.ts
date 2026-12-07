@@ -53,14 +53,24 @@ export function toOklch(value: unknown): { l: number; c: number; h: number } | n
   const raw = norm(value);
   const ok = raw.match(/^oklch\(\s*([\d.]+)%?\s+([\d.]+)\s+([\d.]+)/);
   if (ok) {
-    const l = ok[1].endsWith("%") || parseFloat(ok[1]) > 1 ? parseFloat(ok[1]) / 100 : parseFloat(ok[1]);
-    return { l, c: parseFloat(ok[2]), h: parseFloat(ok[3]) % 360 };
+    const rawL = ok[1];
+    const rawC = ok[2];
+    const rawH = ok[3];
+    if (!rawL || !rawC || !rawH) return null;
+    const l = rawL.endsWith("%") || parseFloat(rawL) > 1 ? parseFloat(rawL) / 100 : parseFloat(rawL);
+    return { l, c: parseFloat(rawC), h: parseFloat(rawH) % 360 };
   }
   const hex = raw.match(/^#([0-9a-f]{6})$/);
   if (!hex) return null;
-  const n = parseInt(hex[1], 16);
+  const hexBody = hex[1];
+  if (!hexBody) return null;
+  const n = parseInt(hexBody, 16);
   const srgb = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => v / 255);
-  const lin = srgb.map((v) => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)));
+  const lin = srgb.map((v) => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4))) as [
+    number,
+    number,
+    number,
+  ];
   const [r, g, b] = lin;
   const L = 0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b;
   const M = 0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b;
@@ -83,7 +93,8 @@ export const tierOf = (rem: number): "sharp" | "soft" | "round" =>
 const radiusRem = (styles: Styles) => {
   const raw = styles.light?.radius ?? styles.dark?.radius;
   const m = norm(raw).match(/^([\d.]+)\s*rem$/);
-  return m ? parseFloat(m[1]) : 0.5;
+  const rawRem = m?.[1];
+  return rawRem ? parseFloat(rawRem) : 0.5;
 };
 
 const ratio = (fg: unknown, bg: unknown): number | null => {

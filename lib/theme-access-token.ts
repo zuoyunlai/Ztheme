@@ -1,5 +1,7 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
+import { requireSigningSecret } from "@/lib/signing-secret";
+
 /**
  * 私有主题的访问令牌：给「用户自己的 AI」一条短时只读链接，
  * 以及给 CLI / agent 的可吊销长期令牌（PAT）。
@@ -57,11 +59,9 @@ export function themeTokenHasScope(
 }
 
 function getSecret(): string {
-  const value = process.env.AUTH_SECRET ?? process.env.BETTER_AUTH_SECRET;
-  if (!value) {
-    throw new Error("缺少 AUTH_SECRET（或 BETTER_AUTH_SECRET），无法签发私有主题令牌");
-  }
-  return value;
+  // 与 env 体检共用同一判定：非空、≥32 字符、非占位值。
+  // 旧实现只判非空，AUTH_SECRET=changeme 也能签出可猜的私有主题链接。
+  return requireSigningSecret();
 }
 
 function sign(payload: string): string {
@@ -139,6 +139,7 @@ export function verifyThemeAccessToken(
   const uid = isV2 ? parts[2] : parts[1];
   const expRaw = isV2 ? parts[3] : parts[2];
   const sig = parts[parts.length - 1];
+  if (!uid || !expRaw || !sig) return null;
 
   const payload = `${version}.${isV2 ? scope + "." : ""}${uid}.${expRaw}`;
   const expected = sign(payload);

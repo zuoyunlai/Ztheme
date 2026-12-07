@@ -119,7 +119,9 @@ export function oklabLightness(value: unknown): number | null {
 
   const oklch = raw.match(OKLCH);
   if (oklch) {
-    const l = parseFloat(oklch[1]);
+    const rawL = oklch[1];
+    if (!rawL) return null;
+    const l = parseFloat(rawL);
     if (!Number.isFinite(l)) return null;
     return oklch[2] === "%" ? l / 100 : l;
   }
@@ -137,7 +139,7 @@ export function oklabLightness(value: unknown): number | null {
   const chan = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
     const c = v / 255;
     return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
-  });
+  }) as [number, number, number];
   const [r, g, b] = chan;
   const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
   const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);

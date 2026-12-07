@@ -18,6 +18,7 @@ import { chargeAiRequest, refundAiUsageOnStreamError, startAiRequest } from "@/l
 import { NextRequest } from "next/server";
 
 export async function POST(req: NextRequest) {
+  let charged: { userId: string; usageId: string } | null = null;
   try {
     // R-06：统一走 AI 入口。润色是轻量高频操作，限额比 generate-theme 宽，
     // 但不能没有——否则这条链路等于把模型 token 免费开放。
@@ -58,6 +59,7 @@ export async function POST(req: NextRequest) {
       model.modelId,
       "enhance-prompt"
     );
+    charged = { userId, usageId: usage.id };
 
     const result = streamText({
       abortSignal: req.signal,
@@ -83,7 +85,7 @@ export async function POST(req: NextRequest) {
           logError(error as Error, { action: "updateAIUsageTokens", route: "/api/enhance-prompt" });
         }
       },
-      onError: ({ error }) => {
+      onError: async ({ error }) => {
         // 与 generate-theme 同口径：流式阶段的错误不会回到外层 catch
         if (
           error instanceof Error &&
@@ -92,7 +94,7 @@ export async function POST(req: NextRequest) {
           return;
         }
         logError(error as Error, { action: "enhance-prompt-stream" });
-        refundAiUsageOnStreamError(userId, usage.id, error);
+        await refundAiUsageOnStreamError(userId, usage.id, error);
       },
       experimental_transform: smoothStream({
         delayInMs: 10,
@@ -102,6 +104,7 @@ export async function POST(req: NextRequest) {
 
     return result.toUIMessageStreamResponse();
   } catch (error) {
+    if (charged) await refundAiUsageOnStreamError(charged.userId, charged.usageId, error);
     return handleError(error, { route: "/api/enhance-prompt" });
   }
 }

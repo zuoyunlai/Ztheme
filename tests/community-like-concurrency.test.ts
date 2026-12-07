@@ -121,6 +121,7 @@ test("并发点赞与取消后，缓存计数和真实点赞行保持一致", as
       .select({ likeCount: communityTheme.likeCount })
       .from(communityTheme)
       .where(eq(communityTheme.id, "liked-community-theme"));
+    assert.ok(saved);
     assert.equal(saved.likeCount, likes.length);
     return likes.length;
   };

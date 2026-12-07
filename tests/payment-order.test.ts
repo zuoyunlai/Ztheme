@@ -57,6 +57,7 @@ test("支付宝时长包：开通、幂等与续期", async (t) => {
     .orderBy(desc(subscription.createdAt));
   assert.equal(afterGrant.length, 1);
   const firstSub = afterGrant[0];
+  assert.ok(firstSub);
   assert.equal(firstSub.source, "alipay");
   assert.equal(firstSub.status, "active");
   const firstEnd = firstSub.currentPeriodEnd.getTime();
@@ -102,7 +103,7 @@ test("支付宝时长包：开通、幂等与续期", async (t) => {
     .orderBy(desc(subscription.createdAt));
   assert.equal(afterExtend.length, 2);
   assert.equal(
-    afterExtend[0].currentPeriodEnd.getTime(),
+    afterExtend[0]!.currentPeriodEnd.getTime(),
     firstEnd + PRO_PACK_DAYS * DAY_MS,
     "续期应从原到期时间往后顺延"
   );
@@ -167,5 +168,64 @@ test("已退款订单收到迟到的成功通知：不重新发放权益，也�
     .from(subscription)
     .where(eq(subscription.userId, "refunded-payer"));
   assert.equal(rows.length, 1, "不能因为重复通知多出一条订阅");
-  assert.equal(rows[0].status, "refunded");
+  assert.equal(rows[0]!.status, "refunded");
+});
+
+test("同一用户两笔不同订单并发回调：权益必须各延长一档，不能重叠", async (t) => {
+  const client = new PGlite();
+  const database = drizzle({ client });
+  await migrate(database, { migrationsFolder: "drizzle" });
+  resetDbForTests(database);
+
+  t.after(async () => {
+    resetDbForTests(null);
+    await client.close();
+  });
+
+  const now = new Date();
+  await database.insert(user).values({
+    id: "double-payer",
+    name: "双单用户",
+    email: "double@example.com",
+    emailVerified: false,
+    createdAt: now,
+    updatedAt: now,
+  });
+
+  const { createProOrder, grantSubscriptionForPaidOrder } = await import("../lib/payment-service");
+  const first = await createProOrder("double-payer");
+  const second = await createProOrder("double-payer");
+
+  const results = await Promise.all([
+    grantSubscriptionForPaidOrder({
+      outTradeNo: first.id,
+      tradeNo: "trade-a",
+      amountCents: PRO_PACK_PRICE_CENTS,
+    }),
+    grantSubscriptionForPaidOrder({
+      outTradeNo: second.id,
+      tradeNo: "trade-b",
+      amountCents: PRO_PACK_PRICE_CENTS,
+    }),
+  ]);
+  assert.deepEqual(results.sort(), ["granted", "granted"]);
+
+  const rows = await database
+    .select()
+    .from(subscription)
+    .where(eq(subscription.userId, "double-payer"));
+  assert.equal(rows.length, 2);
+
+  const sorted = rows.sort(
+    (a, b) => a.currentPeriodStart.getTime() - b.currentPeriodStart.getTime()
+  );
+  const earlier = sorted[0]!;
+  const later = sorted[1]!;
+  assert.ok(
+    later.currentPeriodStart.getTime() >= earlier.currentPeriodEnd.getTime() - 1000,
+    "第二单必须从第一单到期时间往后接，不能重叠"
+  );
+  const totalDays =
+    (later.currentPeriodEnd.getTime() - earlier.currentPeriodStart.getTime()) / DAY_MS;
+  assert.ok(totalDays >= PRO_PACK_DAYS * 2 - 0.01, `两单应给满 ${PRO_PACK_DAYS * 2} 天，实际 ${totalDays}`);
 });

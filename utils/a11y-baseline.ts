@@ -23,6 +23,13 @@ export type A11yRouteSummary = {
 
 export type A11yBaseline = {
   generatedAt: string;
+  /** 报告文件的实际扫描时间（合并时间 ≠ 扫描时间）。 */
+  scannedAt?: string | null;
+  scan?: {
+    engine: { name: string; version: string };
+    themeRules: string[];
+    themeTags: string[];
+  };
   themes: Record<string, A11yThemeSummary>;
   routes: Record<string, A11yRouteSummary>;
   totals: { themeNodes: number; routeNodes: number; themes: number; routes: number };
@@ -33,6 +40,8 @@ export const A11Y_BASELINE = baseline as unknown as A11yBaseline;
 export type ThemeA11yReport = {
   audited: boolean;
   generatedAt: string;
+  scannedAt?: string | null;
+  engine?: { name: string; version: string };
   light?: A11yModeSummary;
   dark?: A11yModeSummary;
   nodes: number;
@@ -41,12 +50,17 @@ export type ThemeA11yReport = {
 /** 按 slug 取主题维度的真机结果；没跑过就如实说「未审计」，不要默认成 0 违规。 */
 export function a11yForTheme(slug: string): ThemeA11yReport {
   const entry = A11Y_BASELINE.themes?.[slug];
+  const evidence = {
+    scannedAt: A11Y_BASELINE.scannedAt ?? null,
+    engine: A11Y_BASELINE.scan?.engine,
+  };
   if (!entry) {
-    return { audited: false, generatedAt: A11Y_BASELINE.generatedAt, nodes: 0 };
+    return { audited: false, generatedAt: A11Y_BASELINE.generatedAt, ...evidence, nodes: 0 };
   }
   return {
     audited: true,
     generatedAt: A11Y_BASELINE.generatedAt,
+    ...evidence,
     light: entry.light,
     dark: entry.dark,
     nodes: entry.nodes,

@@ -40,10 +40,42 @@ test("toSrgb255 支持 hex / rgb / oklch", () => {
   assert.ok(Math.abs(ok[0] - 255) < 1 && Math.abs(ok[2] - 255) < 1);
 });
 
-test("toSrgb255 保留合法 rgb/rgba 与 oklch alpha 行为", () => {
-  assert.deepEqual(toSrgb255("rgba(255, 255, 255, 0.5)"), [255, 255, 255]);
-  assert.deepEqual(toSrgb255("rgb(255 255 255 / 50%)"), [255, 255, 255]);
-  assert.deepEqual(toSrgb255("oklch(1 0 0 / 50%)"), toSrgb255("oklch(1 0 0)"));
+test("toSrgb255 拒绝半透明色：没有底色就不能假装是不透明的", () => {
+  assert.equal(toSrgb255("rgba(255, 255, 255, 0.5)"), null);
+  assert.equal(toSrgb255("rgb(255 255 255 / 50%)"), null);
+  assert.equal(toSrgb255("oklch(1 0 0 / 50%)"), null);
+  // alpha=1 仍然可用
+  assert.deepEqual(toSrgb255("rgba(255, 255, 255, 1)"), [255, 255, 255]);
+  const ok = toSrgb255("oklch(1 0 0)") ?? [-1, -1, -1];
+  assert.ok(ok.every((v) => Math.abs(v - 255) < 0.01), String(ok));
+});
+
+test("toSrgb255 支持 hsl 与命名色（与 WCAG 的 culori 口径对齐）", () => {
+  assert.deepEqual(toSrgb255("black"), [0, 0, 0]);
+  assert.deepEqual(toSrgb255("white"), [255, 255, 255]);
+  const hsl = toSrgb255("hsl(0 0% 0%)") ?? [-1, -1, -1];
+  assert.ok(hsl.every((v) => v === 0), String(hsl));
+  const hsla = toSrgb255("hsla(0 0% 0% / 50%)");
+  assert.equal(hsla, null);
+});
+
+test("evaluateThemeContrastApca 覆盖 brands 下的 light/dark", () => {
+  const found = evaluateThemeContrastApca(
+    {
+      light: { primary: "#000000", "primary-foreground": "#ffffff" },
+      brands: {
+        acme: {
+          light: { primary: "#767676", "primary-foreground": "#000000" },
+          dark: { primary: "#000000", "primary-foreground": "#ffffff" },
+        },
+      },
+    },
+    [["primary", "primary-foreground", 3]]
+  );
+  assert.deepEqual(
+    found.map((f) => f.mode),
+    ["brand:acme light"]
+  );
 });
 
 test("toSrgb255 拒绝尾随垃圾、重复小数点与非有限数", () => {
@@ -70,7 +102,7 @@ test("C3-c：WCAG 放行但 APCA 不足会被检出", () => {
     [["primary", "primary-foreground", 3]]
   );
   assert.equal(found.length, 1);
-  assert.ok(found[0].lc > 0 && found[0].lc < 60);
+  assert.ok(found[0]!.lc > 0 && found[0]!.lc < 60);
 });
 
 test("C3-c：WCAG 已不过的不重复报", () => {

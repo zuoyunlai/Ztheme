@@ -23,6 +23,22 @@ type RefundGateway = typeof refundTrade;
 type RefundQueryGateway = typeof queryRefund;
 
 /**
+ * 恢复在途退款时使用预占那一刻的报价。
+ *
+ * 不能用「恢复时刻」重算：首次发起可能在 7 天窗口内，网关超时后隔几天
+ * 才恢复，重算会变成不可退、未使用天数 0，导致后续订阅不前移。
+ */
+function quoteFromSnapshot(order: PaymentOrderRow, fallback: RefundQuote): RefundQuote {
+  if (order.refundRemainingDays === null || order.refundUsedDays === null) return fallback;
+  return {
+    eligible: true,
+    refundCents: order.refundCents ?? fallback.refundCents,
+    usedDays: order.refundUsedDays,
+    remainingDays: order.refundRemainingDays,
+  };
+}
+
+/**
  * 把「支付宝已确认退款」落成本地状态：订单 + 订阅回滚。
  *
  * 正常路径与「查询确认已退」的恢复路径共用这一份，避免两条路径的订阅
@@ -231,13 +247,13 @@ export async function refundPaidOrder(input: {
   });
 
   // 上一次退款预占后没有释放：先查支付宝真实结果。
-  // - 已退：补落库；
+  // - 已退：补落库（用预占时的报价快照）；
   // - 未退：释放陈旧预占，继续正常流程；
   // - 查询失败：保留预占，人工对账。
   if (order.refundOutRequestNo) {
     const recovered = await recoverRefund({
       order,
-      quote,
+      quote: quoteFromSnapshot(order, quote),
       outRequestNo: order.refundOutRequestNo,
       now,
       queryGateway,
@@ -246,7 +262,14 @@ export async function refundPaidOrder(input: {
 
     await db
       .update(paymentOrder)
-      .set({ refundOutRequestNo: null, updatedAt: now })
+      .set({
+        refundOutRequestNo: null,
+        refundCents: null,
+        refundRemainingDays: null,
+        refundUsedDays: null,
+        refundQuotedAt: null,
+        updatedAt: now,
+      })
       .where(
         and(
           eq(paymentOrder.id, order.id),
@@ -266,7 +289,15 @@ export async function refundPaidOrder(input: {
   // 区分「已经退完」与「另一笔在途/结果不确定」。
   const [claimed] = await db
     .update(paymentOrder)
-    .set({ refundOutRequestNo: outRequestNo, updatedAt: now })
+    .set({
+      refundOutRequestNo: outRequestNo,
+      // 报价快照与预占同一行落库：恢复时不再按当天重算
+      refundCents: quote.refundCents,
+      refundRemainingDays: quote.remainingDays,
+      refundUsedDays: quote.usedDays,
+      refundQuotedAt: now,
+      updatedAt: now,
+    })
     .where(
       and(
         eq(paymentOrder.id, order.id),
@@ -294,7 +325,14 @@ export async function refundPaidOrder(input: {
   const releaseClaim = async () => {
     await db
       .update(paymentOrder)
-      .set({ refundOutRequestNo: null, updatedAt: now })
+      .set({
+        refundOutRequestNo: null,
+        refundCents: null,
+        refundRemainingDays: null,
+        refundUsedDays: null,
+        refundQuotedAt: null,
+        updatedAt: now,
+      })
       .where(
         and(
           eq(paymentOrder.id, order.id),

@@ -59,6 +59,7 @@ export async function createProOrder(userId: string) {
       updatedAt: now,
     })
     .returning();
+  if (!order) throw new Error("支付订单写入失败：insert 未返回行");
   return order;
 }
 
@@ -115,6 +116,11 @@ export async function grantSubscriptionForPaidOrder(input: {
     // 用户已删号：订单保留（金额与交易号用于对账），但不能再发放权益。
     // 返回 user_deleted 让通知路由回 success 停止重试，并留一条日志供人工退款。
     if (!order.userId) return "user_deleted";
+
+    // 锁用户行，而不是只锁订单：同一用户的两笔**不同订单**并发回调时，
+    // 只锁订单互不阻塞，会各自读到同一个到期时间并插入两段重叠订阅——
+    // 用户付两次钱只拿到一份权益。锁用户后，顺延计算被串行化。
+    await tx.execute(sql`select id from "user" where id = ${order.userId} for update`);
 
     const now = new Date();
     // 读权益走单一真源，不在这里自己拼 subscription 查询

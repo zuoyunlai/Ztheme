@@ -37,7 +37,7 @@ export function SuggestedPillActions({
   // Automatically send prompt when an image is selected and loaded
   useEffect(() => {
     if (uploadedImages.length > 0 && !isSomeImageUploading) {
-      const images = [uploadedImages[0]];
+      const images = uploadedImages.slice(0, 1);
       // 发出去后就清空：maxFiles 为 1 时残留的图片会让「从图片」永久失效
       clearUploadedImages();
       onThemeGeneration({

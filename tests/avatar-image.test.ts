@@ -27,6 +27,6 @@ test("非法尺寸直接拒绝", () => {
     [Number.NaN, 100],
     [Number.POSITIVE_INFINITY, 100],
   ]) {
-    assert.throws(() => centerSquareCrop(w, h), /图片尺寸无效/);
+    assert.throws(() => centerSquareCrop(w!, h!), /图片尺寸无效/);
   }
 });

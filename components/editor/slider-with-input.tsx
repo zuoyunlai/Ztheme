@@ -51,6 +51,7 @@ export const SliderWithInput = ({
         step={step}
         onValueChange={(values) => {
           const newValue = values[0];
+          if (newValue === undefined) return;
           setLocalValue(newValue.toString());
           onChange(newValue);
         }}

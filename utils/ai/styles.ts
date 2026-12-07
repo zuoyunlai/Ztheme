@@ -189,6 +189,15 @@ export const AI_STYLES: AiStyle[] = [
 
 export const QUICK_STYLE_IDS = ["flat", "minimal", "brutalist"] as const;
 
-export const QUICK_STYLES = QUICK_STYLE_IDS.map(
-  (id) => AI_STYLES.find((style) => style.id === id)!
-);
+function quickStyle(id: (typeof QUICK_STYLE_IDS)[number]): AiStyle {
+  const style = AI_STYLES.find((item) => item.id === id);
+  if (!style) throw new Error(`快捷风格缺失：${id}`);
+  return style;
+}
+
+/** 固定三项的元组：prompts.ts 直接按下标取用，缺项在模块加载时即失败。 */
+export const QUICK_STYLES = [
+  quickStyle(QUICK_STYLE_IDS[0]),
+  quickStyle(QUICK_STYLE_IDS[1]),
+  quickStyle(QUICK_STYLE_IDS[2]),
+] as const;

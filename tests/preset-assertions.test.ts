@@ -19,7 +19,7 @@ test("42 套预设的断言全部可判定且全部满足（没有 unknown 档�
   let total = 0;
   const failing: string[] = [];
   for (const slug of Object.keys(presets).sort()) {
-    const p = presets[slug];
+    const p = presets[slug]!;
     const { rules } = getPresetRules(slug, p.label ?? slug, p.styles);
     const assertions = rules.assertions ?? assertionsFor(rules, p.styles);
     assert.ok(assertions.length >= 4, slug + " 至少要有 4 条断言");
@@ -36,12 +36,12 @@ test("42 套预设的断言全部可判定且全部满足（没有 unknown 档�
 
 test("改动圆角会让 radius-tier 断言失败（断言真的在判，不是恒真）", () => {
   const slug = "modern-minimal";
-  const p = presets[slug];
+  const p = presets[slug]!;
   const { rules } = getPresetRules(slug, p.label ?? slug, p.styles);
   const assertions: RuleAssertion[] = rules.assertions ?? assertionsFor(rules, p.styles);
 
   const broken = JSON.parse(JSON.stringify(p.styles)) as Record<string, Record<string, string>>;
-  broken.light.radius = "1.25rem"; // 明显跨档
+  broken.light!.radius = "1.25rem"; // 明显跨档
   const results = evaluateAssertions(assertions, broken as never);
   const radiusResults = results.filter((r) => r.kind === "radius-tier");
   assert.ok(radiusResults.length >= 1);
@@ -52,7 +52,7 @@ test("改动圆角会让 radius-tier 断言失败（断言真的在判，不是�
 });
 
 test("同输入同输出：断言是派生物，不是随机/时序相关", () => {
-  const p = presets["bold-tech"];
+  const p = presets["bold-tech"]!;
   const a = assertionsFor(deriveRules("t", p.styles), p.styles);
   const b = assertionsFor(deriveRules("t", p.styles), p.styles);
   assert.deepEqual(a, b);
@@ -69,9 +69,9 @@ test("人工规则自带显式断言，且能在令牌漂移时独立失败", ()
   const curated = Object.keys(PRESET_RULES);
   assert.ok(curated.length >= 3, "人工规则应至少 3 套");
   for (const slug of curated) {
-    const rule = PRESET_RULES[slug];
+    const rule = PRESET_RULES[slug]!;
     assert.ok(rule.assertions && rule.assertions.length >= 4, slug + " 缺少显式断言");
-    const p = presets[slug];
+    const p = presets[slug]!;
     const actual = evaluateAssertions(rule.assertions!, p.styles);
     assert.ok(
       actual.every((r) => r.ok),
@@ -99,8 +99,8 @@ test("人工规则自带显式断言，且能在令牌漂移时独立失败", ()
 
 test("人工规则的圆角档位与 radius 数值一致（modal 也不许例外）", () => {
   for (const slug of Object.keys(PRESET_RULES)) {
-    const rule = PRESET_RULES[slug];
-    const styles = presets[slug].styles as unknown as {
+    const rule = PRESET_RULES[slug]!;
+    const styles = presets[slug]!.styles as unknown as {
       light?: Record<string, string>;
       dark?: Record<string, string>;
     };
@@ -111,6 +111,33 @@ test("人工规则的圆角档位与 radius 数值一致（modal 也不许例外
     assert.equal(rule.radius.card, tiers.card, slug + " card 档位与 radius 不一致");
     assert.equal(rule.radius.modal, tiers.modal, slug + " modal 档位与 radius 不一致");
   }
+});
+
+test("百分比 oklch 与 0..1 写法等价：10% 判深底，不能把 10 当成明度", () => {
+  const styles = {
+    light: { background: "oklch(99% 0 0)" },
+    dark: { background: "oklch(10% 0 0)" },
+  };
+  const rules = deriveRules("percent", styles as never);
+  assert.match(rules.intent, /深色模式为深底/);
+
+  const assertions = assertionsFor(rules, styles as never);
+  assert.deepEqual(
+    assertions.find((a) => a.kind === "dark-surface"),
+    { kind: "dark-surface", expect: "dark" }
+  );
+  assert.deepEqual(
+    assertions.find((a) => a.kind === "light-surface"),
+    { kind: "light-surface", expect: "white-ish" }
+  );
+
+  const results = evaluateAssertions(assertions, styles as never);
+  const darkSurface = results.find((r) => r.kind === "dark-surface");
+  assert.ok(darkSurface);
+  assert.match(darkSurface.detail, /L≈0\.10/);
+  const lightSurface = results.find((r) => r.kind === "light-surface");
+  assert.ok(lightSurface);
+  assert.match(lightSurface.detail, /L≈0\.99/);
 });
 
 test("font-category 断言按字体栈自身的通用族判定", () => {

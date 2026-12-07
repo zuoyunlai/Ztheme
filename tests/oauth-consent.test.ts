@@ -153,5 +153,5 @@ test("授权 GET 不再直接签发授权码，必须经过同意页", async (t)
   assert.ok(grantedLocation.includes("code="));
   const codes = await database.select().from(oauthAuthorizationCode);
   assert.equal(codes.length, 1);
-  assert.equal(codes[0].redirectUri, redirectUri);
+  assert.equal(codes[0]!.redirectUri, redirectUri);
 });

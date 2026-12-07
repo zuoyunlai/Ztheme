@@ -1,9 +1,7 @@
 import { NextResponse } from "next/server";
-import { and, eq } from "drizzle-orm";
 
-import { db } from "@/db";
-import { theme as themeTable } from "@/db/schema";
 import { resolvePrivateAccess } from "@/lib/private-access";
+import { getThemeForUser } from "@/lib/theme-service";
 import { themeTokenHasScope } from "@/lib/theme-access-token";
 import { generateThemeRegistryItemFromStyles } from "@/utils/registry/themes";
 
@@ -25,11 +23,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const { id } = await params;
   const themeId = id.replace(/\.json$/, "");
 
-  const [row] = await db
-    .select({ id: themeTable.id, name: themeTable.name, styles: themeTable.styles })
-    .from(themeTable)
-    .where(and(eq(themeTable.id, themeId), eq(themeTable.userId, access.userId)))
-    .limit(1);
+  const row = await getThemeForUser(access.userId, themeId);
 
   if (!row) {
     return NextResponse.json({ error: "主题不存在" }, { status: 404 });

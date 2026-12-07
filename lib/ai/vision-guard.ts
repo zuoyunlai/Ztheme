@@ -17,11 +17,20 @@ type MessagePart = {
   [key: string]: unknown;
 };
 
-/** 消息里是否含图片输入（AI SDK UIMessage 的 file/image part）。 */
+/** 消息里是否含图片输入（AI SDK UIMessage 的 file/image part，或 promptData.images）。 */
 export function messagesHaveImage(messages: ChatMessage[] | undefined | null): boolean {
   if (!Array.isArray(messages)) return false;
   for (const message of messages) {
-    const parts = (message as { parts?: MessagePart[] }).parts;
+    const typed = message as {
+      parts?: MessagePart[];
+      metadata?: { promptData?: { images?: unknown } };
+    };
+    // 编辑器把待读图片放在 metadata.promptData.images，不走 file part。
+    // 只看 parts 会漏掉这类请求，让「静默降级」重新出现。
+    const images = typed.metadata?.promptData?.images;
+    if (Array.isArray(images) && images.length > 0) return true;
+
+    const parts = typed.parts;
     if (!Array.isArray(parts)) continue;
     for (const part of parts) {
       if (!part || typeof part !== "object") continue;

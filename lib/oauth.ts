@@ -1,10 +1,11 @@
 import { db } from "@/db";
-import { oauthApp, oauthToken } from "@/db/schema";
+import { oauthApp, oauthAuthorizationCode, oauthToken, user as userTable } from "@/db/schema";
 import {
   OAUTH_ACCESS_TOKEN_EXPIRY_SECONDS,
+  OAUTH_AUTHORIZATION_CODE_EXPIRY_SECONDS,
   OAUTH_REFRESH_TOKEN_EXPIRY_SECONDS,
 } from "@/lib/constants";
-import { eq, and, isNull } from "drizzle-orm";
+import { eq, and, isNull, or } from "drizzle-orm";
 import { randomBytes, createHash, timingSafeEqual } from "crypto";
 import { NextRequest } from "next/server";
 import { parseBearer } from "@/lib/bearer";
@@ -126,6 +127,148 @@ export async function claimRefreshToken(tokenId: string): Promise<boolean> {
     .returning({ id: oauthToken.id });
 
   return Boolean(claimed);
+}
+
+// --- OAuth 端点的数据访问 ---
+//
+// 路由层不再直接拼 SQL：授权码/令牌的读写都收在这里，
+// 路由只做协议校验与响应组装。
+
+export async function getActiveOAuthApp(clientId: string) {
+  const [app] = await db
+    .select({
+      id: oauthApp.id,
+      name: oauthApp.name,
+      description: oauthApp.description,
+      scopes: oauthApp.scopes,
+      redirectUris: oauthApp.redirectUris,
+    })
+    .from(oauthApp)
+    .where(and(eq(oauthApp.clientId, clientId), eq(oauthApp.isActive, true)))
+    .limit(1);
+  return app ?? null;
+}
+
+export async function getOAuthUserProfile(userId: string) {
+  const [profile] = await db
+    .select({
+      id: userTable.id,
+      name: userTable.name,
+      email: userTable.email,
+      emailVerified: userTable.emailVerified,
+      image: userTable.image,
+    })
+    .from(userTable)
+    .where(eq(userTable.id, userId))
+    .limit(1);
+  return profile ?? null;
+}
+
+export async function createAuthorizationCode(input: {
+  code: string;
+  appId: string;
+  userId: string;
+  scopes: string[];
+  redirectUri: string;
+  codeChallenge: string | null;
+  codeChallengeMethod: string | null;
+}): Promise<void> {
+  const now = new Date();
+  await db.insert(oauthAuthorizationCode).values({
+    id: cuid(),
+    codeHash: hashToken(input.code),
+    appId: input.appId,
+    userId: input.userId,
+    scopes: input.scopes,
+    redirectUri: input.redirectUri,
+    codeChallenge: input.codeChallenge,
+    codeChallengeMethod: input.codeChallenge ? input.codeChallengeMethod : null,
+    expiresAt: new Date(now.getTime() + OAUTH_AUTHORIZATION_CODE_EXPIRY_SECONDS * 1000),
+    createdAt: now,
+  });
+}
+
+export async function findAuthorizationCode(appId: string, codeHash: string) {
+  const [authCode] = await db
+    .select({
+      id: oauthAuthorizationCode.id,
+      expiresAt: oauthAuthorizationCode.expiresAt,
+      redirectUri: oauthAuthorizationCode.redirectUri,
+      codeChallenge: oauthAuthorizationCode.codeChallenge,
+      codeChallengeMethod: oauthAuthorizationCode.codeChallengeMethod,
+      userId: oauthAuthorizationCode.userId,
+      scopes: oauthAuthorizationCode.scopes,
+    })
+    .from(oauthAuthorizationCode)
+    .where(
+      and(
+        eq(oauthAuthorizationCode.codeHash, codeHash),
+        eq(oauthAuthorizationCode.appId, appId),
+        isNull(oauthAuthorizationCode.usedAt)
+      )
+    )
+    .limit(1);
+  return authCode ?? null;
+}
+
+/** 原子占用授权码：并发下只有一个请求能换到令牌。 */
+export async function claimAuthorizationCode(codeId: string): Promise<boolean> {
+  const [claimed] = await db
+    .update(oauthAuthorizationCode)
+    .set({ usedAt: new Date() })
+    .where(and(eq(oauthAuthorizationCode.id, codeId), isNull(oauthAuthorizationCode.usedAt)))
+    .returning({ id: oauthAuthorizationCode.id });
+  return Boolean(claimed);
+}
+
+export async function findActiveRefreshToken(appId: string, refreshTokenHash: string) {
+  const [tokenRecord] = await db
+    .select({
+      id: oauthToken.id,
+      userId: oauthToken.userId,
+      scopes: oauthToken.scopes,
+      refreshTokenExpiresAt: oauthToken.refreshTokenExpiresAt,
+    })
+    .from(oauthToken)
+    .where(
+      and(
+        eq(oauthToken.refreshTokenHash, refreshTokenHash),
+        eq(oauthToken.appId, appId),
+        isNull(oauthToken.revokedAt)
+      )
+    )
+    .limit(1);
+  return tokenRecord ?? null;
+}
+
+/** 刷新令牌重放：撤销该应用下该用户的整条令牌家族。 */
+export async function revokeTokenFamily(appId: string, userId: string): Promise<void> {
+  await db
+    .update(oauthToken)
+    .set({ revokedAt: new Date(), updatedAt: new Date() })
+    .where(
+      and(eq(oauthToken.appId, appId), eq(oauthToken.userId, userId), isNull(oauthToken.revokedAt))
+    );
+}
+
+/** RFC 7009：只吊销本客户端签发的那一条（access 或 refresh）。 */
+export async function revokeTokenForApp(appId: string, tokenHash: string): Promise<void> {
+  const [record] = await db
+    .select({ id: oauthToken.id })
+    .from(oauthToken)
+    .where(
+      and(
+        eq(oauthToken.appId, appId),
+        or(eq(oauthToken.accessTokenHash, tokenHash), eq(oauthToken.refreshTokenHash, tokenHash))
+      )
+    )
+    .limit(1);
+  if (!record) return;
+
+  await db
+    .update(oauthToken)
+    .set({ revokedAt: new Date(), updatedAt: new Date() })
+    .where(eq(oauthToken.id, record.id));
 }
 
 export async function createTokenPair(appId: string, userId: string, scopes: string[]) {
@@ -266,7 +409,8 @@ export function oauthError(error: string, description: string, status: number = 
  *
  * R-05：闸门不再只靠 IP。IP 可能取不到可信值（直连部署、伪造代理头），
  * 所以这里加一道 **client_id 维度**：换 IP 刷同一个 client_id 一样会被挡。
- * IP 维度取不到可信值时**跳过**，而不是把所有请求塞进一个共享桶误伤正常用户。
+ * 两个维度都取不到时**失败关闭**（503），而不是退回共享桶——共享桶可被
+ * 任意匿名者打满，等于提供一个跨用户的 OAuth DoS 开关。
  */
 export async function oauthRateLimit(
   req: Request,
@@ -279,12 +423,18 @@ export async function oauthRateLimit(
   if (ip) dimensions.push({ key: `${bucket}:ip:${ip}`, limit });
   if (options.clientId) dimensions.push({ key: `${bucket}:client:${options.clientId}`, limit });
 
-  // 兜底：一个可信维度都没有时退回共享桶。
-  // 直连部署（TRUSTED_PROXY_HOPS=0）且请求里没有 client_id 时会走到这里。
-  // 与正常桶同额度会让任意匿名请求者用几十个请求锁死全站，所以这里放宽 10 倍：
-  // 仍能挡住脚本级洪泛，但不至于误伤所有人。
+  // 一个可信维度都没有时**失败关闭**，而不是退回共享桶：
+  // 共享桶意味着任意匿名者都能用几十个请求让全站 OAuth 换票/吊销 429，
+  // 这是可被稳定触发的跨用户 DoS。宁可让未正确配置代理的部署直接 503。
   if (dimensions.length === 0) {
-    dimensions.push({ key: `${bucket}:shared`, limit: Math.max(limit * 10, 300) });
+    return Response.json(
+      {
+        error: "temporarily_unavailable",
+        error_description:
+          "无法确定请求来源：请配置 TRUSTED_PROXY_HOPS 或携带 client_id 后重试",
+      },
+      { status: 503, headers: { "Retry-After": "60" } }
+    );
   }
 
   for (const dimension of dimensions) {

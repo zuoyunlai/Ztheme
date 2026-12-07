@@ -1,6 +1,23 @@
 {
-  "$comment": "真机无障碍审计基线。由 npm run a11y:baseline 从 reports/a11y 合并；只记计数与规则 id。主题维度跑 42 套 × 亮暗（color-contrast / target-size），站点维度跑 8 条核心路由（全量 axe）。",
-  "generatedAt": "2026-12-06T10:46:43.916Z",
+  "$comment": "真机无障碍审计基线。由 npm run a11y:baseline 从 reports/a11y 合并；只记计数与规则 id。主题维度跑 42 套 × 亮暗（color-contrast / target-size），站点维度跑 8 条核心路由（全量 axe）。scan.engine/scan.rules/scannedAt 用来区分「跑过且 0 违规」与「没跑过」。",
+  "generatedAt": "2026-12-07T03:20:17.033Z",
+  "scannedAt": "2026-12-06T10:46:22.352Z",
+  "scan": {
+    "engine": {
+      "name": "axe-core",
+      "version": "4.14.1"
+    },
+    "themeRules": [
+      "color-contrast",
+      "target-size"
+    ],
+    "themeTags": [
+      "wcag2a",
+      "wcag2aa",
+      "wcag21aa",
+      "wcag22aa"
+    ]
+  },
   "themes": {
     "amber-minimal": {
       "nodes": 0,

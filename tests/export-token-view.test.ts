@@ -47,8 +47,8 @@ test("颜色值同时提供原值与四种投影，模板可直接插值", () =>
   assert.equal(view.light.values.primary, "#3b82f6");
   assert.equal(view.light.values.primary_hex, "#3b82f6");
   assert.equal(view.light.values.primary_rgb, "rgb(59, 130, 246)");
-  assert.match(view.light.values.primary_oklch, /^oklch\(/);
-  assert.equal(view.light.colors.primary.raw, "#3b82f6");
+  assert.match(view.light.values.primary_oklch!, /^oklch\(/);
+  assert.equal(view.light.colors.primary!.raw, "#3b82f6");
 });
 
 test("hsl 写法也能投影出 hex（编辑器里存的是裸分量）", () => {
@@ -57,7 +57,7 @@ test("hsl 写法也能投影出 hex（编辑器里存的是裸分量）", () => 
     styles: stylesOf({ light: { background: "0 0% 100%" } }),
   });
 
-  assert.equal(view.light.colors.background.hex, "#ffffff");
+  assert.equal(view.light.colors.background!.hex, "#ffffff");
 });
 
 test("无彩色的 oklch 不会给出失真的 hsl 投影（hue/饱和度）", () => {
@@ -104,7 +104,7 @@ test("无法解析的颜色不伪造投影，且不抛错", () => {
     styles: stylesOf({ light: { primary: "not-a-color" } }),
   });
 
-  assert.equal(view.light.colors.primary.hex, "not-a-color");
+  assert.equal(view.light.colors.primary!.hex, "not-a-color");
   assert.equal(view.light.values.primary_hex, "not-a-color");
 });
 
@@ -128,10 +128,10 @@ test("品牌集只覆盖给定键，其余回落到默认集，且不污染主�
 
   const view = buildThemeTokenView({ name: "Brandable", styles });
 
-  assert.equal(view.brands.acme.light.values.primary, "#ff0000");
-  assert.equal(view.brands.acme.light.values.background, "#ffffff");
-  assert.equal(view.brands.acme.dark.values.background, "#000000");
-  assert.equal(view.brands.acme.dark.values.foreground, "#e5e5e5");
+  assert.equal(view.brands.acme!.light.values.primary, "#ff0000");
+  assert.equal(view.brands.acme!.light.values.background, "#ffffff");
+  assert.equal(view.brands.acme!.dark.values.background, "#000000");
+  assert.equal(view.brands.acme!.dark.values.foreground, "#e5e5e5");
   assert.equal(view.light.values.primary, "#3b82f6");
 });
 

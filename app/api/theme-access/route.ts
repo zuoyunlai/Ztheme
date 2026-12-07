@@ -12,8 +12,23 @@ import { DEFAULT_DB_TOKEN_SCOPE } from "@/lib/theme-access-token";
  * 给「AI 接入」面板签发一条短时私有链接。
  *
  * 只有登录用户能拿到；令牌 1 小时过期，只覆盖本人的主题。
+ *
+ * P3：必须是 POST + 同源。签发是写操作（短时令牌/入库行），
+ * 用 GET 时第三方页面一次顶层导航就能触发（SameSite=Lax 会带上会话），
+ * 反复触发可塞满长期令牌配额，也把「生成凭据」暴露成可被链接触发的动作。
  */
-export async function GET(request: Request) {
+function isSameOriginRequest(request: Request): boolean {
+  const origin = request.headers.get("origin");
+  if (!origin) return false;
+  const allowed = new Set<string>([new URL(request.url).origin, new URL(absoluteUrl("/")).origin]);
+  return allowed.has(origin);
+}
+
+export async function POST(request: Request) {
+  if (!isSameOriginRequest(request)) {
+    return NextResponse.json({ error: "跨站请求不允许" }, { status: 403 });
+  }
+
   const session = await auth.api.getSession({ headers: await headers() });
 
   if (!session?.user) {

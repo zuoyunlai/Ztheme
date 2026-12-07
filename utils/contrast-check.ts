@@ -22,16 +22,15 @@ import { PRESET_CHECKS, contrastTierOf, type ContrastTier } from "./preset-rules
 export type ContrastPair = [foreground: string, background: string, min: number];
 
 export type ContrastBucket = {
-  /**
-   * 降档边界（默认 2.6）。
-   *
-   * 出处要写清楚：2.6 不是规范值，是本仓按 42 套预设实测分布校准的工程折衷——
-   * 3:1（WCAG 1.4.11）管「识别控件边界」，2.6 以下算「真读不清」，两者之间只降档告警。
-   * 它只作用于非关键配对（大面积色块/装饰性表面），正文与控件文本一律 4.5，不受此值影响。
-   * 数据见 data/preset-checks.json 的 $boundaryComment。
-   */
   fails: string[];
-  /** 边界到阈值之间：肉眼基本看不出，仅提示 */
+  /**
+   * 保留字段，当前恒为空。
+   *
+   * 旧实现把「阈值以下但在 2.6 边界带之上」降档成告警，等于给不达标开了一个
+   * 后门（按钮标签 4.5 是硬下限）。现在正文级与控件级都按 min 硬判，不再产生
+   * warn；字段与 `boundary` 参数仍保留，是因为 `/r/check` 的响应结构与
+   * 审计页读的是同一份契约，删字段属于破坏性变更。
+   */
   warns: string[];
   /** 无法判定的配对（缺值 / 不支持的颜色写法 / 半透明）：既不算通过也不算失败 */
   unknown: string[];
@@ -183,8 +182,9 @@ function evaluateSets(
 }
 
 /**
- * 按给定配对跑一遍，分「建议修 / 边界 / 无法判定」三档。
+ * 按给定配对跑一遍，分「建议修 / 无法判定」两档。
  *
+ * `boundary` 参数与返回里的 `warns` 是历史契约保留项（当前恒为空，见 ContrastBucket）。
  * 范围：默认集 light+dark，**外加每一套品牌集**（`styles.brands.<id>.light/dark`）。
  * 品牌只覆盖颜色，所以配对与阈值与默认集完全相同，不需要第二套规则。
  */

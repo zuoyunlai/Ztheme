@@ -52,6 +52,10 @@ const MAX_BODY_BYTES = 256 * 1024;
 const MAX_TOKENS_PER_SET = 200;
 const MAX_TOKEN_VALUE_CHARS = 400;
 const MAX_BRANDS = 20;
+const MAX_BRAND_ID_CHARS = 32;
+// 品牌 id 会进报告前缀、也会被当作对象键：限定为短 slug，
+// 既防 "__proto__"/"constructor" 这类键改写原型，也防超长键塞满响应。
+const BRAND_ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const MAX_ASSERTIONS = 200;
 const RATE_LIMIT_PER_MINUTE = 300;
 
@@ -110,13 +114,23 @@ export async function POST(req: Request) {
 
   const light = isTokenSet(input.light) ? input.light : undefined;
   const dark = isTokenSet(input.dark) ? input.dark : undefined;
-  const brands: Record<string, { light?: TokenSet; dark?: TokenSet }> = {};
+  // 无原型对象：即使校验被绕过，也不存在 __proto__ 可被写入。
+  const brands: Record<string, { light?: TokenSet; dark?: TokenSet }> = Object.create(null);
   if (isTokenSet(input.brands)) {
     const brandEntries = Object.entries(input.brands);
     if (brandEntries.length > MAX_BRANDS) {
       return NextResponse.json({ error: "too_many_brands" }, { status: 400 });
     }
     for (const [id, sets] of brandEntries) {
+      if (id.length > MAX_BRAND_ID_CHARS || !BRAND_ID_RE.test(id)) {
+        return NextResponse.json(
+          {
+            error: "invalid_brand_id",
+            message: "品牌 id 只允许小写字母/数字/连字符，且不超过 " + MAX_BRAND_ID_CHARS + " 字符",
+          },
+          { status: 400 }
+        );
+      }
       if (!isTokenSet(sets)) continue;
       brands[id] = {
         light: isTokenSet(sets.light) ? sets.light : undefined,

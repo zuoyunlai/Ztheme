@@ -105,13 +105,73 @@ test("真实主题的每个颜色键都出现在对应 light/dark 分组", () =>
 
   for (const key of Object.keys(light)) {
     const value = (light as Record<string, string>)[key];
-    if (!/^(#[0-9a-f]{3,8}|oklch\(|rgba?\(|hsla?\(|oklab\(|lab\(|color\()/i.test(value)) continue;
-    assert.deepEqual(color.light[key], { $type: "color", $value: value });
+    if (!value || !/^(#[0-9a-f]{3,8}|oklch\(|rgba?\(|hsla?\(|oklab\(|lab\(|color\()/i.test(value)) continue;
+    assert.deepEqual(color.light![key], { $type: "color", $value: value });
   }
 
   for (const key of Object.keys(dark)) {
     const value = (dark as Record<string, string>)[key];
-    if (!/^(#[0-9a-f]{3,8}|oklch\(|rgba?\(|hsla?\(|oklab\(|lab\(|color\()/i.test(value)) continue;
-    assert.deepEqual(color.dark[key], { $type: "color", $value: value });
+    if (!value || !/^(#[0-9a-f]{3,8}|oklch\(|rgba?\(|hsla?\(|oklab\(|lab\(|color\()/i.test(value)) continue;
+    assert.deepEqual(color.dark![key], { $type: "color", $value: value });
   }
+});
+
+test("严格模式输出颜色对象与 {value,unit} 尺寸，并列出未导出的令牌", () => {
+  const dtcg = themeToDtcg(
+    {
+      name: "严格",
+      light: {
+        background: "#ffffff",
+        primary: "oklch(0.5 0.2 250)",
+        "primary-foreground": "rgba(0, 0, 0, 0.5)",
+        "font-sans": '"Inter", sans-serif',
+        radius: "0.5rem",
+        "shadow-sm": "0 1px 2px rgb(0 0 0 / 0.1)",
+        "tracking-normal": "0em",
+      },
+      dark: { background: "#000000", radius: "8px" },
+    },
+    { strict: true }
+  );
+
+  const color = dtcg.color as Record<
+    string,
+    Record<string, { $type: string; $value: unknown }>
+  >;
+  assert.deepEqual(color.light!.background!.$value, {
+    colorSpace: "srgb",
+    components: [1, 1, 1],
+  });
+  assert.deepEqual(color.light!.primary!.$value, {
+    colorSpace: "oklch",
+    components: [0.5, 0.2, 250],
+  });
+  assert.deepEqual(color.light!["primary-foreground"]!.$value, {
+    colorSpace: "srgb",
+    components: [0, 0, 0],
+    alpha: 0.5,
+  });
+
+  // light 优先：dark 的 8px 只补缺，不覆盖
+  assert.deepEqual(dtcg.radius, { $type: "dimension", $value: { value: 0.5, unit: "rem" } });
+
+  const extensions = dtcg.$extensions as Record<string, unknown>;
+  assert.deepEqual(extensions["com.ztheme.unsupported"], [
+    "light:shadow-sm",
+    "light:tracking-normal",
+  ]);
+});
+
+test("默认（非严格）模式不受严格模式影响，仍输出原始 CSS 字符串", () => {
+  const dtcg = themeToDtcg({
+    name: "默认",
+    light: { primary: "oklch(0.5 0.2 250)", radius: "0.5rem", "shadow-sm": "0 1px 2px" },
+    dark: {},
+  });
+  assert.deepEqual((dtcg.color as Record<string, Record<string, unknown>>).light!.primary, {
+    $type: "color",
+    $value: "oklch(0.5 0.2 250)",
+  });
+  assert.deepEqual(dtcg.radius, { $type: "dimension", $value: "0.5rem" });
+  assert.equal("com.ztheme.unsupported" in (dtcg.$extensions as object), false);
 });

@@ -40,8 +40,8 @@ test("byTier：正文级与控件级的失败分桶，不混在一起", () => {
   assert.equal(report.fails.length, 2, "三桶仍然把两条都算作失败");
   assert.equal(byTier.text.fails.length, 1);
   assert.equal(byTier.control.fails.length, 1);
-  assert.match(byTier.text.fails[0], /background\/foreground/);
-  assert.match(byTier.control.fails[0], /primary\/primary-foreground/);
+  assert.match(byTier.text.fails[0]!, /background\/foreground/);
+  assert.match(byTier.control.fails[0]!, /primary\/primary-foreground/);
   assert.equal(items.find((i) => i.fg === "background")?.tier, "text");
   assert.equal(items.find((i) => i.fg === "primary")?.tier, "control");
 });

@@ -236,6 +236,8 @@ export const exportFormatById = (id: string): ExportFormat | undefined =>
 export const renderExport = (id: string, request: ExportRequest): string => {
   const format =
     EXPORT_FORMATS.find((candidate) => candidate.id === id && (candidate.available?.(request) ?? true)) ??
-    visibleExportFormats(request)[0];
+    visibleExportFormats(request)[0] ??
+    EXPORT_FORMATS[0];
+  if (!format) throw new Error("导出格式列表为空");
   return format.render(request);
 };

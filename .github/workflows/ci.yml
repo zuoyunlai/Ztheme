@@ -75,6 +75,7 @@ jobs:
         if: always()
         run: |
           npm run check:verified
+          npm run check:error-contract
           npm run check:surface
           npm run check:scenes
           npm run check:licenses
@@ -85,6 +86,7 @@ jobs:
           npm run check:cjk-font
           npm run check:fonts -- --strict
           npm run check:publish-readiness
+          npm run check:verify-parity
 
       - name: AI 评测
         if: always()

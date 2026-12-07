@@ -37,7 +37,7 @@ test("含日文字体的栈不自动改（会变成假绿）", () => {
   const plan = planCjkBackfill(input);
   assert.equal(plan.changed, false);
   assert.equal(plan.skipped.length, 1);
-  assert.ok(plan.skipped[0].includes("日文"));
+  assert.ok(plan.skipped[0]!.includes("日文"));
 });
 
 test("缺字体令牌的主题不自动改，记为人工处理", () => {

@@ -16,8 +16,8 @@ export const segmentClassName = (className: string) => {
   let opacity = "";
 
   if (opacityMatch) {
-    baseClass = opacityMatch[1];
-    opacity = opacityMatch[2];
+    baseClass = opacityMatch[1] ?? remaining;
+    opacity = opacityMatch[2] ?? "";
   }
 
   // Split the base class into prefix and value

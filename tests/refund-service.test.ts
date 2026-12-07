@@ -7,7 +7,7 @@ import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { eq } from "drizzle-orm";
 
-import { paymentOrder } from "../db/schema";
+import { paymentOrder, subscription, user } from "../db/schema";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -61,9 +61,9 @@ test("退款：同一订单重试复用同一个 out_request_no，不重复调�
     .select()
     .from(paymentOrder)
     .where(eq(paymentOrder.id, "order-1"));
-  assert.equal(row.status, "refunded");
-  assert.equal(row.refundOutRequestNo, "rf_order-1");
-  assert.equal(row.refundCents, 3000);
+  assert.equal(row!.status, "refunded");
+  assert.equal(row!.refundOutRequestNo, "rf_order-1");
+  assert.equal(row!.refundCents, 3000);
 });
 
 test("退款：网关失败释放预占，订单回到可重试状态", async (t) => {
@@ -85,8 +85,8 @@ test("退款：网关失败释放预占，订单回到可重试状态", async (t
     .select()
     .from(paymentOrder)
     .where(eq(paymentOrder.id, "order-1"));
-  assert.equal(afterFailure.status, "paid");
-  assert.equal(afterFailure.refundOutRequestNo, null);
+  assert.equal(afterFailure!.status, "paid");
+  assert.equal(afterFailure!.refundOutRequestNo, null);
 
   const retried = await refundPaidOrder({
     outTradeNo: "order-1",
@@ -158,9 +158,9 @@ test("退款：查询确认已退时补落库，不重发退款", async (t) => {
     .select()
     .from(paymentOrder)
     .where(eq(paymentOrder.id, "order-1"));
-  assert.equal(row.status, "refunded");
-  assert.equal(row.refundCents, 3000);
-  assert.equal(row.refundOutRequestNo, "rf_order-1");
+  assert.equal(row!.status, "refunded");
+  assert.equal(row!.refundCents, 3000);
+  assert.equal(row!.refundOutRequestNo, "rf_order-1");
 });
 
 test("退款：查询确认未退时释放陈旧预占并正常重试", async (t) => {
@@ -224,6 +224,106 @@ test("退款：查询失败时保留预占，要求人工对账", async (t) => {
     .select()
     .from(paymentOrder)
     .where(eq(paymentOrder.id, "order-1"));
+  assert.ok(row);
   assert.equal(row.refundOutRequestNo, "rf_order-1");
   assert.equal(row.status, "paid");
+});
+
+test("退款恢复使用预占时报价：超过 7 天仍按未使用天数前移后续订阅", async (t) => {
+  const { client, database } = await setup();
+  t.after(async () => {
+    resetDbForTests(null);
+    await client.close();
+  });
+
+  const [order] = await database
+    .select()
+    .from(paymentOrder)
+    .where(eq(paymentOrder.id, "order-1"));
+  assert.ok(order);
+  assert.ok(order.paidAt);
+  const start = order.paidAt;
+  const end1 = new Date(start.getTime() + 30 * DAY_MS);
+
+  await database.insert(user).values({
+    id: "refund-user",
+    name: "退款用户",
+    email: "refund@example.com",
+    emailVerified: false,
+    createdAt: start,
+    updatedAt: start,
+  });
+  await database
+    .update(paymentOrder)
+    .set({ userId: "refund-user" })
+    .where(eq(paymentOrder.id, "order-1"));
+
+  await database.insert(subscription).values([
+    {
+      id: "alipay_order-1",
+      createdAt: start,
+      startedAt: start,
+      status: "active",
+      currentPeriodStart: start,
+      currentPeriodEnd: end1,
+      userId: "refund-user",
+      source: "alipay",
+    },
+    {
+      id: "alipay_order-2",
+      createdAt: new Date(start.getTime() + 1000),
+      startedAt: end1,
+      status: "active",
+      currentPeriodStart: end1,
+      currentPeriodEnd: new Date(end1.getTime() + 30 * DAY_MS),
+      userId: "refund-user",
+      source: "alipay",
+    },
+  ]);
+
+  const { refundPaidOrder } = await import("../lib/refund-service");
+
+  // 第一次：网关超时、查询也失败 → 预占保留，报价快照落库
+  const first = await refundPaidOrder({
+    outTradeNo: "order-1",
+    refundGateway: async () => {
+      throw new Error("gateway timeout");
+    },
+    queryGateway: async () => {
+      throw new Error("query timeout");
+    },
+  });
+  assert.equal(first.status, "db_conflict");
+
+  const [claimed] = await database
+    .select()
+    .from(paymentOrder)
+    .where(eq(paymentOrder.id, "order-1"));
+  assert.equal(claimed!.refundOutRequestNo, "rf_order-1");
+  assert.equal(claimed!.refundRemainingDays, 28, "报价快照必须与预占一起落库");
+
+  // 第 9 天恢复：按当天重算会判不可退（窗口 7 天），必须使用快照
+  const recoveryNow = new Date(start.getTime() + 9 * DAY_MS);
+  const second = await refundPaidOrder({
+    outTradeNo: "order-1",
+    now: recoveryNow,
+    queryGateway: async () => ({
+      success: true,
+      refunded: true,
+      refundCents: 2800,
+      raw: {},
+    }),
+  });
+  assert.equal(second.status, "refunded");
+  assert.equal(second.status === "refunded" ? second.refundCents : 0, 2800);
+
+  const [later] = await database
+    .select()
+    .from(subscription)
+    .where(eq(subscription.id, "alipay_order-2"));
+  assert.equal(
+    later!.currentPeriodEnd.getTime(),
+    end1.getTime() + 2 * DAY_MS,
+    "后续订阅应被前移 28 天（剩余天数），而不是不动"
+  );
 });

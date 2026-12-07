@@ -5,7 +5,7 @@ import type { ThemeStyles } from "../types/theme";
 import { brandRegistryCss } from "../utils/registry/brand-css";
 import { defaultPresets } from "../utils/theme-presets";
 
-const styles = (defaultPresets as Record<string, { styles: ThemeStyles }>)["soft-pop"].styles;
+const styles = (defaultPresets as Record<string, { styles: ThemeStyles }>)["soft-pop"]!.styles;
 
 test("品牌集转成 registry css 选择器（浅色 + 深色）", () => {
   const css = brandRegistryCss(
@@ -15,9 +15,9 @@ test("品牌集转成 registry css 选择器（浅色 + 深色）", () => {
     (value: string) => value
   );
   assert.ok(css['[data-brand="acme"]']);
-  assert.equal(css['[data-brand="acme"]']["--primary"], "#112233");
-  assert.equal("--radius" in css['[data-brand="acme"]'], false);
-  assert.equal(css['[data-brand="acme"].dark']["--primary"], "#445566");
+  assert.equal(css['[data-brand="acme"]']!["--primary"], "#112233");
+  assert.equal("--radius" in css['[data-brand="acme"]']!, false);
+  assert.equal(css['[data-brand="acme"].dark']!["--primary"], "#445566");
 });
 
 test("没有品牌集时不产出任何选择器", () => {

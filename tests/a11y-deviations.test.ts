@@ -40,7 +40,7 @@ test("命中未过期：进 accepted，不再阻断", () => {
   const out = applyDeviations("demo", [fail("light", "primary-foreground", "primary")], ledger);
   assert.deepEqual(out.effectiveFails, []);
   assert.equal(out.accepted.length, 1);
-  assert.match(out.accepted[0], /保品牌色/);
+  assert.match(out.accepted[0]!, /保品牌色/);
 });
 
 test("台账过期：仍算失败，并单独列出", () => {
@@ -48,7 +48,7 @@ test("台账过期：仍算失败，并单独列出", () => {
   const out = applyDeviations("demo", [fail("light", "primary-foreground", "primary")], ledger);
   assert.equal(out.effectiveFails.length, 1);
   assert.equal(out.expired.length, 1);
-  assert.match(out.expired[0], /已过期/);
+  assert.match(out.expired[0]!, /已过期/);
 });
 
 test("配对或模式对不上：不豁免", () => {

@@ -77,5 +77,5 @@ test("缺值的配对进 unknown，原因写清楚", () => {
   );
   assert.equal(report.fails.length, 0);
   assert.equal(report.unknown.length, 1);
-  assert.ok(report.unknown[0].includes("缺值"), report.unknown[0]);
+  assert.ok(report.unknown[0]!.includes("缺值"), report.unknown[0]);
 });

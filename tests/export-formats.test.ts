@@ -80,7 +80,7 @@ test("不可用的格式被渲染请求回落到第一个可见格式，而不�
   const v4 = request({ tailwindVersion: "4" });
   const fallback = renderExport("tailwind.config.ts", v4);
 
-  assert.equal(fallback, renderExport(visibleExportFormats(v4)[0].id, v4));
+  assert.equal(fallback, renderExport(visibleExportFormats(v4)[0]!.id, v4));
 });
 
 test("扁平令牌是机器可读的拍平表：下划线键 + 颜色投影 + 派生元数据", () => {
@@ -97,7 +97,7 @@ test("扁平令牌是机器可读的拍平表：下划线键 + 颜色投影 + �
   assert.equal(flat.slug, "modern-minimal");
   assert.equal(typeof flat.dark_theme, "boolean");
   assert.equal("primary_foreground" in flat.light, true);
-  assert.match(flat.light.primary_hex, /^#[0-9a-f]{6}$/);
+  assert.match(flat.light.primary_hex!, /^#[0-9a-f]{6}$/);
   assert.equal(flat.light.radius_rem, defaultLightThemeStyles.radius);
   assert.equal("font_sans" in flat.light, true);
   // 扁平表里不应再出现连字符键：模板/脚本只认下划线

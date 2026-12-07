@@ -224,8 +224,9 @@ export function rankPresets(query: string, index: PresetIndex, limit = 3): Ranke
   const picked = meaningful.slice(0, Math.max(1, limit));
 
   // 多样性：全是同一色相族时，用分数最高的另一族替换末位。
-  if (picked.length >= 2 && new Set(picked.map((p) => p.family)).size === 1) {
-    const other = meaningful.find((s) => s.family !== picked[0].family);
+  const first = picked[0];
+  if (picked.length >= 2 && first && new Set(picked.map((p) => p.family)).size === 1) {
+    const other = meaningful.find((s) => s.family !== first.family);
     if (other) picked[picked.length - 1] = other;
   }
 

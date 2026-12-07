@@ -96,7 +96,11 @@ function sortItems(items: ContrastItem[], pairs: ContrastPair[]): ContrastItem[]
     if (scope === "light") return [0, "", 0];
     if (scope === "dark") return [1, "", 0];
     const brand = /^brand:(.+) (light|dark)$/.exec(scope);
-    if (brand) return [2, brand[1], brand[2] === "light" ? 0 : 1];
+    const brandId = brand?.[1];
+    const brandMode = brand?.[2];
+    if (brandId && (brandMode === "light" || brandMode === "dark")) {
+      return [2, brandId, brandMode === "light" ? 0 : 1];
+    }
     return [3, scope, 0];
   };
 

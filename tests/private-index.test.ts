@@ -72,7 +72,7 @@ test("私有索引只列未发布主题，且 Bearer 访问不返回空的 ?t=",
     queryBody.items.map((item) => item.id),
     ["private-theme"]
   );
-  assert.ok(queryBody.items[0].url.endsWith(`/r/private/themes/private-theme?t=${token}`));
+  assert.ok(queryBody.items[0]!.url.endsWith(`/r/private/themes/private-theme?t=${token}`));
 
   const viaBearer = await GET(
     new Request("http://localhost/r/private/index.json", {
@@ -87,7 +87,7 @@ test("私有索引只列未发布主题，且 Bearer 访问不返回空的 ?t=",
     bearerBody.items.map((item) => item.id),
     ["private-theme"]
   );
-  assert.equal(bearerBody.items[0].url.includes("?t="), false, bearerBody.items[0].url);
+  assert.equal(bearerBody.items[0]!.url.includes("?t="), false, bearerBody.items[0]!.url);
 
   const anonymous = await GET(new Request("http://localhost/r/private/index.json"));
   assert.equal(anonymous.status, 401);

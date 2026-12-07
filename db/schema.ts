@@ -241,6 +241,17 @@ export const paymentOrder = pgTable(
     refundCents: integer("refundCents"),
     /** 支付宝退款请求号。部分退款必须唯一，用于防止重复退款。 */
     refundOutRequestNo: text("refundOutRequestNo"),
+    /**
+     * 预占退款时的报价快照。
+     *
+     * 退款是「预占 → 问网关 → 落库」，网关超时后可能隔几天才恢复。
+     * 如果恢复时按当天重算，超过 7 天窗口会把未使用天数算成 0，
+     * 后续订阅就不会被前移——用户白拿被退订单的天数。
+     * 因此报价在预占那一刻落库，恢复以快照为准。
+     */
+    refundRemainingDays: integer("refundRemainingDays"),
+    refundUsedDays: integer("refundUsedDays"),
+    refundQuotedAt: timestamp("refundQuotedAt"),
     refundedAt: timestamp("refundedAt"),
     createdAt: timestamp("createdAt").notNull(),
     updatedAt: timestamp("updatedAt").notNull(),

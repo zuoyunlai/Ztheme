@@ -4,8 +4,6 @@ import { db } from "@/db";
 import { theme as themeTable, communityTheme } from "@/db/schema";
 import { eq, and, sql } from "drizzle-orm";
 import cuid from "cuid";
-import { auth } from "@/lib/auth";
-import { headers } from "next/headers";
 import { revalidateTag } from "next/cache";
 import { CACHE_TAGS } from "@/utils/cache-tags";
 import { type ThemeStyles } from "@/types/theme";
@@ -19,7 +17,8 @@ import {
   actionSuccess,
   type ActionResult,
 } from "@/types/errors";
-import { logError } from "@/lib/shared";
+import { getCurrentUserId, logError } from "@/lib/shared";
+import { isUnauthorized } from "@/lib/error-identity";
 import {
   createThemeForUser,
   lockUserAndCheckThemeQuota,
@@ -29,19 +28,6 @@ import { recordThemeVersion } from "@/lib/theme-version-service";
 import { describeVerification, type VerificationSummary } from "@/utils/verification-summary";
 import { verifyTheme } from "@/utils/theme-verified";
 import { assertThemeValuesSafe } from "@/utils/theme-value-guard";
-
-// Helper to get user ID with better error handling
-async function getCurrentUserId(): Promise<string> {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-
-  if (!session?.user?.id) {
-    throw new UnauthorizedError();
-  }
-
-  return session.user.id;
-}
 
 /**
  * 主题数量上限与创建/更新实现都在 lib/theme-service（只能在服务端 import）。
@@ -183,7 +169,7 @@ export async function verifyMyTheme(themeId: string): Promise<ActionResult<Verif
     );
   } catch (error) {
     logError(error as Error, { action: "verifyMyTheme", themeId });
-    if ((error as Error)?.name === "UnauthorizedError") {
+    if (isUnauthorized(error)) {
       return actionError(ErrorCode.UNAUTHORIZED, "Unauthorized");
     }
     return actionError(ErrorCode.UNKNOWN_ERROR, "验证失败，请稍后重试");
@@ -264,6 +250,7 @@ export async function forkTheme(themeId: string) {
             updatedAt: now,
           })
           .returning();
+        if (!inserted) throw new Error("主题写入失败：insert 未返回行");
         return { inserted };
       }
     );

@@ -31,7 +31,7 @@ test("同 slugs + 同判定不重复占位，只更新时间", () => {
   });
   const list = appendFeedback([first], again);
   assert.equal(list.length, 1);
-  assert.equal(list[0].at, "2026-11-28T00:00:00.000Z");
+  assert.equal(list[0]!.at, "2026-11-28T00:00:00.000Z");
 });
 
 test("不同判定并存；超过上限裁掉最旧的", () => {
@@ -52,7 +52,7 @@ test("不同判定并存；超过上限裁掉最旧的", () => {
     list = appendFeedback(list, buildFeedbackEntry({ slugs: ["s" + i], verdict: "irrelevant" }));
   }
   assert.equal(list.length, FEEDBACK_CAP);
-  assert.equal(list[list.length - 1].slugs[0], "s" + (FEEDBACK_CAP + 2));
+  assert.equal(list[list.length - 1]!.slugs[0]!, "s" + (FEEDBACK_CAP + 2));
 });
 
 test("坏数据当空处理，不让历史垃圾崩界面", () => {

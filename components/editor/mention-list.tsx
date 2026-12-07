@@ -6,12 +6,12 @@ import { cn } from "@/lib/utils";
 // Define the structure of the theme item object
 interface ThemeItem {
   id: string;
-  label: string;
+  label?: string;
 }
 
-interface MentionListProps {
+export interface MentionListProps {
   items: ThemeItem[]; // Update items type to ThemeItem[]
-  command: (item: { id: string; label: string }) => void; // Update command type if needed, here passing the whole object
+  command: (item: ThemeItem) => void; // Update command type if needed, here passing the whole object
 }
 
 // Use a type for the ref handle if needed, e.g., { onKeyDown: ... }

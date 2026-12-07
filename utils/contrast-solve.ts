@@ -6,36 +6,19 @@
  * 宁可保留原值也不为了达标把颜色推到不协调的位置。
  *
  * 只作用于**新产出**（AI 生成）；存量 42 套预设按既有决定保持上游配色。
+ * 搜索循环在 utils/contrast-l-axis.ts（与品牌派生修复路径共用）。
  */
-import { wcagRatio as contrastRatio, toSrgb255 } from "./contrast-apca";
+import { converter } from "culori";
+
+import { wcagRatio as contrastRatio } from "./contrast-apca";
+import { walkLightness } from "./contrast-l-axis";
 
 type Oklch = { L: number; C: number; H: number };
 
+const culoriOklch = converter("oklch");
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
-function srgbToOklch(rgb: [number, number, number]): Oklch {
-  const lin = (v: number) => {
-    const c = v / 255;
-    return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
-  };
-  const r = lin(rgb[0]), g = lin(rgb[1]), b = lin(rgb[2]);
-  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
-  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
-  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
-  const L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
-  const A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
-  const B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
-  const C = Math.sqrt(A * A + B * B);
-  const H = (Math.atan2(B, A) * 180) / Math.PI;
-  return { L, C, H: H < 0 ? H + 360 : H };
-}
-
-export function toOklch(value: unknown): Oklch | null {
-  const rgb = toSrgb255(value);
-  return rgb ? srgbToOklch(rgb) : null;
-}
-
-export function formatOklch(o: Oklch): string {
+function formatOklch(o: Oklch): string {
   const f = (n: number, d: number) => Number(n.toFixed(d));
   return "oklch(" + f(o.L, 4) + " " + f(o.C, 4) + " " + f(o.H, 2) + ")";
 }
@@ -52,16 +35,25 @@ export function solveForeground(
 ): string {
   const ratio = contrastRatio(fg, bg);
   if (ratio === null || ratio >= target) return fg;
-  const b = toOklch(bg);
-  const f = toOklch(fg);
-  if (!b || !f) return fg;
-  const dir = f.L >= b.L ? 1 : -1;
-  for (let step = 0.01; step <= maxShift + 1e-9; step += 0.01) {
-    const cand = formatOklch({ L: clamp(f.L + dir * step, 0.02, 0.99), C: f.C, H: f.H });
-    const r = contrastRatio(cand, bg);
-    if (r !== null && r >= target) return cand;
-  }
-  return fg;
+  const b = culoriOklch(bg);
+  const f = culoriOklch(fg);
+  if (!b || !f || typeof b.l !== "number" || typeof f.l !== "number") return fg;
+
+  const direction = f.l >= b.l ? 1 : -1;
+  const solved = walkLightness({
+    fg,
+    bg,
+    target,
+    direction,
+    step: 0.01,
+    maxShift,
+    lo: 0.02,
+    hi: 0.99,
+    ratio: contrastRatio,
+    format: (color) =>
+      formatOklch({ L: clamp(color.l, 0.02, 0.99), C: color.c, H: color.h ?? 0 }),
+  });
+  return solved ?? fg;
 }
 
 export type SolvePair = [foreground: string, background: string, min: number];

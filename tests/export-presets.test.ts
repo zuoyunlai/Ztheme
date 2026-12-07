@@ -55,7 +55,7 @@ test("只导出 SPDX 许可的预设，被跳过的写进 skipped 而不是静�
     .sort();
   assert.deepEqual(files, expected);
 
-  const first = manifest.items[0];
+  const first = manifest.items[0]!;
   const flatDoc = JSON.parse(readFileSync(join(out, first.files.flat), "utf8")) as {
     name: string;
     light: Record<string, string>;

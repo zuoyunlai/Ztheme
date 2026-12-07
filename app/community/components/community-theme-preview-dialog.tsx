@@ -49,11 +49,13 @@ export function CommunityThemePreviewDialog({
   const hasNext = currentIndex >= 0 && currentIndex < themes.length - 1;
 
   const goToPrev = useCallback(() => {
-    if (hasPrev) onNavigate(themes[currentIndex - 1]);
+    const prev = themes[currentIndex - 1];
+    if (hasPrev && prev) onNavigate(prev);
   }, [hasPrev, themes, currentIndex, onNavigate]);
 
   const goToNext = useCallback(() => {
-    if (hasNext) onNavigate(themes[currentIndex + 1]);
+    const next = themes[currentIndex + 1];
+    if (hasNext && next) onNavigate(next);
   }, [hasNext, themes, currentIndex, onNavigate]);
 
   useEffect(() => {

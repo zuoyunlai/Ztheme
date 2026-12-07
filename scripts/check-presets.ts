@@ -36,7 +36,7 @@ type Checks = {
 
 const args = process.argv.slice(2);
 const dirFlag = args.indexOf("--dir");
-const THEMES_DIR = dirFlag >= 0 ? args[dirFlag + 1] : join("public", "r", "themes");
+const THEMES_DIR = dirFlag >= 0 ? (args[dirFlag + 1] ?? join("public", "r", "themes")) : join("public", "r", "themes");
 const REGISTRY = join(THEMES_DIR, "registry.json");
 // 阈值与配对只在 data/preset-checks.json 定义一次，门禁 / 规则接口 / CLI / 判定接口共用
 const CHECKS = JSON.parse(readFileSync(join(process.cwd(), "data", "preset-checks.json"), "utf8")) as Checks;
@@ -156,16 +156,23 @@ for (const name of onDisk) {
   // C3 对比度（只告警）
   for (const [mode, styles] of [["light", light], ["dark", dark]] as const) {
     for (const [fg, bg, min] of CHECKS.pairs) {
-      if (!styles[fg] || !styles[bg]) continue;
+      // 缺令牌不能静默跳过：完整预设（非品牌子集）应当两侧都有。
+      // 单侧或两侧缺失都算「无法判定」，否则缺一个键就能让整条配对消失。
+      const missing = [fg, bg].filter((k) => !styles[k]);
+      if (missing.length) {
+        c3Unknown.push(
+          name + "（" + mode + "）：" + fg + "/" + bg + " 无法判定（缺令牌 " + missing.join("、") + "）"
+        );
+        continue;
+      }
       const ratio = contrastRatio(styles[fg], styles[bg]);
       if (ratio === null) {
         // 不再静默跳过：解析不了也是事实，必须报出来
-        c3Unknown.push(
-          name + "（" + mode + "）：" + fg + "/" + bg + " 无法判定（" +
-            [unknownReason(styles[fg]), unknownReason(styles[bg])]
-              .filter((r) => r !== "无法解析的颜色")
-              .join("、") || "无法解析的颜色" + "）"
-        );
+        const reasons =
+          [unknownReason(styles[fg]), unknownReason(styles[bg])]
+            .filter((r) => r !== "无法解析的颜色")
+            .join("、") || "无法解析的颜色";
+        c3Unknown.push(name + "（" + mode + "）：" + fg + "/" + bg + " 无法判定（" + reasons + "）");
         continue;
       }
       if (ratio >= min) {

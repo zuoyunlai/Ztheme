@@ -83,7 +83,7 @@ test("distribution 只接受 registry:block 并保留返回值", () => {
     version: 1,
     scenes: [{ ...scene, distribution: "registry:block" }],
   });
-  assert.equal(parsed.config.scenes[0].distribution, "registry:block");
+  assert.equal(parsed.config.scenes[0]!.distribution, "registry:block");
   assert.throws(
     () =>
       parseScenesConfig({
@@ -160,12 +160,12 @@ test("预览 tabs 的场景集合与清单完全相等", () => {
   const panel = readFileSync("components/editor/theme-preview-panel.tsx", "utf8");
 
   const tabs = new Set<string>();
-  for (const match of panel.matchAll(/value="([a-z-]+)"/g)) tabs.add(match[1]);
-  for (const match of panel.matchAll(/handleTabChange\("([a-z-]+)"\)/g)) tabs.add(match[1]);
+  for (const match of panel.matchAll(/value="([a-z-]+)"/g)) tabs.add(match[1]!);
+  for (const match of panel.matchAll(/handleTabChange\("([a-z-]+)"\)/g)) tabs.add(match[1]!);
 
   const nonSceneBlock = panel.match(/NON_SCENE_TABS = \[([^\]]+)\]/);
   assert.ok(nonSceneBlock, "theme-preview-panel 必须导出 NON_SCENE_TABS");
-  const nonScene = new Set([...nonSceneBlock[1].matchAll(/"([a-z-]+)"/g)].map((m) => m[1]));
+  const nonScene = new Set([...nonSceneBlock[1]!.matchAll(/"([a-z-]+)"/g)].map((m) => m[1]!));
 
   const sceneTabs = [...tabs].filter((tab) => !nonScene.has(tab)).sort();
   assert.deepEqual(sceneTabs, [...SCENES.map((item) => item.id)].sort());
@@ -175,6 +175,6 @@ test("加载器 key 与清单 id 一一对应", () => {
   const panel = readFileSync("components/editor/theme-preview-panel.tsx", "utf8");
   const loadersBlock = panel.match(/SCENE_LOADERS[^{]*\{([\s\S]*?)\n\};/);
   assert.ok(loadersBlock, "theme-preview-panel 必须导出 SCENE_LOADERS");
-  const loaderKeys = [...loadersBlock[1].matchAll(/^\s{2}([a-z-]+):/gm)].map((m) => m[1]).sort();
+  const loaderKeys = [...loadersBlock[1]!.matchAll(/^\s{2}([a-z-]+):/gm)].map((m) => m[1]!).sort();
   assert.deepEqual(loaderKeys, [...SCENES.map((item) => item.id)].sort());
 });

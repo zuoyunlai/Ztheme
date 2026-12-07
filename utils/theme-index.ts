@@ -76,20 +76,23 @@ export function buildThemeIndex(origin: string, presets: Record<string, { label?
   const base = origin.replace(/\/$/, "");
   const items: ThemeIndexItem[] = Object.keys(presets)
     .sort()
-    .map((slug) => {
+    .flatMap((slug) => {
       const preset = presets[slug];
+      if (!preset) return [];
       const label = preset.label ?? slug;
       const { rules } = getPresetRules(slug, label, preset.styles);
       const light = ((preset.styles as unknown as { light?: Record<string, unknown> }).light ?? {}) as Record<string, unknown>;
       const primary = typeof light.primary === "string" ? light.primary : "";
-      return {
-        slug,
-        label: presetDisplayName(slug, label),
-        intent: trimIntent(rules.intent || deriveRules(label, preset.styles).intent, label),
-        primary,
-        verified: badgeStateOfReport(verifyTheme(slug, label, preset.styles)),
-        license: LICENSE_BY_SLUG[slug] ?? "unknown",
-      };
+      return [
+        {
+          slug,
+          label: presetDisplayName(slug, label),
+          intent: trimIntent(rules.intent || deriveRules(label, preset.styles).intent, label),
+          primary,
+          verified: badgeStateOfReport(verifyTheme(slug, label, preset.styles)),
+          license: LICENSE_BY_SLUG[slug] ?? "unknown",
+        },
+      ];
     });
 
   return {

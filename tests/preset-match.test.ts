@@ -55,12 +55,12 @@ test("同一句 prompt 永远同一份候选（顺序与入参无关）", () => 
     a.map((x) => x.slug),
     b.map((x) => x.slug)
   );
-  assert.equal(a[0].slug, "coffee-house");
+  assert.equal(a[0]!.slug, "coffee-house");
 });
 
 test("圆角与明暗倾向也被读进去", () => {
-  assert.equal(rankPresets("粗野主义方角 深色", index)[0].slug, "brutal-mono");
-  assert.equal(rankPresets("健康冥想 柔和的绿色 圆润", index)[0].slug, "zen-green");
+  assert.equal(rankPresets("粗野主义方角 深色", index)[0]!.slug, "brutal-mono");
+  assert.equal(rankPresets("健康冥想 柔和的绿色 圆润", index)[0]!.slug, "zen-green");
 });
 
 test("读不出信号时返回空数组，而不是瞎塞三套", () => {

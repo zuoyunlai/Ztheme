@@ -104,7 +104,7 @@ const CHAT_PLACEHOLDER_MESSAGES: ChatMessage[] = [
       },
     ],
     metadata: {
-      themeStyles: defaultPresets["midnight-bloom"].styles as ThemeStyles,
+      themeStyles: defaultPresets["midnight-bloom"]!.styles as ThemeStyles,
     },
   },
   {
@@ -127,7 +127,7 @@ const CHAT_PLACEHOLDER_MESSAGES: ChatMessage[] = [
       },
     ],
     metadata: {
-      themeStyles: defaultPresets["sky-blue"].styles as ThemeStyles,
+      themeStyles: defaultPresets["sky-blue"]!.styles as ThemeStyles,
     },
   },
   {
@@ -150,7 +150,7 @@ const CHAT_PLACEHOLDER_MESSAGES: ChatMessage[] = [
       },
     ],
     metadata: {
-      themeStyles: defaultPresets["lime-mint"].styles as ThemeStyles,
+      themeStyles: defaultPresets["lime-mint"]!.styles as ThemeStyles,
     },
   },
 ];

@@ -49,12 +49,13 @@ export function ThemePresetButtons({
     // Distribute presets somewhat evenly across rows
     const presetsByRow: string[][] = Array.from({ length: numRows }, () => []);
     presetsToShow.forEach((preset, index) => {
-      presetsByRow[index % numRows].push(preset);
+      presetsByRow[index % numRows]?.push(preset);
     });
 
     // Function to create props for a single row
     const createRowProps = (rowIndex: number) => {
       const rowPresets = presetsByRow[rowIndex];
+      if (!rowPresets) return null;
       const numPresetsInRow = rowPresets.length;
       if (numPresetsInRow === 0) return null;
 

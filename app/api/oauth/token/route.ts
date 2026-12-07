@@ -1,32 +1,28 @@
-import { db } from "@/db";
 import { clientIp } from "@/lib/rate-limit";
 import {
   RequestBodyTooLargeError,
   readTextWithLimit,
 } from "@/lib/read-json-with-limit";
-import { oauthAuthorizationCode, oauthToken } from "@/db/schema";
 import {
   oauthAuthFailureLimit,
   authenticateClient,
+  claimAuthorizationCode,
   claimRefreshToken,
   createTokenPair,
+  findActiveRefreshToken,
+  findAuthorizationCode,
   hashToken,
   oauthError,
   oauthRateLimit,
+  revokeTokenFamily,
   validateRequestedScopes,
   verifyCodeChallenge,
 } from "@/lib/oauth";
-import { eq, and, isNull } from "drizzle-orm";
 import { NextRequest } from "next/server";
 
 const MAX_BODY_BYTES = 16 * 1024;
 
 export async function POST(req: NextRequest) {
-  // client_id 维度放在**认证失败**那条路径上（oauthAuthFailureLimit）——
-  // 那时 body 已解析，不必在这里提前读表单。
-  const limited = await oauthRateLimit(req, "oauth-token", 120);
-  if (limited) return limited;
-
   // OAuth token 端点未认证，不能直接 formData()：chunked 请求没有
   // content-length，超大 body 会先整块进内存。先按字节上限读文本再解析。
   let body: FormData | null = null;
@@ -48,6 +44,15 @@ export async function POST(req: NextRequest) {
   if (!body) {
     return oauthError("invalid_request", "Request body must be form-encoded");
   }
+
+  // 限流放在 body 解析后：client_id 在 body 里，直连部署（无可信 IP）时
+  // 也能按客户端分桶。两者都取不到时 oauthRateLimit 会 503 失败关闭，
+  // 而不是退回可被匿名者打满的共享桶（见 lib/oauth.ts）。
+  const clientIdForLimit = body.get("client_id");
+  const limited = await oauthRateLimit(req, "oauth-token", 120, {
+    clientId: typeof clientIdForLimit === "string" && clientIdForLimit ? clientIdForLimit : undefined,
+  });
+  if (limited) return limited;
 
   const grantType = body.get("grant_type") as string | null;
 
@@ -87,25 +92,7 @@ async function handleAuthorizationCode(body: FormData, req: Request) {
   }
 
   // Look up the authorization code
-  const [authCode] = await db
-    .select({
-      id: oauthAuthorizationCode.id,
-      expiresAt: oauthAuthorizationCode.expiresAt,
-      redirectUri: oauthAuthorizationCode.redirectUri,
-      codeChallenge: oauthAuthorizationCode.codeChallenge,
-      codeChallengeMethod: oauthAuthorizationCode.codeChallengeMethod,
-      userId: oauthAuthorizationCode.userId,
-      scopes: oauthAuthorizationCode.scopes,
-    })
-    .from(oauthAuthorizationCode)
-    .where(
-      and(
-        eq(oauthAuthorizationCode.codeHash, hashToken(code)),
-        eq(oauthAuthorizationCode.appId, app.id),
-        isNull(oauthAuthorizationCode.usedAt)
-      )
-    )
-    .limit(1);
+  const authCode = await findAuthorizationCode(app.id, hashToken(code));
 
   if (!authCode) {
     return oauthError("invalid_grant", "Invalid or already used authorization code");
@@ -144,11 +131,7 @@ async function handleAuthorizationCode(body: FormData, req: Request) {
 
   // 原子占用授权码：只在「仍未使用」时更新成功。
   // 先查再写在并发下会两次都通过校验，签发出两套令牌。
-  const [claimed] = await db
-    .update(oauthAuthorizationCode)
-    .set({ usedAt: new Date() })
-    .where(and(eq(oauthAuthorizationCode.id, authCode.id), isNull(oauthAuthorizationCode.usedAt)))
-    .returning({ id: oauthAuthorizationCode.id });
+  const claimed = await claimAuthorizationCode(authCode.id);
 
   if (!claimed) {
     return oauthError("invalid_grant", "Authorization code already used");
@@ -185,22 +168,7 @@ async function handleRefreshToken(body: FormData, req: Request) {
 
   // Look up the refresh token
   const refreshTokenHash = hashToken(refreshToken);
-  const [tokenRecord] = await db
-    .select({
-      id: oauthToken.id,
-      userId: oauthToken.userId,
-      scopes: oauthToken.scopes,
-      refreshTokenExpiresAt: oauthToken.refreshTokenExpiresAt,
-    })
-    .from(oauthToken)
-    .where(
-      and(
-        eq(oauthToken.refreshTokenHash, refreshTokenHash),
-        eq(oauthToken.appId, app.id),
-        isNull(oauthToken.revokedAt)
-      )
-    )
-    .limit(1);
+  const tokenRecord = await findActiveRefreshToken(app.id, refreshTokenHash);
 
   if (!tokenRecord) {
     return oauthError("invalid_grant", "Invalid refresh token");
@@ -221,16 +189,7 @@ async function handleRefreshToken(body: FormData, req: Request) {
     // 刷新令牌重放：按 OAuth 2.1 / BCP 撤销整条令牌家族。
     // 只回错误不撤令牌的话，攻击者已拿到的新令牌（30 天）会一直有效，
     // 合法用户只会看到偶发登录异常。
-    await db
-      .update(oauthToken)
-      .set({ revokedAt: new Date(), updatedAt: new Date() })
-      .where(
-        and(
-          eq(oauthToken.appId, app.id),
-          eq(oauthToken.userId, tokenRecord.userId),
-          isNull(oauthToken.revokedAt)
-        )
-      );
+    await revokeTokenFamily(app.id, tokenRecord.userId);
     console.warn("[oauth] 刷新令牌重放，已撤销该应用下的令牌家族", {
       appId: app.id,
       userId: tokenRecord.userId,

@@ -1,4 +1,5 @@
 import { getTheme } from "@/actions/themes";
+import { isThemeNotFound } from "@/lib/error-identity";
 import Editor from "@/components/editor/editor";
 import type { Theme } from "@/types/theme";
 import { defaultPresets } from "@/utils/theme-presets";
@@ -27,7 +28,7 @@ async function resolveEditorTheme(slug: string): Promise<Theme | null> {
   try {
     return await getTheme(slug);
   } catch (error) {
-    if ((error as Error)?.name !== "ThemeNotFoundError") throw error;
+    if (!isThemeNotFound(error)) throw error;
   }
 
   const preset = defaultPresets[slug];
@@ -59,9 +60,10 @@ export default async function EditorPage({
   // 预设走查询参数而不是路径段：proxy.ts 只放行有会话 cookie 的 /editor/theme/:themeId，
   // 匿名用户深链到 /editor/theme/<preset> 会被 307 弹回，查询参数不受这条 matcher 影响。
   const presetSlug = typeof query.preset === "string" ? query.preset : null;
+  const themeParam = themeId?.[0];
   const themePromise =
-    themeId?.length > 0
-      ? resolveEditorTheme(themeId[0])
+    themeParam
+      ? resolveEditorTheme(themeParam)
       : presetSlug
         ? resolveEditorTheme(presetSlug)
         : Promise.resolve(null);

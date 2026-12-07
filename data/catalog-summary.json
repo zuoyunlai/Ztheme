@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "verifiedAt": "2026-12-06",
+  "verifiedAt": "2026-12-07",
   "counts": {
     "presets": 42,
     "licenseEntries": 42,
@@ -30,7 +30,7 @@
     "data/preset-lifecycle.json": "9731b87f9442cbc09b4b3b68fb5add47e2df5378e192b1d8864855177cf9e5eb",
     "lib/ai/prompts.ts": "e0eb9872ebc3fabaeb4b5f7398e0d0cd598a24d93ad154e73d768c13e945b357",
     "lib/ai/shortlist.ts": "bc6e27885242d263f0ca7d6c348b96e87b46eb6f0c646d752d5d41057ad1bedb",
-    "lib/ai/generate-theme/tools.ts": "4d469a94e0a493a4a231cfc923246a6081716a8651e171a6433a7bc5a3380c92",
+    "lib/ai/generate-theme/tools.ts": "b87dc6215e6539149de652ba2742b30d07e5c129e5919bff1dc7361706e4e219",
     "data/ai-eval-cases.json": "7bc948b799e129dd9b51208c96acf4d3e3ea590e407a6c7f09954318b82c87fc"
   },
   "promotionPolicy": {

@@ -46,6 +46,7 @@ function getPresetThemeStylesForScript(name: string): ThemeStyles {
 // Generate registry files for all presets
 Object.keys(defaultPresets).forEach((name) => {
   const preset = defaultPresets[name];
+  if (!preset) return;
   const themeStyles = getPresetThemeStylesForScript(name);
   const themeName = presetDisplayName(name, preset.label);
 

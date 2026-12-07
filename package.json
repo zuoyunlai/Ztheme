@@ -23,7 +23,7 @@
     "build": "next build --turbopack",
     "start": "next start",
     "lint": "eslint .",
-    "verify": "tsc --noEmit && npm run lint && npm run test && npm run check:text && npm run i18n:scan:strict && npm run check:presets && npm run check:verified && npm run check:surface && npm run check:scenes && npm run check:parity && npm run check:aesthetics && npm run check:rules && npm run check:ai-eval && npm run check:catalog && npm run check:licenses && npm run check:provenance && npm run check:lifecycle && npm run check:entitlements && npm run check:ai-endpoints && npm run check:cli-version && npm run check:fonts -- --strict && npm run check:cjk-font && npm run check:publish-readiness && npm run check:eol",
+    "verify": "tsc --noEmit && npm run lint && npm run test && npm run check:text && npm run i18n:scan:strict && npm run check:presets && npm run check:verified && npm run check:error-contract && npm run check:surface && npm run check:scenes && npm run check:parity && npm run check:aesthetics && npm run check:rules && npm run check:ai-eval && npm run check:catalog && npm run check:licenses && npm run check:provenance && npm run check:lifecycle && npm run check:entitlements && npm run check:ai-endpoints && npm run check:cli-version && npm run check:fonts -- --strict && npm run check:cjk-font && npm run check:publish-readiness && npm run check:verify-parity && npm run check:eol",
     "verify:full": "node scripts/verify-full.mjs",
     "verify:real-pg": "node --import tsx scripts/verify-on-real-postgres.ts",
     "check:eol": "node scripts/check-eol.mjs",
@@ -32,6 +32,7 @@
     "check:parity": "node scripts/check-parity.mjs",
     "gen:parity": "node scripts/gen-apca-parity.mjs",
     "check:verified": "node --import tsx scripts/check-verified.ts",
+    "check:error-contract": "node scripts/check-error-contract.mjs",
     "check:presets": "node --import tsx scripts/check-presets.ts",
     "check:surface": "node --import tsx scripts/check-surface-ladder.ts",
     "check:scenes": "node --import tsx scripts/scenes-check.ts --strict && node --import tsx scripts/gen-scenes.ts --check",
@@ -70,7 +71,8 @@
     "a11y:themes": "playwright test tests-a11y/themes.spec.ts",
     "a11y:app": "playwright test tests-a11y/app.spec.ts",
     "a11y:summary": "node scripts/a11y-summary.mjs",
-    "a11y:baseline": "node scripts/gen-a11y-baseline.mjs"
+    "a11y:baseline": "node scripts/gen-a11y-baseline.mjs",
+    "check:verify-parity": "node scripts/check-verify-parity.mjs"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.128",

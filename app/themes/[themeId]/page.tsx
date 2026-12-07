@@ -1,4 +1,5 @@
 import { getViewableTheme } from "@/actions/themes";
+import { isThemeNotFound } from "@/lib/error-identity";
 import { notFound } from "next/navigation";
 import { getCommunityDataForTheme } from "@/actions/community-themes";
 import { PageViewBeacon } from "@/components/page-view-beacon";
@@ -42,8 +43,9 @@ async function loadTheme(rawId: string): Promise<Theme | null> {
   try {
     return await getViewableTheme(slug);
   } catch (error) {
-    // 不要用 instanceof：跨 bundle 时类身份会变（见下方页面里的同类注释）
-    if ((error as { name?: string })?.name === "ThemeNotFoundError") return null;
+    // 用 isThemeNotFound（instanceof + 名称并集）：跨 bundle 时类身份会变，
+    // 裸 instanceof 会漏判（见下方页面里的同类注释）。
+    if (isThemeNotFound(error)) return null;
     throw error;
   }
 }
@@ -95,8 +97,8 @@ export async function generateMetadata({ params }: ThemePageProps): Promise<Meta
 export default async function ThemePage({ params }: ThemePageProps) {
   const { themeId } = await params;
   // 先把「不存在」折成 null，再在同步位置 notFound()。
-  // 两个坑：① 不要用 instanceof——服务端模块可能被打进多个 bundle，类身份会变，
-  // 判断失败就把 ThemeNotFoundError 当普通异常抛进 error boundary；
+  // 两个坑：① 判「不存在」只能走 isThemeNotFound——服务端模块可能被打进多个
+  // bundle，类身份会变，裸 instanceof 漏判会把 404 抛进 error boundary；
   // ② 不要在 promise 的 catch 里调 notFound()——它抛出的是控制流信号，必须在同步位置抛。
   const themePromise = loadTheme(themeId);
   const communityPromise = getCommunityDataForTheme(themeId);

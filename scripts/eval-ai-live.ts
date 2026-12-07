@@ -44,8 +44,11 @@ function loadDotEnv(): void {
     for (const line of readFileSync(file, "utf8").split(/\r?\n/)) {
       const m = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/);
       if (!m) continue;
-      const value = m[2].trim().replace(/^["']|["']$/g, "");
-      if (process.env[m[1]] === undefined) process.env[m[1]] = value;
+      const key = m[1];
+      const rawValue = m[2];
+      if (!key || rawValue === undefined) continue;
+      const value = rawValue.trim().replace(/^["']|["']$/g, "");
+      if (process.env[key] === undefined) process.env[key] = value;
     }
   }
 }

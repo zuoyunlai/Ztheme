@@ -32,6 +32,9 @@ import { summarizeThemeContrast } from "@/utils/contrast-check";
 import { chargeAiRequest, refundAiUsageOnStreamError, startAiRequest } from "@/lib/ai/route-guard";
 
 export async function POST(req: NextRequest) {
+  // 额度一旦占用，后续任何同步失败（构建流、写响应头）都必须原样退回；
+  // 流内失败由 streamText.onError 负责，两者不能漏。
+  let charged: { userId: string; usageId: string } | null = null;
   try {
     // R-06：统一走 AI 入口。身份（会话 / PAT）、限流、订阅检查都在一处，
     // 这个端点不再自己实现一遍——改动前它绕过统一入口，CLI/agent 调不到。
@@ -89,6 +92,7 @@ export async function POST(req: NextRequest) {
       model.modelId,
       "generate-theme"
     );
+    charged = { userId, usageId: usage.id };
 
     const stream = createUIMessageStream<ChatMessage>({
       execute: ({ writer }) => {
@@ -109,7 +113,7 @@ export async function POST(req: NextRequest) {
           messages: modelMessages,
           tools: THEME_GENERATION_TOOLS,
           stopWhen: isStepCount(5),
-          onError: ({ error }) => {
+          onError: async ({ error }) => {
             // 流式阶段抛错不会再经过外层 catch，这里必须显式上报
             if (
               error instanceof Error &&
@@ -118,7 +122,7 @@ export async function POST(req: NextRequest) {
               return;
             }
             logError(error as Error, { action: "generate-theme-stream" });
-            refundAiUsageOnStreamError(userId, usage.id, error);
+            await refundAiUsageOnStreamError(userId, usage.id, error);
           },
           onEnd: async (result) => {
             const { totalUsage } = result;
@@ -184,6 +188,7 @@ export async function POST(req: NextRequest) {
       return new Response("Request aborted by user", { status: 499 });
     }
 
+    if (charged) await refundAiUsageOnStreamError(charged.userId, charged.usageId, error);
     return handleError(error, { route: "/api/generate-theme" });
   }
 }

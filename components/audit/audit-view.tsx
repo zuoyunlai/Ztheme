@@ -131,7 +131,7 @@ export function AuditView({
       label: "对比度",
       value: report.contrast.fails.length,
       unit: "项不通过",
-      note: `边界 ${report.contrast.warns.length} · 无法判定 ${report.contrast.unknown.length}`,
+      note: `无法判定 ${report.contrast.unknown.length}`,
       tone: report.contrast.ok ? "ok" : "bad",
     },
     {

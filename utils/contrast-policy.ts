@@ -78,6 +78,13 @@ export function applyContrastPolicy(
     if (!source) continue;
     const patched: Partial<ThemeStyleProps> = { ...source };
 
+    // 先按前景令牌聚合它参与的全部不达标配对。
+    //
+    // 不能在遍历配对时直接写回 patched：同一个 muted-foreground 可能同时
+    // 对着 muted/background/card/popover 四块底色，逐对改写会让最后一对
+    // 覆盖前面的结果，最终值取决于配对顺序；而 adjustments 又把每次改动
+    // 都记成「已修好」，导出值和审计记录对不上。
+    const targets = new Map<string, Array<[background: string, min: number]>>();
     for (const [foreground, background, min] of pairs()) {
       const bg = source[background as keyof ThemeStyleProps];
       const fg = source[foreground as keyof ThemeStyleProps];
@@ -85,23 +92,53 @@ export function applyContrastPolicy(
 
       const ratioBefore = wcagRatio(fg, bg);
       if (ratioBefore === null || ratioBefore >= min) continue;
+      const entries = targets.get(foreground) ?? [];
+      entries.push([background, min]);
+      targets.set(foreground, entries);
+    }
 
-      const after = solveForeground(bg, fg, min, maxShift);
-      if (after === fg) continue;
-      const ratioAfter = wcagRatio(after, bg);
-      if (ratioAfter === null || ratioAfter < min) continue;
+    for (const [foreground, entries] of targets) {
+      const original = source[foreground as keyof ThemeStyleProps];
+      if (typeof original !== "string") continue;
 
-      (patched as Record<string, string>)[foreground] = after;
-      adjustments.push({
-        mode,
-        background,
-        foreground,
-        before: fg,
-        after,
-        ratioBefore,
-        ratioAfter,
-        min,
+      // 多轮迭代：某个底色把前景推远后，可能顺带满足另一对；仍不满足的
+      // 下一轮继续推。轮数有限，避免无解时来回反复。
+      let candidate = original;
+      for (let pass = 0; pass < 4; pass++) {
+        let changed = false;
+        for (const [background, min] of entries) {
+          const bg = source[background as keyof ThemeStyleProps] as string;
+          const ratio = wcagRatio(candidate, bg);
+          if (ratio === null || ratio >= min) continue;
+          const next = solveForeground(bg, candidate, min, maxShift);
+          if (next !== candidate) {
+            candidate = next;
+            changed = true;
+          }
+        }
+        if (!changed) break;
+      }
+
+      const verified = entries.map(([background, min]) => {
+        const bg = source[background as keyof ThemeStyleProps] as string;
+        return { background, min, ratio: wcagRatio(candidate, bg) };
       });
+      // 没做到全部达标就整枚令牌回滚，不做「修一半」的假象
+      if (verified.some((item) => item.ratio === null || item.ratio < item.min)) continue;
+
+      (patched as Record<string, string>)[foreground] = candidate;
+      for (const item of verified) {
+        adjustments.push({
+          mode,
+          background: item.background,
+          foreground,
+          before: original,
+          after: candidate,
+          ratioBefore: wcagRatio(original, source[item.background as keyof ThemeStyleProps] as string) ?? 0,
+          ratioAfter: item.ratio as number,
+          min: item.min,
+        });
+      }
     }
 
     next[mode] = patched as ThemeStyles[typeof mode];

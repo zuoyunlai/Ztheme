@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { createServer } from "node:http";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -39,17 +39,10 @@ const FAKE_DARK: Record<string, string> = {
   "primary-foreground": "#111111",
 };
 
-/**
- * 起一个假站点：只提供 CLI 需要的三个端点。
- *
- * 判定直接复用线上同一份 utils/contrast-check.ts —— 这不是「用实现测实现」，
- * 而是把 CLI 的行为锁在契约上：CLI 不许自带算法，必须把变量交给 /r/check。
- */
-async function withFakeSite(
-  fn: (base: string) => Promise<void>,
-  options: { scenes?: boolean; omitAssertionResults?: boolean } = {}
-) {
-  const server = createServer((req, res) => {
+type FakeSiteOptions = { scenes?: boolean; omitAssertionResults?: boolean };
+
+function fakeSiteHandler(options: FakeSiteOptions) {
+  return (req: IncomingMessage, res: ServerResponse) => {
     const url = req.url ?? "";
     const json = (data: unknown) => {
       res.writeHead(200, { "content-type": "application/json" });
@@ -85,25 +78,56 @@ async function withFakeSite(
       return;
     }
     res.writeHead(404).end();
-  });
-  await new Promise<void>((r) => server.listen(0, "127.0.0.1", () => r()));
-  const addr = server.address();
-  const port = typeof addr === "object" && addr ? addr.port : 0;
+  };
+}
+
+async function closeServer(server: ReturnType<typeof createServer>) {
+  server.closeAllConnections?.();
+  await new Promise<void>((r) => server.close(() => r()));
+}
+
+/**
+ * 绑端口后先自检一次回环可达，不通就换端口重来。
+ *
+ * 本机 Windows 的动态端口范围被调到 1024–15000，与 Hyper-V/WSL 的排除区间
+ * 重叠，`listen(0)` 偶尔会分到一个 bind 成功但连接被拒的端口（全套 verify
+ * 并行跑时出现过两次）。让测试吃这个环境抖动没有诊断价值，换端口更直接。
+ */
+async function startReachableSite(handler: (req: IncomingMessage, res: ServerResponse) => void) {
+  for (let attempt = 1; attempt <= 4; attempt += 1) {
+    const server = createServer(handler);
+    await new Promise<void>((r) => server.listen(0, "127.0.0.1", () => r()));
+    const addr = server.address();
+    const port = typeof addr === "object" && addr ? addr.port : 0;
+    const base = "http://127.0.0.1:" + port;
+    try {
+      await fetch(base + "/", { signal: AbortSignal.timeout(2000) });
+      return { server, base };
+    } catch {
+      await closeServer(server);
+    }
+  }
+  throw new Error("假站点连续 4 个端口都不可达（本机回环端口被系统占用）");
+}
+
+/**
+ * 起一个假站点：只提供 CLI 需要的三个端点。
+ *
+ * 判定直接复用线上同一份 utils/contrast-check.ts —— 这不是「用实现测实现」，
+ * 而是把 CLI 的行为锁在契约上：CLI 不许自带算法，必须把变量交给 /r/check。
+ */
+async function withFakeSite(fn: (base: string) => Promise<void>, options: FakeSiteOptions = {}) {
+  const { server, base } = await startReachableSite(fakeSiteHandler(options));
   try {
-    await fn("http://127.0.0.1:" + port);
+    await fn(base);
   } finally {
-    server.closeAllConnections?.();
-    await new Promise<void>((r) => server.close(() => r()));
+    await closeServer(server);
   }
 }
 
 type RunResult = { code: number | null; stdout: string };
 
-function runCli(
-  base: string,
-  args: string[],
-  env: Record<string, string> = {}
-): Promise<RunResult> {
+function runOnce(base: string, args: string[], env: Record<string, string>): Promise<RunResult> {
   return new Promise((resolve) => {
     const child = spawn(process.execPath, ["cli/ztheme.mjs", ...args], {
       cwd: process.cwd(),
@@ -119,6 +143,24 @@ function runCli(
       resolve({ code, stdout });
     });
   });
+}
+
+/**
+ * 连不上站点时整轮重跑一次。
+ *
+ * CLI 自己已经重试 5 次（约 2.5 秒）；但整套 verify 并行跑时，假站点端口
+ * 偶发被系统短暂掐断（见 startReachableSite 注释），再多给一次机会即可，
+ * 真不可达仍会在第二次如实失败，不会掩盖连通性回归。
+ */
+async function runCli(
+  base: string,
+  args: string[],
+  env: Record<string, string> = {}
+): Promise<RunResult> {
+  const first = await runOnce(base, args, env);
+  if (!first.stdout.includes("连不上 Ztheme 站点")) return first;
+  await new Promise((r) => setTimeout(r, 300));
+  return runOnce(base, args, env);
 }
 
 const dir = mkdtempSync(join(tmpdir(), "ztheme-cli-"));
@@ -331,7 +373,7 @@ test("只声明 light、缺 dark 时 --strict 失败", async () => {
 test("站点没返回 cjk 时明确提示跳过，而不是静默当成通过", async () => {
   // 旧站点（0.0.9 之前）响应里没有 cjk 字段：CLI 必须说出来，
   // 不能把「没判」包装成「通过」。
-  const server = createServer((req, res) => {
+  const { server, base } = await startReachableSite((req, res) => {
     const url = req.url ?? "";
     const json = (data: unknown) => {
       res.writeHead(200, { "content-type": "application/json" });
@@ -352,9 +394,6 @@ test("站点没返回 cjk 时明确提示跳过，而不是静默当成通过", 
     }
     res.writeHead(404).end();
   });
-  await new Promise<void>((r) => server.listen(0, "127.0.0.1", () => r()));
-  const addr = server.address();
-  const port = typeof addr === "object" && addr ? addr.port : 0;
   try {
     const file = css(
       "old-site",
@@ -363,12 +402,11 @@ test("站点没返回 cjk 时明确提示跳过，而不是静默当成通过", 
         "--primary: #111111;\n--primary-foreground: #ffffff;\n--background: #111111;\n--foreground: #ffffff;\n--font-sans: Inter, sans-serif;"
       )
     );
-    const run = await runCli("http://127.0.0.1:" + port, ["check", "--file", file, "--strict"]);
+    const run = await runCli(base, ["check", "--file", file, "--strict"]);
     assert.equal(run.code, 1, "旧站点没判 CJK，strict 必须失败");
     assert.match(run.stdout, /CJK 判定.*站点版本过旧|站点版本过旧.*CJK/);
   } finally {
-    server.closeAllConnections?.();
-    await new Promise<void>((r) => server.close(() => r()));
+    await closeServer(server);
   }
 });
 
@@ -571,7 +609,7 @@ test("audit --explain 带令牌把发现发给站点并打印解释", async () =
   );
 
   let seen: { auth?: string; body?: { findings?: unknown[] } } = {};
-  const server = createServer((req, res) => {
+  const { server, base } = await startReachableSite((req, res) => {
     if (req.url === "/api/audit/explain" && req.method === "POST") {
       let raw = "";
       req.on("data", (chunk) => (raw += chunk));
@@ -599,10 +637,6 @@ test("audit --explain 带令牌把发现发给站点并打印解释", async () =
     }
     res.writeHead(404).end();
   });
-  await new Promise<void>((r) => server.listen(0, "127.0.0.1", () => r()));
-  const address = server.address();
-  const port = typeof address === "object" && address ? address.port : 0;
-  const base = "http://127.0.0.1:" + port;
 
   try {
     const res = await runCli(base, ["audit", root, "--explain", "--token", "zpat_test"]);
@@ -611,8 +645,7 @@ test("audit --explain 带令牌把发现发给站点并打印解释", async () =
     assert.ok(res.stdout.includes("命中 1 条漂移"), res.stdout);
     assert.ok(res.stdout.includes("换成 bg-primary"), res.stdout);
   } finally {
-    server.closeAllConnections?.();
-    await new Promise<void>((r) => server.close(() => r()));
+    await closeServer(server);
   }
 });
 

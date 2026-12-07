@@ -57,6 +57,49 @@ test("超量图片与超长文本被拒绝", () => {
   assert.equal(generateThemeRequestSchema.safeParse({ messages: [tooLongText] }).success, false);
 });
 
+test("回传的 themeStyles 有规模上限", () => {
+  const withStyles = (light: Record<string, string>) => ({
+    ...validMessage,
+    metadata: { ...validMessage.metadata, themeStyles: { light, dark: light } },
+  });
+  assert.equal(
+    generateThemeRequestSchema.safeParse({
+      messages: [withStyles({ primary: "oklch(0.5 0.1 20)" })],
+    }).success,
+    true
+  );
+  const tooMany = Object.fromEntries(
+    Array.from({ length: 201 }, (_, i) => ["token-" + i, "oklch(0.5 0.1 20)"])
+  );
+  assert.equal(generateThemeRequestSchema.safeParse({ messages: [withStyles(tooMany)] }).success, false);
+  assert.equal(
+    generateThemeRequestSchema.safeParse({
+      messages: [withStyles({ primary: "x".repeat(401) })],
+    }).success,
+    false
+  );
+});
+
+test("mentions 里的主题令牌同样受规模限制", () => {
+  const mention = (themeData: { light: Record<string, string>; dark: Record<string, string> }) => ({
+    ...validMessage,
+    metadata: {
+      promptData: {
+        content: "参考这套",
+        mentions: [{ id: "t1", label: "参考", themeData }],
+        images: [],
+      },
+    },
+  });
+  const tooMany = Object.fromEntries(Array.from({ length: 201 }, (_, i) => ["k" + i, "#fff"]));
+  assert.equal(
+    generateThemeRequestSchema.safeParse({
+      messages: [mention({ light: tooMany, dark: tooMany })],
+    }).success,
+    false
+  );
+});
+
 test("润色请求必须带合法的 promptData", () => {
   assert.equal(
     enhancePromptRequestSchema.safeParse({

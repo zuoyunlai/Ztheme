@@ -1,9 +1,7 @@
-import { db } from "@/db";
-import { oauthApp, oauthAuthorizationCode } from "@/db/schema";
-import { OAUTH_AUTHORIZATION_CODE_EXPIRY_SECONDS } from "@/lib/constants";
 import {
+  createAuthorizationCode,
   generateSecureToken,
-  hashToken,
+  getActiveOAuthApp,
   oauthError,
   oauthRateLimit,
   parseScopes,
@@ -12,9 +10,9 @@ import {
   validateScopes,
 } from "@/lib/oauth";
 import { auth } from "@/lib/auth";
-import { and, eq } from "drizzle-orm";
+import { absoluteUrl } from "@/lib/site";
+import { RequestBodyTooLargeError, readTextWithLimit } from "@/lib/read-json-with-limit";
 import { headers } from "next/headers";
-import cuid from "cuid";
 import { NextRequest } from "next/server";
 
 type AuthorizeParams = {
@@ -26,6 +24,8 @@ type AuthorizeParams = {
   codeChallenge: string | null;
   codeChallengeMethod: string;
 };
+
+const MAX_BODY_BYTES = 16 * 1024;
 
 function toAuthorizeParams(source: URLSearchParams | FormData): AuthorizeParams {
   const stringValue = (key: string): string => {
@@ -74,15 +74,7 @@ async function validateAuthorizeRequest(
     return oauthError("unsupported_response_type", "Only response_type=code is supported");
   }
 
-  const [app] = await db
-    .select({
-      id: oauthApp.id,
-      redirectUris: oauthApp.redirectUris,
-      scopes: oauthApp.scopes,
-    })
-    .from(oauthApp)
-    .where(and(eq(oauthApp.clientId, params.clientId), eq(oauthApp.isActive, true)))
-    .limit(1);
+  const app = await getActiveOAuthApp(params.clientId);
 
   if (!app) {
     return oauthError("invalid_client", "Unknown client_id");
@@ -137,7 +129,9 @@ export async function GET(req: NextRequest) {
   const result = await validateAuthorizeRequest(params);
   if (result instanceof Response) return result;
 
-  const pageUrl = new URL("/oauth/authorize", req.nextUrl.origin);
+  // 同意页地址取配置的对外域名，不跟 Host 头走：Host 可由请求方随意填写，
+  // 用它拼跳转目标等于把「用户会被送到哪」交给攻击者。
+  const pageUrl = new URL(absoluteUrl("/oauth/authorize"));
   req.nextUrl.searchParams.forEach((value, key) => {
     pageUrl.searchParams.set(key, value);
   });
@@ -149,15 +143,32 @@ export async function GET(req: NextRequest) {
  * decision=deny 时按 OAuth 规范带 error=access_denied 回到客户端。
  */
 export async function POST(req: NextRequest) {
-  const limited = await oauthRateLimit(req, "oauth-authorize-post", 60);
-  if (limited) return limited;
-
-  const form = await req.formData().catch(() => null);
+  // 先按字节上限读表单再限流：既拿到 client_id 维度（无可信 IP 时可兜底），
+  // 也不让 chunked 超大 body 在限流前先整块进内存。
+  let form: FormData | null = null;
+  try {
+    const text = await readTextWithLimit(req, MAX_BODY_BYTES);
+    const contentType = req.headers.get("content-type") ?? "";
+    form = await new Response(text, {
+      headers: contentType ? { "content-type": contentType } : undefined,
+    }).formData();
+  } catch (error) {
+    if (error instanceof RequestBodyTooLargeError) {
+      return oauthError("invalid_request", "request body too large", 413);
+    }
+    form = null;
+  }
   if (!form) {
     return oauthError("invalid_request", "Request body must be form-encoded");
   }
 
   const params = toAuthorizeParams(form);
+
+  const limited = await oauthRateLimit(req, "oauth-authorize-post", 60, {
+    clientId: params.clientId || undefined,
+  });
+  if (limited) return limited;
+
   const result = await validateAuthorizeRequest(params);
   if (result instanceof Response) return result;
 
@@ -187,20 +198,16 @@ export async function POST(req: NextRequest) {
   }
 
   const code = generateSecureToken();
-  const now = new Date();
 
   // 只存哈希：授权码与 access/refresh token 走同一条安全基线
-  await db.insert(oauthAuthorizationCode).values({
-    id: cuid(),
-    codeHash: hashToken(code),
+  await createAuthorizationCode({
+    code,
     appId: result.app.id,
     userId: session.user.id,
     scopes: result.scopes,
     redirectUri: params.redirectUri,
     codeChallenge: params.codeChallenge,
     codeChallengeMethod: params.codeChallenge ? params.codeChallengeMethod : null,
-    expiresAt: new Date(now.getTime() + OAUTH_AUTHORIZATION_CODE_EXPIRY_SECONDS * 1000),
-    createdAt: now,
   });
 
   const redirectUrl = new URL(params.redirectUri);

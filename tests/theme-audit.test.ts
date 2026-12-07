@@ -11,7 +11,7 @@ import { defaultPresets } from "../utils/theme-presets";
 import { verifyTheme } from "../utils/theme-verified";
 
 const SLUG = "modern-minimal";
-const BASE = (defaultPresets as Record<string, { styles: ThemeStyles }>)[SLUG].styles;
+const BASE = (defaultPresets as Record<string, { styles: ThemeStyles }>)[SLUG]!.styles;
 
 function withLight(patch: Record<string, string>): ThemeStyles {
   return { ...BASE, light: { ...BASE.light, ...patch } };
@@ -37,7 +37,7 @@ function metricStatuses(html: string): string[] {
   const end = html.indexOf("</section>", start);
   assert.ok(start >= 0 && end > start, "应渲染指标区");
   return Array.from(html.slice(start, end).matchAll(/<span class="sr-only">(.*?)<\/span>/g)).map(
-    (match) => match[1]
+    (match) => match[1]! 
   );
 }
 
@@ -141,14 +141,14 @@ test("审计页装饰图形隐藏，按钮与指标保留等价文本", () => {
       html
     )?.[0];
   assert.ok(modeButton, "明暗按钮应保留可访问名");
-  assert.match(modeButton, /<svg\b[^>]*aria-hidden="true"/);
+  assert.match(modeButton!, /<svg\b[^>]*aria-hidden="true"/);
 
   const stateSummary = /<span class="flex items-center gap-2 font-medium">[\s\S]*?<\/span>/.exec(
     html
   )?.[0];
   assert.ok(stateSummary);
-  assert.match(stateSummary, /<svg\b[^>]*aria-hidden="true"/);
-  assert.ok(stateSummary.includes("自检通过"));
+  assert.match(stateSummary!, /<svg\b[^>]*aria-hidden="true"/);
+  assert.ok(stateSummary!.includes("自检通过"));
   assert.ok(html.includes("对比度、规则、CJK 三项都通过"));
 
   const dots = html.match(/<span\b[^>]*class="[^"]*size-1\.5 rounded-full[^"]*"[^>]*>/g) ?? [];

@@ -54,9 +54,9 @@ test("索引带出许可，且与内置台账同源；台账漏登记时兜底 u
 
   // 注入一套台账里没有的预设：必须兜底成 unknown，而不是缺字段或空串
   const injected = buildThemeIndex("https://ztheme.example.com", {
-    "not-in-ledger": { label: "未登记", styles: defaultPresets["modern-minimal"].styles },
+    "not-in-ledger": { label: "未登记", styles: defaultPresets["modern-minimal"]!.styles },
   } as never);
-  assert.equal(injected.items[0].license, "unknown");
+  assert.equal(injected.items[0]!.license, "unknown");
 });
 
 test("索引带 verified 三态标记，结论与 verifyTheme 同源", () => {
@@ -68,6 +68,7 @@ test("索引带 verified 三态标记，结论与 verifyTheme 同源", () => {
       item.slug + " → " + String(item.verified)
     );
     const preset = defaultPresets[item.slug];
+    assert.ok(preset, item.slug);
     const report = verifyTheme(item.slug, preset.label ?? item.slug, preset.styles as never);
     const failures =
       report.contrast.fails.length +

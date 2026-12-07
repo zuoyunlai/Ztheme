@@ -65,6 +65,7 @@ let assertions = 0;
 let curated = 0;
 for (const slug of slugs) {
   const p = presets[slug];
+  if (!p) continue;
   const { rules, source } = getPresetRules(slug, p.label ?? slug, p.styles);
   if (source === "curated") curated += 1;
   assertions += (rules.assertions ?? assertionsFor(rules, p.styles)).length;

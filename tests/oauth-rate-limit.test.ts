@@ -35,8 +35,8 @@ test("OAuth token 端点按来源限流", async () => {
   const ip = "198.51.100.23";
   let lastStatus = 0;
 
-  // 声明一层反代，按 IP 分桶。不声明时取不到可信 IP，会退回到
-  // 刻意放宽 10 倍的共享桶（见 lib/oauth.ts），这里测的是正常桶。
+  // 声明一层反代，按 IP 分桶。不声明时取不到可信 IP，且请求没带
+  // client_id 会直接 503（失败关闭，见 lib/oauth.ts），这里测的是正常桶。
   const previousHops = process.env.TRUSTED_PROXY_HOPS;
   process.env.TRUSTED_PROXY_HOPS = "1";
 
@@ -101,8 +101,8 @@ test("连续错误 secret 触发失败限流 429", async () => {
   const { oauthApp } = await import("../db/schema");
   const bcrypt = (await import("bcryptjs")).default;
 
-  // 声明一层反代，让限流按 IP 分桶——否则会落进前两个测试打满的共享桶，
-  // 根本走不到认证失败那条路径。
+  // 声明一层反代，让限流按 IP 分桶——否则既没有 IP 也没有 client_id
+  // 时会直接 503，走不到认证失败那条路径。
   const previousHops = process.env.TRUSTED_PROXY_HOPS;
   process.env.TRUSTED_PROXY_HOPS = "1";
 

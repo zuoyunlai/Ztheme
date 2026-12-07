@@ -1,11 +1,9 @@
 import { NextRequest } from "next/server";
 import { generateObject } from "ai";
-import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 
-import { db } from "@/db";
-import { theme as themeTable } from "@/db/schema";
 import { suggestTagsSchema } from "@/lib/ai/assist-schemas";
+import { getThemeForUser } from "@/lib/theme-service";
 import { COMMUNITY_TAGS_SYSTEM } from "@/lib/ai/prompts";
 import { myProvider } from "@/lib/ai/providers";
 import { chargeAiRequest, recordAiTokens, startAiRequest, runAiCall } from "@/lib/ai/route-guard";
@@ -54,11 +52,7 @@ export async function POST(req: NextRequest) {
     const parsed = requestSchema.safeParse(body);
     if (!parsed.success) throw new ValidationError("themeId 无效");
 
-    const [owned] = await db
-      .select()
-      .from(themeTable)
-      .where(and(eq(themeTable.id, parsed.data.themeId), eq(themeTable.userId, userId)))
-      .limit(1);
+    const owned = await getThemeForUser(userId, parsed.data.themeId);
     if (!owned) throw new ThemeNotFoundError();
 
     const model = myProvider.languageModel("prompt-enhancement");

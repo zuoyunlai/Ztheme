@@ -230,7 +230,7 @@ export const useEditorStore = create<EditorStore>()(
         const currentThemeState = get().themeState;
         const future = get().future;
 
-        const lastHistoryEntry = history[history.length - 1];
+        const lastHistoryEntry = history[history.length - 1]!;
         const newHistory = history.slice(0, -1);
 
         const newFutureEntry = { state: currentThemeState, timestamp: Date.now() };
@@ -252,7 +252,7 @@ export const useEditorStore = create<EditorStore>()(
         }
         const history = get().history;
 
-        const firstFutureEntry = future[0];
+        const firstFutureEntry = future[0]!;
         const newFuture = future.slice(1);
 
         const currentThemeState = get().themeState;

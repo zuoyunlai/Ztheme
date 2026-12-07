@@ -9,7 +9,7 @@ import {
   sanitizeThemeStyles,
 } from "../utils/theme-sanitize";
 
-const base = (defaultPresets as Record<string, { styles: ThemeStyles }>)["soft-pop"].styles;
+const base = (defaultPresets as Record<string, { styles: ThemeStyles }>)["soft-pop"]!.styles;
 
 test("非法色回退到 fallback 并记入 dropped", () => {
   const candidate = { ...base, light: { ...base.light, primary: "zzz" } } as ThemeStyles;
@@ -28,10 +28,10 @@ test("导入落点：无品牌改默认集、有品牌只改品牌", () => {
   } as ThemeStyles;
   const toBase = mergeImportedColors(withBrand, { primary: "#aaaaaa" }, {}, null);
   assert.equal(toBase.light.primary, "#aaaaaa");
-  assert.equal(toBase.brands?.acme.light.primary, "#111111");
+  assert.equal(toBase.brands!.acme!.light.primary, "#111111");
   const toBrand = mergeImportedColors(withBrand, { primary: "#bbbbbb" }, {}, "acme");
   assert.equal(toBrand.light.primary, base.light.primary);
-  assert.equal(toBrand.brands?.acme.light.primary, "#bbbbbb");
+  assert.equal(toBrand.brands!.acme!.light.primary, "#bbbbbb");
 });
 
 test("findInvalidColors 只查颜色键", () => {

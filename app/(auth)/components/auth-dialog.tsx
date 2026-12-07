@@ -149,7 +149,7 @@ export function AuthDialog({
             {
               email,
               password,
-              name: name.trim() || email.split("@")[0],
+              name: name.trim() || email.split("@")[0] || email,
               callbackURL,
               ...(inviteRequired ? { inviteCode: inviteCode.trim() } : {}),
             },

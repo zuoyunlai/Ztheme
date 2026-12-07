@@ -10,6 +10,7 @@ export function buildUserContentPartsFromPromptData(promptData: AIPromptData): U
       if (image.url.startsWith("data:image/svg+xml")) {
         try {
           const dataUrlPart = image.url.split(",")[1];
+          if (!dataUrlPart) throw new Error("SVG data URL 缺少数据段");
           let svgMarkup: string;
 
           if (image.url.includes("base64")) {

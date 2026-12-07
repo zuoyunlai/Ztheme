@@ -44,8 +44,12 @@ export function areContrastResultsEqual(
   b: readonly { id: string; contrastRatio: number }[]
 ): boolean {
   if (a.length !== b.length) return false;
-  return a.every(
-    (item, index) =>
-      item.id === b[index].id && Object.is(item.contrastRatio, b[index].contrastRatio)
-  );
+  return a.every((item, index) => {
+    const other = b[index];
+    return (
+      other !== undefined &&
+      item.id === other.id &&
+      Object.is(item.contrastRatio, other.contrastRatio)
+    );
+  });
 }

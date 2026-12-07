@@ -1,6 +1,7 @@
 import { converter, formatCss, wcagLuminance } from "culori";
 
 import type { ThemeStyles } from "@/types/theme";
+import { walkLightness } from "@/utils/contrast-l-axis";
 import { contrastRatio } from "@/utils/contrast-check";
 import { PRESET_CHECKS } from "@/utils/preset-rules";
 import { isColorToken } from "@/utils/token-kinds";
@@ -46,15 +47,12 @@ const oklch = converter("oklch");
  */
 const PREFER_BACKGROUND = new Set(["primary", "secondary", "destructive", "sidebar-primary", "sidebar-accent"]);
 
-function clamp(x: number, lo = 0, hi = 1) {
-  return Math.max(lo, Math.min(hi, x));
-}
-
 /**
  * 沿 OKLCH 的 L 轴推前景色，直到与底色的对比度过阈值；推不动返回 null。
  *
  * 用 OKLCH 而不是 HSL：HSL 的 l 在不同色相下感知亮度差很大，
  * 「把 l 调 20%」在白/黄上几乎看不出、在蓝上直接跳档。
+ * 搜索循环在 utils/contrast-l-axis.ts（与生成路径共用），这里只定方向与步长。
  */
 function pushForeground(fg: string, bg: string, min: number): string | null {
   const fgOklch = oklch(fg);
@@ -64,24 +62,19 @@ function pushForeground(fg: string, bg: string, min: number): string | null {
 
   // 底暗 → 前景提亮；底亮 → 前景压暗
   const dir = bgLum < 0.5 ? 1 : -1;
-  const startL = fgOklch.l;
-  for (let step = 0.02; step <= 0.6 + 1e-9; step += 0.02) {
-    const l = clamp(startL + dir * step);
-    const candidate = formatCss({ ...fgOklch, l, mode: "oklch" });
-    if (!candidate) continue;
-    const ratio = contrastRatio(candidate, bg);
-    if (ratio !== null && ratio >= min) return candidate;
-    if (l === 0 || l === 1) {
-      // 顶到头还不行：再往反方向试一次（底色本身贴边时会出现）
-      const back = clamp(startL - dir * step);
-      const other = formatCss({ ...fgOklch, l: back, mode: "oklch" });
-      if (other) {
-        const r2 = contrastRatio(other, bg);
-        if (r2 !== null && r2 >= min) return other;
-      }
-    }
-  }
-  return null;
+  return walkLightness({
+    fg,
+    bg,
+    target: min,
+    direction: dir,
+    step: 0.02,
+    maxShift: 0.6,
+    lo: 0,
+    hi: 1,
+    reverseAtEdge: true,
+    ratio: contrastRatio,
+    format: (color) => formatCss({ ...color, mode: "oklch" }),
+  });
 }
 
 /** 遍历默认集 + 每个品牌集，逐对修。 */

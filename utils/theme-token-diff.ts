@@ -41,6 +41,7 @@ function collectScopes(styles: ThemeStyles): Map<string, TokenMap> {
   const brands = styles.brands ?? {};
   for (const brandId of Object.keys(brands).sort()) {
     const brand = brands[brandId];
+    if (!brand) continue;
     // 品牌集是 partial：缺键表示「沿用默认集」，这里只比较真实存在的键。
     scopes.set(`brand:${brandId}:light`, brand.light as TokenMap);
     scopes.set(`brand:${brandId}:dark`, brand.dark as TokenMap);

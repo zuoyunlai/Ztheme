@@ -183,7 +183,7 @@ test("版本差异只对归属者开放，他人读取按主题不存在处理",
   assert.equal(ownResult.success, true);
   if (!ownResult.success) return;
   assert.deepEqual(ownResult.data.summary, { added: 0, removed: 0, changed: 1 });
-  assert.equal(ownResult.data.changes[0].token, "primary");
+  assert.equal(ownResult.data.changes[0]!.token, "primary");
 
   globalRef.__testHeaders = new Headers({ cookie: other.cookie });
   const otherResult = await getThemeVersionDiff("diff-theme", 1, 2);

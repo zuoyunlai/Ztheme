@@ -30,6 +30,22 @@ test("空输入与畸形 part 不抛错", () => {
   );
 });
 
+test("metadata.promptData.images 也算图片输入（编辑器不走 file part）", () => {
+  const withImages = {
+    id: "m1",
+    role: "user",
+    parts: [{ type: "text", text: "按这张图做主题" }],
+    metadata: { promptData: { content: "", mentions: [], images: [{ url: "data:image/png;base64,AA" }] } },
+  } as unknown as ChatMessage;
+  assert.equal(messagesHaveImage([withImages]), true);
+
+  const emptyImages = {
+    ...withImages,
+    metadata: { promptData: { content: "", mentions: [], images: [] } },
+  } as unknown as ChatMessage;
+  assert.equal(messagesHaveImage([emptyImages]), false);
+});
+
 test("无图时不拦截（纯文本生成不要求 vision）", () => {
   assert.equal(
     visionGuardError({ hasImage: false, provider: "custom", visionExplicit: false }),

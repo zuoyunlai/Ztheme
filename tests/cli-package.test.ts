@@ -20,7 +20,7 @@ test("cli 包会发布它自己 import 的每个本地模块", () => {
     const source = readFileSync(absolute, "utf8");
     const imports = source.matchAll(/\b(?:from\s+|import\s*\(\s*|import\s+)["'](\.[^"']+)["']/g);
     for (const match of imports) {
-      const imported = relative(CLI_DIR, resolve(dirname(absolute), match[1]))
+      const imported = relative(CLI_DIR, resolve(dirname(absolute), match[1]!))
         .split(sep)
         .join("/");
       localImports.add(imported);

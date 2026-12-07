@@ -69,10 +69,12 @@ function trimMessagesToRequestBudget(
 
   const trimmed = [...messages];
   for (let i = 0; i < trimmed.length; i++) {
-    const images = trimmed[i].metadata?.promptData?.images;
+    const message = trimmed[i];
+    if (!message) continue;
+    const images = message.metadata?.promptData?.images;
     if (!images || images.length === 0) continue;
 
-    trimmed[i] = withoutImages(trimmed[i]);
+    trimmed[i] = withoutImages(message);
     if (sizeOf(trimmed) <= budgetBytes) break;
   }
 

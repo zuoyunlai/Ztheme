@@ -172,6 +172,8 @@ function hslLightness(hex: string): number | null {
 
 /** 把一套预设写成转换器吃的本地 json（形状同 /r/themes 的 cssVars）。 */
 function fixtureOf(slug: string): { dir: string; file: string } {
+  const preset = presets[slug];
+  if (!preset) throw new Error("预设缺失：" + slug);
   const dir = mkdtempSync(join(tmpdir(), "ztheme-to-dsh-"));
   const file = join(dir, slug + ".json");
   writeFileSync(
@@ -179,7 +181,7 @@ function fixtureOf(slug: string): { dir: string; file: string } {
     JSON.stringify(
       {
         name: slug,
-        cssVars: { theme: {}, light: presets[slug].styles.light, dark: presets[slug].styles.dark },
+        cssVars: { theme: {}, light: preset.styles.light, dark: preset.styles.dark },
       },
       null,
       2
@@ -408,7 +410,10 @@ async function main(): Promise<void> {
             source = "engine";
           }
         }
-        const chain = CHAIN.filter((k) => table[k]).map((k) => table[k]);
+        const chain = CHAIN.flatMap((k) => {
+          const value = table[k];
+          return value ? [value] : [];
+        });
         // 只看「作者写过面层」的主题：三层同值的平铺主题本就不该有链
         if (chain.length < 3) {
           skipped += 1;
@@ -419,10 +424,11 @@ async function main(): Promise<void> {
           skipped += 1;
           continue;
         }
+        const numeric = levels as number[];
         rows.push({
           key: slug + ":" + mode,
           colors: chain,
-          deltas: (levels as number[]).slice(1).map((v, i) => v - (levels as number[])[i]),
+          deltas: numeric.slice(1).map((v, i) => v - numeric[i]!),
           source,
         });
       }

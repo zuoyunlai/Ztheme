@@ -1,14 +1,15 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-
 import { PluginKey } from "@tiptap/pm/state";
 import { ReactRenderer } from "@tiptap/react";
+import type { SuggestionKeyDownProps, SuggestionProps } from "@tiptap/suggestion";
 import tippy from "tippy.js";
-import { MentionList } from "@/components/editor/mention-list"; // We'll create this component next
+import { MentionList, type MentionListProps, type MentionListRef } from "@/components/editor/mention-list"; // We'll create this component next
 import { useThemePresetStore } from "@/store/theme-preset-store"; // Import the theme store
 import {
   CURRENT_THEME_MENTION_ID,
   CURRENT_THEME_MENTION_LABEL,
 } from "@/utils/ai/current-theme-mention";
+
+type MentionItem = { id: string; label?: string };
 
 /** 显式建 key：@tiptap/extension-mention 的 options 里不会自动挂 pluginKey（默认走 SuggestionPluginKey），
 想让外面判断「提词弹层是否打开」就必须自己传一个可引用的 key。 */
@@ -18,7 +19,7 @@ export const suggestion = {
   pluginKey: mentionPluginKey,
   // v3 默认只允许「行首或空格后」触发 @；v2 默认任意位置都能触发，这里还原旧行为。
   allowedPrefixes: null,
-  items: ({ query }: { query: string }) => {
+  items: ({ query }: { query: string }): MentionItem[] => {
     // Get all presets from the store
     const allPresets = useThemePresetStore.getState().getAllPresets();
 
@@ -41,11 +42,11 @@ export const suggestion = {
   },
 
   render: () => {
-    let component: ReactRenderer | null = null;
-    let popup: any | null = null;
+    let component: ReactRenderer<MentionListRef, MentionListProps> | null = null;
+    let popup: ReturnType<typeof tippy> | null = null;
     // v3 的 SuggestionProps 里 clientRect 是可选的，弹层锚点改为 decorationNode（包住 @ 的 span）。
     // 用 currentProps 保存最新 props，tippy 每次定位都重新取值，避免拿旧坐标。
-    let currentProps: any | null = null;
+    let currentProps: SuggestionProps<MentionItem> | null = null;
 
     const getReferenceClientRect = () => {
       const rect = currentProps?.clientRect?.();
@@ -55,9 +56,9 @@ export const suggestion = {
     };
 
     return {
-      onStart: (props: any) => {
+      onStart: (props: SuggestionProps<MentionItem>) => {
         currentProps = props;
-        component = new ReactRenderer(MentionList, {
+        component = new ReactRenderer<MentionListRef, MentionListProps>(MentionList, {
           props,
           editor: props.editor,
         });
@@ -77,7 +78,7 @@ export const suggestion = {
         });
       },
 
-      onUpdate(props: any) {
+      onUpdate(props: SuggestionProps<MentionItem>) {
         currentProps = props;
         component?.updateProps(props);
 
@@ -90,14 +91,13 @@ export const suggestion = {
         });
       },
 
-      onKeyDown(props: any) {
+      onKeyDown(props: SuggestionKeyDownProps) {
         if (props.event.key === "Escape") {
           popup?.[0]?.hide();
           return true;
         }
 
-        // @ts-expect-error - This is a valid way to access the component's methods
-        return component?.ref?.onKeyDown(props);
+        return component?.ref?.onKeyDown(props) ?? false;
       },
 
       onExit() {

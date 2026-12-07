@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import surfaceLadderJson from "@/data/surface-ladder.json";
 import { getViewableTheme } from "@/actions/themes";
+import { isThemeNotFound } from "@/lib/error-identity";
 import {
   PRESET_CHECKS,
   assertionsFor,
@@ -102,7 +103,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     );
   } catch (error) {
     // 跨 bundle 时 instanceof 会失效，按 name 判定（与 /themes/[themeId] 一致）
-    if ((error as Error)?.name !== "ThemeNotFoundError") throw error;
+    if (!isThemeNotFound(error)) throw error;
     return NextResponse.json({ error: "theme_not_found", slug }, { status: 404 });
   }
 }

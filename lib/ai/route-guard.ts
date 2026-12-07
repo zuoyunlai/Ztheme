@@ -58,7 +58,7 @@ export async function resolveAiUserId(req: NextRequest): Promise<string> {
   try {
     return await getCurrentUserId(req);
   } catch (error) {
-    if ((error as Error)?.name !== "UnauthorizedError") throw error;
+    if (!(error instanceof UnauthorizedError)) throw error;
   }
 
   // Bearer 凭据按**格式**分流，避免拿 OAuth 令牌去查 theme_access_token 表
@@ -180,12 +180,24 @@ export async function runAiCall<T>(
  *
  * 客户端主动中断**不**退：那是「先占后调」要防的刷流场景。
  * 服务端错误（provider 5xx / 流中断）才退。
+ *
+ * 返回 Promise 而不是 fire-and-forget：AI SDK 的 onError 支持异步回调，
+ * 调用方 await 它，退额失败才能被日志看见；之前 `void` 掉之后，
+ * 若事务回滚，用户永远不知道自己被白扣了。
  */
-export function refundAiUsageOnStreamError(userId: string, usageId: string, error: unknown): void {
+export async function refundAiUsageOnStreamError(
+  userId: string,
+  usageId: string,
+  error: unknown
+): Promise<void> {
   if (error instanceof Error && (error.name === "AbortError" || error.name === "ResponseAborted")) {
     return;
   }
-  void refundAiUsage(userId, usageId).catch(() => undefined);
+  try {
+    await refundAiUsage(userId, usageId);
+  } catch (refundError) {
+    logError(refundError as Error, { action: "refundAiUsage", userId, usageId });
+  }
 }
 
 export async function recordAiTokens(

@@ -17,7 +17,7 @@ test("所有内置预设补完默认值后都能通过主题 schema", () => {
 });
 
 test("补默认值不会丢掉品牌集", () => {
-  const preset = Object.values(defaultPresets)[0].styles;
+  const preset = Object.values(defaultPresets)[0]!.styles;
   const withBrand = { ...preset, brands: { acme: { light: { primary: "#111111" }, dark: {} } } };
   const merged = mergeThemeStylesWithDefaults(withBrand as never);
   assert.equal((merged as { brands?: unknown }).brands !== undefined, true);

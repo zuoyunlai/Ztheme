@@ -24,8 +24,9 @@ function parseArgs() {
   const parsed: Record<string, string> = {};
 
   for (let i = 0; i < args.length; i += 2) {
-    const key = args[i].replace(/^--/, "");
-    parsed[key] = args[i + 1];
+    const key = args[i]?.replace(/^--/, "");
+    const value = args[i + 1];
+    if (key && value !== undefined) parsed[key] = value;
   }
 
   return parsed;

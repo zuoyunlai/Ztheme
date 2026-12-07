@@ -108,6 +108,7 @@ test("主题相关 Server Action 不得接受客户端传入的 actingUserId", a
     .select({ name: theme.name })
     .from(theme)
     .where(eq(theme.id, "victim-theme"));
+  assert.ok(unchanged);
   assert.equal(unchanged.name, "受害者主题");
 
   const versions = await (
