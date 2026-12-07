@@ -48,13 +48,14 @@ export function useScrollStartEnd({
   const scrollStartRef = useRef<HTMLDivElement>(null);
   const scrollEndRef = useRef<HTMLDivElement>(null);
 
+  // 只取 IntersectionObserver 认的三个字段，避免把调用方每次新建的
+  // options 对象整体放进依赖（那会让 observer 每帧重连）。
+  const { root: optionRoot, threshold, rootMargin } = observerOptions;
+  const resolvedRoot = containerRef?.current ?? optionRoot ?? null;
+
   const intersectionObserverOptions = useMemo<IntersectionObserverInit>(() => {
-    return {
-      ...defaultObserverOptions,
-      ...observerOptions,
-      root: containerRef?.current ?? observerOptions.root ?? null,
-    };
-  }, [observerOptions.root, observerOptions.threshold, observerOptions.rootMargin]);
+    return { root: resolvedRoot, threshold, rootMargin };
+  }, [resolvedRoot, threshold, rootMargin]);
 
   useEffect(() => {
     const startMarker = scrollStartRef.current;

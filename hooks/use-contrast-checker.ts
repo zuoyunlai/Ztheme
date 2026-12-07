@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { areContrastResultsEqual, getContrastRatio } from "../utils/contrast-checker";
 import { debounce } from "../utils/debounce";
 
@@ -30,32 +30,33 @@ export function useContrastChecker(colorPairs: ColorPair[]) {
     .map((pair) => `${pair.id}:${pair.foreground}:${pair.background}`)
     .join("|");
 
-  const debouncedCalculation = useCallback(
-    debounce((pairs: ColorPair[]) => {
-      if (!pairs.length) {
-        setContrastResults((prev) => (prev.length ? [] : prev));
-        return;
-      }
+  const debouncedCalculation = useMemo(
+    () =>
+      debounce((pairs: ColorPair[]) => {
+        if (!pairs.length) {
+          setContrastResults((prev) => (prev.length ? [] : prev));
+          return;
+        }
 
-      try {
-        const results = pairs.map((pair) => {
-          // 空串 = 无法判定（color-mix / 半透明 / 缺值）：转成 NaN，
-          // 面板据此显示「N/A」而不是把它当成「通过」
-          const raw = getContrastRatio(pair.foreground, pair.background);
-          return {
-            id: pair.id,
-            contrastRatio: raw === "" ? Number.NaN : parseFloat(raw),
-          };
-        });
+        try {
+          const results = pairs.map((pair) => {
+            // 空串 = 无法判定（color-mix / 半透明 / 缺值）：转成 NaN，
+            // 面板据此显示「N/A」而不是把它当成「通过」
+            const raw = getContrastRatio(pair.foreground, pair.background);
+            return {
+              id: pair.id,
+              contrastRatio: raw === "" ? Number.NaN : parseFloat(raw),
+            };
+          });
 
-        setContrastResults((prev) =>
-          areContrastResultsEqual(prev, results) ? prev : results
-        );
-      } catch (error) {
-        console.error("对比度计算出错：", error);
-        setContrastResults((prev) => (prev.length ? [] : prev));
-      }
-    }, 750),
+          setContrastResults((prev) =>
+            areContrastResultsEqual(prev, results) ? prev : results
+          );
+        } catch (error) {
+          console.error("对比度计算出错：", error);
+          setContrastResults((prev) => (prev.length ? [] : prev));
+        }
+      }, 750),
     []
   );
 
