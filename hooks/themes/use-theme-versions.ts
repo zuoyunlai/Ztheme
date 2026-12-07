@@ -54,8 +54,8 @@ export function useRestoreThemeVersion() {
         title: `已回滚到 v${variables.version}`,
         description: "回滚本身也记为新的一版，历史只增不改。",
       });
-      queryClient.invalidateQueries({ queryKey: ["theme-versions", variables.themeId] });
-      queryClient.invalidateQueries({ queryKey: themeKeys.lists() });
+      void queryClient.invalidateQueries({ queryKey: ["theme-versions", variables.themeId] });
+      void queryClient.invalidateQueries({ queryKey: themeKeys.lists() });
     },
     onError: (error) => {
       toast({

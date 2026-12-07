@@ -134,7 +134,7 @@ export function useCreateTheme() {
       handleMutationError(error as Error, "create");
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: themeKeys.lists() });
+      void queryClient.invalidateQueries({ queryKey: themeKeys.lists() });
     },
   });
 }
@@ -172,7 +172,7 @@ export function useForkTheme() {
         title: "已创建主题副本",
         description: `"${data.name}" 已保存为你自己的主题。`,
       });
-      queryClient.invalidateQueries({ queryKey: themeKeys.lists() });
+      void queryClient.invalidateQueries({ queryKey: themeKeys.lists() });
       router.push(`/editor/theme/${data.id}`);
     },
     onError: (error) => {
@@ -242,8 +242,8 @@ export function useUpdateTheme() {
       handleMutationError(error as Error, "update");
     },
     onSettled: (_data, _error, variables) => {
-      queryClient.invalidateQueries({ queryKey: themeKeys.lists() });
-      queryClient.invalidateQueries({ queryKey: themeKeys.detail(variables.id) });
+      void queryClient.invalidateQueries({ queryKey: themeKeys.lists() });
+      void queryClient.invalidateQueries({ queryKey: themeKeys.detail(variables.id) });
     },
   });
 }
@@ -282,7 +282,7 @@ export function useDeleteTheme() {
       handleMutationError(error as Error, "delete");
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: themeKeys.lists() });
+      void queryClient.invalidateQueries({ queryKey: themeKeys.lists() });
     },
   });
 }

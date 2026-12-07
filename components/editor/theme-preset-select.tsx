@@ -225,7 +225,7 @@ const ThemePresetSelect: React.FC<ThemePresetSelectProps> = ({
 
   useEffect(() => {
     if (session?.user) {
-      loadSavedPresets();
+      void loadSavedPresets();
     } else {
       unloadSavedPresets();
     }

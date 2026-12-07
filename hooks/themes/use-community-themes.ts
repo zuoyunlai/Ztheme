@@ -97,7 +97,7 @@ export function useUpdateCommunityAttribution() {
       return result.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: communityKeys.all });
+      void queryClient.invalidateQueries({ queryKey: communityKeys.all });
       toast({ title: "来源与许可已更新" });
     },
   });
@@ -130,9 +130,9 @@ export function usePublishTheme() {
     },
     onSuccess: (data) => {
       // 先失效缓存：带对比度提示时也不能跳过，否则界面会一直显示「未发布」
-      queryClient.invalidateQueries({ queryKey: communityKeys.all });
-      queryClient.invalidateQueries({ queryKey: communityKeys.myPublished() });
-      queryClient.invalidateQueries({ queryKey: themeKeys.lists() });
+      void queryClient.invalidateQueries({ queryKey: communityKeys.all });
+      void queryClient.invalidateQueries({ queryKey: communityKeys.myPublished() });
+      void queryClient.invalidateQueries({ queryKey: themeKeys.lists() });
 
       // 发布不被规则阻断，但把对比度提示摆出来（同一套阈值，与站点门禁一致）
       const notes = [...(data?.contrast?.fails ?? []), ...(data?.contrast?.warns ?? [])];
@@ -175,9 +175,9 @@ export function useUnpublishTheme() {
         title: "已取消发布",
         description: "你的主题已从社区移除。",
       });
-      queryClient.invalidateQueries({ queryKey: communityKeys.all });
-      queryClient.invalidateQueries({ queryKey: communityKeys.myPublished() });
-      queryClient.invalidateQueries({ queryKey: themeKeys.lists() });
+      void queryClient.invalidateQueries({ queryKey: communityKeys.all });
+      void queryClient.invalidateQueries({ queryKey: communityKeys.myPublished() });
+      void queryClient.invalidateQueries({ queryKey: themeKeys.lists() });
     },
     onError: (error) => {
       toast({
@@ -254,7 +254,7 @@ export function useToggleLike() {
       });
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: communityKeys.all });
+      void queryClient.invalidateQueries({ queryKey: communityKeys.all });
     },
   });
 }
@@ -281,7 +281,7 @@ export function useUpdateCommunityThemeTags() {
         title: "标签已更新",
         description: "你的主题标签已更新。",
       });
-      queryClient.invalidateQueries({ queryKey: communityKeys.all });
+      void queryClient.invalidateQueries({ queryKey: communityKeys.all });
     },
     onError: (error) => {
       toast({

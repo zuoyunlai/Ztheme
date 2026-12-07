@@ -36,7 +36,7 @@ export function usePrefetchThemes() {
 
   return (themeIds: string[]) => {
     themeIds.forEach((id) => {
-      queryClient.prefetchQuery({
+      void queryClient.prefetchQuery({
         queryKey: themeKeys.detail(id),
         queryFn: () => getTheme(id),
         staleTime: 1000 * 60 * 10,

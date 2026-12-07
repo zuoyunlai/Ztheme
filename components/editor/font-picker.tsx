@@ -177,7 +177,7 @@ export function FontPicker({
         (entries) => {
           const entry = entries[0];
           if (entry?.isIntersecting && hasNextPage && !isFetchingNextPage) {
-            fetchNextPage();
+            void fetchNextPage();
           }
         },
         {

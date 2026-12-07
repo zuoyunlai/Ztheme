@@ -118,7 +118,7 @@ export function CommunityThemesContent() {
 
   const handleFilterChange = useCallback(
     (newFilter: CommunityFilterOption) => {
-      setFilter(newFilter);
+      void setFilter(newFilter);
       setSheetOpen(false);
     },
     [setFilter]
@@ -126,7 +126,7 @@ export function CommunityThemesContent() {
 
   const handleTagToggle = useCallback(
     (tag: string) => {
-      setTags((prev) => (prev.includes(tag) ? [] : [tag]));
+      void setTags((prev) => (prev.includes(tag) ? [] : [tag]));
     },
     [setTags]
   );
@@ -148,7 +148,7 @@ export function CommunityThemesContent() {
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries[0]?.isIntersecting && hasNextPage && !isFetchingNextPage) {
-          fetchNextPage();
+          void fetchNextPage();
         }
       },
       { rootMargin: "200px" }
@@ -244,8 +244,8 @@ export function CommunityThemesContent() {
                       <DropdownMenuItem
                         key={option.timeRange}
                         onClick={() => {
-                          setSort("popular");
-                          setTimeRange(option.timeRange);
+                          void setSort("popular");
+                          void setTimeRange(option.timeRange);
                         }}
                         className="cursor-pointer justify-between"
                       >
@@ -261,7 +261,7 @@ export function CommunityThemesContent() {
                       <DropdownMenuItem
                         key={option.sort}
                         onClick={() => {
-                          setSort(option.sort);
+                          void setSort(option.sort);
                         }}
                         className="cursor-pointer justify-between"
                       >
