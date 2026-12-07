@@ -139,7 +139,7 @@ pnpm test && pnpm run check:fonts && pnpm run check:cjk-font
 
 | # | 未核实项 | 影响 | 建议 |
 |---|---|---|---|
-| U1 | 内联脚本注入的 css2 `@font-face` 是否真的在级联中**胜出**并覆盖本地 400 字面（`@font-face` 同名同描述符时后声明者胜，但需浏览器实测） | 决定 §4.1 第一行是"多 1 次 CSS 请求"还是"多下载整套字体文件" | R-01 前后各抓一次 `document.fonts` 与 Network 对比 |
+| ~~U1~~ 已解决（见 §7 B4） | 真机 A/B 结果：新版对自托管主题 **0 条 css2 请求**，所以"级联胜出"这条路径已经不存在——不是赢了，是根本没有第二份 `@font-face` 进来 | — | 已用 Chrome 夹具实测，结论见 §7 B4 |
 | U2 | `POPULAR_FONTS`（52 个，31 个非自托管）在前端是否走同一套分支 | 影响收益估算 | 已读代码，行为一致；未起服务确认 |
 | U3 | `Antic` 的来源（在预设里出现、不在任何静态清单） | 可能是历史残留 | 下一轮在 `data/font-catalog.json` 的 `--refresh` 里查一次 |
 | U4 | 工作区当前有 5 个未提交改动（`.github/workflows/ci.yml`、4 个 `app/api/*/route.ts`），均与字体无关 | 若另一会话在改同一链路会产生冲突 | 落地前先 `git status` 确认 |
@@ -200,6 +200,28 @@ pnpm test && pnpm run check:fonts && pnpm run check:cjk-font
 | 快照 | `data/font-catalog.json` `--refresh` 后：Google **2 → 43** 个家族，`checkedAt` 2026-12-07 |
 | 门禁输出 | `预设家族全部命中快照` / `picker 家族 62 个全部命中快照` |
 
+### B4（12:28）嵌入件收敛 + U1 真机验证
+
+| 项 | 实测 |
+|---|---|
+| 改动 | `public/live-preview.js` 吃与主站同源的三张表（本地 26 / CJK 1 / 系统 18）+ 统一权重；去重键统一为 `data-font-href`；自托管家族改吃 `${自站源}/fonts/local-fonts.css` |
+| 配套 | `next.config.ts` 为 `/fonts/:path*` 补 `Access-Control-Allow-Origin: *`（woff2 是 CORS 受限资源，缺这个头第三方站点会静默回退到系统字体） |
+| 门禁 | `check:fonts` 新增「嵌入件字体表与主站一致」硬门；**负向验证**：把 `Ztheme Han Serif` 改成 `Ztheme Han SerifX` → exit 1 并列出两条差异，改回 exit 0 |
+| 产物 | `live-preview.min.js` 重新 minify：6076 → 7305 字节 |
+| 真机验证（U1，Chrome） | 夹具两版同一主题（Inter / Lora / JetBrains Mono，三者都自托管）：**旧版注入 3 条 `fonts.googleapis.cn/css2?family=…&wght@400`，新版 0 条**；`--font-sans` 变量正常写入 |
+| 真机验证（CDN 分支） | 改成 Lato 后：**1 条** `Lato:wght@400;500;600;700`（权重并集生效）；同页 `Georgia` 作为系统字体 **0 条**（旧版会打一条必然 400 的请求）；`local-fonts.css` 只有 1 份，未重复插入 |
+
+> **提交记录（2026-12-07 12:35）**：B4 的代码改动在落提交时撞上另一个会话的
+> `git merge`，暂存区被并入合并提交 `f00ac8ae`（`Merge branch 'feat/zh-cn-ui-localization'`），
+> 我这边的 commit message 没有保留。内容已核验在位：`checkEmbedTables` ×2、`Access-Control-Allow-Origin` ×1、
+> `LOCAL_FAMILIES` ×2（含 min 产物 ×1）均能在 `git show f00ac8ae:` 里找到。报告中如实记录，
+> 不重写历史——会话并发是真实的，抹掉它比留着更容易误导。
+>
+> 踩坑 5（流程）：**多会话共用一棵工作区时，`git add` 之后到 `git commit` 之间不能有别的会话做 merge**。
+> 这次是"暂存了但没来得及提交"，标准的做法是先提交再跑门禁，或者门禁前重新 `git add` 校验一次。
+
+**踩坑 4：模板字符串把安全正则写成了双反斜杠。** 我用 TS 模板字面量生成嵌入件时，`/url\s*\(/i` 这类转义多写了一层，落盘成了 `/url\\s*\\(/i` —— `isSafeCssValue` 的注入防护会因此**失效**（不再拦 `url(` / `expression(` / 控制字符）。是提交前逐行看 `git diff` 才发现的，改法是**从 HEAD 逐字节取回那三行**而不是重新手打。嵌入件是往第三方站点注入 CSS 的地方，这条比任何字体问题都严重。
+
 ### 门禁结果（11:47）
 
 | 门 | 结果 |
@@ -210,6 +232,7 @@ pnpm test && pnpm run check:fonts && pnpm run check:cjk-font
 | `check:cjk-font` | 0（见下条踩坑） |
 | `check:presets` | 0（阻断 0；既有提示 76 条不变） |
 | `check:aesthetics` | 0（WARN 4 条为既有） |
+| 全量单测（B4 后复跑） | **658 / 658 pass** |
 | `tsc --noEmit` | 仓库既无 typecheck 脚本，基线本身 293 条错误；本轮改动文件**零新增**（错误均落在未触碰文件） |
 
 ### 踩坑记录
@@ -235,5 +258,6 @@ pnpm test && pnpm run check:fonts && pnpm run check:cjk-font
 |---|---|---|
 | 2026-12-07 | v1 | 首版：核实台账 V1–V9（含撤销 V4/V5）、借鉴清单 R-01–R-04 / N-01–N-04、成本收益与验收方式、待核实 U1–U5 |
 | 2026-12-07 | v2 | 全部修订落地：R-01 / R-02 / R-03 / N-03 完成，657 测试全绿、6 道门禁通过；新增 §7 执行台账（含 3 条踩坑与 1 次 A/B 拦下的返工） |
+| 2026-12-07 | v3 | 嵌入件（live-preview.js）收敛到同一套投递方案 + `/fonts` 补 CORS + 嵌入件一致性门（负向验证过）；U1 真机验证完成（自托管主题 css2 请求 3 → 0）；新增踩坑 4（模板字符串毁掉安全正则） |
 
 （后续修订请追加行，并在 §1/§3 对应条目标注 `见 vN`。）
