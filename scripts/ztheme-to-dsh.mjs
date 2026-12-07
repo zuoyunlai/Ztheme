@@ -43,6 +43,18 @@ import {
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+// 颜色数学统一在 lib 里；本文件只管抓取、映射与输出。见 scripts/lib/color.mjs 的说明。
+import {
+  contrastHex,
+  hslHex,
+  hslOf,
+  isChromatic,
+  labDist,
+  luminance,
+  oklchToHex,
+  srgbToLab,
+} from "./lib/color.mjs";
+
 const here = dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
 const flag = (name) => argv.includes(name);
@@ -77,69 +89,6 @@ const die = (msg, code = 2) => {
 };
 
 const SITE = process.env.ZTHEME_BASE || "http://localhost:3001";
-
-// ---------- 颜色 ----------
-function oklchToHex(str) {
-  const s = String(str).trim();
-  if (/^#[0-9a-f]{3}$/i.test(s))
-    return (
-      "#" +
-      s
-        .slice(1)
-        .split("")
-        .map((c) => c + c)
-        .join("")
-        .toLowerCase()
-    );
-  if (/^#[0-9a-f]{6}$/i.test(s)) return s.toLowerCase();
-  const m = s.match(/^oklch\(\s*([\d.]+)(%?)\s+([\d.]+)\s+([\d.]+)/i);
-  if (!m) throw new Error("无法解析颜色：" + s);
-  const L = parseFloat(m[1]) / (m[2] === "%" ? 100 : 1);
-  const C = parseFloat(m[3]);
-  const h = (parseFloat(m[4]) * Math.PI) / 180;
-  const a = C * Math.cos(h);
-  const b = C * Math.sin(h);
-  const l_ = L + 0.3963377774 * a + 0.2158037573 * b;
-  const m_ = L - 0.1055613458 * a - 0.0638541728 * b;
-  const s_ = L - 0.0894841775 * a - 1.291485548 * b;
-  const l3 = l_ ** 3,
-    m3 = m_ ** 3,
-    s3 = s_ ** 3;
-  const lin = [
-    4.0767416621 * l3 - 3.3077115913 * m3 + 0.2309699292 * s3,
-    -1.2684380046 * l3 + 2.6097574011 * m3 - 0.3413193965 * s3,
-    -0.0041960863 * l3 - 0.7034186147 * m3 + 1.707614701 * s3,
-  ];
-  const enc = (x) => {
-    x = Math.max(0, Math.min(1, x));
-    return x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 1 / 2.4) - 0.055;
-  };
-  return (
-    "#" +
-    lin
-      .map((v) =>
-        Math.round(enc(v) * 255)
-          .toString(16)
-          .padStart(2, "0")
-      )
-      .join("")
-  );
-}
-
-function srgbToLab(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
-    const c = v / 255;
-    return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
-  });
-  const [r, g, b] = ch;
-  const x = (r * 0.4124 + g * 0.3576 + b * 0.1805) / 0.95047;
-  const y = r * 0.2126 + g * 0.7152 + b * 0.0722;
-  const z = (r * 0.0193 + g * 0.1192 + b * 0.9505) / 1.08883;
-  const f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
-  return [116 * f(y) - 16, 500 * (f(x) - f(y)), 200 * (f(y) - f(z))];
-}
-const labDist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
 // ---------- 映射表 ----------
 // 前 5 个是「有直接对应」的锚点；后 3 个（次色/警告/成功）在 shadcn 里没有语义位，
@@ -200,72 +149,6 @@ const FONTS = new Set([
   "Fraunces",
   "Source Serif 4",
 ]);
-
-function hslOf(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  const r = ((n >> 16) & 255) / 255,
-    g = ((n >> 8) & 255) / 255,
-    b = (n & 255) / 255;
-  const max = Math.max(r, g, b),
-    min = Math.min(r, g, b);
-  const l = (max + min) / 2;
-  const d = max - min;
-  if (!d) return [0, 0, l];
-  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-  let h;
-  if (max === r) h = ((g - b) / d) % 6;
-  else if (max === g) h = (b - r) / d + 2;
-  else h = (r - g) / d + 4;
-  h *= 60;
-  if (h < 0) h += 360;
-  return [h, s, l];
-}
-
-/** 有彩色的强调色：饱和度够、不是纯明暗面 */
-const isChromatic = (hex, minSat = 0.35) => {
-  const [, s, l] = hslOf(hex);
-  return s >= minSat && l >= 0.2 && l <= 0.9;
-};
-
-/** 相对亮度（WCAG）：对比度计算与「字亮还是暗」的判断都用它。 */
-function luminance(hex) {
-  if (!/^#[0-9a-f]{6}$/i.test(hex)) return null;
-  const n = parseInt(hex.slice(1), 16);
-  const lin = (v) => {
-    const c = v / 255;
-    return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
-  };
-  return 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
-}
-
-/** WCAG 对比度；任一颜色非法返回 null（不当作 0，也不当作达标）。 */
-function contrastHex(a, b) {
-  const [la, lb] = [luminance(a), luminance(b)];
-  if (la === null || lb === null) return null;
-  const [hi, lo] = la > lb ? [la, lb] : [lb, la];
-  return (hi + 0.05) / (lo + 0.05);
-}
-
-/** hsl → #rrggbb。层序修补要用它：阶梯按 HSL 明度加法，往返必须同单位。 */
-function hslHex(h, s, l) {
-  const c = (1 - Math.abs(2 * l - 1)) * s;
-  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
-  const m = l - c / 2;
-  let r = 0,
-    g = 0,
-    b = 0;
-  if (h < 60) [r, g, b] = [c, x, 0];
-  else if (h < 120) [r, g, b] = [x, c, 0];
-  else if (h < 180) [r, g, b] = [0, c, x];
-  else if (h < 240) [r, g, b] = [0, x, c];
-  else if (h < 300) [r, g, b] = [x, 0, c];
-  else [r, g, b] = [c, 0, x];
-  const enc = (v) =>
-    Math.max(0, Math.min(255, Math.round((v + m) * 255)))
-      .toString(16)
-      .padStart(2, "0");
-  return "#" + enc(r) + enc(g) + enc(b);
-}
 
 /**
  * 面层关系口径。数值与插件 src/12-theme-derive.js 的 DEPTH_LADDER 对齐

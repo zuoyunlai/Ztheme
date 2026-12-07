@@ -14,6 +14,7 @@ import { useIframeThemeInjector } from "@/hooks/use-iframe-theme-injector";
 import { useWebsitePreview } from "@/hooks/use-website-preview";
 import { cn } from "@/lib/utils";
 import { IframeStatus } from "@/types/live-preview-embed";
+import { PREVIEW_SNIPPETS } from "@/utils/preview-snippets";
 import {
   AlertCircle,
   CheckCircle,
@@ -43,93 +44,6 @@ import React, { useEffect, useRef } from "react";
  * The allowCrossOrigin flag must be explicitly set to true to enable
  * external website theming via the embed script.
  */
-
-// 脚本要从本站下发（外部站点引用它才能被本站编辑器的 iframe 协议接管）。
-// NEXT_PUBLIC_ 前缀保证服务端与客户端拿到同一个值，避免 hydration 不一致。
-const SCRIPT_ORIGIN =
-  process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3001";
-const SCRIPT_URL = `${SCRIPT_ORIGIN}/live-preview.min.js`;
-
-// Code snippets for quick installation across common setups
-const HTML_SNIPPET = `<!-- Add inside <head> -->\n<script src="${SCRIPT_URL}"></script>`;
-
-const NEXT_APP_SNIPPET = `// app/layout.tsx\nexport default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
-  return (
-    <html lang="en">
-      <head>
-        <script
-          async
-          crossOrigin="anonymous"
-          src="${SCRIPT_URL}"
-        />
-      </head>
-      <body>{children}</body>
-    </html>
-  )
-}`;
-
-const NEXT_PAGES_SNIPPET = `// pages/_document.tsx\n
-import { Html, Head, Main, NextScript } from 'next/document';
-
-export default function Document() {
-  return (
-    <Html lang="en">
-      <Head>
-        <script
-          async
-          crossOrigin="anonymous"
-          src="${SCRIPT_URL}"
-        />
-      </Head>
-      <body>
-        <Main />
-        <NextScript />
-      </body>
-    </Html>
-  );
-}`;
-
-const VITE_SNIPPET = `<!-- index.html -->\n<!doctype html>
-<html lang="en">
-  <head>
-    <script
-      crossOrigin="anonymous"
-      src="${SCRIPT_URL}"
-    />
-  </head>
-  <body>
-    <!-- ... -->
-  </body>
-</html>`;
-
-const REMIX_SNIPPET = `// app/root.tsx\nimport { Links, Meta, Outlet, Scripts } from "@remix-run/react";
-
-export default function App() {
-  return (
-    <html>
-      <head>
-        <link
-          rel="icon"
-          href="data:image/x-icon;base64,AA"
-        />
-        <Meta />
-        <script
-          crossOrigin="anonymous"
-          src="${SCRIPT_URL}"
-        />
-        <Links />
-      </head>
-      <body>
-        <Outlet />
-        <Scripts />
-      </body>
-    </html>
-  );
-}`;
 
 type DynamicWebsitePreviewContextType = ReturnType<typeof useWebsitePreview> &
   Omit<ReturnType<typeof useIframeThemeInjector>, "ref">;
@@ -390,7 +304,7 @@ function NoWebsitePreviewLoaded() {
             <div className="bg-background scrollbar-thin max-h-76 overflow-y-auto rounded-lg border">
               <TabsContent value="script" className="m-0">
                 <CodeBlock
-                  code={HTML_SNIPPET}
+                  code={PREVIEW_SNIPPETS.html}
                   language="html"
                   className="rounded-none border-none bg-transparent"
                 >
@@ -400,7 +314,7 @@ function NoWebsitePreviewLoaded() {
 
               <TabsContent value="next-app" className="m-0">
                 <CodeBlock
-                  code={NEXT_APP_SNIPPET}
+                  code={PREVIEW_SNIPPETS.nextApp}
                   language="tsx"
                   className="rounded-none border-none bg-transparent"
                 >
@@ -410,7 +324,7 @@ function NoWebsitePreviewLoaded() {
 
               <TabsContent value="next-pages" className="m-0">
                 <CodeBlock
-                  code={NEXT_PAGES_SNIPPET}
+                  code={PREVIEW_SNIPPETS.nextPages}
                   language="tsx"
                   className="rounded-none border-none bg-transparent"
                 >
@@ -420,7 +334,7 @@ function NoWebsitePreviewLoaded() {
 
               <TabsContent value="vite" className="m-0">
                 <CodeBlock
-                  code={VITE_SNIPPET}
+                  code={PREVIEW_SNIPPETS.vite}
                   language="html"
                   className="rounded-none border-none bg-transparent"
                 >
@@ -430,7 +344,7 @@ function NoWebsitePreviewLoaded() {
 
               <TabsContent value="remix" className="m-0">
                 <CodeBlock
-                  code={REMIX_SNIPPET}
+                  code={PREVIEW_SNIPPETS.remix}
                   language="tsx"
                   className="rounded-none border-none bg-transparent"
                 >
