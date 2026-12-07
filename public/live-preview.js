@@ -36,7 +36,7 @@ const DEFAULT_FONT_WEIGHTS = ["400", "500", "600", "700"];
 // 以下三张表与 data/local-fonts.json、lib/cjk-fonts.ts、utils/fonts/plan.ts 同源。
 // 嵌入件不能 import，只能吃字面量；改主站清单后必须同步这里——scripts/check-fonts.ts
 // 会逐项比对，不同步即红（这条门是因为"第 3 份实现悄悄分叉"已经发生过一次）。
-const LOCAL_FAMILIES = ["Inter","JetBrains Mono","Merriweather","Montserrat","Source Serif 4","Fira Code","Lora","DM Sans","Source Code Pro","Space Mono","Libre Baskerville","Outfit","Geist Mono","Open Sans","Geist","Oxanium","Quicksand","Roboto","IBM Plex Mono","Plus Jakarta Sans","Playfair Display","Roboto Mono","Poppins","Ztheme Han","Ztheme Han Serif","Ubuntu Mono"];
+const LOCAL_FAMILIES = ["Inter","JetBrains Mono","Merriweather","Montserrat","Source Serif 4","Fira Code","Lora","DM Sans","Source Code Pro","Space Mono","Libre Baskerville","Outfit","Geist Mono","Open Sans","Geist","Oxanium","Quicksand","Roboto","IBM Plex Mono","Plus Jakarta Sans","Playfair Display","Roboto Mono","Poppins","Ztheme Han","Ztheme Han Serif","Ubuntu Mono","Architects Daughter","Antic"];
 const CJK_CSS = {"LXGW WenKai":"https://registry.npmmirror.com/lxgw-wenkai-webfont/1.7.0/files/style.css"};
 const SYSTEM_FAMILIES = ["Arial","Cambria","Courier New","Georgia","Helvetica","Menlo","Monaco","SFMono-Regular","Times","Times New Roman","Verdana","PingFang SC","Microsoft YaHei","SimSun","Songti SC","FangSong","KaiTi","STSong"];
 

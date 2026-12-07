@@ -6,8 +6,6 @@
     "Abril Fatface",
     "Alfa Slab One",
     "Anonymous Pro",
-    "Antic",
-    "Architects Daughter",
     "Bebas Neue",
     "Bitter",
     "Bungee",
@@ -48,6 +46,8 @@
     "Zhi Mang Xing"
   ],
   "localFamilies": [
+    "Antic",
+    "Architects Daughter",
     "DM Sans",
     "Fira Code",
     "Geist",
