@@ -33,6 +33,15 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        /**
+         * 自托管字体要跨域给嵌入件（public/live-preview.js）使用：woff2 是 CORS 受限
+         * 资源，没有这个头，第三方站点上的嵌入件会静默回退到系统字体。
+         * 资源本身是 OFL 授权的公开字体，不带凭据，放开 `*` 没有额外暴露。
+         */
+        source: "/fonts/:path*",
+        headers: [{ key: "Access-Control-Allow-Origin", value: "*" }],
+      },
+      {
         source: "/:path*",
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },

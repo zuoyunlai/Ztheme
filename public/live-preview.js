@@ -30,10 +30,28 @@ function checkShadcnSupport() {
 };
 
 // ----- FONT LOADING UTILITIES -----
+// 权重并集与主站一致（utils/fonts/plan.ts 的 CANONICAL_WEIGHTS）。
 const DEFAULT_FONT_WEIGHTS = ["400", "500", "600", "700"];
 
-// 主题值来自编辑器（可能被恶意主题/AI 注入）：拼进 <style> 文本前必须挡住
-// 能闭合声明或规则的字符，否则宿主站点会被注入任意 CSS。
+// 以下三张表与 data/local-fonts.json、lib/cjk-fonts.ts、utils/fonts/plan.ts 同源。
+// 嵌入件不能 import，只能吃字面量；改主站清单后必须同步这里——scripts/check-fonts.ts
+// 会逐项比对，不同步即红（这条门是因为"第 3 份实现悄悄分叉"已经发生过一次）。
+const LOCAL_FAMILIES = ["Inter","JetBrains Mono","Merriweather","Montserrat","Source Serif 4","Fira Code","Lora","DM Sans","Source Code Pro","Space Mono","Libre Baskerville","Outfit","Geist Mono","Open Sans","Geist","Oxanium","Quicksand","Roboto","IBM Plex Mono","Plus Jakarta Sans","Playfair Display","Roboto Mono","Poppins","Ztheme Han","Ztheme Han Serif","Ubuntu Mono"];
+const CJK_CSS = {"LXGW WenKai":"https://registry.npmmirror.com/lxgw-wenkai-webfont/1.7.0/files/style.css"};
+const SYSTEM_FAMILIES = ["Arial","Cambria","Courier New","Georgia","Helvetica","Menlo","Monaco","SFMono-Regular","Times","Times New Roman","Verdana","PingFang SC","Microsoft YaHei","SimSun","Songti SC","FangSong","KaiTi","STSong"];
+
+// 自托管字体的绝对地址：嵌入件跑在第三方站点，fonts 相对自己的源。
+const SCRIPT_ORIGIN = (function () {
+  try {
+    const src = document.currentScript && document.currentScript.src;
+    return src ? new URL(src).origin : "";
+  } catch (error) {
+    return "";
+  }
+})();
+
+/** 主题值来自编辑器（可能被恶意主题/AI 注入）：拼进 <style> 文本前必须挡住
+ * 能闭合声明或规则的字符，否则宿主站点会被注入任意 CSS。 */
 function isSafeCssValue(value) {
   return (
     typeof value === "string" &&
@@ -50,31 +68,47 @@ function extractFontFamily(fontFamilyValue) {
   if (!fontFamilyValue) return null;
   const firstFont = fontFamilyValue.split(",")[0].trim();
   const cleanFont = firstFont.replace(/['"]/g, "");
-  const systemFonts = [
-    "ui-sans-serif", "ui-serif", "ui-monospace", "system-ui",
-    "sans-serif", "serif", "monospace", "cursive", "fantasy"
+  const generic = [
+    "ui-sans-serif", "ui-serif", "ui-monospace", "ui-rounded", "system-ui",
+    "sans-serif", "serif", "monospace", "cursive", "fantasy", "emoji", "math", "fangsong"
   ];
-  if (systemFonts.includes(cleanFont.toLowerCase())) return null;
+  if (generic.includes(cleanFont.toLowerCase())) return null;
   return cleanFont;
 }
 
-function buildFontCssUrl(family, weights) {
-  weights = weights || DEFAULT_FONT_WEIGHTS;
-  const encodedFamily = encodeURIComponent(family);
-  const weightsParam = weights.join(";"); 
-  return `https://fonts.googleapis.com/css2?family=${encodedFamily}:wght@${weightsParam}&display=swap`;
+function buildFontCssUrl(family) {
+  return "https://fonts.googleapis.com/css2?family=" + encodeURIComponent(family) +
+    ":wght@" + DEFAULT_FONT_WEIGHTS.join(";") + "&display=swap";
 }
 
-function loadGoogleFont(family, weights) {
-  weights = weights || DEFAULT_FONT_WEIGHTS;
-  const href = buildFontCssUrl(family, weights);
-  const existing = document.querySelector(`link[href="${href}"]`);
-  if (existing) return;
-
+function injectFontStylesheet(href, key) {
+  const links = document.head.querySelectorAll("link[data-font-href]");
+  for (let i = 0; i < links.length; i += 1) {
+    if (links[i].getAttribute("data-font-href") === key) return;
+  }
   const link = document.createElement("link");
   link.rel = "stylesheet";
   link.href = href;
+  link.setAttribute("data-font-href", key);
   document.head.appendChild(link);
+}
+
+function loadGoogleFont(family) {
+  if (!family) return;
+  if (SYSTEM_FAMILIES.indexOf(family) >= 0) return;
+  if (LOCAL_FAMILIES.indexOf(family) >= 0) {
+    // 自托管：直接吃主站那份样式表（带 CORS），跨域 @font-face 的 src 相对样式表自身解析。
+    if (SCRIPT_ORIGIN) {
+      injectFontStylesheet(SCRIPT_ORIGIN + "/fonts/local-fonts.css", "local");
+    }
+    return;
+  }
+  const cjkHref = CJK_CSS[family];
+  if (cjkHref) {
+    injectFontStylesheet(cjkHref, "cjk:" + family);
+    return;
+  }
+  injectFontStylesheet(buildFontCssUrl(family), "google:" + family);
 }
 
 function overrideFontClasses(root, fonts) {
@@ -196,7 +230,7 @@ function loadThemeFonts(root, themeStyles) {
      Object.entries(currentFonts).forEach(([_type, fontValue]) => {
       const fontFamily = extractFontFamily(fontValue);
       if (fontFamily) {
-        loadGoogleFont(fontFamily, DEFAULT_FONT_WEIGHTS);
+        loadGoogleFont(fontFamily);
       }
     });    
 
