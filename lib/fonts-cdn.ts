@@ -22,7 +22,9 @@ type LocalFontManifest = {
 export const LOCAL_FONT_CSS = "/fonts/local-fonts.css";
 
 const LOCAL_FAMILIES = new Set(
-  Object.keys((localFontsJson as LocalFontManifest).families ?? {})
+  Object.keys((localFontsJson as LocalFontManifest).families ?? {}).map((name) =>
+    name.toLowerCase()
+  )
 );
 
 /** 自托管家族清单（顺序与清单文件一致；投递方案与门禁共用）。 */
@@ -32,7 +34,7 @@ export const LOCAL_FAMILY_LIST: readonly string[] = Object.freeze(
 
 /** 该家族是否已本地托管（大小写不敏感）。 */
 export function isLocallyHosted(family: string): boolean {
-  return LOCAL_FAMILIES.has(family.trim());
+  return LOCAL_FAMILIES.has(family.trim().toLowerCase());
 }
 
 export function buildFontCssUrl(family: string, weights: string[] = ["400"]): string {

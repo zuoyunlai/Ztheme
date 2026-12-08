@@ -1,4 +1,4 @@
-import { useCallback, useEffect, MouseEvent } from "react";
+import { useCallback, useEffect, useMemo, MouseEvent } from "react";
 import { debounce } from "../../utils/debounce";
 import { findThemeClasses } from "../../lib/inspector/theme-class-finder";
 
@@ -17,28 +17,29 @@ export const useInspectorMouseEvents = ({
   updateInspectorState,
   clearInspectorState,
 }: UseInspectorMouseEventsProps) => {
-  const debouncedInspectorUpdate = useCallback(
-    debounce((target: HTMLElement) => {
-      const rootElement = rootRef.current;
-      if (!rootElement) return;
+  const debouncedInspectorUpdate = useMemo(
+    () =>
+      debounce((target: HTMLElement) => {
+        const rootElement = rootRef.current;
+        if (!rootElement) return;
 
-      if (!rootElement.contains(target) || target === rootElement) return;
+        if (!rootElement.contains(target) || target === rootElement) return;
 
-      const result = findThemeClasses(target, rootElement);
+        const result = findThemeClasses(target, rootElement);
 
-      if (result) {
-        if (lastElementRef.current === result.element) {
+        if (result) {
+          if (lastElementRef.current === result.element) {
+            return;
+          }
+
+          lastElementRef.current = result.element;
+          const rect = result.element.getBoundingClientRect();
+          updateInspectorState(rect, result.matches);
           return;
         }
 
-        lastElementRef.current = result.element;
-        const rect = result.element.getBoundingClientRect();
-        updateInspectorState(rect, result.matches);
-        return;
-      }
-
-      clearInspectorState();
-    }, 20),
+        clearInspectorState();
+      }, 20),
     [rootRef, lastElementRef, updateInspectorState, clearInspectorState]
   );
 

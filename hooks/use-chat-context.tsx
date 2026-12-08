@@ -87,7 +87,7 @@ export function ChatProvider({
       console.log("----- ✅ Updating Stored Messages -----");
       setStoredMessages(chat.messages);
     }
-  }, [chat.status, chat.messages]);
+  }, [chat.status, chat.messages, setStoredMessages]);
 
   useEffect(() => {
     if (!hasStoreHydrated || hasInitializedRef.current) return;
@@ -98,7 +98,7 @@ export function ChatProvider({
     }
 
     hasInitializedRef.current = true;
-  }, [hasStoreHydrated, storedMessages]);
+  }, [hasStoreHydrated, storedMessages, chat]);
 
   useEffect(() => {
     if (!autoStartPendingPrompt || !hasStoreHydrated) return;

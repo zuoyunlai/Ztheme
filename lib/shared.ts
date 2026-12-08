@@ -2,13 +2,21 @@ import { UnauthorizedError, ValidationError } from "@/types/errors";
 import { auth } from "@/lib/auth";
 import * as Sentry from "@sentry/nextjs";
 import { headers } from "next/headers";
-import { NextRequest } from "next/server";
 import { User } from "better-auth";
 
-export async function getCurrentUserId(req?: NextRequest): Promise<string> {
-  const session = await auth.api.getSession({
+/**
+ * 读取当前会话的唯一入口：路由、页面与 action 都从这里取，不要各自
+ * `auth.api.getSession({ headers: … })`——否则 headers 的取法一处分叉，
+ * 登录态就会按入口不同而不同。
+ */
+export async function getCurrentSession(req?: Request) {
+  return auth.api.getSession({
     headers: req?.headers ?? (await headers()),
   });
+}
+
+export async function getCurrentUserId(req?: Request): Promise<string> {
+  const session = await getCurrentSession(req);
 
   if (!session?.user?.id) {
     throw new UnauthorizedError();
@@ -17,10 +25,8 @@ export async function getCurrentUserId(req?: NextRequest): Promise<string> {
   return session.user.id;
 }
 
-export async function getCurrentUser(req?: NextRequest): Promise<User> {
-  const session = await auth.api.getSession({
-    headers: req?.headers ?? (await headers()),
-  });
+export async function getCurrentUser(req?: Request): Promise<User> {
+  const session = await getCurrentSession(req);
 
   if (!session) {
     throw new UnauthorizedError();

@@ -59,7 +59,7 @@ export function useAIChatForm() {
         });
       });
     }
-  }, [imagesDraft]);
+  }, [imagesDraft, dispatch]);
 
   const {
     fileInputRef,

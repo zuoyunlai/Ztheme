@@ -28,7 +28,7 @@ export function AvatarEditor({ image, fallbackName, onChanged }: AvatarEditorPro
 
       const response = await fetch("/api/account/avatar", { method: "POST", body: form });
       const data = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(data?.error ?? "上传失败，请稍后再试");
+      if (!response.ok) throw new Error(data?.message ?? "上传失败，请稍后再试");
 
       toast({ title: "头像已更新" });
       onChanged();

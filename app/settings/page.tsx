@@ -1,11 +1,8 @@
-import { auth } from "@/lib/auth";
-import { headers } from "next/headers";
+import { getCurrentSession } from "@/lib/shared";
 import { redirect } from "next/navigation";
 
 export default async function SettingsIndex() {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const session = await getCurrentSession();
 
   if (!session) redirect("/editor/theme");
 

@@ -6,6 +6,8 @@ import {
   saveAvatar,
 } from "@/lib/avatar-storage";
 import { auth } from "@/lib/auth";
+import { jsonError } from "@/lib/error-response";
+import { getCurrentSession } from "@/lib/shared";
 import { getUserImage } from "@/lib/user-service";
 import { rateLimit } from "@/lib/rate-limit";
 import { NextResponse } from "next/server";
@@ -41,9 +43,9 @@ async function currentImage(userId: string) {
 }
 
 export async function POST(request: Request) {
-  const session = await auth.api.getSession({ headers: request.headers });
+  const session = await getCurrentSession(request);
   if (!session?.user) {
-    return NextResponse.json({ error: "请先登录" }, { status: 401 });
+    return jsonError("UNAUTHORIZED", "请先登录", undefined, 401);
   }
 
   // 头像上传是写盘操作：每用户每分钟最多 10 次，避免重复上传/并发孤儿刷盘。
@@ -52,33 +54,32 @@ export async function POST(request: Request) {
     windowSeconds: 60,
   });
   if (!limited.success) {
-    return NextResponse.json(
-      { error: "头像上传过于频繁，请稍后再试" },
-      { status: 429, headers: { "Retry-After": "60" } }
-    );
+    const response = jsonError("RATE_LIMITED", "头像上传过于频繁，请稍后再试", undefined, 429);
+    response.headers.set("Retry-After", "60");
+    return response;
   }
 
   const lengthCheck = checkAvatarUploadLength(request.headers.get("content-length"));
   if (lengthCheck === "missing") {
-    return NextResponse.json({ error: "缺少 Content-Length，请使用普通表单上传" }, { status: 411 });
+    return jsonError("VALIDATION_ERROR", "缺少 Content-Length，请使用普通表单上传", undefined, 411);
   }
   if (lengthCheck === "too_large") {
-    return NextResponse.json({ error: "请求体过大" }, { status: 413 });
+    return jsonError("VALIDATION_ERROR", "请求体过大", undefined, 413);
   }
 
   const form = await request.formData().catch(() => null);
   const file = form?.get("avatar");
   if (!(file instanceof File)) {
-    return NextResponse.json({ error: "缺少头像文件" }, { status: 400 });
+    return jsonError("VALIDATION_ERROR", "缺少头像文件", undefined, 400);
   }
 
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (bytes.length > MAX_AVATAR_BYTES) {
-    return NextResponse.json({ error: "头像不能超过 256KB" }, { status: 413 });
+    return jsonError("VALIDATION_ERROR", "头像不能超过 256KB", undefined, 413);
   }
   const mime = detectAvatarMime(bytes);
   if (!mime) {
-    return NextResponse.json({ error: "只支持 WebP / JPEG 图片" }, { status: 415 });
+    return jsonError("VALIDATION_ERROR", "只支持 WebP / JPEG 图片", undefined, 415);
   }
 
   // userId 只来自 session；旧 URL 先读出来，等新头像生效后再删
@@ -105,9 +106,9 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const session = await auth.api.getSession({ headers: request.headers });
+  const session = await getCurrentSession(request);
   if (!session?.user) {
-    return NextResponse.json({ error: "请先登录" }, { status: 401 });
+    return jsonError("UNAUTHORIZED", "请先登录", undefined, 401);
   }
 
   const previous = await currentImage(session.user.id);

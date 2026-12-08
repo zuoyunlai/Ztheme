@@ -4,17 +4,14 @@ import { describeVerification } from "@/utils/verification-summary";
 import { verifyTheme } from "@/utils/theme-verified";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { auth } from "@/lib/auth";
+import { getCurrentSession } from "@/lib/shared";
 import { Palette, Plus } from "lucide-react";
-import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { SettingsHeader } from "../components/settings-header";
 
 export default async function ThemesPage() {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const session = await getCurrentSession();
 
   if (!session) redirect("/editor/theme");
 

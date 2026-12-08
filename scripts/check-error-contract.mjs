@@ -50,9 +50,6 @@ const LEGACY_BARE_ERRORS = new Map([
   ["app/r/themes/[id]/rules/route.ts", 1],
   ["app/r/themes/[id]/tokens/route.ts", 1],
   ["app/r/themes/[id]/tokens.flat/route.ts", 1],
-  // 头像与字体代理：客户端按 { error } 展示文案，暂无外部 agent 消费。
-  ["app/api/account/avatar/route.ts", 8],
-  ["app/api/google-fonts/route.ts", 1],
 ]);
 
 /** 客户端只能拿到序列化后的错误：instanceof 永远不成立，名称是唯一线索。 */

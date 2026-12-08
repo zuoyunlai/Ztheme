@@ -95,8 +95,17 @@ test("avatar handler：鉴权、长度/格式/体积门禁、落盘与旧文件�
   const gates = await signUp("avatar-gates@example.com");
   const owner = await signUp("avatar-owner@example.com");
 
-  // 1) 未登录：上传与移除都 401，且不写任何文件
-  assert.equal((await POST(uploadRequest(null, WEBP_BYTES))).status, 401);
+  // 1) 未登录：上传与移除都 401，且不写任何文件；错误体走统一结构
+  const unauthenticated = await POST(uploadRequest(null, WEBP_BYTES));
+  assert.equal(unauthenticated.status, 401);
+  const unauthenticatedBody = (await unauthenticated.json()) as {
+    code?: string;
+    message?: string;
+    error?: unknown;
+  };
+  assert.equal(unauthenticatedBody.code, "UNAUTHORIZED");
+  assert.equal(unauthenticatedBody.message, "请先登录");
+  assert.equal(unauthenticatedBody.error, undefined);
   assert.equal((await DELETE(deleteRequest(null))).status, 401);
 
   // 2) 上传门禁：缺 Content-Length → 411；请求体超 1MB → 413
@@ -108,10 +117,13 @@ test("avatar handler：鉴权、长度/格式/体积门禁、落盘与旧文件�
 
   // 3) 缺文件 → 400；非 WebP/JPEG → 415；文件超 256KB → 413
   assert.equal((await POST(emptyUploadRequest(gates.cookie))).status, 400);
-  assert.equal(
-    (await POST(uploadRequest(gates.cookie, PNG_BYTES, { fileName: "a.png", mime: "image/png" }))).status,
-    415
+  const unsupported = await POST(
+    uploadRequest(gates.cookie, PNG_BYTES, { fileName: "a.png", mime: "image/png" })
   );
+  assert.equal(unsupported.status, 415);
+  const unsupportedBody = (await unsupported.json()) as { code?: string; message?: string };
+  assert.equal(unsupportedBody.code, "VALIDATION_ERROR");
+  assert.equal(unsupportedBody.message, "只支持 WebP / JPEG 图片");
   const oversize = new Uint8Array(300 * 1024);
   oversize.set(WEBP_BYTES.subarray(0, 12));
   assert.equal(

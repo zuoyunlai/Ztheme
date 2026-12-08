@@ -10,13 +10,12 @@ import {
   APCA_MIN_LC_BODY,
   type ApcaFinding,
   type ContrastPair,
-  type MinLcResolver,
 } from "./contrast-apca";
 
 export const APCA_CONFIG = PRESET_CHECKS.apca ?? {};
 
 /** 按 pairRoles → roles 解析某个配对（形如 "primary-foreground/primary"）的 Lc 门槛。 */
-export const minLcForPair: MinLcResolver = (pairKey: string): number => {
+export const minLcForPair: (pairKey: string) => number = (pairKey: string): number => {
   const roleId = APCA_CONFIG.pairRoles?.[pairKey];
   const role = (APCA_CONFIG.roles ?? []).find((r) => r.id === roleId);
   return role?.minLc ?? APCA_CONFIG.minLc ?? APCA_MIN_LC_BODY;

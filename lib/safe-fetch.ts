@@ -53,20 +53,72 @@ const PRIVATE_V6_PREFIXES = [
   "2002:", // 2002::/16 6to4
   "2001:0:", // 2001:0000::/32 Teredo
   "64:ff9b:", // 64:ff9b::/96 NAT64
-  "::ffff:", // IPv4-mapped（在下面递归处理）
 ];
+
+/** 展开 IPv6（支持 `::` 压缩与末尾内嵌点分 IPv4）；无法解析返回 null。 */
+function expandIpv6(value: string): number[] | null {
+  const [head, tail, extra] = value.split("::");
+  if (extra !== undefined) return null;
+
+  const parse = (part: string): number[] | null => {
+    if (part === "") return [];
+    const groups: number[] = [];
+    for (const group of part.split(":")) {
+      if (group.includes(".")) {
+        const octets = group.split(".").map(Number);
+        if (octets.length !== 4 || octets.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) {
+          return null;
+        }
+        groups.push((octets[0]! << 8) | octets[1]!, (octets[2]! << 8) | octets[3]!);
+      } else {
+        if (!/^[0-9a-f]{1,4}$/.test(group)) return null;
+        groups.push(parseInt(group, 16));
+      }
+    }
+    return groups;
+  };
+
+  const left = parse(head ?? "");
+  const right = tail === undefined ? [] : parse(tail);
+  if (!left || !right) return null;
+  if (tail === undefined) return left.length === 8 ? left : null;
+
+  const zeros = 8 - left.length - right.length;
+  if (zeros < 1) return null;
+  return [...left, ...Array.from({ length: zeros }, () => 0), ...right];
+}
+
+/** IPv4-mapped / IPv4-compatible 地址里内嵌的点分 IPv4；不是这类地址返回 null。 */
+function embeddedIpv4(groups: number[]): string | null {
+  const mapped = groups.slice(0, 5).every((n) => n === 0) && groups[5] === 0xffff;
+  const compatible = groups.slice(0, 6).every((n) => n === 0);
+  if (!mapped && !compatible) return null;
+  const high = groups[6]!;
+  const low = groups[7]!;
+  return [high >> 8, high & 0xff, low >> 8, low & 0xff].join(".");
+}
 
 export function isPrivateIp(ip: string): boolean {
   if (ip.includes(":")) {
     const value = ip.toLowerCase();
-    if (value.startsWith("::ffff:")) return isPrivateIp(value.slice("::ffff:".length));
+    // 先展开再判断：`::ffff:7f00:1` 这种十六进制写法的 IPv4-mapped
+    // 地址与 `::ffff:127.0.0.1` 等价，只看字符串前缀会把它当成公网。
+    const groups = expandIpv6(value);
+    if (!groups) return true; // 无法解析的 IPv6 一律不放行（fail closed）
+    const v4 = embeddedIpv4(groups);
+    if (v4) return PRIVATE_V4.some((pattern) => pattern.test(v4));
     return PRIVATE_V6_PREFIXES.some((prefix) => value.startsWith(prefix));
   }
   return PRIVATE_V4.some((pattern) => pattern.test(ip));
 }
 
 export function isBlockedHostname(hostname: string): boolean {
-  const host = hostname.toLowerCase().replace(/\.$/, "");
+  // WHATWG URL 会把 IPv6 字面量带方括号交给 hostname（如 `[::1]`），
+  // 不去掉的话 net.isIP 判定为 0，等于跳过私网检查。
+  const host = hostname
+    .toLowerCase()
+    .replace(/\.$/, "")
+    .replace(/^\[|\]$/g, "");
   if (!host) return true;
   if (host === "localhost" || host.endsWith(".localhost")) return true;
   if (host.endsWith(".local") || host.endsWith(".internal")) return true;

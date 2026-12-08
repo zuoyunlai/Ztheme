@@ -2,6 +2,12 @@ name: PR audit
 
 on: pull_request
 
+# 快速连续推送时取消上一轮审计：否则旧提交的扫描结果会晚到，
+# 在同一个 PR 上叠加过时的评论。
+concurrency:
+  group: pr-audit-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   design:
     permissions:

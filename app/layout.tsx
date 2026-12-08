@@ -70,6 +70,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* 本地自托管字体（空清单时无 @font-face，纯占位） */}
         <link rel="stylesheet" href={LOCAL_FONT_CSS} />
         {/* 站内中文子集（Ztheme Han）：覆盖界面与预设名用到的字形，子集外回退系统中文栈 */}
+        {/* eslint-disable-next-line @next/next/no-css-tags -- public/ 下的生成文件，不能按模块 import */}
         <link rel="stylesheet" href="/fonts/zh-fonts.css" />
 
         {/* 未自托管家族按需走 CDN：preconnect 提前握手，链接由 ThemeScript /

@@ -69,6 +69,13 @@ test("SSRF 网段表覆盖云元数据、保留段与 IPv6 特殊地址", () => 
     "64:ff9b::1.2.3.4",
     "::ffff:127.0.0.1",
     "::ffff:10.0.0.1",
+    // IPv4-mapped 的十六进制写法：只看字符串前缀会漏
+    "::ffff:7f00:1",
+    "::ffff:a00:1",
+    "0:0:0:0:0:ffff:7f00:1",
+    "0:0:0:0:0:ffff:127.0.0.1",
+    // IPv4-compatible（已废弃，但操作系统仍按 v4 建连）
+    "::127.0.0.1",
   ];
   for (const ip of blocked) {
     assert.equal(isPrivateIp(ip), true, ip);
@@ -81,9 +88,38 @@ test("SSRF 网段表覆盖云元数据、保留段与 IPv6 特殊地址", () => 
     "93.184.216.34",
     "2606:4700:4700::1111",
     "2001:4860:4860::8888",
+    // 公网 IPv4-mapped 不应被误伤（点分与十六进制两种写法）
+    "::ffff:8.8.8.8",
+    "::ffff:808:808",
   ]) {
     assert.equal(isPrivateIp(ip), false, ip);
   }
+});
+
+/**
+ * 审计报告 20261207 的待核实项：`::ffff:7f00:1` 与 `::ffff:127.0.0.1`
+ * 是同一条地址，旧实现去掉 `::ffff:` 后拿到 `7f00:1`，按 IPv6 前缀匹配
+ * 判定为公网——攻击者控制 DNS 返回这条 AAAA 就能打到回环。
+ */
+test("IPv4-mapped 的十六进制写法与点分写法判定一致", () => {
+  const pairs: Array<[string, string]> = [
+    ["::ffff:7f00:1", "::ffff:127.0.0.1"],
+    ["::ffff:a00:1", "::ffff:10.0.0.1"],
+    ["::ffff:c0a8:101", "::ffff:192.168.1.1"],
+    ["0:0:0:0:0:ffff:7f00:1", "::ffff:127.0.0.1"],
+    ["::ffff:808:808", "::ffff:8.8.8.8"],
+  ];
+  for (const [hex, dotted] of pairs) {
+    assert.equal(isPrivateIp(hex), isPrivateIp(dotted), `${hex} vs ${dotted}`);
+  }
+  assert.equal(isPrivateIp("::ffff:7f00:1"), true);
+  assert.equal(isPrivateIp("::ffff:808:808"), false);
+});
+
+test("带方括号的 IPv6 字面量主机名也要判私网", () => {
+  assert.equal(isBlockedHostname("[::1]"), true);
+  assert.equal(isBlockedHostname("[::ffff:7f00:1]"), true);
+  assert.equal(isBlockedHostname("[2606:4700:4700::1111]"), false);
 });
 
 test("从 CSS 提取变量、颜色与字体，并按出现频率排序", () => {
