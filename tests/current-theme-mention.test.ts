@@ -1,6 +1,19 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import {
+  CURRENT_THEME_MENTION_ID,
+  CURRENT_THEME_MENTION_LABEL,
+} from "../utils/ai/current-theme-mention";
+
+test("当前主题提及的 id 与 label 是持久化契约，改名会破坏回读", () => {
+  assert.equal(CURRENT_THEME_MENTION_ID, "editor:current-changes");
+  assert.equal(CURRENT_THEME_MENTION_LABEL, "当前主题");
+  // content 里的 `@<label>` 依赖 label 可被原样匹配：不含 @ 与首尾空白
+  assert.equal(CURRENT_THEME_MENTION_LABEL.trim(), CURRENT_THEME_MENTION_LABEL);
+  assert.ok(!CURRENT_THEME_MENTION_LABEL.includes("@"));
+});
+
 test("变体提示里的当前主题提及必须与 content 中的 @ 引用同名", async () => {
   const { createCurrentThemePrompt } = await import("../utils/ai/ai-prompt");
 
