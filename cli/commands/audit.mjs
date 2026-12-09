@@ -288,12 +288,14 @@ const explainFindings = async (result) => {
 
   const data = await res.json().catch(() => null);
   if (!res.ok) {
-    const reason =
-      res.status === 401
-        ? "令牌无效或已过期"
-        : res.status === 402 || res.status === 429
-          ? "额度不足或请求过于频繁"
-          : data?.message;
+    let reason;
+    if (res.status === 401) {
+      reason = "令牌无效或已过期";
+    } else if (res.status === 402 || res.status === 429) {
+      reason = "额度不足或请求过于频繁";
+    } else {
+      reason = data?.message;
+    }
     failWith("解释请求失败 " + res.status + (reason ? "：" + reason : ""));
   }
 

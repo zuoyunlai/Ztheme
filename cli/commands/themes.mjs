@@ -49,11 +49,10 @@ export const addTheme = async () => {
     let action;
     if (bIdx >= 0 && eIdx > bIdx) {
       const after = raw.slice(eIdx + end.length);
-      const rest = after.startsWith("\r\n")
-        ? after.slice(2)
-        : after.startsWith("\n")
-          ? after.slice(1)
-          : after;
+      let rest;
+      if (after.startsWith("\r\n")) rest = after.slice(2);
+      else if (after.startsWith("\n")) rest = after.slice(1);
+      else rest = after;
       next = raw.slice(0, bIdx) + marker + rest;
       action = "replace";
     } else {

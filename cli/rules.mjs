@@ -54,24 +54,22 @@ const splitValues = (value) =>
     .filter(Boolean);
 
 /** 多值（如 `7px_8px`）取最大；任一值判不了就整体判不了。 */
-export function radiusRemOf(value) {
+function maxOfParts(value, convert) {
   let max = null;
   for (const part of splitValues(value)) {
-    const rem = remOf(part);
-    if (rem === null) return null;
-    if (max === null || rem > max) max = rem;
+    const result = convert(part);
+    if (result === null) return null;
+    if (max === null || result > max) max = result;
   }
   return max;
 }
 
+export function radiusRemOf(value) {
+  return maxOfParts(value, remOf);
+}
+
 export function spacingPxOf(value) {
-  let max = null;
-  for (const part of splitValues(value)) {
-    const px = pxOf(part);
-    if (px === null) return null;
-    if (max === null || px > max) max = px;
-  }
-  return max;
+  return maxOfParts(value, pxOf);
 }
 
 /** 越界时建议「允许范围内最大的那一档」，拼回原前缀（rounded-t → rounded-t-lg）。 */
