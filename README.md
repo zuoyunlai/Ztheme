@@ -48,12 +48,12 @@ npm run check:verified  # 校验已发布 verified.json 与现算结论一致
 
 ```bash
 # 挑主题、落进项目
-npx ztheme-cli@0.0.15 list
-npx ztheme-cli@0.0.15 init modern-minimal --dir .
-npx ztheme-cli@0.0.15 check --file app/globals.css --rules modern-minimal --strict
+npx ztheme-cli@0.0.16 list
+npx ztheme-cli@0.0.16 init modern-minimal --dir .
+npx ztheme-cli@0.0.16 check --file app/globals.css --rules modern-minimal --strict
 
 # 扫描组件里的硬编码颜色 / 任意尺寸
-npx ztheme-cli@0.0.15 audit . --json
+npx ztheme-cli@0.0.16 audit . --json
 ```
 
 CLI 默认连接 `http://localhost:3001`，用 `ZTHEME_BASE` 指向自托管实例。完整用法见 [cli/README.md](cli/README.md)。

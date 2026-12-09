@@ -4,7 +4,7 @@
 > CLI 是本仓原创代码，与 upstream tweakcn 无关。
 
 不依赖 shadcn 的主题 CLI。只走 HTTP，不需要 shadcn CLI、不需要 MCP、不需要登录。
-当前版本 **0.0.15**（`npm i -g ztheme-cli` 或 `npx ztheme-cli@0.0.15` 都行，下文统一写 `ztheme`）。
+当前版本 **0.0.16**（`npm i -g ztheme-cli` 或 `npx ztheme-cli@0.0.16` 都行，下文统一写 `ztheme`）。
 
 ## 前提：告诉它站点在哪
 
@@ -137,7 +137,7 @@ ztheme upgrade --pr --write    # 建分支 ztheme/upgrade-<slug>、重写 ztheme
 ## 7. CI 里最小接入
 
 ```yaml
-- run: npx ztheme-cli@0.0.15 check --file app/globals.css --rules 你的主题 --strict
+- run: npx ztheme-cli@0.0.16 check --file app/globals.css --rules 你的主题 --strict
   env:
     ZTHEME_BASE: https://你的生产站点
 ```
@@ -301,6 +301,18 @@ error / 超过 `--max-warnings`；`2` audit 的参数、配置或扫描错误，
 - **数据面与站点同一套**：`/r/themes/<slug>` 的 `cssVars` 就是站点门禁校验过的产物
 
 ## 变更记录
+
+### 0.0.16
+
+- 新增 `ztheme verify`：先拉 `/r/themes/<slug>/verified` 的发布结论，再把该主题令牌
+  POST `/r/check` 本地复算，一致才算 PASS——只拉不复算等于信任声明，只复算不拉
+  等于没验证契约。`--allow-missing` / `--allow-unknown` 必须显式声明，拼错参数不静默忽略。
+- `ztheme check --a11y <slug>`：接入站点真机无障碍基线（亮/暗节点数与规则 id）；
+  `--strict` 下「未审计」与「有失败节点」都算失败。
+- `/r/check` 新增 `byTier`（文本/控件分桶）与 `advisory` 字段透传，旧站点缺字段时按未提供处理。
+- 修正：支持 `--name=value` 形式；`--rules` 请求而站点缺 `assertionResults` 时 fail closed；
+  `audit --theme` 离线只关闭建议；所有 `fetch` 加 10s 超时；补路径包含、slug 白名单
+  与 lock 目录逐文件比对保护。
 
 ### 0.0.15
 
