@@ -86,6 +86,19 @@ function parseAlpha(parts) {
   return alpha <= 1 ? alpha : alpha / 100;
 }
 
+/** 拆分 3 个通道并按「不透明」校验 alpha；不合格返回 null。 */
+function splitChannels(body, alphaParts) {
+  const tokens = body
+    .trim()
+    .split(/[\s,]+/)
+    .map((token) => token.trim())
+    .filter(Boolean);
+  if (tokens.length !== 3) return null;
+  const alpha = parseAlpha(alphaParts);
+  if (alpha === null || alpha < 1) return null;
+  return tokens;
+}
+
 /** @returns {Oklab | null} */
 function parseHex(raw) {
   const match = /^#([0-9a-f]{3,8})$/i.exec(raw);
@@ -114,15 +127,8 @@ function parseRgb(raw) {
   if (!match) return null;
 
   const [body, ...alphaParts] = match[1].split("/");
-  const tokens = body
-    .trim()
-    .split(/[\s,]+/)
-    .map((token) => token.trim())
-    .filter(Boolean);
-  if (tokens.length !== 3) return null;
-
-  const alpha = parseAlpha(alphaParts.length ? alphaParts : []);
-  if (alpha === null || alpha < 1) return null;
+  const tokens = splitChannels(body, alphaParts);
+  if (!tokens) return null;
 
   const channels = tokens.map((token) => {
     if (token.endsWith("%")) {
@@ -144,15 +150,8 @@ function parseHsl(raw) {
   if (!match) return null;
 
   const [body, ...alphaParts] = match[1].split("/");
-  const tokens = body
-    .trim()
-    .split(/[\s,]+/)
-    .map((token) => token.trim())
-    .filter(Boolean);
-  if (tokens.length !== 3) return null;
-
-  const alpha = parseAlpha(alphaParts.length ? alphaParts : []);
-  if (alpha === null || alpha < 1) return null;
+  const tokens = splitChannels(body, alphaParts);
+  if (!tokens) return null;
 
   const hue = Number(tokens[0].replace(/deg$/i, ""));
   const saturation = parseNumber(tokens[1]);
@@ -169,15 +168,8 @@ function parseOklch(raw) {
   if (!match) return null;
 
   const [body, ...alphaParts] = match[1].split("/");
-  const tokens = body
-    .trim()
-    .split(/[\s,]+/)
-    .map((token) => token.trim())
-    .filter(Boolean);
-  if (tokens.length !== 3) return null;
-
-  const alpha = parseAlpha(alphaParts.length ? alphaParts : []);
-  if (alpha === null || alpha < 1) return null;
+  const tokens = splitChannels(body, alphaParts);
+  if (!tokens) return null;
 
   const lightness = parseNumber(tokens[0]);
   const chroma = parseNumber(tokens[1]);

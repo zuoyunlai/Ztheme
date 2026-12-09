@@ -20,7 +20,7 @@ import { initTheme } from "./commands/init.mjs";
 import { addTheme, listThemes, showTheme } from "./commands/themes.mjs";
 import { upgradeTheme } from "./commands/upgrade.mjs";
 import { verifyThemeCommand } from "./commands/verify.mjs";
-import { BASE, argv, cmd, die, flags } from "./runtime.mjs";
+import { BASE, argv, cmd, die, failWith, flags } from "./runtime.mjs";
 
 // 参数白名单：拼写错误的 flag 不能被静默忽略，否则 CI 里 --strcit 也能退出 0。
 const BOOL_FLAGS = new Set([
@@ -41,11 +41,6 @@ const COMMAND_FLAGS = {
   show: [],
 };
 
-const usageError = (msg) => {
-  console.error("[ztheme] " + msg);
-  process.exit(2);
-};
-
 for (let i = 0; i < argv.length; i += 1) {
   const arg = argv[i];
   if (!arg.startsWith("--")) continue;
@@ -53,13 +48,13 @@ for (let i = 0; i < argv.length; i += 1) {
   if (name === "help") continue;
   const takesValue = VALUE_FLAGS.has(name);
   if (!takesValue && !BOOL_FLAGS.has(name) && !OPTIONAL_VALUE_FLAGS.has(name)) {
-    usageError("未知参数 --" + name);
+    failWith("未知参数 --" + name, 2);
   }
   const allowed = COMMAND_FLAGS[cmd];
-  if (allowed && !allowed.includes(name)) usageError("命令 " + cmd + " 不支持参数 --" + name);
+  if (allowed && !allowed.includes(name)) failWith("命令 " + cmd + " 不支持参数 --" + name, 2);
   if (takesValue) {
     const next = argv[i + 1];
-    if (next === undefined || next.startsWith("--")) usageError("参数 --" + name + " 缺值");
+    if (next === undefined || next.startsWith("--")) failWith("参数 --" + name + " 缺值", 2);
   }
 }
 

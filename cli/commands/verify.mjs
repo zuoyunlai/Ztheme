@@ -1,4 +1,4 @@
-import { die, fetchWithRetry, getJson, flags, positionals } from "../runtime.mjs";
+import { BASE, die, fetchWithRetry, getJson, flags, positionals } from "../runtime.mjs";
 
 /**
  * ztheme verify <slug> —— 语义层对外契约的 CLI 消费者（V3）。
@@ -19,9 +19,9 @@ export const verifyThemeCommand = async () => {
   const path = "/r/themes/" + target + "/verified";
   let res;
   try {
-    res = await fetchWithRetry(BASE_OF() + path);
+    res = await fetchWithRetry(BASE + path);
   } catch {
-    die(unreachable());
+    die("站点不可达：" + BASE + "（可用 ZTHEME_BASE 覆盖）");
   }
   if (res.status === 404) {
     if (flags.has("allow-missing")) {
@@ -34,7 +34,7 @@ export const verifyThemeCommand = async () => {
         (flags.has("allow-missing") ? "" : "（--allow-missing 可跳过）")
     );
   }
-  if (!res.ok) die("请求失败 " + res.status + "：" + BASE_OF() + path);
+  if (!res.ok) die("请求失败 " + res.status + "：" + BASE + path);
   const published = await res.json();
   if (published.schema !== "ztheme.verified/1") {
     die("结论 schema 版本不支持：" + published.schema + "（需要 ztheme.verified/1，请升级 CLI）");
@@ -46,12 +46,12 @@ export const verifyThemeCommand = async () => {
   // 2. 拉该主题令牌并复算
   const theme = await getJson("/r/themes/" + published.slug);
   const vars = collectVars(theme.cssVars ?? {});
-  const checkRes = await fetchWithRetry(BASE_OF() + "/r/check", {
+  const checkRes = await fetchWithRetry(BASE + "/r/check", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ light: vars.light, dark: vars.dark }),
   });
-  if (!checkRes.ok) die("复算请求失败 " + checkRes.status + "：" + BASE_OF() + "/r/check");
+  if (!checkRes.ok) die("复算请求失败 " + checkRes.status + "：" + BASE + "/r/check");
   const recomputed = await checkRes.json();
 
   const publishedFails = published.contrast.fails;
@@ -90,16 +90,6 @@ export const verifyThemeCommand = async () => {
     process.exit(1);
   }
 };
-
-// runtime.mjs 的 BASE 在模块顶层求值；这里经函数取，避免测试环境注入顺序问题
-function BASE_OF() {
-  return BASE_URL;
-}
-const BASE_URL = (process.env.ZTHEME_BASE ?? "http://localhost:3001").replace(/\/$/, "");
-
-function unreachable() {
-  return "站点不可达：" + BASE_URL + "（可用 ZTHEME_BASE 覆盖）";
-}
 
 /** 端点的 cssVars（{ theme, light, dark }）→ /r/check 的 light/dark 两张表（theme 并入两表）。 */
 function collectVars(cssVars) {
