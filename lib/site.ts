@@ -33,13 +33,18 @@ export function isLocalSiteUrl(): boolean {
  *
  * 返回错误文案；地址合法时返回 null。开发环境不限制，生产环境不允许
  * localhost —— 否则 sitemap、robots、canonical 与 OG 图会整站指向本机。
+ * 本地/CI 的生产模式验证可显式传 allowLocal 跳过。
  */
-export function siteUrlError(siteUrl: string, nodeEnv: string | undefined): string | null {
-  if (nodeEnv !== "production") return null;
+export function siteUrlError(
+  siteUrl: string,
+  nodeEnv: string | undefined,
+  allowLocal = false
+): string | null {
+  if (nodeEnv !== "production" || allowLocal) return null;
   try {
     const host = new URL(siteUrl).hostname;
     if (host === "localhost" || host === "127.0.0.1" || host === "::1" || host === "[::1]") {
-      return `生产环境不允许使用本机站点地址（当前：${siteUrl}）；请设置 NEXT_PUBLIC_SITE_URL`;
+      return `生产环境不允许使用本机站点地址（当前：${siteUrl}）；请设置 NEXT_PUBLIC_SITE_URL，本地验证可设 ZTHEME_ALLOW_LOCAL_SITE_URL=1`;
     }
     return null;
   } catch {

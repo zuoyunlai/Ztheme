@@ -42,8 +42,9 @@ export async function register() {
 
   // 生产环境站点地址守卫：localhost 会让 sitemap、robots、canonical 与 OG 图
   // 整站指向本机，搜索引擎直接判定不可达。与 pglite 守卫一样直接退出，
-  // 不让进程带着错误地址继续提供服务。
-  const siteError = siteUrlError(SITE_URL, process.env.NODE_ENV);
+  // 不让进程带着错误地址继续提供服务。本地/CI 验证可显式放开。
+  const allowLocalSite = process.env.ZTHEME_ALLOW_LOCAL_SITE_URL === "1";
+  const siteError = siteUrlError(SITE_URL, process.env.NODE_ENV, allowLocalSite);
   if (siteError) {
     exitWithFatal(siteError);
     return;

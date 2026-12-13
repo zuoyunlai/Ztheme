@@ -62,6 +62,8 @@ export function useCommunityThemes(
     initialData: initialPage
       ? { pages: [initialPage], pageParams: [undefined] }
       : undefined,
+    // 服务端刚取过数据：把时间戳设为当前，避免 hydration 后立刻重复请求。
+    initialDataUpdatedAt: initialPage ? Date.now() : undefined,
     getNextPageParam: (lastPage: CommunityThemesResponse) => {
       return lastPage.nextCursor ?? undefined;
     },

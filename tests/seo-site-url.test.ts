@@ -20,3 +20,7 @@ test("开发环境允许本机地址", () => {
 test("生产环境拒绝非法 URL", () => {
   assert.ok(siteUrlError("not a url", "production"));
 });
+
+test("显式允许时生产环境放行本机地址", () => {
+  assert.equal(siteUrlError("http://localhost:3001", "production", true), null);
+});

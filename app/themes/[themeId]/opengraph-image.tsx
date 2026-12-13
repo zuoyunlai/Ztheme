@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 import { getPublicTheme } from "@/actions/themes";
+import { isThemeNotFound } from "@/lib/error-identity";
 import { resolvePresetTheme } from "@/lib/preset-theme";
 import { normalizeThemeId } from "@/lib/theme-path";
 import type { ThemeStyles } from "@/types/theme";
@@ -27,7 +28,11 @@ export default async function Image({
     try {
       const published = await getPublicTheme(normalizeThemeId(themeId));
       theme = { name: published.name, styles: published.styles as ThemeStyles };
-    } catch {
+    } catch (error) {
+      // 「主题不存在」是正常输入；数据库故障要留下信号，不能静默出默认图。
+      if (!isThemeNotFound(error)) {
+        console.warn("[og] 主题数据读取失败：", error);
+      }
       theme = null;
     }
   }
