@@ -2,8 +2,14 @@ import { Header } from "@/components/header";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { SettingsSidebar } from "./components/settings-sidebar";
+
+export const metadata: Metadata = {
+  title: "设置",
+  robots: { index: false, follow: false },
+};
 
 export default async function SettingsLayout({ children }: { children: React.ReactNode }) {
   return (

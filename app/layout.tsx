@@ -7,6 +7,7 @@ import { ThemeScript } from "@/components/theme-script";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { SITE_NAME, SITE_URL, SITE_TITLE, SITE_DESCRIPTION } from "@/lib/site";
+import { SITE_ROBOTS, verificationMetadata } from "@/lib/seo";
 import { FONT_CSS_ORIGIN, LOCAL_FONT_CSS } from "@/lib/fonts-cdn";
 import { getPasswordSignupPolicy } from "@/lib/auth-signup";
 import { QueryProvider } from "@/lib/query-client";
@@ -17,7 +18,10 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: SITE_TITLE,
+  title: {
+    default: SITE_TITLE,
+    template: `%s | ${SITE_NAME}`,
+  },
   description: SITE_DESCRIPTION,
   keywords:
     "design system editor, theme editor, theme generator, tailwind theme, css variables, design tokens, shadcn, ui, components, react, tailwind, visual editor, web development, frontend, UI components, React components, Tailwind CSS, shadcn/ui themes",
@@ -37,7 +41,8 @@ export const metadata: Metadata = {
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
   },
-  robots: "index, follow",
+  robots: SITE_ROBOTS,
+  verification: verificationMetadata(process.env),
 };
 
 export const viewport: Viewport = {

@@ -42,6 +42,11 @@ const nextConfig: NextConfig = {
         headers: [{ key: "Access-Control-Allow-Origin", value: "*" }],
       },
       {
+        // 公开 registry JSON / 徽章：可被读取，但不参与搜索索引。
+        source: "/r/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex" }],
+      },
+      {
         source: "/:path*",
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },

@@ -1,16 +1,22 @@
 import { type Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { AIAnnouncement } from "./components/ai-announcement";
 import { AIChatHero } from "./components/ai-chat-hero";
 
-export const metadata: Metadata = {
-  title: "图片转 shadcn/ui 主题 · AI 生成 — Ztheme",
+export const metadata: Metadata = pageMetadata({
+  title: "图片转 shadcn/ui 主题 · AI 生成",
   description:
-    "Transform images into stunning shadcn/ui themes instantly with Ztheme's AI theme generator. Upload any image or describe your vision—our AI creates custom Tailwind CSS themes with real-time preview. Perfect for developers who want beautiful, production-ready themes in seconds.",
-  keywords:
-    "ai theme generator, image to theme, shadcn/ui themes, tailwind css generator, ai design tool, theme from image, ui customization, Ztheme, visual theme creator, color palette generator, design system ai, frontend theming, web design automation",
-  alternates: { canonical: "/ai" },
-  robots: "index, follow",
-};
+    "上传图片或描述想法，AI 生成可直接使用的 shadcn/ui 主题：自动给出配色与排版，实时预览并导出 Tailwind CSS 与 CSS 变量。",
+  path: "/ai",
+  keywords: [
+    "AI 主题生成",
+    "图片转主题",
+    "shadcn/ui 主题",
+    "Tailwind CSS",
+    "配色生成",
+    "设计系统 AI",
+  ],
+});
 
 export default function AiPage() {
   return (

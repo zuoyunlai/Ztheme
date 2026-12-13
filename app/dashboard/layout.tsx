@@ -1,5 +1,11 @@
 import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "工作台",
+  robots: { index: false, follow: false },
+};
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (

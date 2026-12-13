@@ -8,6 +8,7 @@ import { AuditView } from "@/components/audit/audit-view";
 import { AuditExplainPanel } from "@/components/audit/audit-explain";
 import { PageViewBeacon } from "@/components/page-view-beacon";
 import { absoluteUrl } from "@/lib/site";
+import { pageMetadata } from "@/lib/seo";
 import type { ThemeStyles } from "@/types/theme";
 import { resolveSlug } from "@/utils/preset-lifecycle";
 import { assembleAudit, type AuditReport } from "@/utils/theme-audit";
@@ -95,16 +96,30 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const loaded = await loadAudit(themeId).catch(() => null);
 
   if (!loaded) {
-    return { title: "主题未找到 - Ztheme", robots: { index: false, follow: false } };
+    return { title: "主题未找到", robots: { index: false, follow: false } };
   }
 
   const { audit, isPreset } = loaded;
+  const themePath = `/themes/${themeId}`;
+  const title = `${audit.label} 契约自检`;
+  const description = `查看 ${audit.label} 的对比度、规则与 CJK 分项依据，以及可嵌入的徽章。`;
   return {
-    title: `${audit.label} 契约自检 - Ztheme`,
-    description: `查看 ${audit.label} 的对比度、规则与 CJK 分项依据，以及可嵌入的徽章。`,
+    ...pageMetadata({
+      title,
+      description,
+      path: `${themePath}/audit`,
+      images: [
+        {
+          url: `${themePath}/opengraph-image`,
+          width: 1200,
+          height: 630,
+          alt: `${audit.label} 主题预览`,
+        },
+      ],
+    }),
     // 与主题页内容高度重复：可分享、可 follow，但不参与搜索竞争
     robots: { index: false, follow: true },
-    ...(isPreset ? {} : { alternates: { canonical: absoluteUrl(`/themes/${themeId}`) } }),
+    ...(isPreset ? {} : { alternates: { canonical: absoluteUrl(themePath) } }),
   };
 }
 

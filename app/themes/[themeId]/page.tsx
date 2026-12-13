@@ -11,6 +11,10 @@ import { resolveSlug } from "@/utils/preset-lifecycle";
 import { presetDisplayName } from "@/utils/preset-names";
 import { defaultPresets } from "@/utils/theme-presets";
 import { isJsonThemeId, themeCanonicalPath } from "@/lib/theme-path";
+import { serializeJsonLd } from "@/lib/json-ld";
+import { pageMetadata, themeSeoDescription } from "@/lib/seo";
+import { breadcrumbJsonLd, themeCreativeWorkJsonLd } from "@/lib/structured-data";
+import { absoluteUrl } from "@/lib/site";
 
 interface ThemePageProps {
   params: Promise<{
@@ -62,38 +66,35 @@ export async function generateMetadata({ params }: ThemePageProps): Promise<Meta
   // 实测 Next 15 会把它当成"渲染 not-found 内容"，但状态码仍是 200（软 404）；
   // 状态码由页面组件里的 notFound() 负责。
   if (!theme) {
-    return { title: "主题未找到 - Ztheme", robots: { index: false, follow: false } };
+    return { title: "主题未找到", robots: { index: false, follow: false } };
   }
 
   const tags = communityData?.tags ?? [];
   const authorName = communityData?.author?.name;
   const isPreset = theme.userId === "preset";
-  const description =
-    tags.length > 0 && authorName
-      ? `A ${tags.join(", ")} shadcn/ui theme by ${authorName}`
-      : `Discover shadcn/ui themes - ${theme?.name} theme`;
+  const themeName = theme.name ?? theme.id;
+  const canonicalPath = themeCanonicalPath(theme.id);
+  const description = themeSeoDescription({ name: themeName, author: authorName, tags });
 
-  return {
-    title: `${theme.name} - Ztheme`,
+  return pageMetadata({
+    title: themeName,
     description,
+    path: canonicalPath,
     keywords: tags.length > 0 ? tags : undefined,
-    alternates: { canonical: themeCanonicalPath(theme.id) },
-    openGraph: {
-      title: `${theme?.name} - Ztheme`,
-      description,
-      type: "website",
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: `${theme?.name} - Ztheme`,
-      description,
-    },
+    images: [
+      {
+        url: `${canonicalPath}/opengraph-image`,
+        width: 1200,
+        height: 630,
+        alt: `${themeName} 主题预览`,
+      },
+    ],
     // 内置预设是产品核心资产，必须可被检索；社区主题只在已发布时可索引。
     robots: {
       index: isPreset || !!communityData,
       follow: true,
     },
-  };
+  });
 }
 
 export default async function ThemePage({ params }: ThemePageProps) {
@@ -116,9 +117,29 @@ export default async function ThemePage({ params }: ThemePageProps) {
   const communityData = await communityPromise;
   // 判定在服务端算一次，客户端只渲染：对比度 / 规则 / CJK 的依据都随 props 下去。
   const verification = verifyTheme(theme.id, theme.name ?? theme.id, theme.styles as never);
+  const themeName = theme.name ?? theme.id;
+  const canonicalPath = themeCanonicalPath(theme.id);
+  const structuredData = [
+    breadcrumbJsonLd([
+      { name: "首页", path: "/" },
+      { name: "主题目录", path: "/themes" },
+      { name: themeName, path: canonicalPath },
+    ]),
+    themeCreativeWorkJsonLd({
+      name: themeName,
+      path: canonicalPath,
+      author: communityData?.author?.name,
+      datePublished: communityData?.publishedAt,
+      image: absoluteUrl(`${canonicalPath}/opengraph-image`),
+    }),
+  ];
 
   return (
     <div className="flex flex-1 flex-col">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(structuredData) }}
+      />
       <PageViewBeacon
         event="THEME_VIEWED"
         properties={{ themeId: theme.id, hasCommunityData: Boolean(communityData) }}

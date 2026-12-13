@@ -23,12 +23,14 @@ import { FREE_SUB_FEATURES, PRO_SUB_FEATURES } from "@/utils/subscription";
 import { Calendar, Check, Circle, Mail } from "lucide-react";
 import Link from "next/link";
 import { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
+import { faqJsonLd, serializeJsonLd } from "@/lib/json-ld";
 
-export const metadata: Metadata = {
-  title: "定价 — Ztheme",
-  alternates: { canonical: "/pricing" },
-  robots: "index, follow",
-};
+export const metadata: Metadata = pageMetadata({
+  title: "定价",
+  description: `Ztheme 定价：核心编辑、全部内置预设、对比度与 CJK 校验、CSS 与 registry 导出免费；专业版为 ${PRO_PACK_DAYS} 天时长包，一次购买不自动续费。`,
+  path: "/pricing",
+});
 
 // 购买入口是否开放取决于运行时是否配置好支付宝密钥；不能在构建期固化
 export const dynamic = "force-dynamic";
@@ -203,6 +205,10 @@ export default function PricingPage() {
           </div>
 
           <Accordion type="single" collapsible className="w-full">
+            <script
+              type="application/ld+json"
+              dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqJsonLd(faqs)) }}
+            />
             {faqs.map((faq, i) => (
               <AccordionItem
                 key={i}

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Logo from "@/assets/logo.svg";
-import { SITE_CONTACT_EMAIL } from "@/lib/site";
+import { SITE_CONTACT_EMAIL, SITE_REPO } from "@/lib/site";
 import GitHubIcon from "@/assets/github.svg";
 
 export function Footer() {
@@ -62,12 +62,12 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <Link
-                  href="/#roadmap"
+                <a
+                  href={`${SITE_REPO}/issues`}
                   className="text-muted-foreground hover:text-foreground transition-colors"
                 >
-                  路线图
-                </Link>
+                  路线图与问题
+                </a>
               </li>
             </ul>
           </div>

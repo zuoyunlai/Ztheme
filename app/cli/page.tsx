@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -13,15 +14,16 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CLI_VERSION } from "@/lib/cli-version";
 import { PageViewBeacon } from "@/components/page-view-beacon";
+import { pageMetadata } from "@/lib/seo";
 import { SITE_REPO } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
-export const metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "ztheme CLI — 在终端里守住设计系统",
   description:
     "轻量命令行工具：从站点契约拉取主题、检查设计漂移、生成 AGENTS.md，并把对比度与场景规则接进 CI。",
-  alternates: { canonical: "/cli" },
-};
+  path: "/cli",
+});
 
 const NPM_URL = "https://www.npmjs.com/package/ztheme-cli";
 const CLI_REPO_URL = `${SITE_REPO}/tree/main/cli`;

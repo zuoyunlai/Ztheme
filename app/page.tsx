@@ -11,6 +11,8 @@ import { HowItWorks } from "@/components/home/how-it-works";
 import { ProofStrip } from "@/components/home/proof-strip";
 import { Toolchain } from "@/components/home/toolchain";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
+import { serializeJsonLd } from "@/lib/json-ld";
+import { organizationJsonLd, websiteJsonLd } from "@/lib/structured-data";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -46,8 +48,12 @@ export default function Home() {
     <div className="bg-background text-foreground flex min-h-[100dvh] flex-col items-center justify-items-center">
       <script
         type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(softwareApplicationJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(softwareApplicationJsonLd).replace(/</g, "\\u003c"),
+          __html: serializeJsonLd([organizationJsonLd(), websiteJsonLd()]),
         }}
       />
       <HomeHeader />

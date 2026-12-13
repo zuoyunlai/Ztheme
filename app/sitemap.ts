@@ -1,4 +1,5 @@
 import { SITE_URL } from "@/lib/site";
+import { staticSitemapRoutes } from "@/lib/sitemap-routes";
 import { listPublishedThemeSummaries } from "@/lib/theme-service";
 import { defaultPresets } from "@/utils/theme-presets";
 import type { MetadataRoute } from "next";
@@ -8,52 +9,7 @@ export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = SITE_URL;
-  const staticRoutes: MetadataRoute.Sitemap = [
-    { url: baseUrl, lastModified: new Date(), changeFrequency: "weekly", priority: 1 },
-    {
-      url: `${baseUrl}/editor/theme`,
-      lastModified: new Date(),
-      changeFrequency: "weekly",
-      priority: 0.8,
-    },
-    { url: `${baseUrl}/ai`, lastModified: new Date(), changeFrequency: "weekly", priority: 0.8 },
-    {
-      url: `${baseUrl}/pricing`,
-      lastModified: new Date(),
-      changeFrequency: "weekly",
-      priority: 0.6,
-    },
-    {
-      url: `${baseUrl}/community`,
-      lastModified: new Date(),
-      changeFrequency: "daily",
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/themes`,
-      lastModified: new Date(),
-      changeFrequency: "weekly",
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/figma`,
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.7,
-    },
-    {
-      url: `${baseUrl}/cli`,
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.6,
-    },
-    {
-      url: `${baseUrl}/extract`,
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.7,
-    },
-  ];
+  const staticRoutes = staticSitemapRoutes(baseUrl);
 
   try {
     // 与 getPublicTheme 同一口径：只有 community_theme 中已发布的主题才可匿名读取。
@@ -64,7 +20,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       // 42 套内置预设是核心目录页；此前只列社区主题，导致它们完全不可发现。
       ...Object.keys(defaultPresets).map((slug) => ({
         url: `${baseUrl}/themes/${slug}`,
-        lastModified: new Date(),
         changeFrequency: "monthly" as const,
         priority: 0.6,
       })),

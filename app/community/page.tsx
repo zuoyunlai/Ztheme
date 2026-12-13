@@ -7,6 +7,7 @@ import {
   parseCommunityListParams,
 } from "@/lib/community-list-params";
 import { COMMUNITY_THEME_TAGS } from "@/lib/constants";
+import { pageMetadata } from "@/lib/seo";
 import type { CommunityThemesResponse } from "@/types/community";
 
 import { CommunityThemesContent } from "./components/community-themes-content";
@@ -14,25 +15,12 @@ import { CommunityThemesContent } from "./components/community-themes-content";
 // 首屏主题列表随发布/点赞变化，且构建期不连接业务数据库。
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "社区主题 - Ztheme",
-  description: "发现并探索社区创作的优秀 shadcn/ui 主题。",
+export const metadata: Metadata = pageMetadata({
+  title: "社区主题",
+  description: "发现并探索社区创作的优秀 shadcn/ui 主题，按热门、最新与标签筛选，查看每套主题的配色与校验结果。",
+  path: "/community",
   keywords: [...COMMUNITY_THEME_TAGS, "shadcn", "theme", "ui"],
-  alternates: { canonical: "/community" },
-  openGraph: {
-    title: "社区主题 - Ztheme",
-    description: "发现并探索社区创作的优秀 shadcn/ui 主题。",
-    url: "/community",
-    type: "website",
-    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Ztheme — 定制你的专属风格" }],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "社区主题 - Ztheme",
-    description: "发现并探索社区创作的优秀 shadcn/ui 主题。",
-    images: ["/opengraph-image"],
-  },
-};
+});
 
 interface CommunityPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
