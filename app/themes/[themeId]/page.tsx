@@ -4,6 +4,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { getCommunityDataForTheme } from "@/actions/community-themes";
 import { PageViewBeacon } from "@/components/page-view-beacon";
 import ThemeView from "@/components/theme-view";
+import { ThemeDetails } from "@/components/theme/theme-details";
 import { verifyTheme } from "@/utils/theme-verified";
 import { Metadata } from "next";
 import type { Theme, ThemeStyles } from "@/types/theme";
@@ -146,6 +147,11 @@ export default async function ThemePage({ params }: ThemePageProps) {
       />
       <div className="container mx-auto px-4 py-8">
         <ThemeView theme={theme} communityData={communityData} verification={verification} />
+        <ThemeDetails
+          theme={theme}
+          author={communityData?.author?.name}
+          tags={communityData?.tags ?? []}
+        />
       </div>
     </div>
   );

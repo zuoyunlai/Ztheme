@@ -24,13 +24,8 @@ export function Hero() {
       <div className="container relative z-20 mx-auto px-4 md:px-6">
         <div className="flex flex-col items-center text-center">
 
-          {/* Headline */}
-          <motion.h1
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.1 }}
-            className="max-w-4xl bg-gradient-to-br from-foreground via-foreground/90 to-foreground/70 bg-clip-text text-5xl font-bold tracking-normal text-transparent sm:text-6xl md:text-7xl lg:text-8xl"
-          >
+          {/* Headline：首屏 LCP 元素不做透明度入场，SSR 即可见 */}
+          <h1 className="max-w-4xl bg-gradient-to-br from-foreground via-foreground/90 to-foreground/70 bg-clip-text text-5xl font-bold tracking-normal text-transparent sm:text-6xl md:text-7xl lg:text-8xl">
             定制你的{" "}
             <span className="relative inline-block">
               <span className="absolute -inset-1 rounded-lg bg-primary/10 blur-xl opacity-50"></span>
@@ -41,7 +36,7 @@ export function Hero() {
                 专属风格
               </span>
             </span>
-          </motion.h1>
+          </h1>
 
           {/* Description */}
           <motion.p

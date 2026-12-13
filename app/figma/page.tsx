@@ -9,9 +9,11 @@ import Logo from "@/assets/logo.svg";
 import Shadcncraft from "@/assets/shadcraft.svg";
 import FigmaIcon from "@/assets/figma.svg";
 import { Check, X, ArrowUpRight, Plug, Paintbrush } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { SITE_URL } from "@/lib/site";
 import { FIGMA_CONSTANTS, redirectToShadcncraft } from "@/lib/figma-constants";
+import { FIGMA_PREVIEW } from "@/lib/figma-preview";
 
 export default function FigmaPage() {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -188,13 +190,13 @@ export default function FigmaPage() {
 
               {/* Demo UI Preview */}
               <figure className="border-border relative overflow-hidden rounded-2xl border">
-                <img
-                  src="/figma-onboarding/shadcraft-preview.jpg"
-                  alt="Shadcncraft Figma UI Kit 预览，展示各类组件与设计区块"
+                <Image
+                  src={FIGMA_PREVIEW.src}
+                  alt={FIGMA_PREVIEW.alt}
+                  width={FIGMA_PREVIEW.width}
+                  height={FIGMA_PREVIEW.height}
+                  sizes="(min-width: 640px) 504px, calc(100vw - 96px)"
                   className="h-auto w-full"
-                  loading="lazy"
-                  width="600"
-                  height="400"
                 />
               </figure>
 
