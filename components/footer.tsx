@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Logo from "@/assets/logo.svg";
+import { LanguageLink } from "@/components/language-link";
 import { SITE_CONTACT_EMAIL, SITE_REPO } from "@/lib/site";
 import GitHubIcon from "@/assets/github.svg";
 
@@ -106,8 +107,10 @@ export function Footer() {
           <p className="text-muted-foreground text-xs">
             &copy; {new Date().getFullYear()} Ztheme 保留所有权利。
           </p>
-          <p className="text-muted-foreground text-xs">
+          <p className="text-muted-foreground flex items-center gap-2 text-xs">
             <Link href="/privacy-policy">隐私政策</Link>
+            <span aria-hidden>·</span>
+            <LanguageLink target="en" label="English" />
           </p>
         </div>
       </div>

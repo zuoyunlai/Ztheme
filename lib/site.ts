@@ -55,7 +55,7 @@ export function siteUrlError(
 /** 对外联系邮箱（页脚等处使用） */
 export const SITE_CONTACT_EMAIL = "zuoyunlai@outlook.com";
 
-/** 浏览器标题与 OG 标题的唯一来源，layout 与 opengraph-image 共用，改一处全站同步。 */
+/** 浏览器标题与 OG 标题的唯一来源，layout 与 /og 路由共用，改一处全站同步。 */
 export const SITE_TITLE = `${SITE_NAME} — 可视化设计系统编辑器`;
 
 export const SITE_DESCRIPTION =
@@ -63,11 +63,27 @@ export const SITE_DESCRIPTION =
 
 /**
  * 首页 OG 图文案，与首页 hero 大标题对齐。
- * app/opengraph-image.tsx 动态生成时读取，改文案后分享卡片自动同步，无需再手工出图。
+ * app/(zh)/og/route.tsx 动态生成时读取，改文案后分享卡片自动同步，无需再手工出图。
  */
 export const HOME_OG = {
   title: "定制你的",
   titleAccent: "专属风格",
   subtitle: "可视化设计系统编辑器 · 生成可落地、可验证的主题",
+  tag: "Design System Editor",
+} as const;
+
+/** 首页 OG 图的 alt 文案，与图上文字保持一致。 */
+export const HOME_OG_ALT = `${SITE_NAME} — ${HOME_OG.title}${HOME_OG.titleAccent}`;
+
+/** 英文站标题与描述（/en 根布局与英文 OG 共用）。 */
+export const SITE_TITLE_EN = `${SITE_NAME} — Visual Design System Editor`;
+
+export const SITE_DESCRIPTION_EN =
+  "Design and ship a verifiable Tailwind + CSS-variable design system with Ztheme's visual editor: colors, typography, radius and shadow, with contrast, rule and CJK checks. Built for shadcn/ui and any Tailwind project.";
+
+export const HOME_OG_EN = {
+  title: "Design your",
+  titleAccent: "own system",
+  subtitle: "Visual design system editor · ship verifiable themes",
   tag: "Design System Editor",
 } as const;

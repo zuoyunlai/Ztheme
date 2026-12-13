@@ -5,6 +5,7 @@ import {
   SITE_ROBOTS,
   pageMetadata,
   themeSeoDescription,
+  themeSeoDescriptionEn,
   verificationMetadata,
 } from "../lib/seo";
 
@@ -21,7 +22,7 @@ test("pageMetadata 输出 canonical、OG 与 twitter", () => {
   const twitter = meta.twitter && "card" in meta.twitter ? meta.twitter : null;
   assert.equal(twitter?.card, "summary_large_image");
   assert.equal(twitter?.title, "定价");
-  assert.deepEqual(meta.twitter?.images, ["/opengraph-image"]);
+  assert.deepEqual(meta.twitter?.images, ["/og"]);
 });
 
 test("pageMetadata 可覆盖图片与 robots", () => {
@@ -86,4 +87,55 @@ test("主题描述为中文并包含作者与标签", () => {
   assert.match(community, /小明/);
   assert.match(community, /warm/);
   assert.match(community, /dark/);
+});
+
+test("pageMetadata 在指定 locale 时输出 hreflang 与本地化 canonical", () => {
+  const languages = {
+    "zh-CN": "/pricing",
+    en: "/en/pricing",
+    "x-default": "/pricing",
+  };
+
+  const zh = pageMetadata({
+    title: "定价",
+    description: "说明",
+    path: "/pricing",
+    locale: "zh-CN",
+  });
+  assert.deepEqual(zh.alternates, { canonical: "/pricing", languages });
+  assert.equal(zh.openGraph?.locale, "zh_CN");
+  assert.equal(zh.openGraph?.url, "/pricing");
+
+  const en = pageMetadata({
+    title: "Pricing",
+    description: "Details",
+    path: "/pricing",
+    locale: "en",
+  });
+  assert.deepEqual(en.alternates, { canonical: "/en/pricing", languages });
+  assert.equal(en.openGraph?.locale, "en_US");
+  assert.equal(en.openGraph?.url, "/en/pricing");
+  assert.deepEqual(en.openGraph?.images, [
+    {
+      url: "/en/og",
+      width: 1200,
+      height: 630,
+      alt: "Ztheme — Visual Design System Editor",
+    },
+  ]);
+});
+
+test("英文主题描述使用英文模板", () => {
+  const preset = themeSeoDescriptionEn({ name: "Modern Minimal" });
+  assert.match(preset, /Modern Minimal/);
+  assert.match(preset, /built in/);
+  assert.match(preset, /contrast/);
+
+  const community = themeSeoDescriptionEn({
+    name: "Sunset",
+    author: "Ming",
+    tags: ["warm"],
+  });
+  assert.match(community, /Ming/);
+  assert.match(community, /warm/);
 });

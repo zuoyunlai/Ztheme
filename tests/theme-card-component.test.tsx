@@ -292,7 +292,7 @@ test("主题卡片：发布、取消发布、标签、删除、验证与快速�
     },
   });
 
-  const { ThemeCard } = await import("../app/settings/components/theme-card");
+  const { ThemeCard } = await import("../app/(zh)/settings/components/theme-card");
   const { cleanup, render, screen, waitFor, within } = await import("@testing-library/react");
   const userEvent = (await import("@testing-library/user-event")).default;
 

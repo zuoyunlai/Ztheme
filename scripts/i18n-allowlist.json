@@ -73,17 +73,20 @@
     "slide",
     "iCloud",
     "breadcrumb",
-    "pagination"
+    "pagination",
+    "English"
   ],
   "filesIgnore": [
     "next.config.ts",
     "proxy.ts",
-    "app/ai/page.tsx"
+    "app/(zh)/ai/page.tsx"
   ],
   "pathIgnore": [
     "components/ui/",
     "components/examples/",
-    "components/examples/mail/data.tsx"
+    "components/examples/mail/data.tsx",
+    "app/(en)/",
+    "components/en/"
   ],
   "lineSkip": [
     "className=",

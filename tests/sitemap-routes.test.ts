@@ -27,3 +27,28 @@ test("静态 sitemap 不包含编辑器页且不伪造 lastmod", () => {
   assert.ok(!urls.includes(`${baseUrl}/editor/theme`));
   assert.ok(routes.every((route) => route.lastModified === undefined));
 });
+
+test("静态 sitemap 同时包含中英文并互链", () => {
+  for (const path of [
+    "/en",
+    "/en/themes",
+    "/en/ai",
+    "/en/community",
+    "/en/pricing",
+    "/en/figma",
+    "/en/cli",
+    "/en/extract",
+  ]) {
+    assert.ok(urls.includes(`${baseUrl}${path}`), path);
+  }
+
+  const languages = {
+    "zh-CN": `${baseUrl}/pricing`,
+    en: `${baseUrl}/en/pricing`,
+    "x-default": `${baseUrl}/pricing`,
+  };
+  const zhPricing = routes.find((route) => route.url === `${baseUrl}/pricing`);
+  const enPricing = routes.find((route) => route.url === `${baseUrl}/en/pricing`);
+  assert.deepEqual(zhPricing?.alternates?.languages, languages);
+  assert.deepEqual(enPricing?.alternates?.languages, languages);
+});

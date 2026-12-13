@@ -17,6 +17,7 @@ const ROUTES: { path: string; label: string }[] = [
   { path: "/", label: "首页" },
   { path: "/pricing", label: "定价" },
   { path: "/themes/modern-minimal/a11y", label: "夹具页" },
+  { path: "/en", label: "English home" },
 ];
 
 test.describe.configure({ mode: "serial" });

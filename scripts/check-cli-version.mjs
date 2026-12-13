@@ -30,7 +30,7 @@ const README = "cli/README.md";
 const WORKFLOW = ".github/workflows/ztheme-audit.yml";
 
 /** 必须使用 CLI_VERSION 常量、不得硬写版本号的产品页面。 */
-const PRODUCT_PAGES = ["app/cli/page.tsx", "components/home/toolchain.tsx"];
+const PRODUCT_PAGES = ["app/(zh)/cli/page.tsx", "components/home/toolchain.tsx"];
 
 const VERSION_RE = /ztheme-cli@(\d+\.\d+\.\d+)/g;
 

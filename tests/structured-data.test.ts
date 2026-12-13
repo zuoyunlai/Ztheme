@@ -26,6 +26,17 @@ test("Organization 与 WebSite 指向站点身份", () => {
   assert.equal(website.publisher["@id"], `${SITE_URL}/#organization`);
 });
 
+test("WebSite 与 CreativeWork 支持英文语言标记", () => {
+  assert.equal(websiteJsonLd("en").inLanguage, "en");
+  const work = themeCreativeWorkJsonLd({
+    name: "Modern Minimal",
+    path: "/en/themes/modern-minimal",
+    language: "en",
+  });
+  assert.equal(work.inLanguage, "en");
+  assert.equal(work.url, `${SITE_URL}/en/themes/modern-minimal`);
+});
+
 test("BreadcrumbList 位置从 1 开始", () => {
   const ld = breadcrumbJsonLd([
     { name: "首页", path: "/" },

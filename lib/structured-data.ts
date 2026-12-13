@@ -1,4 +1,5 @@
 import { SITE_NAME, SITE_REPO, SITE_URL, absoluteUrl } from "@/lib/site";
+import type { SiteLocale } from "@/lib/locale-routes";
 
 const ORGANIZATION_ID = `${SITE_URL}/#organization`;
 
@@ -14,13 +15,13 @@ export function organizationJsonLd() {
   };
 }
 
-export function websiteJsonLd() {
+export function websiteJsonLd(language: SiteLocale = "zh-CN") {
   return {
     "@context": "https://schema.org",
     "@type": "WebSite",
     name: SITE_NAME,
     url: SITE_URL,
-    inLanguage: "zh-CN",
+    inLanguage: language,
     publisher: {
       "@type": "Organization",
       "@id": ORGANIZATION_ID,
@@ -49,6 +50,7 @@ export function themeCreativeWorkJsonLd(input: {
   author?: string | null;
   datePublished?: string | null;
   image?: string;
+  language?: SiteLocale;
 }) {
   const author = input.author?.trim();
   return {
@@ -56,7 +58,7 @@ export function themeCreativeWorkJsonLd(input: {
     "@type": "CreativeWork",
     name: input.name,
     url: absoluteUrl(input.path),
-    inLanguage: "zh-CN",
+    inLanguage: input.language ?? "zh-CN",
     author: author
       ? { "@type": "Person", name: author }
       : { "@type": "Organization", name: SITE_NAME },
