@@ -8,6 +8,7 @@ export const metadata: Metadata = {
     "Transform images into stunning shadcn/ui themes instantly with Ztheme's AI theme generator. Upload any image or describe your vision—our AI creates custom Tailwind CSS themes with real-time preview. Perfect for developers who want beautiful, production-ready themes in seconds.",
   keywords:
     "ai theme generator, image to theme, shadcn/ui themes, tailwind css generator, ai design tool, theme from image, ui customization, Ztheme, visual theme creator, color palette generator, design system ai, frontend theming, web design automation",
+  alternates: { canonical: "/ai" },
   robots: "index, follow",
 };
 

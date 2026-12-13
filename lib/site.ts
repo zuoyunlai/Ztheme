@@ -28,6 +28,25 @@ export function isLocalSiteUrl(): boolean {
   }
 }
 
+/**
+ * 生产环境站点地址守卫。
+ *
+ * 返回错误文案；地址合法时返回 null。开发环境不限制，生产环境不允许
+ * localhost —— 否则 sitemap、robots、canonical 与 OG 图会整站指向本机。
+ */
+export function siteUrlError(siteUrl: string, nodeEnv: string | undefined): string | null {
+  if (nodeEnv !== "production") return null;
+  try {
+    const host = new URL(siteUrl).hostname;
+    if (host === "localhost" || host === "127.0.0.1" || host === "::1" || host === "[::1]") {
+      return `生产环境不允许使用本机站点地址（当前：${siteUrl}）；请设置 NEXT_PUBLIC_SITE_URL`;
+    }
+    return null;
+  } catch {
+    return `站点地址不是合法 URL：${siteUrl}`;
+  }
+}
+
 /** 对外联系邮箱（页脚等处使用） */
 export const SITE_CONTACT_EMAIL = "zuoyunlai@outlook.com";
 

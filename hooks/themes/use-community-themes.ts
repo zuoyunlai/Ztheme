@@ -43,7 +43,8 @@ export function useCommunityThemes(
   sort: CommunitySortOption,
   filter: CommunityFilterOption = "all",
   tags: string[] = [],
-  timeRange: CommunityTimeRange = "all"
+  timeRange: CommunityTimeRange = "all",
+  initialPage?: CommunityThemesResponse
 ) {
   return useInfiniteQuery({
     queryKey: communityKeys.list(sort, filter, tags, timeRange),
@@ -58,6 +59,9 @@ export function useCommunityThemes(
       );
     },
     initialPageParam: undefined as string | number | undefined,
+    initialData: initialPage
+      ? { pages: [initialPage], pageParams: [undefined] }
+      : undefined,
     getNextPageParam: (lastPage: CommunityThemesResponse) => {
       return lastPage.nextCursor ?? undefined;
     },

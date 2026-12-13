@@ -1,6 +1,6 @@
 import { getViewableTheme } from "@/actions/themes";
 import { isThemeNotFound } from "@/lib/error-identity";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { getCommunityDataForTheme } from "@/actions/community-themes";
 import { PageViewBeacon } from "@/components/page-view-beacon";
 import ThemeView from "@/components/theme-view";
@@ -10,6 +10,7 @@ import type { Theme, ThemeStyles } from "@/types/theme";
 import { resolveSlug } from "@/utils/preset-lifecycle";
 import { presetDisplayName } from "@/utils/preset-names";
 import { defaultPresets } from "@/utils/theme-presets";
+import { isJsonThemeId, themeCanonicalPath } from "@/lib/theme-path";
 
 interface ThemePageProps {
   params: Promise<{
@@ -76,6 +77,7 @@ export async function generateMetadata({ params }: ThemePageProps): Promise<Meta
     title: `${theme.name} - Ztheme`,
     description,
     keywords: tags.length > 0 ? tags : undefined,
+    alternates: { canonical: themeCanonicalPath(theme.id) },
     openGraph: {
       title: `${theme?.name} - Ztheme`,
       description,
@@ -96,6 +98,10 @@ export async function generateMetadata({ params }: ThemePageProps): Promise<Meta
 
 export default async function ThemePage({ params }: ThemePageProps) {
   const { themeId } = await params;
+  // .json 是历史读取入口：同一内容不应有两个可索引 URL。
+  if (isJsonThemeId(themeId)) {
+    permanentRedirect(themeCanonicalPath(themeId));
+  }
   // 先把「不存在」折成 null，再在同步位置 notFound()。
   // 两个坑：① 判「不存在」只能走 isThemeNotFound——服务端模块可能被打进多个
   // bundle，类身份会变，裸 instanceof 漏判会把 404 抛进 error boundary；

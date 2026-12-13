@@ -5,6 +5,7 @@ import { useEditorStore } from "@/store/editor-store";
 import type { ThemeEditorState } from "@/types/editor";
 import type {
   CommunityFilterOption,
+  CommunityThemesResponse,
   CommunityTimeRange,
   CommunityTheme,
 } from "@/types/community";
@@ -62,7 +63,11 @@ const otherSortOptions: {
     { sort: "oldest", label: "最早" },
   ];
 
-export function CommunityThemesContent() {
+export function CommunityThemesContent({
+  initialPage,
+}: {
+  initialPage?: CommunityThemesResponse;
+}) {
   const [sort, setSort] = useQueryState(
     "sort",
     parseAsStringLiteral(["popular", "newest", "oldest"] as const).withDefault(
@@ -131,8 +136,18 @@ export function CommunityThemesContent() {
     [setTags]
   );
 
+  // 首屏数据只对应默认查询（热门/全部/无标签）；切换筛选后不能复用，
+  // 否则新查询键会拿旧列表当初始数据。
+  const isDefaultQuery =
+    sort === "popular" && filter === "all" && tags.length === 0 && timeRange === "all";
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } =
-    useCommunityThemes(sort, filter, tags, sort === "popular" ? timeRange : "all");
+    useCommunityThemes(
+      sort,
+      filter,
+      tags,
+      sort === "popular" ? timeRange : "all",
+      isDefaultQuery ? initialPage : undefined
+    );
 
   const themes = data?.pages.flatMap((page) => page.themes) ?? [];
   const previewTheme = previewThemeId

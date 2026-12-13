@@ -11,6 +11,11 @@ import { HowItWorks } from "@/components/home/how-it-works";
 import { ProofStrip } from "@/components/home/proof-strip";
 import { Toolchain } from "@/components/home/toolchain";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 const softwareApplicationJsonLd = {
   "@context": "https://schema.org",

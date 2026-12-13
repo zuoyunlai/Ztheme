@@ -16,6 +16,7 @@ import { useSessionGuard } from "@/hooks/use-guards";
 import { usePostLoginAction } from "@/hooks/use-post-login-action";
 import { ThemePreview } from "@/components/theme-preview";
 import type { CommunityTheme } from "@/types/community";
+import Link from "next/link";
 
 interface CommunityThemeCardProps {
   theme: CommunityTheme;
@@ -60,19 +61,13 @@ export function CommunityThemeCard({ theme, onPreview }: CommunityThemeCardProps
   const sourceHost = sourceHostOf(theme.sourceUrl);
 
   return (
-    <div
-      role="button"
-      tabIndex={0}
-      onClick={() => onPreview(theme)}
-      onKeyDown={(event) => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          onPreview(theme);
-        }
-      }}
-      className="group cursor-pointer"
-    >
-      <div className="relative h-44 w-full overflow-hidden rounded-xl border shadow-sm transition-all duration-200 group-hover:shadow-md group-hover:border-foreground/20">
+    <div className="group">
+      <div className="relative h-44 w-full">
+        <Link
+          href={`/themes/${theme.themeId}`}
+          aria-label={`查看 ${theme.name} 主题`}
+          className="block h-full w-full overflow-hidden rounded-xl border shadow-sm transition-all duration-200 group-hover:border-foreground/20 group-hover:shadow-md"
+        >
         <ThemePreview
           styles={theme.styles[currentTheme]}
           name={theme.name}
@@ -101,6 +96,15 @@ export function CommunityThemeCard({ theme, onPreview }: CommunityThemeCardProps
             {licenseShortLabel(theme.license)}
           </Badge>
         </div>
+        </Link>
+        <button
+          type="button"
+          onClick={() => onPreview(theme)}
+          aria-label={`预览 ${theme.name} 主题`}
+          className="bg-background/85 text-foreground hover:bg-background absolute right-2 bottom-2 rounded-full border px-2.5 py-1 text-xs font-medium shadow-sm backdrop-blur-sm"
+        >
+          预览
+        </button>
       </div>
 
       <div className="flex items-start justify-between gap-2 px-1 pt-2">

@@ -1,5 +1,7 @@
 import { ImageResponse } from "next/og";
 import { getPublicTheme } from "@/actions/themes";
+import { resolvePresetTheme } from "@/lib/preset-theme";
+import { normalizeThemeId } from "@/lib/theme-path";
 import type { ThemeStyles } from "@/types/theme";
 import { sanitizeStylesForExport } from "@/utils/theme-value-guard";
 
@@ -18,10 +20,20 @@ export default async function Image({
   params: Promise<{ themeId: string }>;
 }) {
   const { themeId } = await params;
-  const theme = await getPublicTheme(themeId);
+  // 内置预设不是数据库行：先按预设解析，再回退到已发布社区主题。
+  // 此前直接调 getPublicTheme，42 套预设的 OG 图全部 500。
+  let theme: { name: string; styles: ThemeStyles } | null = resolvePresetTheme(themeId);
+  if (!theme) {
+    try {
+      const published = await getPublicTheme(normalizeThemeId(themeId));
+      theme = { name: published.name, styles: published.styles as ThemeStyles };
+    } catch {
+      theme = null;
+    }
+  }
   // 配色来自用户主题：先过滤掉 url()/声明逃逸等值，再交给 OG 渲染器
   const safeLight = theme
-    ? sanitizeStylesForExport(theme.styles as ThemeStyles).light
+    ? sanitizeStylesForExport(theme.styles).light
     : undefined;
 
   // Set default colors if theme doesn't exist

@@ -5,6 +5,7 @@ import { ExtractForm } from "@/components/extract/extract-form";
 export const metadata: Metadata = {
   title: "从网页提取主题 — Ztheme",
   description: "输入一个公开网页，提取它的 CSS 变量与配色，映射成 shadcn/ui 主题后在编辑器里继续调整。",
+  alternates: { canonical: "/extract" },
   robots: "index, follow",
 };
 

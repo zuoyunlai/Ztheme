@@ -39,6 +39,14 @@ export function Footer() {
               </li>
               <li>
                 <Link
+                  href="/themes"
+                  className="text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  主题目录
+                </Link>
+              </li>
+              <li>
+                <Link
                   href="/community"
                   className="text-muted-foreground hover:text-foreground transition-colors"
                 >

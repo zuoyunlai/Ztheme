@@ -1,6 +1,7 @@
 import * as Sentry from "@sentry/nextjs";
 
 import { reportEnv } from "@/lib/env";
+import { SITE_URL, siteUrlError } from "@/lib/site";
 
 export const onRequestError = Sentry.captureRequestError;
 
@@ -39,6 +40,15 @@ export async function register() {
   // 跳过之后，两边都能用同一个惰性占位值，构建期不再碰库。
   if (process.env.NEXT_PHASE === "phase-production-build") return;
 
+  // 生产环境站点地址守卫：localhost 会让 sitemap、robots、canonical 与 OG 图
+  // 整站指向本机，搜索引擎直接判定不可达。与 pglite 守卫一样直接退出，
+  // 不让进程带着错误地址继续提供服务。
+  const siteError = siteUrlError(SITE_URL, process.env.NODE_ENV);
+  if (siteError) {
+    exitWithFatal(siteError);
+    return;
+  }
+
   const url = process.env.DATABASE_URL;
   if (!url) return;
 
@@ -56,13 +66,8 @@ export async function register() {
     // throw 会被 Next 降级成「instrumentation 加载失败、每个请求 500」：
     // 进程仍活着、健康检查还能过，编排器不会重启它，运维只看到一片 500。
     // 退出 1 能让容器/进程管理器立刻暴露问题（实测：原先 14 条重复错误 + 全站 500）。
-    console.error("[fatal] " + message);
-    // 同理：直接写 process.exit 会被 Edge 静态检查误报。这里取运行期引用；
-    // Edge 变体在更早的 NEXT_RUNTIME 守卫就返回了，不会走到这里。
-    const runtimeProcess = (globalThis as typeof globalThis & {
-      process?: { exit?: (code: number) => void };
-    }).process;
-    runtimeProcess?.exit?.(1);
+    exitWithFatal(message);
+    return;
   }
 
   try {
@@ -82,6 +87,20 @@ export async function register() {
   } catch (error) {
     console.warn("[cleanup] 启动清理未执行（不影响启动）：", error);
   }
+}
+
+/**
+ * 不可自行恢复的配置错误：打印后退出进程。
+ *
+ * 不能直接写 process.exit：instrumentation 会被 Edge 变体静态检查误报；
+ * 取运行期引用即可，Edge 变体在更早的 NEXT_RUNTIME 守卫就返回了。
+ */
+function exitWithFatal(message: string): void {
+  console.error("[fatal] " + message);
+  const runtimeProcess = (globalThis as typeof globalThis & {
+    process?: { exit?: (code: number) => void };
+  }).process;
+  runtimeProcess?.exit?.(1);
 }
 
 async function bootstrapDatabase(url: string) {

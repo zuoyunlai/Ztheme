@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   title: "Ztheme — 可视化设计系统编辑器",
   description:
     "用可视化编辑器调配色、排版与细节，为任何 Tailwind + CSS 变量项目生成可直接落地的设计系统，实时预览并一键导出。",
+  alternates: { canonical: "/editor/theme" },
 };
 
 // 编辑器依赖会话与实时主题数据；营销页静态化后，这里明确保持动态

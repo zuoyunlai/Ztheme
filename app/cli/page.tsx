@@ -20,6 +20,7 @@ export const metadata = {
   title: "ztheme CLI — 在终端里守住设计系统",
   description:
     "轻量命令行工具：从站点契约拉取主题、检查设计漂移、生成 AGENTS.md，并把对比度与场景规则接进 CI。",
+  alternates: { canonical: "/cli" },
 };
 
 const NPM_URL = "https://www.npmjs.com/package/ztheme-cli";

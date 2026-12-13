@@ -5,6 +5,7 @@ import { SITE_CONTACT_EMAIL, SITE_REPO } from "@/lib/site";
 export const metadata: Metadata = {
   title: "隐私政策 | Ztheme",
   description: "Ztheme 隐私政策：收集哪些信息、第三方是谁、你的权利与删除方式。",
+  alternates: { canonical: "/privacy-policy" },
 };
 
 export default function PrivacyPolicyPage() {

@@ -26,6 +26,7 @@ import { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "定价 — Ztheme",
+  alternates: { canonical: "/pricing" },
   robots: "index, follow",
 };
 
