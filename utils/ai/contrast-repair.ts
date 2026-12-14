@@ -133,7 +133,7 @@ function repairSet(
         const candidateBg = solveAgainst(bg, [{ bg: fg, min: threshold }]);
         let acceptBg = candidateBg !== null;
         // primary 同时是 primary-foreground/primary 的底色和 primary/background 的前景：
-        // 改它之前先确认不会把另一对拆坏，否则改为调整前景，避免两对来回拉锯。
+        // 改它之前先确认不会把另一对拆坏，否则改为调整前景，避免两对互相抵消。
         if (acceptBg && candidateBg && bgKey === "primary" && "background" in set) {
           const primaryBgPair = pairs.find(([f, b]) => f === "primary" && b === "background");
           if (primaryBgPair) {
