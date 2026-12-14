@@ -42,3 +42,27 @@ test("开发环境不因缺少生产密钥而报 error", () => {
 
   assert.equal(result.errors.length, 0);
 });
+
+test("强 AUTH_SECRET + 占位 BETTER_AUTH_SECRET 仍报会话密钥 error", () => {
+  const result = inspectEnv({
+    NODE_ENV: "production",
+    DATABASE_URL: "postgres://user:pass@db:5432/ztheme",
+    AUTH_SECRET: "a".repeat(40),
+    BETTER_AUTH_SECRET: "YOUR_BETTER_AUTH_SECRET",
+    NEXT_PUBLIC_SITE_URL: "https://ztheme.example.com",
+  });
+
+  assert.ok(result.errors.some((issue) => issue.key === "BETTER_AUTH_SECRET"));
+});
+
+test("生产环境 BETTER_AUTH_URL 指向 localhost 时报 error", () => {
+  const result = inspectEnv({
+    NODE_ENV: "production",
+    DATABASE_URL: "postgres://user:pass@db:5432/ztheme",
+    BETTER_AUTH_SECRET: "a".repeat(40),
+    BETTER_AUTH_URL: "http://localhost:3001",
+    NEXT_PUBLIC_SITE_URL: "https://ztheme.example.com",
+  });
+
+  assert.ok(result.errors.some((issue) => issue.key === "BETTER_AUTH_URL"));
+});

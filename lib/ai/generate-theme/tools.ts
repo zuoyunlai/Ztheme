@@ -4,7 +4,7 @@ import { repairThemeContrast } from "@/utils/ai/contrast-repair";
 import { sanitizeThemeStyles } from "@/utils/theme-sanitize";
 import { sanitizeThemeValues } from "@/utils/theme-value-guard";
 import type { ThemeStyles, ThemeStylesWithoutSpacing } from "@/types/theme";
-import { baseProviderOptions, myProvider, needsJsonHint } from "@/lib/ai/providers";
+import { baseProviderOptions, getMyProvider, needsJsonHint } from "@/lib/ai/providers";
 import { AdditionalAIContext } from "@/types/ai";
 import { parsePartialJson, streamObject, streamText, tool } from "ai";
 import z from "zod";
@@ -65,7 +65,7 @@ export const THEME_GENERATION_TOOLS = {
         const result = streamText({
           abortSignal,
           maxOutputTokens: 4096,
-          model: myProvider.languageModel("theme-generation"),
+          model: getMyProvider().languageModel("theme-generation"),
           providerOptions: baseProviderOptions,
           messages,
           system,
@@ -122,7 +122,7 @@ export const THEME_GENERATION_TOOLS = {
       const { partialObjectStream, object } = streamObject({
         abortSignal,
         maxOutputTokens: 4096,
-        model: myProvider.languageModel("theme-generation"),
+        model: getMyProvider().languageModel("theme-generation"),
         providerOptions: baseProviderOptions,
         schema: themeStylesOutputSchema,
         system: brief,

@@ -1,7 +1,7 @@
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, count, desc, eq, isNull, sql } from "drizzle-orm";
 
 import { db } from "@/db";
-import { themeAccessToken } from "@/db/schema";
+import { themeAccessToken, user } from "@/db/schema";
 import {
   DEFAULT_DB_TOKEN_SCOPE,
   generateDbToken,
@@ -20,6 +20,14 @@ export const MAX_DB_TOKENS_PER_USER = 20;
 /** 长期令牌默认有效期：90 天。 */
 export const DB_TOKEN_TTL_DAYS = 90;
 
+/** 有效令牌数量已达上限（并发安全的判定在事务内完成）。 */
+export class DbTokenLimitError extends Error {
+  constructor() {
+    super(`最多保留 ${MAX_DB_TOKENS_PER_USER} 个有效长期令牌，请先吊销不用的`);
+    this.name = "DbTokenLimitError";
+  }
+}
+
 export async function createDbToken(
   userId: string,
   label?: string,
@@ -31,14 +39,26 @@ export async function createDbToken(
   const ttlDays = Math.max(1, options.ttlDays ?? DB_TOKEN_TTL_DAYS);
   const expiresAt = new Date(createdAt.getTime() + ttlDays * 24 * 60 * 60 * 1000);
 
-  await db.insert(themeAccessToken).values({
-    id: `tok_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`,
-    userId,
-    tokenHash: hash,
-    label: label?.trim().slice(0, 60) || null,
-    scope,
-    createdAt,
-    expiresAt,
+  await db.transaction(async (tx) => {
+    // 锁用户行，让同一用户的并发签发串行化：先计数、后插入必须是一个原子操作。
+    await tx.execute(sql`select id from ${user} where id = ${userId} for update`);
+    const [row] = await tx
+      .select({ value: count() })
+      .from(themeAccessToken)
+      .where(and(eq(themeAccessToken.userId, userId), isNull(themeAccessToken.revokedAt)));
+    if (Number(row?.value ?? 0) >= MAX_DB_TOKENS_PER_USER) {
+      throw new DbTokenLimitError();
+    }
+
+    await tx.insert(themeAccessToken).values({
+      id: `tok_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`,
+      userId,
+      tokenHash: hash,
+      label: label?.trim().slice(0, 60) || null,
+      scope,
+      createdAt,
+      expiresAt,
+    });
   });
 
   return { token, expiresAt };

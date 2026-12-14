@@ -57,5 +57,7 @@ export function handleError(error: unknown, context: Record<string, unknown> = {
   }
 
   logError(error as Error, context);
-  return new Response("服务器内部错误", { status: 500 });
+  // 500 也保持 JSON 错误契约：agent/CLI 客户端不应需要为「未预期异常」
+  // 单独解析纯文本。注意不要把内部异常信息带出去。
+  return jsonError("UNKNOWN_ERROR", "服务器内部错误", undefined, 500);
 }

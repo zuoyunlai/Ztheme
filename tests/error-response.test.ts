@@ -76,10 +76,14 @@ test("RateLimitUnavailableError → 503 + 固定 Retry-After 5（不要换 IP �
   assert.equal((await response.json()).code, "RATE_LIMITED");
 });
 
-test("未预期异常 → 500 纯文本，不把内部信息带出去", async () => {
+test("未预期异常 → 500 JSON，不把内部信息带出去", async () => {
   const response = handleError(new Error("database password is hunter2"));
   assert.equal(response.status, 500);
-  assert.equal(await response.text(), "服务器内部错误");
+  assert.equal(response.headers.get("content-type"), "application/json");
+  const body = (await response.json()) as { code: string; message: string };
+  assert.equal(body.code, "UNKNOWN_ERROR");
+  assert.equal(body.message, "服务器内部错误");
+  assert.ok(!JSON.stringify(body).includes("hunter2"));
 });
 
 test("jsonError 自己产出完整的 {code,message,data,status} 与 JSON 头", async () => {

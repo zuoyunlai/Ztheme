@@ -14,6 +14,7 @@ import {
   grantSubscriptionForPaidOrder,
 } from "@/lib/payment-service";
 import { readTextWithLimit, RequestBodyTooLargeError } from "@/lib/read-json-with-limit";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { logError } from "@/lib/shared";
 
 /**
@@ -37,6 +38,24 @@ function text(body: string, status = 200): Response {
 
 export async function POST(req: NextRequest) {
   if (!isAlipayConfigured()) return text(FAILURE, 503);
+
+  // 验签是 RSA 运算：匿名请求也应在读 body / 验签前先过一道闸。
+  // 取不到可信 IP 时退化为全局限流（额度更高，避免反代未配置时误伤）。
+  const ip = clientIp(req.headers);
+  const limited = await rateLimit(`alipay:notify:${ip ?? "global"}`, {
+    limit: ip ? 120 : 600,
+    windowSeconds: 60,
+  });
+  if (!limited.success) {
+    return new Response(FAILURE, {
+      status: 429,
+      headers: {
+        "content-type": "text/plain; charset=utf-8",
+        "cache-control": "no-store",
+        "Retry-After": String(Math.max(1, Math.ceil((limited.reset - Date.now()) / 1000))),
+      },
+    });
+  }
 
   let raw: string;
   try {

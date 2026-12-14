@@ -9,8 +9,12 @@ import { usePostHog } from "posthog-js/react";
 
 export function AuthDialogWrapper({
   passwordSignupEnabled = true,
+  googleOAuthEnabled = true,
+  githubOAuthEnabled = true,
 }: {
   passwordSignupEnabled?: boolean;
+  googleOAuthEnabled?: boolean;
+  githubOAuthEnabled?: boolean;
 }) {
   const { isOpen, mode, closeAuthDialog, postLoginAction, clearPostLoginAction } = useAuthStore();
   const { data: session } = authClient.useSession();
@@ -43,6 +47,8 @@ export function AuthDialogWrapper({
       initialMode={mode}
       postLoginActionType={postLoginAction?.type}
       passwordSignupEnabled={passwordSignupEnabled}
+      googleOAuthEnabled={googleOAuthEnabled}
+      githubOAuthEnabled={githubOAuthEnabled}
     />
   );
 }

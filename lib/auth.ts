@@ -9,11 +9,26 @@ import { getPasswordSignupPolicy } from "@/lib/auth-signup";
 import { captchaConfigFromEnv } from "@/lib/captcha";
 import { isEmailConfigured, sendEmail } from "@/lib/email";
 import { isInviteCodeValid, isInviteRequired } from "@/lib/invite";
+import { requireAuthSecret, resolveAuthSecret } from "@/lib/signing-secret";
+import { SITE_URL } from "@/lib/site";
 
 // better-auth 需要知道自己的对外地址，否则会退回 http://localhost:3000 去校验
 // 请求的 Origin，浏览器端口一变就报 "Invalid origin"。
-const baseURL =
-  process.env.BETTER_AUTH_URL ?? process.env.BASE_URL ?? "http://localhost:3001";
+// 显式设置 BETTER_AUTH_URL 时以它为准；否则跟随站点地址（NEXT_PUBLIC_SITE_URL / BASE_URL），
+// 不再悄悄退回 localhost——自托管最常见的误配就是「只改了站点地址」。
+const baseURL = (process.env.BETTER_AUTH_URL?.trim() || SITE_URL).replace(/\/$/, "");
+
+// 构建/开发/测试阶段只需要一个占位密钥让模块可加载；生产运行时由
+// instrumentation 的环境体检做 fatal 守卫，且这里会显式 requireAuthSecret()
+// 抛错，绝不再回落到 better-auth 自己的 BETTER_AUTH_SECRET 读取（那正是密钥分叉的来源）。
+const NON_PRODUCTION_AUTH_SECRET =
+  "ztheme-non-production-placeholder-secret-do-not-use";
+const authSecret =
+  resolveAuthSecret() ??
+  (process.env.NODE_ENV === "production" &&
+  process.env.NEXT_PHASE !== "phase-production-build"
+    ? requireAuthSecret()
+    : NON_PRODUCTION_AUTH_SECRET);
 
 // 开发期把本机常见入口都放行，避免换端口/换 localhost 与 127.0.0.1 就登录失败。
 const devOrigins =
@@ -90,6 +105,34 @@ const captchaPlugin = captchaConfig
       })
   : null;
 
+// 只为「确实配置了凭据」的 provider 注册社交登录：
+// 空 clientId/clientSecret 会让 better-auth 每个请求都告警，并在登录弹窗里
+// 暴露一个点了必然失败的入口。弹窗是否显示按钮由 RootShell 用同一判定下发。
+const googleOAuthConfigured = Boolean(
+  process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
+);
+const githubOAuthConfigured = Boolean(
+  process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET
+);
+const socialProviders = {
+  ...(googleOAuthConfigured
+    ? {
+        google: {
+          clientId: process.env.GOOGLE_CLIENT_ID as string,
+          clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
+        },
+      }
+    : {}),
+  ...(githubOAuthConfigured
+    ? {
+        github: {
+          clientId: process.env.GITHUB_CLIENT_ID as string,
+          clientSecret: process.env.GITHUB_CLIENT_SECRET as string,
+        },
+      }
+    : {}),
+};
+
 const inviteRequired = isInviteRequired();
 const inviteHook = inviteRequired
   ? {
@@ -123,6 +166,7 @@ export const auth = betterAuth({
     schema,
   }),
   baseURL,
+  secret: authSecret,
   trustedOrigins: Array.from(new Set([baseURL, ...devOrigins, ...extraOrigins])),
   // 邮箱密码登录：已有账号始终可登录；注册策略见 lib/auth-signup.ts。
   // 生产默认关闭注册；显式开启时必须配置邮件 webhook，并强制邮箱验证。
@@ -170,14 +214,5 @@ export const auth = betterAuth({
           disableIpTracking: true,
         },
       },
-  socialProviders: {
-    google: {
-      clientId: process.env.GOOGLE_CLIENT_ID ?? "",
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
-    },
-    github: {
-      clientId: process.env.GITHUB_CLIENT_ID ?? "",
-      clientSecret: process.env.GITHUB_CLIENT_SECRET ?? "",
-    },
-  },
+  socialProviders,
 });

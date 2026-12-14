@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { deriveBrandSchema } from "@/lib/ai/assist-schemas";
 import { BRAND_DERIVE_SYSTEM } from "@/lib/ai/prompts";
-import { myProvider } from "@/lib/ai/providers";
+import { getMyProvider } from "@/lib/ai/providers";
 import { chargeAiRequest, recordAiTokens, startAiRequest, runAiCall } from "@/lib/ai/route-guard";
 import { handleError } from "@/lib/error-response";
 import {
@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
     const parsed = requestSchema.safeParse(body);
     if (!parsed.success) throw new ValidationError("品牌推导参数无效");
 
-    const model = myProvider.languageModel("prompt-enhancement");
+    const model = getMyProvider().languageModel("prompt-enhancement");
     const usage = await chargeAiRequest(
       userId,
       subscriptionCheck.isSubscribed,

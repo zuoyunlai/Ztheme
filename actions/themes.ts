@@ -3,7 +3,6 @@
 import { db } from "@/db";
 import { theme as themeTable, communityTheme } from "@/db/schema";
 import { eq, and, sql } from "drizzle-orm";
-import cuid from "cuid";
 import { revalidateTag } from "next/cache";
 import { CACHE_TAGS } from "@/utils/cache-tags";
 import { type ThemeStyles } from "@/types/theme";
@@ -21,13 +20,13 @@ import { getCurrentUserId, logError } from "@/lib/shared";
 import { isUnauthorized } from "@/lib/error-identity";
 import {
   createThemeForUser,
-  lockUserAndCheckThemeQuota,
+  deleteThemeForUser,
+  forkThemeForUser,
   updateThemeForUser,
 } from "@/lib/theme-service";
-import { recordThemeVersion } from "@/lib/theme-version-service";
+import { assertThemeValuesSafe } from "@/utils/theme-value-guard";
 import { describeVerification, type VerificationSummary } from "@/utils/verification-summary";
 import { verifyTheme } from "@/utils/theme-verified";
-import { assertThemeValuesSafe } from "@/utils/theme-value-guard";
 
 /**
  * 主题数量上限与创建/更新实现都在 lib/theme-service（只能在服务端 import）。
@@ -225,45 +224,10 @@ export async function forkTheme(themeId: string) {
       throw error;
     }
 
-    const now = new Date();
-    // 保留「副本」后缀不被截断：名称上限 50，后缀占 3 个字符
-    const name = `${source.name.slice(0, 47)} 副本`;
-
-    const result = await db.transaction(
-      async (
-        tx
-      ): Promise<
-        | { quotaError: ActionResult<never> }
-        | { inserted: typeof themeTable.$inferSelect }
-      > => {
-        const quotaError = await lockUserAndCheckThemeQuota(tx, userId);
-        if (quotaError) return { quotaError };
-
-        const [inserted] = await tx
-          .insert(themeTable)
-          .values({
-            id: cuid(),
-            userId,
-            name,
-            styles: source.styles,
-            createdAt: now,
-            updatedAt: now,
-          })
-          .returning();
-        if (!inserted) throw new Error("主题写入失败：insert 未返回行");
-        return { inserted };
-      }
-    );
-
-    if ("quotaError" in result) return result.quotaError;
-
-    await recordThemeVersion(
-      result.inserted.id,
-      result.inserted.name,
-      result.inserted.styles
-    );
-
-    return actionSuccess(result.inserted);
+    return await forkThemeForUser(userId, {
+      name: source.name,
+      styles: source.styles as ThemeStyles,
+    });
   } catch (error) {
     logError(error as Error, { action: "forkTheme", themeId });
     throw error;
@@ -296,10 +260,7 @@ export async function deleteTheme(themeId: string) {
       throw new ValidationError("Theme ID required");
     }
 
-    const [deletedTheme] = await db
-      .delete(themeTable)
-      .where(and(eq(themeTable.id, themeId), eq(themeTable.userId, userId)))
-      .returning({ id: themeTable.id, name: themeTable.name });
+    const deletedTheme = await deleteThemeForUser(userId, themeId);
 
     if (!deletedTheme) {
       throw new ThemeNotFoundError("Theme not found or not owned by user");

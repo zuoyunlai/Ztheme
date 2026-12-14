@@ -28,7 +28,16 @@ export async function register() {
 
   // 构建阶段不跑体检：build 环境的变量与运行时不同，日志会误导
   if (process.env.NEXT_PHASE !== "phase-production-build") {
-    reportEnv();
+    const envReport = reportEnv();
+    // 生产必需项（数据库、会话/令牌密钥、对外地址）缺失时不再「带病启动」：
+    // 尤其是占位密钥，继续跑等于用公开值给会话签名。
+    if (process.env.NODE_ENV === "production" && envReport.errors.length > 0) {
+      exitWithFatal(
+        "[env] " +
+          envReport.errors.map((issue) => `${issue.key}：${issue.message}`).join("；")
+      );
+      return;
+    }
   }
 
   // 构建阶段不连库。

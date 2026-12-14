@@ -1,9 +1,16 @@
 import { getOAuthUserProfile, oauthError, requireAuth } from "@/lib/oauth";
+import { rateLimitResponse } from "@/lib/rate-limit";
 import { NextRequest } from "next/server";
 
 export async function GET(req: NextRequest) {
   const auth = await requireAuth(req, "profile:read");
   if (auth.error) return auth.error;
+
+  const limited = await rateLimitResponse(
+    `v1:me:${auth.tokenData.userId}`,
+    { limit: 120, windowSeconds: 60 }
+  );
+  if (limited) return limited;
 
   const profile = await getOAuthUserProfile(auth.tokenData.userId);
 

@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { extractedThemeSchema } from "@/lib/ai/assist-schemas";
 import { THEME_EXTRACT_SYSTEM } from "@/lib/ai/prompts";
-import { myProvider } from "@/lib/ai/providers";
+import { getMyProvider } from "@/lib/ai/providers";
 import { chargeAiRequest, recordAiTokens, startAiRequest, runAiCall } from "@/lib/ai/route-guard";
 import { handleError } from "@/lib/error-response";
 import { safeFetchText } from "@/lib/safe-fetch";
@@ -84,7 +84,7 @@ export async function POST(req: NextRequest) {
       throw new ValidationError("页面里没有可识别的颜色或 CSS 变量");
     }
 
-    const model = myProvider.languageModel("prompt-enhancement");
+    const model = getMyProvider().languageModel("prompt-enhancement");
     const usage = await chargeAiRequest(
       userId,
       subscriptionCheck.isSubscribed,

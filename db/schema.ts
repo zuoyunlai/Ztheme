@@ -116,8 +116,8 @@ export const aiUsage = pgTable(
     createdAt: timestamp("created_at").notNull(),
     /**
      * 这一行用量归属哪一档：free（占用免费额度）/ pro（订阅期，不占免费额度）。
-     * 免费额度计数器是 user.ai_requests_used，只在 free 档递增；
-     * 否则 Pro 期间的用量会把用户降级后的免费额度提前吃光。
+     * 免费额度的真源是 ai_feature_quota（每功能一行）；本表只记用量流水，
+     * 不参与额度判定（旧的 user.ai_requests_used 列已在迁移 0018 删除）。
      */
     tier: text("tier").notNull().default("free"),
     /**

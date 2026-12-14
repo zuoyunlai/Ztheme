@@ -5,6 +5,7 @@ import { and, desc, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { oauthApp, oauthToken } from "@/db/schema";
 import { getCurrentUserId } from "@/lib/shared";
+import { revokeGrantsForUser } from "@/lib/oauth";
 import { actionError, actionSuccess, ErrorCode, type ActionResult } from "@/types/errors";
 
 /**
@@ -82,20 +83,9 @@ export async function revokeMyOauthGrant(appId: string): Promise<ActionResult<nu
     }
 
     const userId = await getCurrentUserId();
-    const now = new Date();
-    const rows = await db
-      .update(oauthToken)
-      .set({ revokedAt: now, updatedAt: now })
-      .where(
-        and(
-          eq(oauthToken.userId, userId),
-          eq(oauthToken.appId, appId),
-          isNull(oauthToken.revokedAt)
-        )
-      )
-      .returning({ id: oauthToken.id });
+    const count = await revokeGrantsForUser(appId, userId);
 
-    return actionSuccess(rows.length);
+    return actionSuccess(count);
   } catch (error) {
     console.error("撤销 OAuth 授权失败：", error);
     return actionError(ErrorCode.UNKNOWN_ERROR, "撤销失败，请稍后再试。");

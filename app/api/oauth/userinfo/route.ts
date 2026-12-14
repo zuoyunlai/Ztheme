@@ -1,4 +1,5 @@
 import { getOAuthUserProfile, oauthError, requireScope, resolveUserFromBearerToken } from "@/lib/oauth";
+import { rateLimitResponse } from "@/lib/rate-limit";
 import { NextRequest } from "next/server";
 
 /**
@@ -16,6 +17,12 @@ export async function GET(req: NextRequest) {
   if (!requireScope(tokenData.scopes, "profile:read")) {
     return oauthError("insufficient_scope", "Requires profile:read scope", 403);
   }
+
+  const limited = await rateLimitResponse(
+    `oauth:userinfo:${tokenData.userId}`,
+    { limit: 120, windowSeconds: 60 }
+  );
+  if (limited) return limited;
 
   const profile = await getOAuthUserProfile(tokenData.userId);
 

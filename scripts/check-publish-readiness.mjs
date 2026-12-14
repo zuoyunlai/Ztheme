@@ -159,6 +159,52 @@ if (!existsSync("NOTICE")) {
   });
 }
 
+// ---- 3b. 根 Apache-2.0 与 cli/ MIT 的边界 ----
+// 两个许可证是刻意分开的：根目录 Apache-2.0，独立发布的 CLI 是 MIT。
+// 这里把它变成可校验的约束，避免后续把 Apache 头复制进 cli/ 或误改许可证。
+if (!existsSync("cli/LICENSE")) {
+  findings.push({
+    rule: "缺少 cli/LICENSE",
+    file: "-",
+    text: "cli/ 是独立 MIT 发布物，必须随附自己的许可证",
+  });
+} else {
+  const cliLicense = readFileSync("cli/LICENSE", "utf8");
+  if (!cliLicense.includes("MIT License")) {
+    findings.push({
+      rule: "cli/LICENSE 不是 MIT",
+      file: "cli/LICENSE",
+      text: "cli/ 独立许可为 MIT，不得与根目录 Apache-2.0 混改",
+    });
+  }
+}
+
+try {
+  const rootPkg = JSON.parse(readFileSync("package.json", "utf8"));
+  if (rootPkg.license !== "Apache-2.0") {
+    findings.push({
+      rule: "根 package.json 许可证不是 Apache-2.0",
+      file: "package.json",
+      text: `当前：${rootPkg.license ?? "未声明"}`,
+    });
+  }
+} catch {
+  findings.push({ rule: "无法解析根 package.json", file: "package.json", text: "JSON 解析失败" });
+}
+
+try {
+  const cliPkg = JSON.parse(readFileSync("cli/package.json", "utf8"));
+  if (cliPkg.license !== "MIT") {
+    findings.push({
+      rule: "cli/package.json 许可证不是 MIT",
+      file: "cli/package.json",
+      text: `当前：${cliPkg.license ?? "未声明"}`,
+    });
+  }
+} catch {
+  findings.push({ rule: "无法解析 cli/package.json", file: "cli/package.json", text: "JSON 解析失败" });
+}
+
 if (existsSync("README.md")) {
   const readme = readFileSync("README.md", "utf8");
   if (!/jnsahaj\/tweakcn/.test(readme)) {

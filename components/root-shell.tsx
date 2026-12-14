@@ -25,6 +25,13 @@ interface RootShellProps {
 export function RootShell({ lang, children }: RootShellProps) {
   // 邮箱密码注册是否可用：生产默认关闭，弹窗据此隐藏注册入口。
   const passwordSignupEnabled = getPasswordSignupPolicy().enabled;
+  // 社交登录是否可用：与 lib/auth.ts 的注册条件保持一致，未配置就不渲染入口。
+  const googleOAuthEnabled = Boolean(
+    process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
+  );
+  const githubOAuthEnabled = Boolean(
+    process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET
+  );
 
   return (
     // suppressHydrationWarning：ThemeScript 在 hydration 前就把主题变量写到 <html>，
@@ -64,7 +71,11 @@ export function RootShell({ lang, children }: RootShellProps) {
           <QueryProvider>
             <ThemeProvider defaultTheme="light">
               <TooltipProvider>
-                <AuthDialogWrapper passwordSignupEnabled={passwordSignupEnabled} />
+                <AuthDialogWrapper
+                  passwordSignupEnabled={passwordSignupEnabled}
+                  googleOAuthEnabled={googleOAuthEnabled}
+                  githubOAuthEnabled={githubOAuthEnabled}
+                />
                 <GetProDialogWrapper />
                 <Toaster />
                 {children}

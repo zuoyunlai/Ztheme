@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { requireSigningSecret, resolveSigningSecret } from "../lib/signing-secret";
+import { requireAuthSecret, requireSigningSecret, resolveAuthSecret, resolveSigningSecret } from "../lib/signing-secret";
 
 /**
  * P2-5：签名密钥只有一种判定（AUTH_SECRET 优先、≥32 字符、非占位值）。
@@ -60,5 +60,33 @@ test("requireSigningSecret：可用时原样返回，不可用时抛出可操作
       error.message.includes("AUTH_SECRET") &&
       error.message.includes("32") &&
       error.message.includes("占位")
+  );
+});
+
+test("resolveAuthSecret：BETTER_AUTH_SECRET 优先，缺失时回落 AUTH_SECRET", () => {
+  assert.equal(
+    resolveAuthSecret({ AUTH_SECRET: "a".repeat(40), BETTER_AUTH_SECRET: GOOD }),
+    GOOD
+  );
+  assert.equal(resolveAuthSecret({ AUTH_SECRET: GOOD }), GOOD);
+});
+
+test("resolveAuthSecret：非空占位/短 BETTER 不回落到强 AUTH（体检必须报错）", () => {
+  assert.equal(
+    resolveAuthSecret({
+      AUTH_SECRET: GOOD,
+      BETTER_AUTH_SECRET: "YOUR_BETTER_AUTH_SECRET",
+    }),
+    null
+  );
+  assert.equal(resolveAuthSecret({ AUTH_SECRET: GOOD, BETTER_AUTH_SECRET: "" }), GOOD);
+});
+
+test("requireAuthSecret：不可用时抛出，且错误指向 BETTER_AUTH_SECRET", () => {
+  assert.equal(requireAuthSecret({ BETTER_AUTH_SECRET: GOOD }), GOOD);
+  assert.throws(
+    () => requireAuthSecret({ BETTER_AUTH_SECRET: "changeme" }),
+    (error: Error) =>
+      error.message.includes("BETTER_AUTH_SECRET") && error.message.includes("32")
   );
 });

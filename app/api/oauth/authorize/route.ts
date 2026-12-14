@@ -99,14 +99,36 @@ async function validateAuthorizeRequest(
   return { app, scopes };
 }
 
-function isTrustedOrigin(origin: string, req: NextRequest): boolean {
-  const allowed = new Set<string>([req.nextUrl.origin]);
-  for (const value of [process.env.BETTER_AUTH_URL, process.env.BASE_URL]) {
+function isTrustedOrigin(origin: string): boolean {
+  // 只信显式配置的站点地址，不再把请求自身的 Host 加入白名单：
+  // 反代未清洗 Host 时，Host 派生的值不应成为 CSRF 防线的一部分。
+  const allowed = new Set<string>();
+  for (const value of [
+    process.env.BETTER_AUTH_URL,
+    process.env.BASE_URL,
+    process.env.NEXT_PUBLIC_SITE_URL,
+    ...(process.env.AUTH_TRUSTED_ORIGINS ?? "").split(","),
+  ]) {
     if (!value) continue;
     try {
       allowed.add(new URL(value).origin);
     } catch {
       // 配置值不合法时忽略
+    }
+  }
+  if (process.env.NODE_ENV !== "production") {
+    for (const dev of [
+      "http://localhost",
+      "http://localhost:3000",
+      "http://localhost:3001",
+      "http://127.0.0.1",
+      "http://127.0.0.1:3000",
+      "http://127.0.0.1:3001",
+      "http://[::1]",
+      "http://[::1]:3000",
+      "http://[::1]:3001",
+    ]) {
+      allowed.add(dev);
     }
   }
   return allowed.has(origin);
@@ -175,7 +197,7 @@ export async function POST(req: NextRequest) {
   // 缺 Origin 直接拒绝（以前是「有才校验」，等于非浏览器可绕过）；
   // 浏览器会带 Sec-Fetch-Site，存在时必须同源。
   const origin = req.headers.get("origin");
-  if (!origin || !isTrustedOrigin(origin, req)) {
+  if (!origin || !isTrustedOrigin(origin)) {
     return oauthError("invalid_request", "Cross-origin consent is not allowed", 403);
   }
   const fetchSite = req.headers.get("sec-fetch-site");

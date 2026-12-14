@@ -32,10 +32,23 @@ npm run dev                  # http://localhost:3001
 
 默认使用本地嵌入式数据库 PGlite，无需额外启动 Postgres。生产环境请把 `DATABASE_URL` 指向真实 PostgreSQL；生产环境禁止使用 PGlite（启动时会明确拒绝）。
 
+### 生产部署清单
+
+1. `DATABASE_URL` 指向 PostgreSQL 15+，并设置强随机 `BETTER_AUTH_SECRET`（`openssl rand -base64 32`）。
+2. 设置 `NEXT_PUBLIC_SITE_URL`；`BETTER_AUTH_URL` 留空会自动跟随站点地址，不要保留 localhost。
+3. 选择登录方式：配置 Google/GitHub OAuth，或设置 `AUTH_ALLOW_PASSWORD_SIGNUP=1` + 邮件 webhook。
+4. 用 `npm run db:create-user <邮箱> <密码> [姓名]` 创建首个账号（生产默认关闭密码注册，OAuth 也未必配置）。
+5. 生产环境密钥缺失、仍是示例值、或地址指向 localhost 时，进程会直接退出而不是带病启动。
+
+```bash
+npm run db:create-user admin@example.com 'change-me-please' Admin
+```
+
 ### 常用命令
 
 ```bash
 npm run verify          # 类型、lint、测试、契约、许可、AI 端点、a11y 冒烟等 27 道门禁
+npm run verify:full     # verify + 生产构建（发版前跑；verify 本身不含 build）
 npm run build           # 生产构建
 npm run test            # node:test 单元/集成/组件测试
 npm run check:a11y-smoke # Playwright + axe 冒烟（首次需 npx playwright install chromium）

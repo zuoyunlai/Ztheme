@@ -115,8 +115,9 @@ export function ThemeCard({
   };
 
   const handleShare = () => {
-    // 同上：分享链接跟随当前站点，而不是上游 tweakcn.com
-    const origin = (process.env.NEXT_PUBLIC_SITE_URL ?? window.location.origin).replace(/\/$/, "");
+    // 构建期 NEXT_PUBLIC_SITE_URL 可能是空串（Docker 默认 build arg），
+    // 空串不能被 ?? 当成「已配置」，否则分享链接会退化成相对路径。
+    const origin = (process.env.NEXT_PUBLIC_SITE_URL || window.location.origin).replace(/\/$/, "");
     const url = `${origin}/themes/${theme.id}`;
     void navigator.clipboard.writeText(url);
     toast({

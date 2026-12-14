@@ -6,8 +6,11 @@ import {
 } from "@/lib/read-json-with-limit";
 import { createThemeForUser, listThemesForUser } from "@/lib/theme-service";
 import { isValidationError } from "@/lib/error-identity";
+import { jsonError } from "@/lib/error-response";
+import { rateLimitResponse } from "@/lib/rate-limit";
 import { summarizeThemeContrast } from "@/utils/contrast-check";
-import type { ThemeStyles } from "@/types/theme";
+import { mergeThemeStylesWithDefaults, type PartialThemeStyles } from "@/utils/theme-styles";
+import { themeStylesSchema, type ThemeStyles } from "@/types/theme";
 import { NextRequest } from "next/server";
 
 const MAX_BODY_BYTES = 64 * 1024;
@@ -18,6 +21,13 @@ const MAX_LIMIT = 100;
 export async function GET(req: NextRequest) {
   const auth = await requireAuth(req, "themes:read");
   if (auth.error) return auth.error;
+
+  // 认证后的读接口也要限流：泄露的 token 不能无限翻页扫库。
+  const limited = await rateLimitResponse(
+    `v1:themes:read:${auth.tokenData.userId}`,
+    { limit: 120, windowSeconds: 60 }
+  );
+  if (limited) return limited;
 
   const url = new URL(req.url);
   const limit = Number(url.searchParams.get("limit") ?? DEFAULT_LIMIT);
@@ -62,6 +72,13 @@ export async function POST(req: NextRequest) {
   const auth = await requireAuth(req, "themes:write");
   if (auth.error) return auth.error;
 
+  // 写入 + 版本快照 + 对比度计算都是重操作：每用户每分钟 30 次。
+  const limited = await rateLimitResponse(
+    `v1:themes:write:${auth.tokenData.userId}`,
+    { limit: 30, windowSeconds: 60 }
+  );
+  if (limited) return limited;
+
   let body: { name?: unknown; styles?: unknown };
   try {
     body = (await readJsonWithLimit(req, MAX_BODY_BYTES)) as { name?: unknown; styles?: unknown };
@@ -81,7 +98,12 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: "styles_required" }, { status: 400 });
   }
 
-  const styles = body.styles as ThemeStyles;
+  const merged = mergeThemeStylesWithDefaults(body.styles as PartialThemeStyles);
+  const parsed = themeStylesSchema.safeParse(merged);
+  if (!parsed.success) {
+    return jsonError("VALIDATION_ERROR", "invalid_styles", parsed.error.flatten(), 400);
+  }
+  const styles: ThemeStyles = parsed.data;
   const contrast = summarizeThemeContrast(styles);
   // unknown（color-mix / 半透明 / 半声明）和「零配对」都不是通过。
   // CLI --strict 与 /r/check 同口径；v1 写入不能比它们更松。

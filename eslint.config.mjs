@@ -129,6 +129,21 @@ const eslintConfig = [
     },
   },
   {
+    // actions/ 允许只读查询，但不允许直接写库：跨表写事务必须下沉到 lib/*-service，
+    // 否则分页/可见性/配额/错误口径会出现第二套实现。
+    files: ["actions/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        ...["insert", "update", "delete", "transaction"].map((method) => ({
+          selector: `MemberExpression[object.name='db'][property.name='${method}']`,
+          message:
+            "actions/ 不直接写库：把写事务放进 lib/*-service（只读 select 允许保留）。",
+        })),
+      ],
+    },
+  },
+  {
     ignores: [
       ".next/**",
       ".next-*/**",

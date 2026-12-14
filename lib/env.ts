@@ -1,4 +1,4 @@
-import { resolveSigningSecret } from "@/lib/signing-secret";
+import { resolveAuthSecret, resolveSigningSecret } from "@/lib/signing-secret";
 
 type EnvLike = Record<string, string | undefined>;
 
@@ -20,8 +20,8 @@ export type EnvInspection = {
  * - 生产必需项缺失 / 仍用 pglite → error
  * - 可选能力（KV、AI、PostHog）缺失 → warn
  *
- * 只报告，不 throw：自托管的常见情况是「先跑起来，再补可选能力」，
- * 必需项缺失时数据库/AI 请求本身也会给出明确错误。
+ * 本函数只负责产出问题清单；生产环境由 instrumentation 在启动时把 error
+ * 升级为 fatal（见 instrumentation.ts），开发/测试则只打印，便于先跑起来。
  */
 export function inspectEnv(env: EnvLike): EnvInspection {
   const issues: EnvIssue[] = [];
@@ -42,15 +42,41 @@ export function inspectEnv(env: EnvLike): EnvInspection {
       );
     }
 
-    // 与令牌签发共用同一判定（AUTH_SECRET 优先，≥32 字符、非占位值）：
-    // 体检通过但签发拒绝、或反过来，都会让「配了密钥却读不了私有主题」变成线上问题。
-    const secret = resolveSigningSecret(env);
-    if (!secret) {
+    // 会话与令牌使用不同的优先级：better-auth 认 BETTER_AUTH_SECRET 优先，
+    // 令牌认 AUTH_SECRET 优先。两项都要校验，否则「AUTH_SECRET 很强、BETTER 是占位值」
+    // 会让体检全绿而会话仍用可猜密钥签名。
+    if (!resolveAuthSecret(env)) {
       add(
         "error",
         "BETTER_AUTH_SECRET",
-        "未配置可用的会话签名密钥（AUTH_SECRET / BETTER_AUTH_SECRET 至少 32 字符且不能是示例值）"
+        "未配置可用的会话签名密钥（BETTER_AUTH_SECRET 至少 32 字符且不能是示例值；未设置时回落到 AUTH_SECRET）"
       );
+    }
+    if (!resolveSigningSecret(env)) {
+      add(
+        "error",
+        "AUTH_SECRET",
+        "未配置可用的令牌签名密钥（AUTH_SECRET / BETTER_AUTH_SECRET 至少 32 字符且不能是示例值）"
+      );
+    }
+
+    // Auth 地址不会自动跟随站点地址：部署时只改 SITE_URL、忘了改示例里的
+    // BETTER_AUTH_URL，会让 Origin 校验与 OAuth 回调仍指向 localhost。
+    const allowLocal = env.ZTHEME_ALLOW_LOCAL_SITE_URL === "1";
+    const authUrl = env.BETTER_AUTH_URL?.trim();
+    if (authUrl && !allowLocal) {
+      try {
+        const host = new URL(authUrl).hostname;
+        if (host === "localhost" || host === "127.0.0.1" || host === "::1" || host === "[::1]") {
+          add(
+            "error",
+            "BETTER_AUTH_URL",
+            `生产环境不允许使用本机会话地址（当前：${authUrl}）；请改成站点域名或留空让它回落到 NEXT_PUBLIC_SITE_URL`
+          );
+        }
+      } catch {
+        add("error", "BETTER_AUTH_URL", `会话地址不是合法 URL：${authUrl}`);
+      }
     }
 
     if (!env.NEXT_PUBLIC_SITE_URL && !env.BASE_URL) {

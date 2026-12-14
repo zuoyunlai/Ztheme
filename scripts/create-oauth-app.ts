@@ -13,8 +13,7 @@ import { neon } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-http";
 import { oauthApp } from "../db/schema";
 import { generateSecureToken, hashSecret } from "../lib/oauth";
-import { randomBytes } from "crypto";
-import cuid from "cuid";
+import { randomBytes, randomUUID } from "crypto";
 import { config } from "dotenv";
 
 config({ path: ".env.local" });
@@ -62,7 +61,7 @@ async function main() {
   const now = new Date();
 
   await db.insert(oauthApp).values({
-    id: cuid(),
+    id: randomUUID(),
     name: args.name,
     description: args.description ?? null,
     clientId,

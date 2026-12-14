@@ -25,6 +25,9 @@ interface AuthDialogProps {
   postLoginActionType?: PostLoginActionType | null;
   /** 生产可在未配置邮件服务时关闭邮箱密码注册；弹窗据此隐藏注册入口。 */
   passwordSignupEnabled?: boolean;
+  /** 只有服务端确实配置了 OAuth 凭据时才渲染对应按钮。 */
+  googleOAuthEnabled?: boolean;
+  githubOAuthEnabled?: boolean;
 }
 
 // Get contextual copy based on the post-login action
@@ -65,10 +68,36 @@ export function AuthDialog({
   initialMode = "signin",
   postLoginActionType,
   passwordSignupEnabled = true,
+  googleOAuthEnabled = true,
+  githubOAuthEnabled = true,
 }: AuthDialogProps) {
   const pathname = usePathname();
   const [isSignIn, setIsSignIn] = useState(initialMode === "signin");
   const signupAllowed = passwordSignupEnabled !== false;
+  // 静态页面在构建期拿不到运行时 OAuth 配置：先按服务端下发的提示渲染，
+  // 弹窗打开后再向 /api/auth-config 取一次真实值，避免「生产配了 OAuth 却看不到按钮」。
+  const [oauthEnabled, setOauthEnabled] = useState({
+    google: googleOAuthEnabled,
+    github: githubOAuthEnabled,
+  });
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    fetch("/api/auth-config", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { google?: unknown; github?: unknown } | null) => {
+        if (!cancelled && data) {
+          setOauthEnabled({ google: Boolean(data.google), github: Boolean(data.github) });
+        }
+      })
+      .catch(() => {
+        // 保持服务端提示，不让配置探测失败影响登录
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
+  const socialEnabled = oauthEnabled.google || oauthEnabled.github;
   const signingIn = isSignIn || !signupAllowed;
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [isGithubLoading, setIsGithubLoading] = useState(false);
@@ -256,40 +285,48 @@ export function AuthDialog({
               </Button>
             </form>
 
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t" />
-              </div>
-              <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-background text-muted-foreground px-2">或使用以下方式继续</span>
-              </div>
-            </div>
+            {socialEnabled && (
+              <>
+                <div className="relative">
+                  <div className="absolute inset-0 flex items-center">
+                    <span className="w-full border-t" />
+                  </div>
+                  <div className="relative flex justify-center text-xs uppercase">
+                    <span className="bg-background text-muted-foreground px-2">或使用以下方式继续</span>
+                  </div>
+                </div>
 
-            <div className="space-y-3">
-              <Button
-                size="lg"
-                variant="outline"
-                onClick={handleGoogleSignIn}
-                className="hover:bg-primary/10 hover:text-foreground flex w-full items-center justify-center gap-2"
-                disabled={isGoogleLoading || isGithubLoading}
-              >
-                <Google className="h-5 w-5" />
-                <span className="font-medium">使用 Google 继续</span>
-                {isGoogleLoading && <Loader2 className="h-4 w-4 animate-spin" />}
-              </Button>
+                <div className="space-y-3">
+                  {oauthEnabled.google && (
+                    <Button
+                      size="lg"
+                      variant="outline"
+                      onClick={handleGoogleSignIn}
+                      className="hover:bg-primary/10 hover:text-foreground flex w-full items-center justify-center gap-2"
+                      disabled={isGoogleLoading || isGithubLoading}
+                    >
+                      <Google className="h-5 w-5" />
+                      <span className="font-medium">使用 Google 继续</span>
+                      {isGoogleLoading && <Loader2 className="h-4 w-4 animate-spin" />}
+                    </Button>
+                  )}
 
-              <Button
-                variant="outline"
-                onClick={handleGithubSignIn}
-                size="lg"
-                className="hover:bg-primary/10 hover:text-foreground flex w-full items-center justify-center gap-2"
-                disabled={isGoogleLoading || isGithubLoading}
-              >
-                <Github className="h-5 w-5" />
-                <span className="font-medium">使用 GitHub 继续</span>
-                {isGithubLoading && <Loader2 className="h-4 w-4 animate-spin" />}
-              </Button>
-            </div>
+                  {oauthEnabled.github && (
+                    <Button
+                      variant="outline"
+                      onClick={handleGithubSignIn}
+                      size="lg"
+                      className="hover:bg-primary/10 hover:text-foreground flex w-full items-center justify-center gap-2"
+                      disabled={isGoogleLoading || isGithubLoading}
+                    >
+                      <Github className="h-5 w-5" />
+                      <span className="font-medium">使用 GitHub 继续</span>
+                      {isGithubLoading && <Loader2 className="h-4 w-4 animate-spin" />}
+                    </Button>
+                  )}
+                </div>
+              </>
+            )}
 
             <div className="pt-2">
               <div className="relative">
@@ -313,7 +350,9 @@ export function AuthDialog({
                   </button>
                 ) : (
                   <p className="text-muted-foreground text-sm">
-                    请使用 Google 或 GitHub 登录
+                    {socialEnabled
+                      ? "请使用 Google 或 GitHub 登录"
+                      : "管理员尚未配置登录方式，请联系部署者"}
                   </p>
                 )}
               </div>

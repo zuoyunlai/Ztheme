@@ -5,12 +5,18 @@ import { db } from "@/db";
 import {
   communityTheme,
   communityThemeTag,
-  themeLike,
   theme as themeTable,
   user as userTable,
 } from "@/db/schema";
 import { eq, and, desc, asc, sql, count, inArray } from "drizzle-orm";
-import cuid from "cuid";
+import { randomUUID } from "node:crypto";
+import {
+  insertCommunityThemeWithTags,
+  replaceCommunityThemeTags,
+  toggleThemeLikeForUser,
+  unpublishThemeForUser,
+  updateCommunityAttributionForUser,
+} from "@/lib/community-theme-service";
 import {
   UnauthorizedError,
   ValidationError,
@@ -385,30 +391,16 @@ export async function publishTheme(
       }
     }
 
-    const id = cuid();
+    const id = randomUUID();
     const normalizedAttribution = assertAttribution(attribution);
-    await db.insert(communityTheme).values({
+    await insertCommunityThemeWithTags({
       id,
       themeId,
       userId,
+      tags: validTags,
       publishedAt: new Date(),
-      ...normalizedAttribution,
+      attribution: normalizedAttribution,
     });
-
-    if (validTags.length > 0) {
-      try {
-        await db.insert(communityThemeTag).values(
-          validTags.map((tag) => ({
-            communityThemeId: id,
-            tag,
-          }))
-        );
-      } catch (tagError) {
-        // Roll back the community theme row if tags insert fails
-        await db.delete(communityTheme).where(eq(communityTheme.id, id));
-        throw tagError;
-      }
-    }
 
     invalidateCommunityThemes();
 
@@ -429,15 +421,7 @@ export async function unpublishTheme(
       throw new ValidationError("Theme ID required");
     }
 
-    const [deleted] = await db
-      .delete(communityTheme)
-      .where(
-        and(
-          eq(communityTheme.themeId, themeId),
-          eq(communityTheme.userId, userId)
-        )
-      )
-      .returning({ id: communityTheme.id });
+    const deleted = await unpublishThemeForUser(userId, themeId);
 
     if (!deleted) {
       throw new ThemeNotFoundError(
@@ -464,66 +448,10 @@ export async function toggleLikeTheme(
       throw new ValidationError("Community theme ID required");
     }
 
-    // 用「是否真的删/插成功」驱动计数，而不是先查再写：
-    // 先查再写在并发下会两次读到同一状态，导致重复递减或主键冲突。
-    const likeWhere = and(eq(themeLike.userId, userId), eq(themeLike.themeId, communityThemeId));
-
-    const deleted = await db
-      .delete(themeLike)
-      .where(likeWhere)
-      .returning({ userId: themeLike.userId });
-
-    if (deleted.length > 0) {
-      // 真的删掉了才减计数；没删到说明本来就没点赞
-      const [updated] = await db
-        .update(communityTheme)
-        .set({
-          likeCount: sql`GREATEST(${communityTheme.likeCount} - 1, 0)`,
-        })
-        .where(eq(communityTheme.id, communityThemeId))
-        .returning({ likeCount: communityTheme.likeCount });
-
-      revalidateTag(CACHE_TAGS.communityThemes, { expire: 0 });
-
-      return actionSuccess({
-        liked: false,
-        likeCount: updated?.likeCount ?? 0,
-      });
-    }
-
-    // 没删到 → 当前是未点赞状态，转为点赞；并发下已存在则幂等
-    const inserted = await db
-      .insert(themeLike)
-      .values({
-        userId,
-        themeId: communityThemeId,
-        createdAt: new Date(),
-      })
-      .onConflictDoNothing()
-      .returning({ userId: themeLike.userId });
-
-    if (inserted.length === 0) {
-      const [current] = await db
-        .select({ likeCount: communityTheme.likeCount })
-        .from(communityTheme)
-        .where(eq(communityTheme.id, communityThemeId))
-        .limit(1);
-
-      return actionSuccess({ liked: true, likeCount: current?.likeCount ?? 0 });
-    }
-
-    const [updated] = await db
-      .update(communityTheme)
-      .set({ likeCount: sql`${communityTheme.likeCount} + 1` })
-      .where(eq(communityTheme.id, communityThemeId))
-      .returning({ likeCount: communityTheme.likeCount });
-
+    // 由「是否真的删/插成功」驱动计数的逻辑在服务层，action 只负责缓存失效。
+    const result = await toggleThemeLikeForUser(userId, communityThemeId);
     revalidateTag(CACHE_TAGS.communityThemes, { expire: 0 });
-
-    return actionSuccess({
-      liked: true,
-      likeCount: updated?.likeCount ?? 0,
-    });
+    return actionSuccess(result);
   } catch (error) {
     logError(error as Error, {
       action: "toggleLikeTheme",
@@ -688,20 +616,7 @@ export async function updateCommunityThemeTags(
     }
 
     // 整组替换必须在一个事务里：删除成功后插入失败时，不能让主题丢掉全部标签
-    await db.transaction(async (tx) => {
-      await tx
-        .delete(communityThemeTag)
-        .where(eq(communityThemeTag.communityThemeId, ct.id));
-
-      if (validTags.length > 0) {
-        await tx.insert(communityThemeTag).values(
-          validTags.map((tag) => ({
-            communityThemeId: ct.id,
-            tag,
-          }))
-        );
-      }
-    });
+    await replaceCommunityThemeTags(ct.id, validTags);
 
     invalidateCommunityThemes();
 
@@ -751,14 +666,7 @@ export async function updateCommunityAttribution(
       throw new ThemeNotFoundError("Published theme not found or not owned by user");
     }
 
-    await db
-      .update(communityTheme)
-      .set({
-        sourceUrl: normalized.sourceUrl,
-        license: normalized.license,
-        attribution: normalized.attribution,
-      })
-      .where(eq(communityTheme.id, ct.id));
+    await updateCommunityAttributionForUser(ct.id, normalized);
 
     invalidateCommunityThemes();
 

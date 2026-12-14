@@ -6,12 +6,11 @@ import {
   OAUTH_REFRESH_TOKEN_EXPIRY_SECONDS,
 } from "@/lib/constants";
 import { eq, and, isNull, or } from "drizzle-orm";
-import { randomBytes, createHash, timingSafeEqual } from "crypto";
+import { randomBytes, createHash, randomUUID, timingSafeEqual } from "crypto";
 import { NextRequest } from "next/server";
 import { parseBearer } from "@/lib/bearer";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import bcrypt from "bcryptjs";
-import cuid from "cuid";
 
 // --- Token generation & hashing ---
 
@@ -175,7 +174,7 @@ export async function createAuthorizationCode(input: {
 }): Promise<void> {
   const now = new Date();
   await db.insert(oauthAuthorizationCode).values({
-    id: cuid(),
+    id: randomUUID(),
     codeHash: hashToken(input.code),
     appId: input.appId,
     userId: input.userId,
@@ -251,6 +250,19 @@ export async function revokeTokenFamily(appId: string, userId: string): Promise<
     );
 }
 
+/** 用户主动撤销某应用在本账号下的全部令牌（按 userId + appId 收口）。 */
+export async function revokeGrantsForUser(appId: string, userId: string): Promise<number> {
+  const now = new Date();
+  const rows = await db
+    .update(oauthToken)
+    .set({ revokedAt: now, updatedAt: now })
+    .where(
+      and(eq(oauthToken.userId, userId), eq(oauthToken.appId, appId), isNull(oauthToken.revokedAt))
+    )
+    .returning({ id: oauthToken.id });
+  return rows.length;
+}
+
 /** RFC 7009：只吊销本客户端签发的那一条（access 或 refresh）。 */
 export async function revokeTokenForApp(appId: string, tokenHash: string): Promise<void> {
   const [record] = await db
@@ -280,7 +292,7 @@ export async function createTokenPair(appId: string, userId: string, scopes: str
   const refreshTokenExpiresAt = new Date(now.getTime() + OAUTH_REFRESH_TOKEN_EXPIRY_SECONDS * 1000);
 
   await db.insert(oauthToken).values({
-    id: cuid(),
+    id: randomUUID(),
     accessTokenHash: hashToken(accessToken),
     refreshTokenHash: hashToken(refreshToken),
     appId,

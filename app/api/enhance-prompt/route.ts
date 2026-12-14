@@ -1,7 +1,7 @@
 import { updateAIUsageTokensForUser } from "@/lib/ai-usage-core";
 import { ENHANCE_PROMPT_SYSTEM } from "@/lib/ai/prompts";
 import { enhancePromptRequestSchema } from "@/lib/ai/request-schema";
-import { baseProviderOptions, myProvider } from "@/lib/ai/providers";
+import { baseProviderOptions, getMyProvider } from "@/lib/ai/providers";
 import { handleError } from "@/lib/error-response";
 import { MAX_CHAT_REQUEST_BYTES } from "@/lib/constants";
 import { logError } from "@/lib/shared";
@@ -50,7 +50,7 @@ export async function POST(req: NextRequest) {
     const promptData = parsed.data.promptData as AIPromptData;
     const userContentParts = buildUserContentPartsFromPromptData(promptData);
 
-    const model = myProvider.languageModel("prompt-enhancement");
+    const model = getMyProvider().languageModel("prompt-enhancement");
     // 与 generate-theme 同一口径：润色也占免费额度，且在进入生成前原子写入。
     // R-01：服务端失败时把额度原样退回。
     const usage = await chargeAiRequest(

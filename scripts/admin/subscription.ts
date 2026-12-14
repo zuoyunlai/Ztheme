@@ -76,7 +76,7 @@ async function openDatabase(url: string): Promise<DbHandle> {
   throw new Error("不支持的 DATABASE_URL：" + url.split(":")[0] + "。只支持 pglite: 与 postgres://");
 }
 
-/** subscription.id 是 text 主键；用随机 id 即可，不要求 cuid 语义。 */
+/** subscription.id 是 text 主键；用随机 UUID 即可，不要求任何 ID 语义。 */
 function newSubscriptionId(): string {
   return "sub_" + randomBytes(12).toString("hex");
 }

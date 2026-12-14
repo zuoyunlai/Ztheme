@@ -1,4 +1,4 @@
-import cuid from "cuid";
+import { randomUUID } from "node:crypto";
 import { and, count, eq, gte, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 
@@ -57,7 +57,7 @@ export async function recordAIUsageForUser(
     throw new ValidationError("Invalid usage data", validation.error.format());
   }
 
-  const id = cuid();
+  const id = randomUUID();
   const createdAt = new Date();
   const daysSinceEpoch = getDaysSinceEpoch(0).toString();
 
@@ -129,7 +129,7 @@ export async function tryConsumeFeatureQuota(input: {
   modelId: string;
 }) {
   const quota = input.quota ?? AI_FEATURE_QUOTA[input.feature];
-  const id = cuid();
+  const id = randomUUID();
   const createdAt = new Date();
   const daysSinceEpoch = getDaysSinceEpoch(0).toString();
 

@@ -11,7 +11,7 @@ import {
 } from "@/lib/ai/shortlist";
 import { formatReplyLanguageRule, pickReplyLanguage } from "@/utils/ai/reply-language";
 import { sanitizeSuggestedName } from "@/utils/ai/suggested-name";
-import { baseProviderOptions, myProvider } from "@/lib/ai/providers";
+import { baseProviderOptions, getMyProvider } from "@/lib/ai/providers";
 import { handleError } from "@/lib/error-response";
 import { MAX_CHAT_REQUEST_BYTES } from "@/lib/constants";
 import { logError } from "@/lib/shared";
@@ -85,7 +85,7 @@ export async function POST(req: NextRequest) {
     // 免费额度由原子占用最终裁决；前面的校验只用于尽早提示与识别订阅身份。
     // R-01：服务端失败（provider 5xx / 流中断）会把这次额度原样退回，
     // 客户端主动中断不退——那是「先占后调」要防的刷流场景。
-    const model = myProvider.languageModel("base");
+    const model = getMyProvider().languageModel("base");
     const usage = await chargeAiRequest(
       userId,
       subscriptionCheck.isSubscribed,

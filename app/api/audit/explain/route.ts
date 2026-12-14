@@ -3,7 +3,7 @@ import { generateObject } from "ai";
 import { z } from "zod";
 
 import { getViewableTheme } from "@/actions/themes";
-import { myProvider } from "@/lib/ai/providers";
+import { getMyProvider } from "@/lib/ai/providers";
 import { AUDIT_EXPLAIN_SYSTEM, FINDINGS_EXPLAIN_SYSTEM } from "@/lib/ai/prompts";
 import { auditExplainSchema, findingsExplainSchema } from "@/lib/ai/assist-schemas";
 import { chargeAiRequest, recordAiTokens, startAiRequest, runAiCall } from "@/lib/ai/route-guard";
@@ -77,7 +77,7 @@ export async function POST(req: NextRequest) {
       throw new ValidationError("解释请求参数无效", parsed.error.format());
     }
 
-    const model = myProvider.languageModel("prompt-enhancement");
+    const model = getMyProvider().languageModel("prompt-enhancement");
 
     // 主题先解析、再扣费：主题不存在或不属于当前用户时不该扣掉一次免费额度
     // （辅助功能只有 1 次，白扣一次等于直接劝退）。

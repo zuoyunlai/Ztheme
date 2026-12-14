@@ -40,7 +40,7 @@ async function main(): Promise<void> {
   loadDotEnv();
   const { generateText, isStepCount, tool } = await import("ai");
   const z = (await import("zod")).default;
-  const { myProvider, baseProviderOptions } = await import("../lib/ai/providers");
+  const { getMyProvider, baseProviderOptions } = await import("../lib/ai/providers");
   const { GENERATE_THEME_SYSTEM } = await import("../lib/ai/prompts");
 
   const probeTool = {
@@ -56,7 +56,7 @@ async function main(): Promise<void> {
     const started = Date.now();
     try {
       const result = await generateText({
-        model: myProvider.languageModel("base"),
+        model: getMyProvider().languageModel("base"),
         providerOptions: baseProviderOptions,
         instructions: GENERATE_THEME_SYSTEM,
         prompt,

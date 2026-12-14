@@ -1,4 +1,4 @@
-import cuid from "cuid";
+import { randomUUID } from "node:crypto";
 import { and, desc, eq, inArray, lt } from "drizzle-orm";
 
 import { db } from "@/db";
@@ -44,7 +44,7 @@ export async function recordThemeVersion(
 
     try {
       await db.insert(themeVersion).values({
-        id: cuid(),
+        id: randomUUID(),
         themeId,
         version: next,
         name,

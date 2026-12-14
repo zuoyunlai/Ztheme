@@ -6,8 +6,11 @@ import {
 } from "@/lib/read-json-with-limit";
 import { getThemeForUser, updateThemeForUser } from "@/lib/theme-service";
 import { isThemeNotFound, isValidationError } from "@/lib/error-identity";
+import { jsonError } from "@/lib/error-response";
+import { rateLimitResponse } from "@/lib/rate-limit";
 import { summarizeThemeContrast } from "@/utils/contrast-check";
-import type { ThemeStyles } from "@/types/theme";
+import { mergeThemeStylesWithDefaults, type PartialThemeStyles } from "@/utils/theme-styles";
+import { themeStylesSchema, type ThemeStyles } from "@/types/theme";
 import { NextRequest } from "next/server";
 
 const MAX_BODY_BYTES = 64 * 1024;
@@ -15,6 +18,12 @@ const MAX_BODY_BYTES = 64 * 1024;
 export async function GET(req: NextRequest, { params }: { params: Promise<{ themeId: string }> }) {
   const auth = await requireAuth(req, "themes:read");
   if (auth.error) return auth.error;
+
+  const limited = await rateLimitResponse(
+    `v1:themes:read:${auth.tokenData.userId}`,
+    { limit: 120, windowSeconds: 60 }
+  );
+  if (limited) return limited;
 
   const { themeId } = await params;
 
@@ -40,6 +49,12 @@ export async function PATCH(
   const auth = await requireAuth(req, "themes:write");
   if (auth.error) return auth.error;
 
+  const limited = await rateLimitResponse(
+    `v1:themes:write:${auth.tokenData.userId}`,
+    { limit: 30, windowSeconds: 60 }
+  );
+  if (limited) return limited;
+
   const { themeId } = await params;
 
   let body: { name?: unknown; styles?: unknown };
@@ -56,8 +71,16 @@ export async function PATCH(
   }
 
   const name = typeof body.name === "string" ? body.name.trim() : undefined;
-  const styles =
-    body.styles && typeof body.styles === "object" ? (body.styles as ThemeStyles) : undefined;
+  let styles: ThemeStyles | undefined;
+  if (body.styles && typeof body.styles === "object") {
+    const parsed = themeStylesSchema.safeParse(
+      mergeThemeStylesWithDefaults(body.styles as PartialThemeStyles)
+    );
+    if (!parsed.success) {
+      return jsonError("VALIDATION_ERROR", "invalid_styles", parsed.error.flatten(), 400);
+    }
+    styles = parsed.data;
+  }
   if (!name && !styles) {
     return Response.json({ error: "no_update" }, { status: 400 });
   }

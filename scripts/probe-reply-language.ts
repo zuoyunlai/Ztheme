@@ -41,7 +41,7 @@ async function main(): Promise<void> {
   }
   loadDotEnv();
   const { generateText } = await import("ai");
-  const { myProvider, baseProviderOptions } = await import("../lib/ai/providers");
+  const { getMyProvider, baseProviderOptions } = await import("../lib/ai/providers");
   const { GENERATE_THEME_SYSTEM } = await import("../lib/ai/prompts");
   const { formatReplyLanguageRule, pickReplyLanguage } = await import("../utils/ai/reply-language");
 
@@ -50,7 +50,7 @@ async function main(): Promise<void> {
     const started = Date.now();
     try {
       const result = await generateText({
-        model: myProvider.languageModel("base"),
+        model: getMyProvider().languageModel("base"),
         providerOptions: baseProviderOptions,
         // 不挂工具：这一支探针只测「语言规则」，挂上工具会变成测工具调用
         instructions: [GENERATE_THEME_SYSTEM, rule].join("\n\n"),

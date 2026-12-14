@@ -1,4 +1,5 @@
 import { oauthError, requireAuth } from "@/lib/oauth";
+import { rateLimitResponse } from "@/lib/rate-limit";
 import { listThemeVersionsForUser } from "@/lib/theme-version-service";
 import { NextRequest } from "next/server";
 
@@ -11,6 +12,12 @@ import { NextRequest } from "next/server";
 export async function GET(req: NextRequest, { params }: { params: Promise<{ themeId: string }> }) {
   const auth = await requireAuth(req, "themes:read");
   if (auth.error) return auth.error;
+
+  const limited = await rateLimitResponse(
+    `v1:themes:read:${auth.tokenData.userId}`,
+    { limit: 120, windowSeconds: 60 }
+  );
+  if (limited) return limited;
 
   const { themeId } = await params;
   const result = await listThemeVersionsForUser(auth.tokenData.userId, themeId);

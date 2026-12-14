@@ -4,7 +4,7 @@ import { rateLimit } from "@/lib/rate-limit";
 import { getCurrentSession } from "@/lib/shared";
 import { absoluteUrl } from "@/lib/site";
 import { DEFAULT_TTL_SECONDS, createThemeAccessToken } from "@/lib/theme-access-token";
-import { createDbToken, listDbTokens, MAX_DB_TOKENS_PER_USER } from "@/lib/theme-access-db-token";
+import { createDbToken, DbTokenLimitError } from "@/lib/theme-access-db-token";
 import { DEFAULT_DB_TOKEN_SCOPE } from "@/lib/theme-access-token";
 
 /**
@@ -34,7 +34,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "请先登录" }, { status: 401 });
   }
 
-  // 每次 GET 都会签发令牌；按用户限流，避免把签发接口当成写入放大器
+  // 每次 POST 都会签发令牌；按用户限流，避免把签发接口当成写入放大器
   const limited = await rateLimit(`theme-access:${session.user.id}`, {
     limit: 10,
     windowSeconds: 60,
@@ -54,20 +54,20 @@ export async function POST(request: Request) {
   const kind = new URL(request.url).searchParams.get("kind");
   if (kind === "long") {
     // 入库令牌：可逐个吊销，明文只在这里出现一次。
-    // 先卡住有效令牌数量，否则每次 GET 都新增一行，表会被无限写入。
-    const existing = await listDbTokens(session.user.id);
-    if (existing.filter((t) => !t.revokedAt).length >= MAX_DB_TOKENS_PER_USER) {
-      return NextResponse.json(
-        { error: `最多保留 ${MAX_DB_TOKENS_PER_USER} 个有效长期令牌，请先吊销不用的` },
-        { status: 409 }
-      );
-    }
-
+    // 数量上限在 createDbToken 的事务内判定（锁用户行 + 计数 + 插入），并发也守得住。
     // 最小权限：面板可显式申请只读令牌（scope=read），默认才带 ai 能力
     const scope = new URL(request.url).searchParams.get("scope") === "read"
       ? "read"
       : DEFAULT_DB_TOKEN_SCOPE;
-    const dbToken = await createDbToken(session.user.id, "面板生成", scope);
+    let dbToken: Awaited<ReturnType<typeof createDbToken>>;
+    try {
+      dbToken = await createDbToken(session.user.id, "面板生成", scope);
+    } catch (error) {
+      if (error instanceof DbTokenLimitError) {
+        return NextResponse.json({ error: error.message }, { status: 409 });
+      }
+      throw error;
+    }
     return NextResponse.json(
       {
         token: dbToken.token,

@@ -131,16 +131,28 @@ function buildDomesticModels() {
   };
 }
 
-export const myProvider =
-  IS_GOOGLE && google
-    ? customProvider({
-        languageModels: {
-          base: google("gemini-2.5-flash"),
-          "theme-generation": google("gemini-3-flash-preview"),
-          "prompt-enhancement": google("gemini-2.5-flash"),
-        },
-      })
-    : customProvider({ languageModels: buildDomesticModels() });
+/**
+ * 懒构造：配置缺失时只在**真正发起 AI 请求**时抛错，不阻断 next build / 进程加载。
+ * 之前 `myProvider` 在模块顶层构造，`AI_PROVIDER=custom` 缺 baseURL 会让整个构建失败。
+ */
+let cachedProvider: ReturnType<typeof customProvider> | null = null;
+
+export function getMyProvider(): ReturnType<typeof customProvider> {
+  if (cachedProvider) return cachedProvider;
+
+  cachedProvider =
+    IS_GOOGLE && google
+      ? customProvider({
+          languageModels: {
+            base: google("gemini-2.5-flash"),
+            "theme-generation": google("gemini-3-flash-preview"),
+            "prompt-enhancement": google("gemini-2.5-flash"),
+          },
+        })
+      : customProvider({ languageModels: buildDomesticModels() });
+
+  return cachedProvider;
+}
 
 /** 是否需要给结构化输出补一句「请用 JSON」——DeepSeek 的 json_object 模式硬性要求 prompt 里出现 json。 */
 export const needsJsonHint = !IS_GOOGLE;

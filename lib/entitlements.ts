@@ -15,7 +15,7 @@ import { AI_FEATURE_QUOTA, type AiFeature } from "@/lib/ai/features";
  * 1. **到期即回收**：只认 status='active' **且** currentPeriodEnd > now。
  *    旧的判定只看 status，过期的订阅会永久有效——付费墙一上线这就是漏收。
  * 2. **免费额度按功能分档**：真源是 `ai_feature_quota` 表（每功能一行）。
- *    `user.ai_requests_used` 只记历史总次数，**不参与判定**。
+ *    `ai_usage` 只记流水，用于成本统计与退款审计，不参与额度判定。
  * 3. **不依赖支付服务商**：判定只看 status 与到期时间，
  *    手动开通 / 微信 / 支付宝产出的记录对判定层是同一种东西（见 ADR-0001）。
  */

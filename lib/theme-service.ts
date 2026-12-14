@@ -1,4 +1,4 @@
-import cuid from "cuid";
+import { randomUUID } from "node:crypto";
 import { and, count, desc, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 
@@ -91,7 +91,7 @@ export async function createThemeForUser(
   assertThemeValuesSafe(validation.data.styles);
 
   const { name, styles } = validation.data;
-  const newThemeId = cuid();
+  const newThemeId = randomUUID();
   const now = new Date();
 
   const result = await db.transaction(
@@ -130,6 +130,64 @@ export async function createThemeForUser(
   );
 
   return actionSuccess(result.insertedTheme);
+}
+
+/**
+ * 复制可见主题为当前用户副本（写事务留在服务层，action 只做可见性/安全校验）。
+ */
+export async function forkThemeForUser(
+  userId: string,
+  source: { name: string; styles: ThemeStyles }
+): Promise<ActionResult<typeof themeTable.$inferSelect>> {
+  const now = new Date();
+  // 保留「副本」后缀不被截断：名称上限 50，后缀占 3 个字符
+  const name = `${source.name.slice(0, 47)} 副本`;
+
+  const result = await db.transaction(
+    async (
+      tx
+    ): Promise<
+      | { quotaError: ActionResult<never> }
+      | { inserted: typeof themeTable.$inferSelect }
+    > => {
+      const quotaError = await lockUserAndCheckThemeQuota(tx, userId);
+      if (quotaError) return { quotaError };
+
+      const [inserted] = await tx
+        .insert(themeTable)
+        .values({
+          id: randomUUID(),
+          userId,
+          name,
+          styles: source.styles,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .returning();
+      if (!inserted) throw new Error("主题写入失败：insert 未返回行");
+      return { inserted };
+    }
+  );
+
+  if ("quotaError" in result) return result.quotaError;
+
+  await recordThemeVersion(result.inserted.id, result.inserted.name, result.inserted.styles);
+
+  return actionSuccess(result.inserted);
+}
+
+/**
+ * 删除本用户名下的主题；返回被删行的 id/name，未命中返回 null。
+ */
+export async function deleteThemeForUser(
+  userId: string,
+  themeId: string
+): Promise<{ id: string; name: string } | null> {
+  const [deleted] = await db
+    .delete(themeTable)
+    .where(and(eq(themeTable.id, themeId), eq(themeTable.userId, userId)))
+    .returning({ id: themeTable.id, name: themeTable.name });
+  return deleted ?? null;
 }
 
 export async function updateThemeForUser(

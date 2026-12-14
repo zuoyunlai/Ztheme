@@ -204,3 +204,33 @@ export async function rateLimit(
     return memoryLimiterFor(config).consume(key);
   }
 }
+
+/**
+ * 认证路由的限流短路径：超限时直接返回 429（带 Retry-After），未超限返回 null。
+ * 统一放在这里，避免每个 v1/账户路由各写一遍头与错误体。
+ */
+export async function rateLimitResponse(
+  key: string,
+  config: RateLimitConfig,
+  message = "请求过于频繁，请稍后再试"
+): Promise<Response | null> {
+  const limited = await rateLimit(key, config);
+  if (limited.success) return null;
+  // 这里故意不 import lib/error-response：它会拉起 lib/shared（next/headers），
+  // 让只需要限流的模块在测试/脚本里被请求上下文绑定。
+  const response = new Response(
+    JSON.stringify({ code: "RATE_LIMITED", message, status: 429 }),
+    {
+      status: 429,
+      headers: {
+        "content-type": "application/json",
+        "cache-control": "no-store",
+      },
+    }
+  );
+  response.headers.set(
+    "Retry-After",
+    String(Math.max(1, Math.ceil((limited.reset - Date.now()) / 1000)))
+  );
+  return response;
+}
