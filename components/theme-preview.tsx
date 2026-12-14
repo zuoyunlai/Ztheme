@@ -14,7 +14,7 @@ interface ThemePreviewProps {
 }
 
 function computeBoxShadow(styles: ThemeStyleProps): string | undefined {
-  const shadowColor = styles["shadow-color"];
+  const shadowColor = styles["shadow-color"] || "oklch(0 0 0)";
   const shadowOpacity = parseFloat(styles["shadow-opacity"] || "0.1");
   const shadowBlur = styles["shadow-blur"] || "3px";
   const shadowSpread = styles["shadow-spread"] || "0px";
@@ -34,13 +34,7 @@ export function ThemePreview({ styles, name, className }: ThemePreviewProps) {
   const fontSans = styles["font-sans"];
   const fontFamily = fontSans ? extractFontFamily(fontSans) : null;
 
-  const [fontLoaded, setFontLoaded] = useState(() => {
-    if (!fontFamily) return true;
-    if (typeof document !== "undefined" && document.fonts) {
-      return document.fonts.check(`700 16px "${fontFamily}"`);
-    }
-    return false;
-  });
+  const [fontLoaded, setFontLoaded] = useState(!fontFamily);
 
   useEffect(() => {
     if (!fontFamily) {
