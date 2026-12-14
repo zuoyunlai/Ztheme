@@ -1,7 +1,6 @@
-import { converter, formatCss, wcagLuminance } from "culori";
+import { converter, formatCss } from "culori";
 
 import type { ThemeStyles } from "@/types/theme";
-import { walkLightness } from "@/utils/contrast-l-axis";
 import { contrastRatio } from "@/utils/contrast-check";
 import { PRESET_CHECKS } from "@/utils/preset-rules";
 import { isColorToken } from "@/utils/token-kinds";
@@ -37,6 +36,7 @@ export type ContrastRepairResult = {
 };
 
 type TokenSet = Record<string, unknown>;
+type ColorConstraint = { bg: string; min: number };
 
 const oklch = converter("oklch");
 
@@ -47,40 +47,172 @@ const oklch = converter("oklch");
  */
 const PREFER_BACKGROUND = new Set(["primary", "secondary", "destructive", "sidebar-primary", "sidebar-accent"]);
 
+/** 同一前景令牌被多组配对共用（muted-foreground 同时压 muted/background/card/popover），
+ *  单轮逐对覆盖会互相拆台；多跑几轮直到不再变化，正常 1–2 轮即收敛。 */
+const MAX_PASSES = 12;
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+
 /**
- * 沿 OKLCH 的 L 轴推前景色，直到与底色的对比度过阈值；推不动返回 null。
+ * 把颜色沿 OKLCH 的 L 轴推，直到同时满足所有约束（可多背景）；两个方向都试，取位移更小的解。
  *
  * 用 OKLCH 而不是 HSL：HSL 的 l 在不同色相下感知亮度差很大，
  * 「把 l 调 20%」在白/黄上几乎看不出、在蓝上直接跳档。
- * 搜索循环在 utils/contrast-l-axis.ts（与生成路径共用），这里只定方向与步长。
+ * 推到边界仍不达标时回退到纯黑/纯白 —— 任意底色与黑或白至少有一个 ≥ 4.5，
+ * 保证可控范围内的配色一定能过阈值。
  */
-function pushForeground(fg: string, bg: string, min: number): string | null {
-  const fgOklch = oklch(fg);
-  if (!fgOklch || fgOklch.l === undefined) return null;
-  const bgLum = wcagLuminance(bg);
-  if (typeof bgLum !== "number" || Number.isNaN(bgLum)) return null;
+function solveAgainst(value: string, constraints: ColorConstraint[]): string | null {
+  const parsed = oklch(value);
+  if (!parsed || typeof parsed.l !== "number") return null;
+  const passes = (candidate: string) =>
+    constraints.every(({ bg, min }) => {
+      const ratio = contrastRatio(candidate, bg);
+      return ratio !== null && ratio >= min;
+    });
+  if (passes(value)) return value;
 
-  // 底暗 → 前景提亮；底亮 → 前景压暗
-  const dir = bgLum < 0.5 ? 1 : -1;
-  return walkLightness({
-    fg,
-    bg,
-    target: min,
-    direction: dir,
-    step: 0.02,
-    maxShift: 0.6,
-    lo: 0,
-    hi: 1,
-    reverseAtEdge: true,
-    ratio: contrastRatio,
-    format: (color) => formatCss({ ...color, mode: "oklch" }),
-  });
+  const base = {
+    mode: "oklch" as const,
+    l: parsed.l,
+    c: parsed.c ?? 0,
+    h: parsed.h ?? 0,
+    alpha: parsed.alpha,
+  };
+  let best: { value: string; shift: number } | null = null;
+  for (const dir of [1, -1] as const) {
+    for (let step = 0.01; step <= 1 + 1e-9; step += 0.01) {
+      const l = clamp(base.l + dir * step, 0, 1);
+      if (l === base.l) break;
+      const candidate = formatCss({ ...base, l });
+      if (candidate && passes(candidate)) {
+        if (!best || step < best.shift) best = { value: candidate, shift: step };
+        break;
+      }
+      if (l === 0 || l === 1) break;
+    }
+  }
+  if (best) return best.value;
+
+  for (const fallback of ["#000000", "#ffffff"]) {
+    if (passes(fallback)) return fallback;
+  }
+  return null;
+}
+
+function repairSet(
+  scope: string,
+  set: TokenSet,
+  pairs: readonly [string, string, number][],
+  boundary: number,
+  repairs: ContrastRepair[],
+  remaining: string[]
+) {
+  const thresholdOf = (min: number) => Math.max(min, boundary + 0.01);
+
+  for (let pass = 0; pass < MAX_PASSES; pass++) {
+    let changed = false;
+    for (const [fgKey, bgKey, min] of pairs) {
+      if (!(fgKey in set) || !(bgKey in set)) continue;
+      const fg = set[fgKey];
+      const bg = set[bgKey];
+      const ratio = contrastRatio(fg, bg);
+      if (ratio === null || ratio >= min) continue;
+      if (
+        typeof fg !== "string" ||
+        typeof bg !== "string" ||
+        !isColorToken(fgKey) ||
+        !isColorToken(bgKey)
+      ) {
+        continue;
+      }
+
+      const threshold = thresholdOf(min);
+      let changedKey: string | null = null;
+      let changedAfter: string | null = null;
+
+      if (PREFER_BACKGROUND.has(bgKey)) {
+        const candidateBg = solveAgainst(bg, [{ bg: fg, min: threshold }]);
+        let acceptBg = candidateBg !== null;
+        // primary 同时是 primary-foreground/primary 的底色和 primary/background 的前景：
+        // 改它之前先确认不会把另一对拆坏，否则改为调整前景，避免两对来回拉锯。
+        if (acceptBg && candidateBg && bgKey === "primary" && "background" in set) {
+          const primaryBgPair = pairs.find(([f, b]) => f === "primary" && b === "background");
+          if (primaryBgPair) {
+            const r = contrastRatio(candidateBg, set.background);
+            if (r === null || r < primaryBgPair[2]) acceptBg = false;
+          }
+        }
+        if (acceptBg && candidateBg) {
+          changedKey = bgKey;
+          changedAfter = candidateBg;
+        } else {
+          const candidateFg = solveAgainst(fg, [{ bg, min: threshold }]);
+          if (candidateFg) {
+            changedKey = fgKey;
+            changedAfter = candidateFg;
+          }
+        }
+      } else {
+        // 同一前景令牌可能同时压在多个底色上：一次求出满足全部配对的解。
+        const constraints: ColorConstraint[] = [];
+        for (const [f, b, m] of pairs) {
+          if (f !== fgKey) continue;
+          if (!(b in set) || typeof set[b] !== "string" || !isColorToken(b)) continue;
+          constraints.push({ bg: set[b] as string, min: thresholdOf(m) });
+        }
+        const candidateFg = solveAgainst(fg, constraints);
+        if (candidateFg) {
+          changedKey = fgKey;
+          changedAfter = candidateFg;
+        } else {
+          const candidateBg = solveAgainst(bg, [{ bg: fg, min: threshold }]);
+          if (candidateBg) {
+            changedKey = bgKey;
+            changedAfter = candidateBg;
+          }
+        }
+      }
+
+      if (!changedKey || !changedAfter || set[changedKey] === changedAfter) continue;
+      const before = set[changedKey];
+      set[changedKey] = changedAfter;
+      const ratioAfter = contrastRatio(set[fgKey], set[bgKey]);
+      repairs.push({
+        scope,
+        pair: fgKey + "/" + bgKey,
+        before: String(before),
+        after: changedAfter,
+        ratioBefore: ratio,
+        ratioAfter: ratioAfter ?? min,
+      });
+      changed = true;
+    }
+    if (!changed) break;
+  }
+
+  for (const [fgKey, bgKey, min] of pairs) {
+    if (!(fgKey in set) || !(bgKey in set)) continue;
+    const ratio = contrastRatio(set[fgKey], set[bgKey]);
+    const label = scope + " " + fgKey + "/" + bgKey;
+    if (ratio === null) {
+      remaining.push(label + "（无法判定，未自动改色）");
+    } else if (ratio < min) {
+      if (
+        typeof set[fgKey] !== "string" ||
+        typeof set[bgKey] !== "string" ||
+        !isColorToken(fgKey)
+      ) {
+        remaining.push(label + "=" + ratio.toFixed(2) + "（不是颜色令牌，未改）");
+      } else {
+        remaining.push(label + "=" + ratio.toFixed(2) + " < " + min + "（自动补光失败）");
+      }
+    }
+  }
 }
 
 /** 遍历默认集 + 每个品牌集，逐对修。 */
 export function repairThemeContrast(styles: ThemeStyles): ContrastRepairResult {
   const boundary = PRESET_CHECKS.boundary;
-  const pairs = PRESET_CHECKS.pairs;
+  const pairs = PRESET_CHECKS.pairs as [string, string, number][];
   const next: ThemeStyles = JSON.parse(JSON.stringify(styles));
   const repairs: ContrastRepair[] = [];
   const remaining: string[] = [];
@@ -104,67 +236,7 @@ export function repairThemeContrast(styles: ThemeStyles): ContrastRepairResult {
   for (const { scope, get } of scopes) {
     const set = get();
     if (!set) continue;
-    for (const [fgKey, bgKey, min] of pairs) {
-      // 任一侧没声明就跳过：没有颜色可修，也不该报成「修不动」。
-      // （判定侧把「只声明一半」记 unknown 是对的，但修复侧无从下手。）
-      if (!(fgKey in set) || !(bgKey in set)) continue;
-      const fg = set[fgKey];
-      const bg = set[bgKey];
-      const ratio = contrastRatio(fg, bg);
-      const label = scope + " " + fgKey + "/" + bgKey;
-
-      if (ratio === null) {
-        remaining.push(label + "（无法判定，未自动改色）");
-        continue;
-      }
-      if (ratio >= min) continue;
-
-      if (typeof fg !== "string" || typeof bg !== "string" || !isColorToken(fgKey)) {
-        remaining.push(label + "=" + ratio.toFixed(2) + "（不是颜色令牌，未改）");
-        continue;
-      }
-
-      const threshold = Math.max(min, boundary + 0.01);
-      // 按钮面优先改底色（白字压浅底时把底色推深），文本面优先改前景。
-      // 这样 `primary-foreground/primary` 与 `primary/background` 不会互相抵消。
-      const preferBg = PREFER_BACKGROUND.has(bgKey);
-      let changedKey = preferBg ? bgKey : fgKey;
-      let changedBefore = preferBg ? bg : fg;
-      let changedAfter = preferBg
-        ? pushForeground(bg, fg, threshold)
-        : pushForeground(fg, bg, threshold);
-
-      if (!changedAfter) {
-        const otherKey = preferBg ? fgKey : bgKey;
-        const otherBefore = preferBg ? fg : bg;
-        if (isColorToken(otherKey)) {
-          changedKey = otherKey;
-          changedBefore = otherBefore;
-          changedAfter =
-            otherKey === fgKey
-              ? pushForeground(fg, bg, threshold)
-              : pushForeground(bg, fg, threshold);
-        }
-      }
-
-      if (!changedAfter) {
-        remaining.push(label + "=" + ratio.toFixed(2) + " < " + min + "（自动补光失败）");
-        continue;
-      }
-      const after =
-        changedKey === fgKey
-          ? contrastRatio(changedAfter, bg)
-          : contrastRatio(fg, changedAfter);
-      set[changedKey] = changedAfter;
-      repairs.push({
-        scope,
-        pair: fgKey + "/" + bgKey,
-        before: changedBefore,
-        after: changedAfter,
-        ratioBefore: ratio,
-        ratioAfter: after ?? min,
-      });
-    }
+    repairSet(scope, set, pairs, boundary, repairs, remaining);
   }
 
   return { styles: next, repairs, remaining };

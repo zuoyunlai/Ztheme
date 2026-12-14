@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { describeContrastRepair, repairThemeContrast } from "../utils/ai/contrast-repair";
-import { contrastRatio } from "../utils/contrast-check";
+import { contrastRatio, summarizeThemeContrast } from "../utils/contrast-check";
 import type { ThemeStyles } from "../types/theme";
 import { diffThemeVersions } from "../utils/theme-token-diff";
 
@@ -99,4 +99,41 @@ test("品牌集也参与修复", () => {
   const result = repairThemeContrast(styles);
   const brandFixes = result.repairs.filter((r) => r.scope.startsWith("brand:acme"));
   assert.ok(brandFixes.length >= 1, "品牌集的不达标配对也要修");
+});
+
+test("规则边缘的 secondary 配对（4.22）也能修到通过全量对比度", () => {
+  const styles = baseStyles();
+  const light = styles.light as unknown as Record<string, string>;
+  light.secondary = "#2f7c64";
+  light["secondary-foreground"] = "#acfcdc"; // 4.23:1，AI 常交出的临界值
+  const result = repairThemeContrast(styles);
+  const summary = summarizeThemeContrast(result.styles);
+  assert.deepEqual(summary.fails, []);
+  assert.deepEqual(result.remaining, []);
+});
+
+test("muted-foreground 同时压在多个背景上时一次修到全部通过", () => {
+  const styles = baseStyles();
+  const light = styles.light as unknown as Record<string, string>;
+  light.background = "#ffffff";
+  light.card = "#fdfaf5";
+  light.popover = "#f3f0ea";
+  light.muted = "#ece7dd";
+  light["muted-foreground"] = "#9a9a9a";
+  const result = repairThemeContrast(styles);
+  const summary = summarizeThemeContrast(result.styles);
+  assert.deepEqual(summary.fails, []);
+  assert.deepEqual(result.remaining, []);
+});
+
+test("primary 同时参与两对配对时不会互相抵消", () => {
+  const styles = baseStyles();
+  const light = styles.light as unknown as Record<string, string>;
+  light.background = "#fdf6e3";
+  light.primary = "#b5179e";
+  light["primary-foreground"] = "#ffffff";
+  const result = repairThemeContrast(styles);
+  const summary = summarizeThemeContrast(result.styles);
+  assert.deepEqual(summary.fails, []);
+  assert.deepEqual(result.remaining, []);
 });

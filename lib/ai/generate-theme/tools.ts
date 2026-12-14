@@ -1,7 +1,6 @@
 import { themeStylesOutputSchema } from "@/lib/ai/generate-theme";
 import { defaultThemeState } from "@/config/theme";
-import { PRESET_CHECKS } from "@/utils/preset-rules";
-import { solveStyles } from "@/utils/contrast-solve";
+import { repairThemeContrast } from "@/utils/ai/contrast-repair";
 import { sanitizeThemeStyles } from "@/utils/theme-sanitize";
 import { sanitizeThemeValues } from "@/utils/theme-value-guard";
 import type { ThemeStyles, ThemeStylesWithoutSpacing } from "@/types/theme";
@@ -49,8 +48,6 @@ export const THEME_GENERATION_TOOLS = {
       const { writer, brief } = context as AdditionalAIContext;
       // 内层调用只吃 messages/system，不读外层 instructions；不把 brief 带进来，约束就只是装饰。
       // AI SDK v7 不允许 messages 里出现 system 角色，所以国内路径拼进 system，Gemini 路径用一条前置 user 消息。
-      const pairs = PRESET_CHECKS.pairs as [string, string, number][];
-
       // 国产服务商（DeepSeek 等）：只支持 response_format=json_object，且要求 prompt 里出现 "json"，
       // 不支持 json_schema。因此这里不走 streamObject，改成「提示词约定 Schema + 流式 JSON 解析」。
       if (needsJsonHint) {
@@ -110,7 +107,7 @@ export const THEME_GENERATION_TOOLS = {
         // 求解结果必须**同时**用于流与返回值：此前只写进流、返回未求解的 parsed.data，
         // 用户看到的是修好的，落盘的却是没过对比度的（在线抽样里 wellness-calm 的 2.95 就是这么来的）。
         // 先过滤再求解：非法色回退默认集后，求解结果才是真正可落盘的安全值。
-        const solved = solveStyles(sanitizeModelStyles(parsed.data), pairs);
+        const solved = repairThemeContrast(sanitizeModelStyles(parsed.data)).styles;
         writer.write({
           id: toolCallId,
           type: "data-generated-theme-styles",
@@ -142,7 +139,7 @@ export const THEME_GENERATION_TOOLS = {
       }
 
       const themeStyles = await object;
-      const solved = solveStyles(sanitizeModelStyles(themeStyles), pairs);
+      const solved = repairThemeContrast(sanitizeModelStyles(themeStyles)).styles;
 
       writer.write({
         id: toolCallId,
