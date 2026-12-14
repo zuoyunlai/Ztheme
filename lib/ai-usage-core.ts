@@ -255,3 +255,158 @@ export async function getModelUsageForUser(userId: string, sinceDay: number) {
     )
     .groupBy(aiUsage.modelId);
 }
+
+/** 用量页的统计窗口。 */
+export type UsageTimeframe = "1d" | "7d" | "30d";
+
+export type UsageChartDataPoint = {
+  daysSinceEpoch?: number;
+  hoursSinceEpoch?: number;
+  date: string;
+  totalRequests: number;
+};
+
+/**
+ * 窗口内用户发起的请求数。
+ *
+ * 1d 按「最近 24 小时」而不是按天桶——按天桶会滑成两天，跟小时图对不上。
+ */
+export async function countUsageRequestsForUser(
+  userId: string,
+  timeframe: UsageTimeframe
+): Promise<number> {
+  const days = timeframe === "1d" ? 1 : timeframe === "7d" ? 7 : 30;
+  const windowFilter =
+    timeframe === "1d"
+      ? gte(aiUsage.createdAt, new Date(Date.now() - 24 * 60 * 60 * 1000))
+      : gte(aiUsage.daysSinceEpoch, getUsageWindowStartDay(days).toString());
+
+  // 只要数量：让数据库数，别把整段历史拉回应用层
+  const [row] = await db
+    .select({ requests: count() })
+    .from(aiUsage)
+    .where(
+      and(
+        eq(aiUsage.userId, userId),
+        windowFilter,
+        // refunded 是失败并已退还额度的调用，不计入用户发起的请求数
+        ne(aiUsage.tier, "refunded")
+      )
+    );
+
+  return Number(row?.requests ?? 0);
+}
+
+/** 用量图表：1d 按小时分桶，7d/30d 按天分桶（在数据库里聚合，只取回桶数行）。 */
+export async function getUsageChartDataForUser(
+  userId: string,
+  timeframe: UsageTimeframe
+): Promise<UsageChartDataPoint[]> {
+  // For 1d, we want hourly granularity
+  if (timeframe === "1d") {
+    const hours = 24;
+    const startTime = Date.now() - hours * 60 * 60 * 1000;
+
+    const rows = await db
+      .select({
+        hour: sql<number>`floor(extract(epoch from ${aiUsage.createdAt}) / 3600)`,
+        total: count(),
+      })
+      .from(aiUsage)
+      .where(
+        and(
+          eq(aiUsage.userId, userId),
+          gte(aiUsage.createdAt, new Date(startTime)),
+          ne(aiUsage.tier, "refunded")
+        )
+      )
+      .groupBy(sql`floor(extract(epoch from ${aiUsage.createdAt}) / 3600)`);
+
+    const byHour = new Map(rows.map((r) => [Number(r.hour), Number(r.total)]));
+
+    const chartData: UsageChartDataPoint[] = [];
+    for (let i = hours - 1; i >= 0; i -= 1) {
+      const hourStart = Date.now() - i * 60 * 60 * 1000;
+      const hoursSinceEpoch = Math.floor(hourStart / (60 * 60 * 1000));
+
+      chartData.push({
+        hoursSinceEpoch,
+        date: new Date(hourStart).toISOString(),
+        totalRequests: byHour.get(hoursSinceEpoch) ?? 0,
+      });
+    }
+
+    return chartData;
+  }
+
+  // Daily logic for 7d and 30d
+  const days = timeframe === "7d" ? 7 : 30;
+  const startDay = getUsageWindowStartDay(days);
+
+  const rows = await db
+    .select({ day: aiUsage.daysSinceEpoch, total: count() })
+    .from(aiUsage)
+    .where(
+      and(
+        eq(aiUsage.userId, userId),
+        gte(aiUsage.daysSinceEpoch, startDay.toString()),
+        ne(aiUsage.tier, "refunded")
+      )
+    )
+    .groupBy(aiUsage.daysSinceEpoch);
+
+  const byDay = new Map(rows.map((r) => [Number(r.day), Number(r.total)]));
+
+  const chartData: UsageChartDataPoint[] = [];
+  for (let i = days - 1; i >= 0; i -= 1) {
+    const daysSince = getDaysSinceEpoch(i);
+
+    chartData.push({
+      daysSinceEpoch: daysSince,
+      date: new Date(daysSince * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+      totalRequests: byDay.get(daysSince) ?? 0,
+    });
+  }
+
+  return chartData;
+}
+
+/** 指定模型的窗口用量（含 token 明细）。 */
+export async function getDetailedUsageForUser(
+  userId: string,
+  timeframe: UsageTimeframe,
+  modelId: string
+): Promise<{
+  requests: number;
+  promptTokens: number;
+  completionTokens: number;
+  totalTokens: number;
+}> {
+  const days = timeframe === "1d" ? 1 : timeframe === "7d" ? 7 : 30;
+  const windowFilter =
+    timeframe === "1d"
+      ? gte(aiUsage.createdAt, new Date(Date.now() - 24 * 60 * 60 * 1000))
+      : gte(aiUsage.daysSinceEpoch, getUsageWindowStartDay(days).toString());
+
+  const [row] = await db
+    .select({
+      requests: count(),
+      promptTokens: sql<string>`coalesce(sum((${aiUsage.promptTokens})::int), 0)`,
+      completionTokens: sql<string>`coalesce(sum((${aiUsage.completionTokens})::int), 0)`,
+    })
+    .from(aiUsage)
+    .where(
+      and(eq(aiUsage.userId, userId), eq(aiUsage.modelId, modelId), windowFilter)
+    );
+
+  const requests = Number(row?.requests ?? 0);
+  const promptTokens = Number(row?.promptTokens ?? 0);
+  const completionTokens = Number(row?.completionTokens ?? 0);
+
+  return {
+    requests,
+    promptTokens,
+    completionTokens,
+    totalTokens: promptTokens + completionTokens,
+  };
+}

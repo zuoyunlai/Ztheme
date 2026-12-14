@@ -98,15 +98,15 @@ async function grant(query: QueryFn, email: string, days: number, note: string):
 
   // 先把该用户既有的生效订阅收掉，避免出现多条 active 记录。
   await query(
-    `update "subscription" set "status" = 'canceled', "endedAt" = $2, "modifiedAt" = $2
-     where "userId" = $1 and "status" = 'active'`,
+    `update "subscription" set "status" = 'canceled', "ended_at" = $2, "modified_at" = $2
+     where "user_id" = $1 and "status" = 'active'`,
     [userId, now]
   );
 
   await query(
     `insert into "subscription"
-       ("id", "createdAt", "modifiedAt", "status", "currentPeriodStart", "currentPeriodEnd",
-        "cancelAtPeriodEnd", "startedAt", "source", "plan", "grantedBy", "note", "userId")
+       ("id", "created_at", "modified_at", "status", "current_period_start", "current_period_end",
+        "cancel_at_period_end", "started_at", "source", "plan", "granted_by", "note", "user_id")
      values ($1, $2, $2, 'active', $2, $3, false, $2, 'manual', 'pro', $4, $5, $6)`,
     [newSubscriptionId(), now, end, "cli:admin", note, userId]
   );
@@ -125,8 +125,8 @@ async function revoke(query: QueryFn, email: string): Promise<void> {
 
   const now = new Date();
   const res = await query(
-    `update "subscription" set "status" = 'canceled', "endedAt" = $2, "modifiedAt" = $2
-     where "userId" = $1 and "status" = 'active'`,
+    `update "subscription" set "status" = 'canceled', "ended_at" = $2, "modified_at" = $2
+     where "user_id" = $1 and "status" = 'active'`,
     [userId, now]
   );
 
@@ -145,8 +145,8 @@ async function list(query: QueryFn, email: string): Promise<void> {
   }
 
   const res = await query(
-    `select "id", "status", "currentPeriodStart", "currentPeriodEnd", "source", "plan", "note"
-     from "subscription" where "userId" = $1 order by "createdAt" desc`,
+    `select "id", "status", "current_period_start", "current_period_end", "source", "plan", "note"
+     from "subscription" where "user_id" = $1 order by "created_at" desc`,
     [userId]
   );
 
@@ -157,7 +157,7 @@ async function list(query: QueryFn, email: string): Promise<void> {
 
   console.log(`[subscription] ${email} 的订阅记录：`);
   for (const row of res.rows) {
-    const end = row.currentPeriodEnd ? new Date(row.currentPeriodEnd as string) : null;
+    const end = row.current_period_end ? new Date(row.current_period_end as string) : null;
     const expired = end ? end.getTime() <= Date.now() : false;
     console.log(
       `  ${row.id}  status=${row.status}  source=${row.source}  plan=${row.plan}  ` +

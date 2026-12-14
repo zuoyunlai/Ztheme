@@ -6,6 +6,7 @@ import { absoluteUrl } from "@/lib/site";
 import { DEFAULT_TTL_SECONDS, createThemeAccessToken } from "@/lib/theme-access-token";
 import { createDbToken, DbTokenLimitError } from "@/lib/theme-access-db-token";
 import { DEFAULT_DB_TOKEN_SCOPE } from "@/lib/theme-access-token";
+import { legacyJsonError } from "@/lib/error-response";
 
 /**
  * 给「AI 接入」面板签发一条短时私有链接。
@@ -25,13 +26,13 @@ function isSameOriginRequest(request: Request): boolean {
 
 export async function POST(request: Request) {
   if (!isSameOriginRequest(request)) {
-    return NextResponse.json({ error: "跨站请求不允许" }, { status: 403 });
+    return legacyJsonError("跨站请求不允许", { status: 403 });
   }
 
   const session = await getCurrentSession();
 
   if (!session?.user) {
-    return NextResponse.json({ error: "请先登录" }, { status: 401 });
+    return legacyJsonError("请先登录", { status: 401 });
   }
 
   // 每次 POST 都会签发令牌；按用户限流，避免把签发接口当成写入放大器
@@ -40,15 +41,12 @@ export async function POST(request: Request) {
     windowSeconds: 60,
   });
   if (!limited.success) {
-    return NextResponse.json(
-      { error: "请求过于频繁，请稍后再试" },
-      {
-        status: 429,
-        headers: {
-          "Retry-After": String(Math.max(1, Math.ceil((limited.reset - Date.now()) / 1000))),
-        },
-      }
-    );
+    return legacyJsonError("请求过于频繁，请稍后再试", {
+      status: 429,
+      headers: {
+        "Retry-After": String(Math.max(1, Math.ceil((limited.reset - Date.now()) / 1000))),
+      },
+    });
   }
 
   const kind = new URL(request.url).searchParams.get("kind");
@@ -64,7 +62,7 @@ export async function POST(request: Request) {
       dbToken = await createDbToken(session.user.id, "面板生成", scope);
     } catch (error) {
       if (error instanceof DbTokenLimitError) {
-        return NextResponse.json({ error: error.message }, { status: 409 });
+        return legacyJsonError(error.message, { status: 409 });
       }
       throw error;
     }

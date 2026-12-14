@@ -1,5 +1,3 @@
-import { NextResponse } from "next/server";
-
 import { getViewableTheme } from "@/actions/themes";
 import { isThemeNotFound } from "@/lib/error-identity";
 import { renderThemeCard } from "@/utils/theme-card";
@@ -9,6 +7,7 @@ import { presetDisplayName } from "@/utils/preset-names";
 import { resolveSlug } from "@/utils/preset-lifecycle";
 import { sanitizeStylesForExport } from "@/utils/theme-value-guard";
 import type { ThemeStyles } from "@/types/theme";
+import { legacyJsonError } from "@/lib/error-response";
 
 /**
  * GET /r/themes/<slug>/card
@@ -49,6 +48,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     });
   } catch (error) {
     if (!isThemeNotFound(error)) throw error;
-    return NextResponse.json({ error: "theme_not_found", slug }, { status: 404 });
+    return legacyJsonError("theme_not_found", { status: 404, extras: { slug } });
   }
 }

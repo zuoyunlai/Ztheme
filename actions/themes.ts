@@ -1,12 +1,9 @@
 "use server";
 
-import { db } from "@/db";
-import { theme as themeTable, communityTheme } from "@/db/schema";
-import { eq, and, sql } from "drizzle-orm";
-import { revalidateTag } from "next/cache";
-import { CACHE_TAGS } from "@/utils/cache-tags";
 import { type ThemeStyles } from "@/types/theme";
 import { cache } from "react";
+import { revalidateTag } from "next/cache";
+import { CACHE_TAGS } from "@/utils/cache-tags";
 import {
   UnauthorizedError,
   ValidationError,
@@ -22,6 +19,9 @@ import {
   createThemeForUser,
   deleteThemeForUser,
   forkThemeForUser,
+  getOwnedTheme,
+  getPublishedTheme,
+  listThemesWithPublishStateForUser,
   updateThemeForUser,
 } from "@/lib/theme-service";
 import { assertThemeValuesSafe } from "@/utils/theme-value-guard";
@@ -37,22 +37,7 @@ import { verifyTheme } from "@/utils/theme-verified";
 export async function getThemes() {
   try {
     const userId = await getCurrentUserId();
-    const userThemes = await db
-      .select({
-        id: themeTable.id,
-        userId: themeTable.userId,
-        name: themeTable.name,
-        styles: themeTable.styles,
-        createdAt: themeTable.createdAt,
-        updatedAt: themeTable.updatedAt,
-        isPublished: sql<boolean>`${communityTheme.id} is not null`.as(
-          "is_published"
-        ),
-      })
-      .from(themeTable)
-      .leftJoin(communityTheme, eq(themeTable.id, communityTheme.themeId))
-      .where(eq(themeTable.userId, userId));
-    return userThemes;
+    return await listThemesWithPublishStateForUser(userId);
   } catch (error) {
     // 编辑器预设加载可能在会话过期后触发；空列表比 500 噪声更合适
     if (error instanceof UnauthorizedError) return [];
@@ -88,18 +73,13 @@ export const getPublicTheme = cache(async (themeId: string) => {
     throw new ValidationError("Theme ID required");
   }
 
-  const [published] = await db
-    .select({ theme: themeTable })
-    .from(themeTable)
-    .innerJoin(communityTheme, eq(communityTheme.themeId, themeTable.id))
-    .where(eq(themeTable.id, themeId))
-    .limit(1);
+  const published = await getPublishedTheme(themeId);
 
   if (!published) {
     throw new ThemeNotFoundError();
   }
 
-  return published.theme;
+  return published;
 });
 
 /**
@@ -124,11 +104,7 @@ export async function getViewableTheme(themeId: string) {
     throw new ThemeNotFoundError();
   }
 
-  const [owned] = await db
-    .select()
-    .from(themeTable)
-    .where(and(eq(themeTable.id, themeId), eq(themeTable.userId, userId)))
-    .limit(1);
+  const owned = await getOwnedTheme(userId, themeId);
 
   if (!owned) {
     throw new ThemeNotFoundError();
@@ -151,15 +127,7 @@ export async function verifyMyTheme(themeId: string): Promise<ActionResult<Verif
     if (!themeId) return actionError(ErrorCode.VALIDATION_ERROR, "Theme ID required");
 
     const userId = await getCurrentUserId();
-    const [owned] = await db
-      .select({
-        id: themeTable.id,
-        name: themeTable.name,
-        styles: themeTable.styles,
-      })
-      .from(themeTable)
-      .where(and(eq(themeTable.id, themeId), eq(themeTable.userId, userId)))
-      .limit(1);
+    const owned = await getOwnedTheme(userId, themeId);
 
     if (!owned) return actionError(ErrorCode.THEME_NOT_FOUND, "Theme not found");
 

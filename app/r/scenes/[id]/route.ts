@@ -4,6 +4,7 @@ import { SITE_URL } from "@/lib/site";
 import { loadScenesConfig, toPublicScene } from "@/utils/scenes";
 import { loadGeneratedSceneRegistryItem } from "@/utils/scene-blocks";
 import { registryBlockItemSchema } from "@/utils/registry/schema";
+import { legacyJsonError } from "@/lib/error-response";
 
 /**
  * GET /r/scenes/<id>
@@ -20,20 +21,20 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   try {
     config = loadScenesConfig().config;
   } catch {
-    return NextResponse.json(
-      { error: "scenes_config_error" },
-      { status: 500, headers: { "cache-control": "no-store" } }
-    );
+    return legacyJsonError("scenes_config_error", {
+      status: 500,
+      headers: { "cache-control": "no-store" },
+    });
   }
 
   const scene = config.scenes.find(
     (item) => item.id === id && (item.visibility ?? "public") === "public"
   );
   if (!scene) {
-    return NextResponse.json(
-      { error: "not_found" },
-      { status: 404, headers: { "cache-control": "no-store" } }
-    );
+    return legacyJsonError("not_found", {
+      status: 404,
+      headers: { "cache-control": "no-store" },
+    });
   }
 
   const headers = { "cache-control": "public, max-age=3600", "x-content-type-options": "nosniff" };
@@ -41,17 +42,17 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   if (scene.distribution === "registry:block") {
     const item = loadGeneratedSceneRegistryItem(scene.id);
     if (!item) {
-      return NextResponse.json(
-        { error: "scene_registry_stale" },
-        { status: 500, headers: { "cache-control": "no-store" } }
-      );
+      return legacyJsonError("scene_registry_stale", {
+        status: 500,
+        headers: { "cache-control": "no-store" },
+      });
     }
     const parsed = registryBlockItemSchema.safeParse(item);
     if (!parsed.success) {
-      return NextResponse.json(
-        { error: "scene_registry_invalid" },
-        { status: 500, headers: { "cache-control": "no-store" } }
-      );
+      return legacyJsonError("scene_registry_invalid", {
+        status: 500,
+        headers: { "cache-control": "no-store" },
+      });
     }
     // M2 摘要字段保留给契约消费者；标准 registry 字段供 shadcn add 直接安装。
     return NextResponse.json({ ...summary, ...parsed.data }, { headers });

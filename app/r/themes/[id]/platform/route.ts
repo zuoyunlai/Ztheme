@@ -6,6 +6,7 @@ import { themeToAndroidColors, themeToIosColors } from "@/utils/platform-export"
 import { getBuiltInThemeStyles } from "@/utils/theme-preset-defaults";
 import { sanitizeStylesForExport } from "@/utils/theme-value-guard";
 import type { ThemeStyles } from "@/types/theme";
+import { legacyJsonError } from "@/lib/error-response";
 
 /**
  * GET /r/themes/<slug>/platform?target=ios|android|android-night
@@ -35,10 +36,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const target = new URL(req.url).searchParams.get("target") ?? "ios";
 
   if (!isTarget(target)) {
-    return NextResponse.json(
-      { error: "unknown_target", target, allowed: TARGETS },
-      { status: 400 }
-    );
+    return legacyJsonError("unknown_target", {
+      status: 400,
+      extras: { target, allowed: TARGETS },
+    });
   }
 
   try {
@@ -54,6 +55,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     );
   } catch (error) {
     if (!isThemeNotFound(error)) throw error;
-    return NextResponse.json({ error: "theme_not_found", slug }, { status: 404 });
+    return legacyJsonError("theme_not_found", { status: 404, extras: { slug } });
   }
 }

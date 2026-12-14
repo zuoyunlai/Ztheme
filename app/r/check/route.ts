@@ -11,6 +11,7 @@ import { evaluateThemeContrastDetailed, type ContrastPair } from "@/utils/contra
 import { evaluateThemeAdvisory } from "@/utils/contrast-nontext";
 import { evaluateAssertions, type RuleAssertion } from "@/utils/preset-rules";
 import { analyzeCjkForProject } from "@/utils/cjk-check";
+import { legacyJsonError } from "@/lib/error-response";
 import { z } from "zod";
 
 // 断言按判别联合校验：未知 kind 不能落进 evaluateAssertions 的默认分支，
@@ -86,15 +87,12 @@ export async function POST(req: Request) {
     windowSeconds: 60,
   });
   if (!limited.success) {
-    return NextResponse.json(
-      { error: "rate_limited" },
-      {
-        status: 429,
-        headers: {
-          "Retry-After": String(Math.max(1, Math.ceil((limited.reset - Date.now()) / 1000))),
-        },
-      }
-    );
+    return legacyJsonError("rate_limited", {
+      status: 429,
+      headers: {
+        "Retry-After": String(Math.max(1, Math.ceil((limited.reset - Date.now()) / 1000))),
+      },
+    });
   }
 
   let body: unknown;
@@ -102,10 +100,10 @@ export async function POST(req: Request) {
     body = await readJsonWithLimit(req, MAX_BODY_BYTES);
   } catch (error) {
     if (error instanceof RequestBodyTooLargeError) {
-      return NextResponse.json({ error: "body_too_large" }, { status: 413 });
+      return legacyJsonError("body_too_large", { status: 413 });
     }
     if (error instanceof RequestBodyInvalidJsonError) {
-      return NextResponse.json({ error: "invalid_json" }, { status: 400 });
+      return legacyJsonError("invalid_json", { status: 400 });
     }
     throw error;
   }
@@ -119,17 +117,14 @@ export async function POST(req: Request) {
   if (isTokenSet(input.brands)) {
     const brandEntries = Object.entries(input.brands);
     if (brandEntries.length > MAX_BRANDS) {
-      return NextResponse.json({ error: "too_many_brands" }, { status: 400 });
+      return legacyJsonError("too_many_brands", { status: 400 });
     }
     for (const [id, sets] of brandEntries) {
       if (id.length > MAX_BRAND_ID_CHARS || !BRAND_ID_RE.test(id)) {
-        return NextResponse.json(
-          {
-            error: "invalid_brand_id",
-            message: "品牌 id 只允许小写字母/数字/连字符，且不超过 " + MAX_BRAND_ID_CHARS + " 字符",
-          },
-          { status: 400 }
-        );
+        return legacyJsonError("invalid_brand_id", {
+          status: 400,
+          message: "品牌 id 只允许小写字母/数字/连字符，且不超过 " + MAX_BRAND_ID_CHARS + " 字符",
+        });
       }
       if (!isTokenSet(sets)) continue;
       brands[id] = {
@@ -152,7 +147,7 @@ export async function POST(req: Request) {
     if (value === undefined) continue;
     const issue = tokenSetIssue(value, label);
     if (issue) {
-      return NextResponse.json({ error: "invalid_tokens", message: issue }, { status: 400 });
+      return legacyJsonError("invalid_tokens", { status: 400, message: issue });
     }
   }
 
@@ -163,10 +158,10 @@ export async function POST(req: Request) {
       (sets) => Object.keys(sets.light ?? {}).length > 0 || Object.keys(sets.dark ?? {}).length > 0
     );
   if (!hasAny) {
-    return NextResponse.json(
-      { error: "empty", hint: "至少给 light / dark / brands 之一，且要有键" },
-      { status: 400 }
-    );
+    return legacyJsonError("empty", {
+      status: 400,
+      extras: { hint: "至少给 light / dark / brands 之一，且要有键" },
+    });
   }
 
   const detailed = evaluateThemeContrastDetailed(
@@ -182,16 +177,16 @@ export async function POST(req: Request) {
   // 在 utils/preset-rules.ts 的 evaluateAssertions）
   const rawAssertions = (body as { assertions?: unknown }).assertions;
   if (Array.isArray(rawAssertions) && rawAssertions.length > MAX_ASSERTIONS) {
-    return NextResponse.json({ error: "too_many_assertions" }, { status: 400 });
+    return legacyJsonError("too_many_assertions", { status: 400 });
   }
   let assertions: RuleAssertion[] | undefined;
   if (rawAssertions !== undefined && rawAssertions !== null) {
     const parsed = z.array(assertionSchema).safeParse(rawAssertions);
     if (!parsed.success) {
-      return NextResponse.json(
-        { error: "invalid_assertions", message: parsed.error.issues[0]?.message },
-        { status: 400 }
-      );
+      return legacyJsonError("invalid_assertions", {
+        status: 400,
+        message: parsed.error.issues[0]?.message,
+      });
     }
     assertions = parsed.data;
   }

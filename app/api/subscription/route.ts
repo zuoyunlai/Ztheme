@@ -2,6 +2,7 @@ import { getCurrentUserId, logError } from "@/lib/shared";
 import { getEntitlementSnapshot } from "@/lib/entitlements";
 import { SubscriptionStatus } from "@/types/subscription";
 import { UnauthorizedError } from "@/types/errors";
+import { legacyJsonError } from "@/lib/error-response";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {
@@ -23,9 +24,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(response);
   } catch (error) {
     if (error instanceof UnauthorizedError) {
-      return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+      return legacyJsonError("unauthorized", { status: 401 });
     }
     logError(error as Error);
-    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+    return legacyJsonError("Internal Server Error", { status: 500 });
   }
 }

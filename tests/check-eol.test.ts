@@ -52,3 +52,15 @@ test("不传 --base 时保持原行为：干净工作区通过", () => {
 
   assert.equal(result.status, 0, result.stdout + result.stderr);
 });
+
+test("--all 不依赖本次 diff：历史提交里的 CRLF 也会被扫出来", () => {
+  const root = repoWithCrlfCommit();
+
+  const result = spawnSync(process.execPath, [SCRIPT, "--all"], {
+    cwd: root,
+    encoding: "utf8",
+  });
+
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(result.stderr, /a\.ts/);
+});

@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { resolvePrivateAccess } from "@/lib/private-access";
 import { getThemeForUser } from "@/lib/theme-service";
 import { themeTokenHasScope } from "@/lib/theme-access-token";
+import { legacyJsonError } from "@/lib/error-response";
 import { generateThemeRegistryItemFromStyles } from "@/utils/registry/themes";
 
 /**
@@ -17,7 +18,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   // R-02：显式要求 read scope。当前所有令牌都带 read，但把语义写出来，
   // 将来新增「只带 ai 的令牌」时这里不会漏。
   if (!access || !themeTokenHasScope(access.scope, "read")) {
-    return NextResponse.json({ error: "链接无效或已过期" }, { status: 401 });
+    return legacyJsonError("链接无效或已过期", { status: 401 });
   }
 
   const { id } = await params;
@@ -26,7 +27,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const row = await getThemeForUser(access.userId, themeId);
 
   if (!row) {
-    return NextResponse.json({ error: "主题不存在" }, { status: 404 });
+    return legacyJsonError("主题不存在", { status: 404 });
   }
 
   const item = generateThemeRegistryItemFromStyles(row.name, row.styles);

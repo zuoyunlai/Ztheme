@@ -1,24 +1,22 @@
 "use server";
 
 import { z } from "zod";
-import { db } from "@/db";
-import {
-  communityTheme,
-  communityThemeTag,
-  theme as themeTable,
-  user as userTable,
-} from "@/db/schema";
-import { eq, and, desc, asc, sql, count, inArray } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import {
+  getCommunityDataForThemeForViewer,
+  getCommunityThemeByThemeId,
+  getCommunityThemeIdForOwner,
   insertCommunityThemeWithTags,
+  listCommunityTagCounts,
+  listCommunityThemesForViewer,
+  listPublishedThemeIdsForUser,
   replaceCommunityThemeTags,
   toggleThemeLikeForUser,
   unpublishThemeForUser,
   updateCommunityAttributionForUser,
 } from "@/lib/community-theme-service";
+import { getOwnedTheme } from "@/lib/theme-service";
 import {
-  UnauthorizedError,
   ValidationError,
   ThemeNotFoundError,
   ErrorCode,
@@ -37,11 +35,9 @@ import {
   isAllowedLicense,
   isAttributionSourceUrl,
   normalizeAttribution,
-  UNKNOWN_LICENSE,
   type AttributionInput,
 } from "@/utils/license-id";
 import type {
-  CommunityTheme,
   CommunitySortOption,
   CommunityFilterOption,
   CommunityTimeRange,
@@ -89,164 +85,9 @@ const getCommunityThemesSchema = z.object({
   timeRange: z.enum(["weekly", "monthly", "all"]).default("all"),
 });
 
-// Core query logic for community themes (no headers() access — cacheable)
-async function fetchCommunityThemesCore(
-  sort: string,
-  cursor: string | number | null,
-  limit: number,
-  filter: string,
-  tags: string[],
-  userId: string | null,
-  timeRange: string = "all"
-): Promise<CommunityThemesResponse> {
-  const fetchLimit = limit + 1;
-  const conditions = [];
-
-  if (filter === "mine") {
-    if (!userId) throw new UnauthorizedError();
-    conditions.push(eq(communityTheme.userId, userId));
-  }
-
-  if (filter === "liked") {
-    if (!userId) throw new UnauthorizedError();
-    conditions.push(
-      sql`exists(select 1 from theme_like where theme_like.theme_id = ${communityTheme.id} and theme_like.user_id = ${userId})`
-    );
-  }
-
-  if (tags.length > 0) {
-    conditions.push(
-      sql`exists(select 1 from community_theme_tag where community_theme_tag.community_theme_id = ${communityTheme.id} and community_theme_tag.tag in (${sql.join(
-        tags.map((t) => sql`${t}`),
-        sql`, `
-      )}))`
-    );
-  }
-
-  // For weekly/monthly popular sort, filter to themes published within the time range
-  if (sort === "popular" && timeRange !== "all") {
-    const intervalSql =
-      timeRange === "weekly"
-        ? sql`interval '7 days'`
-        : sql`interval '30 days'`;
-    conditions.push(
-      sql`${communityTheme.publishedAt} > now() - ${intervalSql}`
-    );
-  }
-
-  const selectFields = {
-    id: communityTheme.id,
-    themeId: communityTheme.themeId,
-    publishedAt: communityTheme.publishedAt,
-    themeName: themeTable.name,
-    themeStyles: themeTable.styles,
-    authorId: userTable.id,
-    authorName: userTable.name,
-    authorImage: userTable.image,
-    likeCount: communityTheme.likeCount,
-    license: communityTheme.license,
-    sourceUrl: communityTheme.sourceUrl,
-    ...(userId
-      ? {
-          isLikedByMe: sql<boolean>`exists(
-            select 1 from theme_like
-            where theme_like.theme_id = ${communityTheme.id}
-            and theme_like.user_id = ${userId}
-          )`.as("is_liked_by_me"),
-        }
-      : {}),
-  };
-
-  const baseQuery = db
-    .select(selectFields)
-    .from(communityTheme)
-    .innerJoin(themeTable, eq(communityTheme.themeId, themeTable.id))
-    .innerJoin(userTable, eq(communityTheme.userId, userTable.id));
-
-  let results;
-
-  if (sort === "popular") {
-    const offset = typeof cursor === "number" ? cursor : 0;
-    results = await baseQuery
-      .where(conditions.length > 0 ? and(...conditions) : undefined)
-      .orderBy(desc(communityTheme.likeCount), desc(communityTheme.publishedAt))
-      .limit(fetchLimit)
-      .offset(offset);
-  } else if (sort === "newest") {
-    if (cursor && typeof cursor === "string") {
-      conditions.push(sql`${communityTheme.publishedAt} < ${cursor}`);
-    }
-    results = await baseQuery
-      .where(conditions.length > 0 ? and(...conditions) : undefined)
-      .orderBy(desc(communityTheme.publishedAt))
-      .limit(fetchLimit);
-  } else {
-    if (cursor && typeof cursor === "string") {
-      conditions.push(sql`${communityTheme.publishedAt} > ${cursor}`);
-    }
-    results = await baseQuery
-      .where(conditions.length > 0 ? and(...conditions) : undefined)
-      .orderBy(asc(communityTheme.publishedAt))
-      .limit(fetchLimit);
-  }
-
-  const hasMore = results.length > limit;
-  const themes = results.slice(0, limit);
-
-  let nextCursor: string | number | null = null;
-  if (hasMore) {
-    if (sort === "popular") {
-      nextCursor = (typeof cursor === "number" ? cursor : 0) + limit;
-    } else {
-      const lastTheme = themes[themes.length - 1];
-      if (lastTheme) nextCursor = lastTheme.publishedAt.toISOString();
-    }
-  }
-
-  const communityThemeIds = themes.map((t) => t.id);
-  const tagsRows =
-    communityThemeIds.length > 0
-      ? await db
-          .select({
-            communityThemeId: communityThemeTag.communityThemeId,
-            tag: communityThemeTag.tag,
-          })
-          .from(communityThemeTag)
-          .where(
-            inArray(communityThemeTag.communityThemeId, communityThemeIds)
-          )
-      : [];
-
-  const tagsMap = new Map<string, string[]>();
-  for (const row of tagsRows) {
-    const existing = tagsMap.get(row.communityThemeId) ?? [];
-    existing.push(row.tag);
-    tagsMap.set(row.communityThemeId, existing);
-  }
-
-  const mappedThemes: CommunityTheme[] = themes.map((row) => ({
-    id: row.id,
-    themeId: row.themeId,
-    name: row.themeName,
-    styles: row.themeStyles,
-    author: {
-      id: row.authorId,
-      name: row.authorName,
-      image: row.authorImage,
-    },
-    likeCount: Number(row.likeCount),
-    isLikedByMe: "isLikedByMe" in row ? Boolean(row.isLikedByMe) : false,
-    publishedAt: row.publishedAt.toISOString(),
-    tags: tagsMap.get(row.id) ?? [],
-    license: row.license ?? UNKNOWN_LICENSE,
-    sourceUrl: row.sourceUrl ?? null,
-  }));
-
-  return { themes: mappedThemes, nextCursor };
-}
-
+// 列表查询已下沉到 lib/community-theme-service；这里只保留缓存包装与 action 语义。
 const getCachedCommunityThemes = unstable_cache(
-  fetchCommunityThemesCore,
+  listCommunityThemesForViewer,
   [CACHE_TAGS.communityThemes],
   { revalidate: 60, tags: [CACHE_TAGS.communityThemes] }
 );
@@ -333,11 +174,7 @@ export async function publishTheme(
     );
 
     // Verify theme ownership
-    const [existingTheme] = await db
-      .select()
-      .from(themeTable)
-      .where(and(eq(themeTable.id, themeId), eq(themeTable.userId, userId)))
-      .limit(1);
+    const existingTheme = await getOwnedTheme(userId, themeId);
 
     if (!existingTheme) {
       throw new ThemeNotFoundError("Theme not found or not owned by user");
@@ -367,11 +204,7 @@ export async function publishTheme(
     const apca = summarizeThemeContrastApca(existingTheme.styles);
 
     // Check not already published
-    const [existing] = await db
-      .select()
-      .from(communityTheme)
-      .where(eq(communityTheme.themeId, themeId))
-      .limit(1);
+    const existing = await getCommunityThemeByThemeId(themeId);
 
     if (existing) {
       return actionError(
@@ -461,75 +294,8 @@ export async function toggleLikeTheme(
   }
 }
 
-async function fetchCommunityDataForThemeCore(
-  themeId: string,
-  userId: string | null
-): Promise<{
-  communityThemeId: string;
-  author: { id: string; name: string; image: string | null };
-  likeCount: number;
-  isLikedByMe: boolean;
-  publishedAt: string;
-  tags: string[];
-  /** 社区溯源三件套：历史行可能为 null，读侧按 unknown 展示（见 utils/license-id.ts）。 */
-  sourceUrl: string | null;
-  license: string;
-  attribution: string | null;
-} | null> {
-  const [result] = await db
-    .select({
-      id: communityTheme.id,
-      publishedAt: communityTheme.publishedAt,
-      authorId: userTable.id,
-      authorName: userTable.name,
-      authorImage: userTable.image,
-      likeCount: communityTheme.likeCount,
-      sourceUrl: communityTheme.sourceUrl,
-      license: communityTheme.license,
-      attribution: communityTheme.attribution,
-      ...(userId
-        ? {
-            isLikedByMe: sql<boolean>`exists(
-              select 1 from theme_like
-              where theme_like.theme_id = ${communityTheme.id}
-              and theme_like.user_id = ${userId}
-            )`.as("is_liked_by_me"),
-          }
-        : {}),
-    })
-    .from(communityTheme)
-    .innerJoin(userTable, eq(communityTheme.userId, userTable.id))
-    .where(eq(communityTheme.themeId, themeId))
-    .limit(1);
-
-  if (!result) return null;
-
-  const tagRows = await db
-    .select({ tag: communityThemeTag.tag })
-    .from(communityThemeTag)
-    .where(eq(communityThemeTag.communityThemeId, result.id));
-
-  return {
-    communityThemeId: result.id,
-    author: {
-      id: result.authorId,
-      name: result.authorName,
-      image: result.authorImage,
-    },
-    likeCount: Number(result.likeCount),
-    isLikedByMe:
-      "isLikedByMe" in result ? Boolean(result.isLikedByMe) : false,
-    publishedAt: result.publishedAt.toISOString(),
-    tags: tagRows.map((r) => r.tag),
-    // 历史行三列为空：许可证按 unknown 兜底，来源/归属保持 null
-    sourceUrl: result.sourceUrl ?? null,
-    license: result.license ?? UNKNOWN_LICENSE,
-    attribution: result.attribution ?? null,
-  };
-}
-
 const getCachedCommunityDataForTheme = unstable_cache(
-  fetchCommunityDataForThemeCore,
+  getCommunityDataForThemeForViewer,
   ["community-theme-data"],
   { revalidate: 60, tags: [CACHE_TAGS.communityThemes] }
 );
@@ -564,12 +330,7 @@ export async function getMyPublishedThemeIds(): Promise<string[]> {
   try {
     const userId = await getCurrentUserId();
 
-    const published = await db
-      .select({ themeId: communityTheme.themeId })
-      .from(communityTheme)
-      .where(eq(communityTheme.userId, userId));
-
-    return published.map((p) => p.themeId);
+    return await listPublishedThemeIdsForUser(userId);
   } catch (error) {
     logError(error as Error, { action: "getMyPublishedThemeIds" });
     throw error;
@@ -598,16 +359,7 @@ export async function updateCommunityThemeTags(
     );
 
     // Verify ownership via the community_theme row
-    const [ct] = await db
-      .select({ id: communityTheme.id })
-      .from(communityTheme)
-      .where(
-        and(
-          eq(communityTheme.themeId, themeId),
-          eq(communityTheme.userId, userId)
-        )
-      )
-      .limit(1);
+    const ct = await getCommunityThemeIdForOwner(userId, themeId);
 
     if (!ct) {
       throw new ThemeNotFoundError(
@@ -616,7 +368,7 @@ export async function updateCommunityThemeTags(
     }
 
     // 整组替换必须在一个事务里：删除成功后插入失败时，不能让主题丢掉全部标签
-    await replaceCommunityThemeTags(ct.id, validTags);
+    await replaceCommunityThemeTags(ct, validTags);
 
     invalidateCommunityThemes();
 
@@ -651,22 +403,13 @@ export async function updateCommunityAttribution(
 
     const normalized = assertAttribution(attribution);
 
-    const [ct] = await db
-      .select({ id: communityTheme.id })
-      .from(communityTheme)
-      .where(
-        and(
-          eq(communityTheme.themeId, themeId),
-          eq(communityTheme.userId, userId)
-        )
-      )
-      .limit(1);
+    const ct = await getCommunityThemeIdForOwner(userId, themeId);
 
     if (!ct) {
       throw new ThemeNotFoundError("Published theme not found or not owned by user");
     }
 
-    await updateCommunityAttributionForUser(ct.id, normalized);
+    await updateCommunityAttributionForUser(ct, normalized);
 
     invalidateCommunityThemes();
 
@@ -678,18 +421,7 @@ export async function updateCommunityAttribution(
 }
 
 const getCachedTagCounts = unstable_cache(
-  async () => {
-    const rows = await db
-      .select({
-        tag: communityThemeTag.tag,
-        count: count().as("tag_count"),
-      })
-      .from(communityThemeTag)
-      .groupBy(communityThemeTag.tag)
-      .orderBy(sql`tag_count desc`);
-
-    return rows.map((r) => ({ tag: r.tag, count: Number(r.count) }));
-  },
+  listCommunityTagCounts,
   [CACHE_TAGS.communityTagCounts],
   { revalidate: 300, tags: [CACHE_TAGS.communityTagCounts] }
 );

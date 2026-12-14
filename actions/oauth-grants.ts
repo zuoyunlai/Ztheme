@@ -1,11 +1,7 @@
 "use server";
 
-import { and, desc, eq, isNull } from "drizzle-orm";
-
-import { db } from "@/db";
-import { oauthApp, oauthToken } from "@/db/schema";
 import { getCurrentUserId } from "@/lib/shared";
-import { revokeGrantsForUser } from "@/lib/oauth";
+import { listActiveOauthGrantsForUser, revokeGrantsForUser } from "@/lib/oauth";
 import { actionError, actionSuccess, ErrorCode, type ActionResult } from "@/types/errors";
 
 /**
@@ -29,20 +25,7 @@ export async function getMyOauthGrants(): Promise<ActionResult<OauthGrant[]>> {
     const userId = await getCurrentUserId();
     const now = new Date();
 
-    const rows = await db
-      .select({
-        appId: oauthToken.appId,
-        name: oauthApp.name,
-        description: oauthApp.description,
-        scopes: oauthToken.scopes,
-        createdAt: oauthToken.createdAt,
-        accessTokenExpiresAt: oauthToken.accessTokenExpiresAt,
-        refreshTokenExpiresAt: oauthToken.refreshTokenExpiresAt,
-      })
-      .from(oauthToken)
-      .innerJoin(oauthApp, eq(oauthToken.appId, oauthApp.id))
-      .where(and(eq(oauthToken.userId, userId), isNull(oauthToken.revokedAt)))
-      .orderBy(desc(oauthToken.createdAt));
+    const rows = await listActiveOauthGrantsForUser(userId);
 
     const byApp = new Map<string, OauthGrant>();
     for (const row of rows) {

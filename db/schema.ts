@@ -167,31 +167,31 @@ export const subscription = pgTable(
   "subscription",
   {
     id: text("id").primaryKey(),
-    createdAt: timestamp("createdAt").notNull(),
-    modifiedAt: timestamp("modifiedAt"),
+    createdAt: timestamp("created_at").notNull(),
+    modifiedAt: timestamp("modified_at"),
     // 以下字段来自 Polar 的订阅模型。支付通道已移除（见 ADR-0001），
     // 微信/支付宝与手动开通都不产出这些值，因此一律可空——
     // 保留列是为了不丢历史数据，不再是必填契约。
     amount: integer("amount"),
     currency: text("currency"),
-    recurringInterval: text("recurringInterval"),
+    recurringInterval: text("recurring_interval"),
     status: text("status").notNull(),
-    currentPeriodStart: timestamp("currentPeriodStart").notNull(),
-    currentPeriodEnd: timestamp("currentPeriodEnd").notNull(),
-    cancelAtPeriodEnd: boolean("cancelAtPeriodEnd").notNull().default(false),
-    canceledAt: timestamp("canceledAt"),
-    startedAt: timestamp("startedAt").notNull(),
-    endsAt: timestamp("endsAt"),
-    endedAt: timestamp("endedAt"),
-    customerId: text("customerId"),
-    productId: text("productId"),
-    discountId: text("discountId"),
-    checkoutId: text("checkoutId"),
-    customerCancellationReason: text("customerCancellationReason"),
-    customerCancellationComment: text("customerCancellationComment"),
+    currentPeriodStart: timestamp("current_period_start").notNull(),
+    currentPeriodEnd: timestamp("current_period_end").notNull(),
+    cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
+    canceledAt: timestamp("canceled_at"),
+    startedAt: timestamp("started_at").notNull(),
+    endsAt: timestamp("ends_at"),
+    endedAt: timestamp("ended_at"),
+    customerId: text("customer_id"),
+    productId: text("product_id"),
+    discountId: text("discount_id"),
+    checkoutId: text("checkout_id"),
+    customerCancellationReason: text("customer_cancellation_reason"),
+    customerCancellationComment: text("customer_cancellation_comment"),
     metadata: text("metadata"), // JSON string
-    customFieldData: text("customFieldData"), // JSON string
-    userId: text("userId").references(() => user.id),
+    customFieldData: text("custom_field_data"), // JSON string
+    userId: text("user_id").references(() => user.id),
     /**
      * 开通来源：manual（管理员手动开通）/ wechat / alipay / polar。
      * 与支付服务商解耦——权益判定不关心来源，只看 status 与到期时间。
@@ -223,24 +223,24 @@ export const paymentOrder = pgTable(
      * 支付订单必须保留金额、交易号与状态——删号后回调仍要能认领并对账，
      * 不能跟着用户一起物理删除（见 actions/account.ts 的删号流程）。
      */
-    userId: text("userId").references(() => user.id, { onDelete: "set null" }),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
     provider: text("provider").notNull().default("alipay"),
     plan: text("plan").notNull().default("pro"),
     days: integer("days").notNull(),
-    amountCents: integer("amountCents").notNull(),
+    amountCents: integer("amount_cents").notNull(),
     /** created | paid | closed | failed | refunded */
     status: text("status").notNull().default("created"),
     /** 支付宝交易号；同一笔交易只能对应一行订单。 */
-    tradeNo: text("tradeNo").unique(),
-    paidAt: timestamp("paidAt"),
+    tradeNo: text("trade_no").unique(),
+    paidAt: timestamp("paid_at"),
     /** 订单未支付的有效期，过期后应关单。 */
-    expiresAt: timestamp("expiresAt").notNull(),
+    expiresAt: timestamp("expires_at").notNull(),
     /** 验签通过的原始通知，JSON 字符串，用于审计与对账。 */
-    rawNotify: text("rawNotify"),
+    rawNotify: text("raw_notify"),
     /** 实际退给用户的金额（分）。退款按未使用天数比例计算，见 lib/refund-policy.ts。 */
-    refundCents: integer("refundCents"),
+    refundCents: integer("refund_cents"),
     /** 支付宝退款请求号。部分退款必须唯一，用于防止重复退款。 */
-    refundOutRequestNo: text("refundOutRequestNo"),
+    refundOutRequestNo: text("refund_out_request_no"),
     /**
      * 预占退款时的报价快照。
      *
@@ -249,12 +249,12 @@ export const paymentOrder = pgTable(
      * 后续订阅就不会被前移——用户白拿被退订单的天数。
      * 因此报价在预占那一刻落库，恢复以快照为准。
      */
-    refundRemainingDays: integer("refundRemainingDays"),
-    refundUsedDays: integer("refundUsedDays"),
-    refundQuotedAt: timestamp("refundQuotedAt"),
-    refundedAt: timestamp("refundedAt"),
-    createdAt: timestamp("createdAt").notNull(),
-    updatedAt: timestamp("updatedAt").notNull(),
+    refundRemainingDays: integer("refund_remaining_days"),
+    refundUsedDays: integer("refund_used_days"),
+    refundQuotedAt: timestamp("refund_quoted_at"),
+    refundedAt: timestamp("refunded_at"),
+    createdAt: timestamp("created_at").notNull(),
+    updatedAt: timestamp("updated_at").notNull(),
   },
   (table) => [
     index("payment_order_user_idx").on(table.userId),

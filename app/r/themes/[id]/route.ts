@@ -8,6 +8,7 @@ import { getBuiltInThemeStyles } from "@/utils/theme-preset-defaults";
 import { resolveSlug } from "@/utils/preset-lifecycle";
 import { sanitizeStylesForExport } from "@/utils/theme-value-guard";
 import { ThemeStyles } from "@/types/theme";
+import { legacyJsonError } from "@/lib/error-response";
 
 // 不设 force-static：内置主题虽是静态数据，但用户主题要运行期查库并按发布状态过滤
 
@@ -48,7 +49,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         parsedRegistryItem.error.format()
       );
 
-      return NextResponse.json({ error: "invalid_registry_item" }, { status: 500 });
+      return legacyJsonError("invalid_registry_item", { status: 500 });
     }
 
     // If the parsing is successful, we can safely access the data property
@@ -64,11 +65,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   } catch (e) {
     // 公开面不区分「不存在」和「无权看」：都回 404，避免用状态码探测未发布主题是否存在
     if (e instanceof ThemeNotFoundError) {
-      return NextResponse.json({ error: "theme_not_found", slug }, { status: 404 });
+      return legacyJsonError("theme_not_found", { status: 404, extras: { slug } });
     }
 
     console.error("Error fetching the theme registry item:", e);
 
-    return NextResponse.json({ error: "registry_fetch_failed" }, { status: 500 });
+    return legacyJsonError("registry_fetch_failed", { status: 500 });
   }
 }

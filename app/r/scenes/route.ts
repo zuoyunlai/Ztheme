@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { SITE_URL } from "@/lib/site";
 import { loadScenesConfig, toPublicScene } from "@/utils/scenes";
+import { legacyJsonError } from "@/lib/error-response";
 
 /**
  * GET /r/scenes
@@ -16,10 +17,10 @@ export async function GET() {
   try {
     config = loadScenesConfig().config;
   } catch {
-    return NextResponse.json(
-      { error: "scenes_config_error" },
-      { status: 500, headers: { "cache-control": "no-store" } }
-    );
+    return legacyJsonError("scenes_config_error", {
+      status: 500,
+      headers: { "cache-control": "no-store" },
+    });
   }
 
   // 与 llms / themes/index.json 同一口径：对外地址只信 SITE_URL，不信任 Host

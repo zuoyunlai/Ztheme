@@ -5,7 +5,7 @@ import {
   OAUTH_AUTHORIZATION_CODE_EXPIRY_SECONDS,
   OAUTH_REFRESH_TOKEN_EXPIRY_SECONDS,
 } from "@/lib/constants";
-import { eq, and, isNull, or } from "drizzle-orm";
+import { eq, and, desc, isNull, or } from "drizzle-orm";
 import { randomBytes, createHash, randomUUID, timingSafeEqual } from "crypto";
 import { NextRequest } from "next/server";
 import { parseBearer } from "@/lib/bearer";
@@ -251,6 +251,28 @@ export async function revokeTokenFamily(appId: string, userId: string): Promise<
 }
 
 /** 用户主动撤销某应用在本账号下的全部令牌（按 userId + appId 收口）。 */
+/**
+ * 用户设置页：当前用户名下未撤销的 OAuth 令牌行（按应用聚合前的原始数据）。
+ *
+ * 放在服务层是为了让 actions/ 不再直接查库；身份由调用方显式传入。
+ */
+export async function listActiveOauthGrantsForUser(userId: string) {
+  return db
+    .select({
+      appId: oauthToken.appId,
+      name: oauthApp.name,
+      description: oauthApp.description,
+      scopes: oauthToken.scopes,
+      createdAt: oauthToken.createdAt,
+      accessTokenExpiresAt: oauthToken.accessTokenExpiresAt,
+      refreshTokenExpiresAt: oauthToken.refreshTokenExpiresAt,
+    })
+    .from(oauthToken)
+    .innerJoin(oauthApp, eq(oauthToken.appId, oauthApp.id))
+    .where(and(eq(oauthToken.userId, userId), isNull(oauthToken.revokedAt)))
+    .orderBy(desc(oauthToken.createdAt));
+}
+
 export async function revokeGrantsForUser(appId: string, userId: string): Promise<number> {
   const now = new Date();
   const rows = await db
@@ -263,8 +285,7 @@ export async function revokeGrantsForUser(appId: string, userId: string): Promis
   return rows.length;
 }
 
-/** RFC 7009：只吊销本客户端签发的那一条（access 或 refresh）。 */
-export async function revokeTokenForApp(appId: string, tokenHash: string): Promise<void> {
+/** RFC 7009：只吊销本客户端签发的那一条（access 或 refresh）。 */export async function revokeTokenForApp(appId: string, tokenHash: string): Promise<void> {
   const [record] = await db
     .select({ id: oauthToken.id })
     .from(oauthToken)

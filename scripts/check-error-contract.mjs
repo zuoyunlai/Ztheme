@@ -5,7 +5,9 @@
  * 两类漂移在这里被钉住：
  *
  * 1. 裸 `{ error: ... }` 响应：新路由必须走 lib/error-response 的统一结构
- *    （`{code,message,data,status}`），或显式加进 LEGACY_BARE_ERRORS 白名单。
+ *    （`{code,message,data,status}`）；已发布端点在迁移完成前用
+ *    `legacyJsonError` 做过渡期双写（保留 error 字段）。只有协议规定的
+ *    OAuth 错误才允许留在 LEGACY_BARE_ERRORS 白名单。
  *    白名单按「文件 → 出现次数」精确匹配：在已豁免文件里再新增一处同样会红，
  *    清理掉存量则提示同步下调计数（只收紧，不放松）。
  * 2. 裸 `error.name === "XxxError"` 判型：业务代码必须走 lib/error-identity。
@@ -23,33 +25,20 @@ const SCAN_DIRS = ["app", "actions", "lib"];
 /**
  * 存量裸响应白名单：file → 出现次数。
  *
- * 这些多是已经发布给 agent / OAuth 客户端的契约（v1、payments、r/*），
- * 改结构需要版本化与迁移期双写，先按存量冻结；只允许清理，不允许新增。
+ * 其余历史端点已迁到 `lib/error-response` 的 `legacyJsonError`：它在过渡期
+ * **双写** `{ error, code, message, data, status }`，旧调用方读 `error` 的
+ * 行为不变，新调用方可以按统一契约读 `code`。因此这些文件不再需要豁免。
+ *
+ * 仍保留的两处是协议本身规定的形状，不能改：
+ * - lib/oauth.ts 与 token 端点返回 RFC 6749 的 error / error_description。
+ *
+ * 白名单只允许清理，不允许新增。
  */
 const LEGACY_BARE_ERRORS = new Map([
   // OAuth 标准错误体（error / error_description）由 oauthError 生成，不能改。
   ["lib/oauth.ts", 3],
-  // 已发布给 agent / OAuth / 支付回调的契约；改结构需版本化与迁移期双写。
+  // RFC 6749 token 端点的 invalid_request 同样属于协议形状。
   ["app/api/oauth/token/route.ts", 1],
-  ["app/api/payments/alipay/create/route.ts", 5],
-  ["app/api/subscription/route.ts", 2],
-  ["app/api/theme-access/route.ts", 4],
-  ["app/api/theme-access/tokens/route.ts", 4],
-  ["app/api/v1/themes/route.ts", 9],
-  ["app/api/v1/themes/[themeId]/route.ts", 5],
-  // 公开注册表与私有索引：消费方按 { error } 分支，改结构即破坏兼容。
-  ["app/r/check/route.ts", 9],
-  ["app/r/private/index.json/route.ts", 1],
-  ["app/r/private/themes/[id]/route.ts", 2],
-  ["app/r/scenes/route.ts", 1],
-  ["app/r/scenes/[id]/route.ts", 4],
-  ["app/r/themes/[id]/brands/route.ts", 1],
-  ["app/r/themes/[id]/card/route.ts", 1],
-  ["app/r/themes/[id]/platform/route.ts", 2],
-  ["app/r/themes/[id]/route.ts", 3],
-  ["app/r/themes/[id]/rules/route.ts", 1],
-  ["app/r/themes/[id]/tokens/route.ts", 1],
-  ["app/r/themes/[id]/tokens.flat/route.ts", 1],
 ]);
 
 /** 客户端只能拿到序列化后的错误：instanceof 永远不成立，名称是唯一线索。 */

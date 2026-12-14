@@ -7,6 +7,7 @@ import { resolveSlug } from "@/utils/preset-lifecycle";
 import { getBuiltInThemeStyles } from "@/utils/theme-preset-defaults";
 import { sanitizeStylesForExport } from "@/utils/theme-value-guard";
 import type { ThemeStyles } from "@/types/theme";
+import { legacyJsonError } from "@/lib/error-response";
 
 /**
  * GET /r/themes/<slug>/tokens.flat
@@ -41,6 +42,6 @@ export async function GET(
     });
   } catch (error) {
     if (!isThemeNotFound(error)) throw error;
-    return NextResponse.json({ error: "theme_not_found", slug }, { status: 404 });
+    return legacyJsonError("theme_not_found", { status: 404, extras: { slug } });
   }
 }

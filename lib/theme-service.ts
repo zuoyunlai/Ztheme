@@ -241,8 +241,7 @@ export async function updateThemeForUser(
 }
 
 /** 读路径：用户自己的主题分页（v1 GET 与私有索引共用同一份分页口径）。 */
-export async function listThemesForUser(userId: string, limit: number, offset: number) {
-  const where = eq(themeTable.userId, userId);
+export async function listThemesForUser(userId: string, limit: number, offset: number) {  const where = eq(themeTable.userId, userId);
   const [totalRow] = await db.select({ count: count() }).from(themeTable).where(where);
 
   const rows = await db
@@ -299,4 +298,42 @@ export async function listPublishedThemeSummaries() {
     .from(themeTable)
     .innerJoin(communityTheme, eq(communityTheme.themeId, themeTable.id))
     .orderBy(desc(communityTheme.publishedAt));
+}
+
+/** 编辑器列表：用户自己的主题 + 是否已发布到社区（只读查询，不下发到 action）。 */
+export async function listThemesWithPublishStateForUser(userId: string) {
+  return db
+    .select({
+      id: themeTable.id,
+      userId: themeTable.userId,
+      name: themeTable.name,
+      styles: themeTable.styles,
+      createdAt: themeTable.createdAt,
+      updatedAt: themeTable.updatedAt,
+      isPublished: sql<boolean>`${communityTheme.id} is not null`.as("is_published"),
+    })
+    .from(themeTable)
+    .leftJoin(communityTheme, eq(themeTable.id, communityTheme.themeId))
+    .where(eq(themeTable.userId, userId));
+}
+
+/** 公开读取：只有已发布到社区的主题；不存在返回 null（由 action 转成 404）。 */
+export async function getPublishedTheme(themeId: string) {
+  const [published] = await db
+    .select({ theme: themeTable })
+    .from(themeTable)
+    .innerJoin(communityTheme, eq(communityTheme.themeId, themeTable.id))
+    .where(eq(themeTable.id, themeId))
+    .limit(1);
+  return published?.theme ?? null;
+}
+
+/** 按归属取完整主题行：不存在或不属于该用户都返回 null（不泄露存在性）。 */
+export async function getOwnedTheme(userId: string, themeId: string) {
+  const [owned] = await db
+    .select()
+    .from(themeTable)
+    .where(and(eq(themeTable.id, themeId), eq(themeTable.userId, userId)))
+    .limit(1);
+  return owned ?? null;
 }

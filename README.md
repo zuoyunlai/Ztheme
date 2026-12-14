@@ -47,8 +47,9 @@ npm run db:create-user admin@example.com 'change-me-please' Admin
 ### 常用命令
 
 ```bash
-npm run verify          # 类型、lint、测试、契约、许可、AI 端点、a11y 冒烟等 27 道门禁
+npm run verify          # 类型、lint、测试、契约、许可、AI 端点、a11y 冒烟等 27 道门禁（EOL 全量扫描）
 npm run verify:full     # verify + 生产构建（发版前跑；verify 本身不含 build）
+npm run verify:release  # verify:full + check:verified --require-source（发版前，需完整 git 历史）
 npm run build           # 生产构建
 npm run test            # node:test 单元/集成/组件测试
 npm run check:a11y-smoke # Playwright + axe 冒烟（首次需 npx playwright install chromium）

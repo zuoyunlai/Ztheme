@@ -6,7 +6,7 @@ import {
 } from "@/lib/read-json-with-limit";
 import { getThemeForUser, updateThemeForUser } from "@/lib/theme-service";
 import { isThemeNotFound, isValidationError } from "@/lib/error-identity";
-import { jsonError } from "@/lib/error-response";
+import { jsonError, legacyJsonError } from "@/lib/error-response";
 import { rateLimitResponse } from "@/lib/rate-limit";
 import { summarizeThemeContrast } from "@/utils/contrast-check";
 import { mergeThemeStylesWithDefaults, type PartialThemeStyles } from "@/utils/theme-styles";
@@ -62,10 +62,10 @@ export async function PATCH(
     body = (await readJsonWithLimit(req, MAX_BODY_BYTES)) as { name?: unknown; styles?: unknown };
   } catch (error) {
     if (error instanceof RequestBodyTooLargeError) {
-      return Response.json({ error: "body_too_large" }, { status: 413 });
+      return legacyJsonError("body_too_large", { status: 413 });
     }
     if (error instanceof RequestBodyInvalidJsonError) {
-      return Response.json({ error: "invalid_json" }, { status: 400 });
+      return legacyJsonError("invalid_json", { status: 400 });
     }
     throw error;
   }
@@ -82,7 +82,7 @@ export async function PATCH(
     styles = parsed.data;
   }
   if (!name && !styles) {
-    return Response.json({ error: "no_update" }, { status: 400 });
+    return legacyJsonError("no_update", { status: 400 });
   }
 
   let contrast = undefined;
@@ -90,14 +90,11 @@ export async function PATCH(
     contrast = summarizeThemeContrast(styles);
     const judged = contrast.judged.light + contrast.judged.dark;
     if (contrast.fails.length > 0 || contrast.unknown.length > 0 || judged === 0) {
-      return Response.json(
-        {
-          error: "contrast_failed",
-          message: "对比度不达标或无法判定，未写入。请调整后重试。",
-          details: contrast,
-        },
-        { status: 422 }
-      );
+      return legacyJsonError("contrast_failed", {
+        status: 422,
+        message: "对比度不达标或无法判定，未写入。请调整后重试。",
+        extras: { details: contrast },
+      });
     }
   }
 
@@ -117,7 +114,7 @@ export async function PATCH(
       return oauthError("not_found", "Theme not found", 404);
     }
     if (isValidationError(error)) {
-      return Response.json({ error: "invalid_theme", message: error.message }, { status: 400 });
+      return legacyJsonError("invalid_theme", { status: 400, message: error.message });
     }
     throw error;
   }

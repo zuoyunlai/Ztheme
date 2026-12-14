@@ -7,6 +7,7 @@ import { rateLimit } from "@/lib/rate-limit";
 import { getCurrentUserId, logError } from "@/lib/shared";
 import { SITE_URL, isLocalSiteUrl } from "@/lib/site";
 import { UnauthorizedError } from "@/types/errors";
+import { legacyJsonError } from "@/lib/error-response";
 
 /**
  * POST /api/payments/alipay/create
@@ -25,11 +26,11 @@ export async function POST(req: NextRequest) {
       windowSeconds: 60,
     });
     if (!limited.success) {
-      return NextResponse.json({ error: "rate_limited" }, { status: 429 });
+      return legacyJsonError("rate_limited", { status: 429 });
     }
 
     if (!isAlipayConfigured()) {
-      return NextResponse.json({ error: "alipay_not_configured" }, { status: 503 });
+      return legacyJsonError("alipay_not_configured", { status: 503 });
     }
 
     // 生产环境必须能从外网访问 notify_url，否则订单永远到不了账
@@ -37,7 +38,7 @@ export async function POST(req: NextRequest) {
       logError(new Error("NEXT_PUBLIC_SITE_URL 指向本机，拒绝创建支付订单"), {
         action: "alipay-create-order",
       });
-      return NextResponse.json({ error: "site_url_not_configured" }, { status: 503 });
+      return legacyJsonError("site_url_not_configured", { status: 503 });
     }
 
     const order = await createProOrder(userId);
@@ -52,9 +53,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ url, outTradeNo: order.id });
   } catch (error) {
     if (error instanceof UnauthorizedError) {
-      return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+      return legacyJsonError("unauthorized", { status: 401 });
     }
     logError(error as Error, { action: "alipay-create-order" });
-    return NextResponse.json({ error: "create_order_failed" }, { status: 500 });
+    return legacyJsonError("create_order_failed", { status: 500 });
   }
 }

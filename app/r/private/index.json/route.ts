@@ -3,6 +3,7 @@ import { resolvePrivateAccess } from "@/lib/private-access";
 import { listUnpublishedThemesForUser } from "@/lib/theme-service";
 import { absoluteUrl } from "@/lib/site";
 import { themeTokenHasScope } from "@/lib/theme-access-token";
+import { legacyJsonError } from "@/lib/error-response";
 
 /**
  * 私有主题索引：只列出令牌所属用户**未发布**的主题。
@@ -15,7 +16,7 @@ export async function GET(request: Request) {
   // R-02：显式要求 read scope。当前所有令牌都带 read，但把语义写出来，
   // 将来新增「只带 ai 的令牌」时这里不会漏。
   if (!access || !themeTokenHasScope(access.scope, "read")) {
-    return NextResponse.json({ error: "链接无效或已过期" }, { status: 401 });
+    return legacyJsonError("链接无效或已过期", { status: 401 });
   }
 
   const rows = await listUnpublishedThemesForUser(access.userId);

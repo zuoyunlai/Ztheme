@@ -22,6 +22,47 @@ export function jsonError(
   });
 }
 
+export type LegacyErrorInit = {
+  status?: number;
+  message?: string;
+  data?: unknown;
+  headers?: Record<string, string>;
+  /** 历史响应里的额外顶层字段（slug / details / hint / allowed 等），原样保留。 */
+  extras?: Record<string, unknown>;
+};
+
+/**
+ * 过渡期兼容错误响应：历史契约是裸 `{ error: "snake_case_code" }`。
+ *
+ * 这些端点（v1、OAuth 应用、/r/* 公开注册表、支付回调）已经发布给 agent /
+ * CLI / 第三方应用，直接把 body 换成 `{code,message,data,status}` 会让按
+ * `.error` 分支的调用方全部失效。因此这里做**过渡期双写**：
+ *
+ *   body = error（旧值）+ code（同旧值）+ message + data + status，
+ *   历史附加字段原样带到顶层。
+ *
+ * 旧调用方继续读 `error`（值不变），新调用方可以按统一契约读 `code`。
+ * 等外部调用方完成迁移后，再删除 `error` 字段并同步下调
+ * `scripts/check-error-contract.mjs` 的白名单。
+ *
+ * OAuth 标准错误（RFC 6749 的 error / error_description）不走这里。
+ */
+export function legacyJsonError(error: string, init: LegacyErrorInit = {}): Response {
+  const status = init.status ?? 400;
+  const body = {
+    error,
+    code: error,
+    message: init.message ?? error,
+    data: init.data,
+    status,
+    ...(init.extras ?? {}),
+  };
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json", ...(init.headers ?? {}) },
+  });
+}
+
 export function handleError(error: unknown, context: Record<string, unknown> = {}): Response {
   if (error instanceof ValidationError) {
     return jsonError("VALIDATION_ERROR", error.message, { details: error.details }, 400);

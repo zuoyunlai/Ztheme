@@ -17,6 +17,7 @@ import { a11yForTheme } from "@/utils/a11y-baseline";
 import { describeThemeSurfaces, type SurfaceLadderContract } from "@/utils/surface-ladder";
 import { defaultPresets } from "@/utils/theme-presets";
 import { verifyTheme } from "@/utils/theme-verified";
+import { legacyJsonError } from "@/lib/error-response";
 
 /** 面层关系契约（data/surface-ladder.json）与 check:surface 共用一份，不在这里另立阈值。 */
 const SURFACE_LADDER = surfaceLadderJson as unknown as SurfaceLadderContract;
@@ -104,6 +105,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   } catch (error) {
     // 跨 bundle 时 instanceof 会失效，按 name 判定（与 /themes/[themeId] 一致）
     if (!isThemeNotFound(error)) throw error;
-    return NextResponse.json({ error: "theme_not_found", slug }, { status: 404 });
+    return legacyJsonError("theme_not_found", { status: 404, extras: { slug } });
   }
 }

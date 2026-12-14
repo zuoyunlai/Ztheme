@@ -11,10 +11,12 @@
  *    a11y 基线也必须覆盖全部 slug 的 light/dark 两个模式，缺一套就等于
  *    「0 违规」里混进了「没扫过」。
  * 4. 证据门：a11y 基线必须带扫描时间、引擎版本与规则集；source.commit 必须
- *    在本仓库历史中可达（浅克隆下跳过）。`--strict-commit` 额外要求 commit == HEAD，
- *    用于发布前把「站点已更新、证据没重生成」钉死。
+ *    在本仓库历史中可达。浅克隆或没有 git 时默认降级为告警（本地开发常见），
+ *    传入 `--require-source` 则把「无法验证」直接判失败，用于发版/CI 的完整门禁。
+ *    `--strict-commit` 额外要求 commit == HEAD，用于发布前把「站点已更新、
+ *    证据没重生成」钉死。
  *
- * 用法：npm run check:verified [-- --strict-commit]
+ * 用法：npm run check:verified [-- --strict-commit] [-- --require-source]
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -50,6 +52,7 @@ function main(): void {
   const problems: string[] = [];
   const warnings: string[] = [];
   const strictCommit = process.argv.includes("--strict-commit");
+  const requireSource = process.argv.includes("--require-source");
   const slugs = Object.keys(defaultPresets).sort();
   const checks = JSON.parse(
     readFileSync(join("data", "preset-checks.json"), "utf8")
@@ -175,9 +178,22 @@ function main(): void {
   // 浅克隆（CI 常见 depth=1）拿不到旧提交，此时跳过而不是误报。
   const head = git(["rev-parse", "HEAD"]);
   if (!head) {
-    warnings.push("未检测到 git 历史，跳过 source.commit 可达性检查");
+    if (requireSource) {
+      problems.push(
+        "未检测到 git 历史，无法验证 source.commit（--require-source）"
+      );
+    } else {
+      warnings.push("未检测到 git 历史，跳过 source.commit 可达性检查");
+    }
   } else if (git(["rev-parse", "--is-shallow-repository"]) === "true") {
-    warnings.push("浅克隆仓库，跳过 source.commit 可达性检查");
+    if (requireSource) {
+      problems.push(
+        "浅克隆仓库无法验证 source.commit 可达性（--require-source）：先 git fetch --unshallow，" +
+          "CI 用 actions/checkout 的 fetch-depth: 0"
+      );
+    } else {
+      warnings.push("浅克隆仓库，跳过 source.commit 可达性检查（发版请加 --require-source）");
+    }
     // HEAD 本身在浅克隆里一定存在，--strict-commit 的相等断言不依赖历史深度。
     if (strictCommit) {
       for (const commit of [...commits].sort()) {
