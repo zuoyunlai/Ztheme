@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 
 export type SiteLocale = "zh-CN" | "en";
 
-/** 已在英文站镜像的路径（营销页 + 主题详情）。 */
-const MIRRORED_EXACT = new Set([
+/** 已在英文站镜像的路径（营销页 + 主题详情）；sitemap 的静态清单由此派生。 */
+export const MIRRORED_EXACT = new Set([
   "/",
   "/themes",
   "/pricing",
