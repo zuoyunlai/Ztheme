@@ -11,28 +11,16 @@
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 
-import { toOklch } from "./lib/ai-eval";
+import { toOklch } from "../utils/color-core.mjs";
+import { containsMonoKeyword, leadsWithRealSerif } from "../utils/fonts/stack";
+import { hueFamily } from "../utils/preset-match";
 import { defaultPresets } from "../utils/theme-presets";
-import { getPresetRules, radiusTiers } from "../utils/preset-rules";
+import { getPresetRules, numberFromRem, radiusTiers } from "../utils/preset-rules";
 
 const OUT = join("data", "preset-index.json");
 const checkOnly = process.argv.includes("--check");
 
-const remOf = (v: unknown): number => {
-  const m = String(v ?? "").trim().match(/^([\d.]+)\s*rem$/);
-  const raw = m?.[1];
-  return raw ? parseFloat(raw) : 0.5;
-};
-
-type Styles = { light?: Record<string, string>; dark?: Record<string, string> };
-const presets = defaultPresets as unknown as Record<string, { label?: string; styles: Styles }>;
-
-function family(peak: number, chroma: number) {
-  if (chroma < 0.03) return "neutral";
-  if (peak < 70 || peak >= 320) return "warm";
-  if (peak < 170) return "fresh";
-  return "cool";
-}
+const presets = defaultPresets;
 
 /**
  * 派生标签（不改人工内容）。
@@ -64,14 +52,13 @@ function tagsOf(input: {
   else if (input.peak < 290) tags.push("靛");
   else if (input.peak < 330) tags.push("紫");
   else tags.push("玫红");
-  if (input.chroma > 0) {
-    tags.push(input.chroma < 0.08 ? "低饱和" : input.chroma < 0.18 ? "中饱和" : "高饱和");
-  }
+  // 中性色（chroma = 0）同样属于低饱和，避免检索「低饱和」时漏掉灰/中性主题
+  tags.push(input.chroma < 0.08 ? "低饱和" : input.chroma < 0.18 ? "中饱和" : "高饱和");
   if (input.darkL !== null) tags.push(input.darkL <= 0.2 ? "深色底" : "中性深底");
   if (input.lightL !== null && input.lightL >= 0.95) tags.push("浅色底");
   tags.push(input.radius === "sharp" ? "方角" : input.radius === "round" ? "大圆" : "微圆");
-  if (/mono|courier|code/i.test(input.sans) || /mono|courier|code/i.test(input.serif)) tags.push("等宽字");
-  if (input.serif && !/^(serif|ui-serif|Times New Roman)$/i.test((input.serif.split(",")[0] ?? "").trim())) tags.push("衬线标题");
+  if (containsMonoKeyword(input.sans) || containsMonoKeyword(input.serif)) tags.push("等宽字");
+  if (leadsWithRealSerif(input.serif)) tags.push("衬线标题");
   if (input.sans) tags.push("无衬线字");
   return tags;
 }
@@ -81,14 +68,13 @@ const items = Object.keys(presets)
   .flatMap((slug) => {
     const preset = presets[slug];
     if (!preset) return [];
-    const light = preset.styles.light ?? {};
-    const dark = preset.styles.dark ?? {};
+    const { light, dark } = preset.styles;
     const { rules, source } = getPresetRules(slug, preset.label ?? slug, preset.styles);
     const primary = toOklch(light.primary);
     const accent = toOklch(light.accent);
     const lightBg = toOklch(light.background);
     const darkBg = toOklch(dark.background);
-    const radiusRem = remOf(light.radius ?? dark.radius);
+    const radiusRem = numberFromRem(light.radius ?? dark.radius) ?? 0.5;
     // radiusTiers 的 control 档才是「这套主题的圆角性格」
     const tiers = radiusTiers(radiusRem);
     return [{
@@ -96,12 +82,12 @@ const items = Object.keys(presets)
       label: preset.label ?? slug,
       intent: rules.intent,
       hue: {
-        family: primary ? family(primary.h, primary.c) : ("neutral" as const),
+        family: primary ? hueFamily(primary.h, primary.c) : ("neutral" as const),
         peak: primary ? Number(primary.h.toFixed(1)) : 0,
         chroma: primary ? Number(primary.c.toFixed(4)) : 0,
       },
       accent: accent
-        ? { family: family(accent.h, accent.c), peak: Number(accent.h.toFixed(1)), chroma: Number(accent.c.toFixed(4)) }
+        ? { family: hueFamily(accent.h, accent.c), peak: Number(accent.h.toFixed(1)), chroma: Number(accent.c.toFixed(4)) }
         : null,
       radius: tiers.control === "sm" ? ("sharp" as const) : tiers.control === "md" ? ("soft" as const) : ("round" as const),
       surfaces: {
@@ -114,7 +100,7 @@ const items = Object.keys(presets)
         mono: String(light["font-mono"] ?? ""),
       },
       tags: tagsOf({
-        family: primary ? family(primary.h, primary.c) : "neutral",
+        family: primary ? hueFamily(primary.h, primary.c) : "neutral",
         peak: primary ? primary.h : 0,
         chroma: primary ? primary.c : 0,
         darkL: darkBg ? darkBg.l : null,

@@ -19,6 +19,8 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { createArgv } from "./lib/argv.mjs";
+
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36";
 const CSS_ORIGIN = "https://fonts.googleapis.com/css2";
@@ -26,10 +28,7 @@ const MANIFEST = join("data", "local-fonts.json");
 const CSS_OUT = join("public", "fonts", "local-fonts.css");
 const FONT_DIR = join("public", "fonts", "local");
 
-const argOf = (name, fallback) => {
-  const index = process.argv.indexOf(name);
-  return index >= 0 ? process.argv[index + 1] : fallback;
-};
+const { has, valueOr: argOf } = createArgv();
 
 const families = (argOf("--families", "") ?? "")
   .split(",")
@@ -39,9 +38,9 @@ const weights = (argOf("--weights", "400,700") ?? "400,700")
   .split(",")
   .map((item) => item.trim())
   .filter(Boolean);
-const dryRun = process.argv.includes("--dry-run");
+const dryRun = has("--dry-run");
 
-if (families.length === 0 && !process.argv.includes("--rebuild")) {
+if (families.length === 0 && !has("--rebuild")) {
   console.error(
     "[fonts:fetch] 需要 --families，例如：npm run fonts:fetch -- --families \"Inter,Lora\" --weights 400,700"
   );
@@ -56,7 +55,7 @@ const kebab = (value) =>
 
 const manifest = JSON.parse(readFileSync(MANIFEST, "utf8"));
 
-if (process.argv.includes("--rebuild")) {
+if (has("--rebuild")) {
   rebuildFromDisk();
   process.exit(process.exitCode ?? 0);
 }
@@ -221,7 +220,7 @@ for (const family of families) {
   };
 }
 
-const filesOnly = process.argv.includes("--files-only");
+const filesOnly = has("--files-only");
 
 if (!dryRun && !filesOnly) {
   const merged = { ...(manifest.families ?? {}), ...entries };

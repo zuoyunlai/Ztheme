@@ -15,10 +15,14 @@
  * 默认 exit 0（只报告）；--strict 时有命中即 exit 1。
  */
 import { execSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { extname, join, relative } from "node:path";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { extname, relative } from "node:path";
 
-const STRICT = process.argv.includes("--strict");
+import { walkFiles } from "./lib/fs-walk.mjs";
+
+import { createArgv } from "./lib/argv.mjs";
+
+const STRICT = createArgv().has("--strict");
 
 const SKIP_DIRS = new Set([
   ".git",
@@ -65,29 +69,9 @@ const SELF = "scripts/check-publish-readiness.mjs";
 /** 超过这个体积的已跟踪文件会显著拖慢克隆，需要人工确认。 */
 const LARGE_FILE_BYTES = 5 * 1024 * 1024;
 
-function walk(dir, out) {
-  let entries;
-  try {
-    entries = readdirSync(dir);
-  } catch {
-    return;
-  }
-  for (const name of entries) {
-    if (SKIP_DIRS.has(name) || name.startsWith(".next")) continue;
-    const path = join(dir, name);
-    let st;
-    try {
-      st = statSync(path);
-    } catch {
-      continue;
-    }
-    if (st.isDirectory()) walk(path, out);
-    else out.push(path);
-  }
-}
-
-const files = [];
-walk(process.cwd(), files);
+const files = walkFiles(process.cwd(), {
+  skipDir: (name) => SKIP_DIRS.has(name) || name.startsWith(".next"),
+});
 
 const findings = [];
 
@@ -212,26 +196,11 @@ if (existsSync(".env.example")) {
   const missing = new Map();
 
   function scanEnv(dir) {
-    let entries;
-    try {
-      entries = readdirSync(dir);
-    } catch {
-      return;
-    }
-    for (const name of entries) {
-      if (SKIP_DIRS.has(name)) continue;
-      const path = join(dir, name);
-      let st;
-      try {
-        st = statSync(path);
-      } catch {
-        continue;
-      }
-      if (st.isDirectory()) {
-        scanEnv(path);
-        continue;
-      }
-      if (!/\.(tsx?|jsx?)$/.test(name)) continue;
+    const paths = walkFiles(dir, {
+      skipDir: (name) => SKIP_DIRS.has(name),
+      filter: (name) => /\.(tsx?|jsx?)$/.test(name),
+    });
+    for (const path of paths) {
       const src = readFileSync(path, "utf8");
       for (const m of src.matchAll(ENV_RE)) {
         const key = m[1];

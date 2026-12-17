@@ -44,6 +44,8 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 // 颜色数学统一在 lib 里；本文件只管抓取、映射与输出。见 scripts/lib/color.mjs 的说明。
+import { createArgv } from "./lib/argv.mjs";
+import { findDshPlugin } from "./lib/dsh-plugin.mjs";
 import {
   contrastHex,
   hslHex,
@@ -56,12 +58,7 @@ import {
 } from "./lib/color.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const argv = process.argv.slice(2);
-const flag = (name) => argv.includes(name);
-const valueOf = (name) => {
-  const i = argv.indexOf(name);
-  return i >= 0 ? argv[i + 1] : undefined;
-};
+const { argv, has: flag, valueOf } = createArgv();
 // 更稳的位置参数解析：跳过所有 --x 及其值
 const VAL_FLAGS = new Set([
   "--base",
@@ -326,24 +323,7 @@ function pickFrom(table, candidates, accept) {
 
 // ---------- 定位插件（用于 derive 校验与内置 base 清单） ----------
 function findPlugin() {
-  const explicit = valueOf("--plugin");
-  if (explicit) return existsSync(join(explicit, "themes.mjs")) ? resolve(explicit) : null;
-  const home = process.env.USERPROFILE || process.env.HOME || "";
-  const candidates = [];
-  for (const base of [join(home, ".dsh", "profiles"), join(home, ".dsh")]) {
-    if (!existsSync(base)) continue;
-    try {
-      for (const name of readdirSync(base)) {
-        candidates.push(join(base, name, "node_modules", "dsh-zhuoer-theme"));
-        candidates.push(join(base, name, "dsh-zhuoer-theme"));
-      }
-    } catch {
-      /* ignore */
-    }
-  }
-  candidates.push(join(home, ".dsh", "profiles", "desktop", "node_modules", "dsh-zhuoer-theme"));
-  for (const c of candidates) if (existsSync(join(c, "themes.mjs"))) return c;
-  return null;
+  return findDshPlugin(valueOf("--plugin"), ["themes.mjs"]);
 }
 
 // ---------- 取主题 ----------

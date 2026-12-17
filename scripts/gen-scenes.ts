@@ -29,7 +29,7 @@ const lines = [
     (scene) =>
       `  { id: ${JSON.stringify(scene.id)}, label: ${JSON.stringify(scene.label)}, weight: ${
         scene.weight ?? 3
-      } },`
+      }, preview: ${JSON.stringify(scene.preview ?? { placement: "tab" })} },`
   ),
   "] as const;",
   "",

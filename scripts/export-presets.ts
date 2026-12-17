@@ -26,15 +26,14 @@ import { isRedistributableLicense } from "../utils/license-id";
 import { generateThemeRegistryItemFromStyles } from "../utils/registry/themes";
 import { generateThemeCode } from "../utils/theme-style-generator";
 import { defaultPresets } from "../utils/theme-presets";
-import { mergePresetWithDefaults } from "../utils/theme-preset-defaults";
+import { getPresetRegistrySource } from "../utils/registry/preset-source";
 
 type LedgerEntry = { license?: string; source?: string; note?: string };
 type Ledger = { items?: Record<string, LedgerEntry> };
 
-const argOf = (name: string): string | undefined => {
-  const index = process.argv.indexOf(name);
-  return index >= 0 ? process.argv[index + 1] : undefined;
-};
+import { createArgv } from "./lib/argv.mjs";
+
+const { valueOf: argOf } = createArgv();
 
 const outDir = argOf("--out");
 if (!outDir || outDir.startsWith("--")) {
@@ -62,7 +61,6 @@ const included: {
 const skipped: { slug: string; license: string; reason: string }[] = [];
 
 for (const slug of Object.keys(defaultPresets).sort()) {
-  const preset = defaultPresets[slug] as { label?: string; styles: never };
   const entry = items[slug];
   const license = entry?.license ?? "unknown";
 
@@ -75,8 +73,7 @@ for (const slug of Object.keys(defaultPresets).sort()) {
     continue;
   }
 
-  const styles = mergePresetWithDefaults(preset.styles);
-  const displayName = preset.label ?? slug;
+  const { styles, displayName } = getPresetRegistrySource(slug);
 
   const flat = buildFlatTokenDocument({ name: displayName, styles });
   const css = generateThemeCode({ styles, currentMode: "light" }, "oklch", "4");

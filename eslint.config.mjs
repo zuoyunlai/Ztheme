@@ -129,6 +129,30 @@ const eslintConfig = [
     },
   },
   {
+    /**
+     * 分层门禁（P2-1）：lib/ 是服务层，不得反向依赖 actions/ 的 Server Action。
+     *
+     * 依赖方向只能是 actions/ → lib/*-service。反向 import 会把「路由层取数」
+     * 绑到 action 上（lib/route-theme、lib/theme-detail 曾因此从 @/actions/themes
+     * 读主题），既形成环，也让同一份读取出现两套口径。
+     */
+    files: ["lib/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@/actions/*"],
+              message:
+                "lib/ 不反向依赖 actions/：读路径下沉到 lib/*-service（见 lib/theme-visibility.ts）。",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     ignores: [
       ".next/**",
       ".next-*/**",

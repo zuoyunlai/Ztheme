@@ -22,24 +22,18 @@ import { join } from "node:path";
 import { apcaLc, minLcForPair } from "./lib/apca.mjs";
 import { contrastRatio, unknownReason } from "../utils/contrast-check";
 import { evaluateAdvisoryPair } from "../utils/contrast-nontext";
+import { isParseableColor } from "../utils/color-core.mjs";
+import { PRESET_CHECKS, contrastTierOf } from "../utils/preset-rules";
 import { defaultPresets } from "../utils/theme-presets";
-import type { AdvisoryPair, ContrastTier } from "../utils/preset-rules";
+import { isColorToken } from "../utils/token-kinds";
 
-type Checks = {
-  boundary?: number;
-  tiers?: Record<string, { min: number; verified: boolean }>;
-  pairs: [string, string, number][];
-  pairTier?: Record<string, ContrastTier>;
-  advisoryPairs?: AdvisoryPair[];
-  apca?: { minLc?: number; roles?: Record<string, number>; pairRoles?: Record<string, string> };
-};
+import { createArgv } from "./lib/argv.mjs";
 
-const args = process.argv.slice(2);
-const dirFlag = args.indexOf("--dir");
-const THEMES_DIR = dirFlag >= 0 ? (args[dirFlag + 1] ?? join("public", "r", "themes")) : join("public", "r", "themes");
+const { valueOf } = createArgv();
+const THEMES_DIR = valueOf("--dir") ?? join("public", "r", "themes");
 const REGISTRY = join(THEMES_DIR, "registry.json");
 // 阈值与配对只在 data/preset-checks.json 定义一次，门禁 / 规则接口 / CLI / 判定接口共用
-const CHECKS = JSON.parse(readFileSync(join(process.cwd(), "data", "preset-checks.json"), "utf8")) as Checks;
+const CHECKS = PRESET_CHECKS;
 
 const hard: string[] = [];
 const soft: string[] = [];
@@ -52,8 +46,6 @@ const c3Apca: string[] = [];
 const c3NonText: string[] = [];
 
 const isKebab = (s: string) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(s);
-// 非颜色令牌：字体、字距、圆角、间距、阴影（letter-spacing 属字距一族）
-const NON_COLOR = /(radius|font-|tracking|spacing|letter-|shadow|leading)/;
 
 // 契约结构门：pairs 必须是 [foreground, background, min]，tier 键必须与 pairs 对齐。
 // 少一个 min 时 `ratio < undefined` 为 false，配对会静默通过——必须在门禁里拦住。
@@ -83,12 +75,12 @@ for (const [name, preset] of Object.entries(defaultPresets)) {
   const light = preset.styles.light ?? {};
   const dark = preset.styles.dark ?? {};
   for (const key of Object.keys(light)) {
-    if (!NON_COLOR.test(key) && !(key in dark)) {
+    if (isColorToken(key) && !(key in dark)) {
       hard.push("C1-raw " + name + "：dark 缺颜色令牌 " + key);
     }
   }
   for (const key of Object.keys(dark)) {
-    if (!NON_COLOR.test(key) && !(key in light)) {
+    if (isColorToken(key) && !(key in light)) {
       hard.push("C1-raw " + name + "：light 缺颜色令牌 " + key);
     }
   }
@@ -136,20 +128,21 @@ for (const name of onDisk) {
   // C1：颜色令牌必须亮暗成对；非颜色令牌只在一侧出现属正常，记为告警
   const missingInDark = lk.filter((k) => !dk.includes(k));
   const missingInLight = dk.filter((k) => !lk.includes(k));
-  const hardDark = missingInDark.filter((k) => !NON_COLOR.test(k));
-  const hardLight = missingInLight.filter((k) => !NON_COLOR.test(k));
+  const hardDark = missingInDark.filter(isColorToken);
+  const hardLight = missingInLight.filter(isColorToken);
   if (hardDark.length) hard.push("C1 " + name + "：dark 缺颜色令牌 " + hardDark.slice(0, 3).join(","));
   if (hardLight.length) hard.push("C1 " + name + "：light 缺颜色令牌 " + hardLight.slice(0, 3).join(","));
-  for (const k of missingInDark.filter((x) => NON_COLOR.test(x))) softC1[k + "（仅 light 声明）"] = (softC1[k + "（仅 light 声明）"] || 0) + 1;
-  for (const k of missingInLight.filter((x) => NON_COLOR.test(x))) softC1[k + "（仅 dark 声明）"] = (softC1[k + "（仅 dark 声明）"] || 0) + 1;
+  for (const k of missingInDark.filter((x) => !isColorToken(x))) softC1[k + "（仅 light 声明）"] = (softC1[k + "（仅 light 声明）"] || 0) + 1;
+  for (const k of missingInLight.filter((x) => !isColorToken(x))) softC1[k + "（仅 dark 声明）"] = (softC1[k + "（仅 dark 声明）"] || 0) + 1;
 
   // C2 值可解析
   for (const [mode, styles] of [["light", light], ["dark", dark]] as const) {
     for (const [key, value] of Object.entries(styles)) {
-      if (NON_COLOR.test(key)) continue;
+      if (!isColorToken(key)) continue;
       const v = String(value);
-      const isColor = /^(#[0-9a-f]{3,8}|oklch\(|rgba?\(|hsla?\()/i.test(v);
-      if (!isColor) hard.push("C2 " + name + "（" + mode + "）：" + key + "=" + v.slice(0, 24) + " 不是合法颜色");
+      if (!isParseableColor(v)) {
+        hard.push("C2 " + name + "（" + mode + "）：" + key + "=" + v.slice(0, 24) + " 不是合法颜色");
+      }
     }
   }
 
@@ -189,7 +182,7 @@ for (const name of onDisk) {
         }
         continue;
       }
-      const tier: ContrastTier = CHECKS.pairTier?.[fg + "/" + bg] ?? (min >= 4.5 ? "text" : "control");
+      const tier = contrastTierOf(fg, bg, min);
       const label3 = name + "（" + mode + "）：" + fg + "/" + bg + "=" + ratio.toFixed(2);
       // 两档都按 min 硬判（按钮标签是小文本，4.5 是下限），不存在 2.6–3.0 的边界带
       c3MustFix.push(label3 + " < " + min + "（" + (tier === "text" ? "正文级" : "控件级") + "）");

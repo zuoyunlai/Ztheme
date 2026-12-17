@@ -14,17 +14,18 @@
  * 之后按未使用天数比例退。
  */
 import { previewRefund, refundPaidOrder } from "../lib/refund-service";
+import { createArgv } from "./lib/argv.mjs";
+
+const { has, valueOf } = createArgv();
 
 function arg(name: string): string | null {
-  const index = process.argv.indexOf(`--${name}`);
-  if (index < 0) return null;
-  const value = process.argv[index + 1];
+  const value = valueOf(`--${name}`);
   return value && !value.startsWith("--") ? value : null;
 }
 
 async function main() {
   const outTradeNo = arg("order");
-  const confirmed = process.argv.includes("--confirm");
+  const confirmed = has("--confirm");
 
   if (!outTradeNo) {
     console.error("用法：tsx scripts/refund-order.ts --order <outTradeNo> [--confirm]");

@@ -12,8 +12,11 @@
  * 用法：node scripts/check-text-conventions.mjs [--strict]
  * 默认 exit 0（只报告）；--strict 时有命中即 exit 1。
  */
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { readFileSync } from "node:fs";
+import { relative } from "node:path";
+
+import { createArgv } from "./lib/argv.mjs";
+import { walkFiles } from "./lib/fs-walk.mjs";
 
 const ROOTS = ["app", "components", "lib", "utils", "hooks", "store", "config"];
 const SKIP_DIRS = new Set(["node_modules", ".next", ".git"]);
@@ -23,16 +26,11 @@ const PUNCT = /[\u4e00-\u9fa5][,.;:!?]|[,.;:!?][\u4e00-\u9fa5]/;
 const ELLIPSIS = /[\u4e00-\u9fa5]\.\.\.|\.\.\.[\u4e00-\u9fa5]/;
 
 function walk(dir, out) {
-  let entries;
-  try { entries = readdirSync(dir); } catch { return; }
-  for (const name of entries) {
-    if (SKIP_DIRS.has(name)) continue;
-    const path = join(dir, name);
-    let st;
-    try { st = statSync(path); } catch { continue; }
-    if (st.isDirectory()) walk(path, out);
-    else if (EXT.test(name)) out.push(path);
-  }
+  return walkFiles(dir, {
+    skipDir: (name) => SKIP_DIRS.has(name),
+    filter: (name) => EXT.test(name),
+    out,
+  });
 }
 
 const files = [];
@@ -57,4 +55,4 @@ for (const [label, list] of [["中文与 ASCII 标点混排", findings.punct], [
   if (list.length > 10) console.log("   … 其余 " + (list.length - 10) + " 处省略");
 }
 console.log("扫描 " + files.length + " 个文件，命中 " + total + " 处");
-if (process.argv.includes("--strict") && total > 0) process.exit(1);
+if (createArgv().has("--strict") && total > 0) process.exit(1);

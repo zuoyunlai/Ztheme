@@ -1,8 +1,7 @@
 import fs from "fs";
 import path from "path";
+import { buildPresetRegistryArtifacts } from "../utils/registry/preset-artifacts";
 import { defaultPresets } from "../utils/theme-presets";
-import { presetDisplayName } from "../utils/preset-names";
-import { generateThemeRegistryFromPreset } from "@/utils/registry/themes";
 
 interface ThemeRegistry {
   name: string;
@@ -19,14 +18,15 @@ function generateRegistry() {
     items: [],
   };
 
-  // Convert defaultPresets to registry items
-  for (const [name, preset] of Object.entries(defaultPresets)) {
-    const registryItem = generateThemeRegistryFromPreset(name);
+  // 与单主题产物、v0 产物共用 buildPresetRegistryArtifacts：
+  // 样式合并、名称口径与 registryItem 结构都不在脚本里另拼一份。
+  for (const name of Object.keys(defaultPresets)) {
+    const { registryItem, displayName } = buildPresetRegistryArtifacts(name);
     const item = {
       name,
       type: "registry:style",
-      title: presetDisplayName(name, preset.label),
-      description: `基于「${presetDisplayName(name, preset.label)}」配色的 shadcn/ui 主题。`,
+      title: displayName,
+      description: `基于「${displayName}」配色的 shadcn/ui 主题。`,
       css: registryItem.css,
       cssVars: registryItem.cssVars,
     };

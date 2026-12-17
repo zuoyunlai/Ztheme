@@ -20,10 +20,9 @@
  */
 import { readFileSync } from "node:fs";
 
-const argOf = (name, fallback) => {
-  const i = process.argv.indexOf(name);
-  return i >= 0 ? process.argv[i + 1] : fallback;
-};
+import { createArgv } from "./lib/argv.mjs";
+
+const { valueOr: argOf } = createArgv();
 
 const LEDGER_PATH = argOf("--ledger", "data/preset-licenses.json");
 const INDEX_PATH = argOf("--index", "data/preset-index.json");

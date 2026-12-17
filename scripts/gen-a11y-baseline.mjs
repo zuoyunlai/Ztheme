@@ -5,27 +5,18 @@
  * 为什么要落一份进仓库：reports/ 是可重跑的产物（gitignore），但审计页、/rules 与 CLI
  * 需要知道「这套主题到底跑没跑过、跑出来几条」。基线只记计数与规则 id，不存整页 HTML。
  */
-import { readdirSync, readFileSync, writeFileSync, existsSync, statSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+
+import { readA11yReports, summarizeThemeReport } from "./lib/a11y-reports.mjs";
 
 const ROOT = process.cwd();
 const THEME_DIR = join(ROOT, "reports", "a11y", "themes");
 const APP_DIR = join(ROOT, "reports", "a11y", "app");
 const OUT = join(ROOT, "data", "a11y-baseline.json");
 
-const readAll = (dir) => {
-  if (!existsSync(dir)) return [];
-  return readdirSync(dir)
-    .filter((f) => f.endsWith(".json"))
-    .map((f) => ({
-      file: f,
-      mtime: statSync(join(dir, f)).mtimeMs,
-      data: JSON.parse(readFileSync(join(dir, f), "utf8")),
-    }));
-};
-
-const themeReports = readAll(THEME_DIR);
-const appReports = readAll(APP_DIR);
+const themeReports = readA11yReports(THEME_DIR);
+const appReports = readA11yReports(APP_DIR);
 
 /** 扫描时间取报告文件的最新 mtime：合并时间 ≠ 扫描时间，30 天陈旧判定要认前者。 */
 const scannedAt = (() => {
@@ -46,18 +37,10 @@ const axeVersion = (() => {
 
 const themes = {};
 let themeNodes = 0;
-for (const { file, data } of themeReports) {
-  const slug = file.replace(/\.json$/, "");
-  const modes = {};
-  let nodes = 0;
-  for (const mode of ["light", "dark"]) {
-    const violations = data[mode] ?? [];
-    const count = violations.reduce((sum, v) => sum + v.nodes.length, 0);
-    modes[mode] = { nodes: count, rules: violations.map((v) => v.id) };
-    nodes += count;
-  }
-  themes[slug] = { nodes, ...modes };
-  themeNodes += nodes;
+for (const { slug, data } of themeReports) {
+  const summary = summarizeThemeReport(data);
+  themes[slug] = { nodes: summary.nodes, ...summary.modes };
+  themeNodes += summary.nodes;
 }
 
 const routes = {};

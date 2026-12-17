@@ -14,8 +14,10 @@
  *
  * 用法：npm run check:error-contract
  */
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
+
+import { walkFiles } from "./lib/fs-walk.mjs";
 
 const ROOT = process.cwd();
 const SCAN_DIRS = ["app", "actions", "lib"];
@@ -30,26 +32,24 @@ const LEGACY_BARE_ERRORS = new Map([
   // OAuth 标准错误体（error / error_description）由 oauthError 生成，不能改。
   ["lib/oauth.ts", 3],
   // 已发布给 agent / OAuth / 支付回调的契约；改结构需版本化与迁移期双写。
-  ["app/api/oauth/token/route.ts", 1],
   ["app/api/payments/alipay/create/route.ts", 5],
   ["app/api/subscription/route.ts", 2],
   ["app/api/theme-access/route.ts", 4],
   ["app/api/theme-access/tokens/route.ts", 4],
-  ["app/api/v1/themes/route.ts", 9],
-  ["app/api/v1/themes/[themeId]/route.ts", 5],
+  ["app/api/v1/themes/route.ts", 6],
+  ["app/api/v1/themes/[themeId]/route.ts", 2],
+  // v1 写入面的裸 error 契约已收敛到这一处（POST / PATCH 共用）。
+  ["lib/theme-write-gate.ts", 3],
   // 公开注册表与私有索引：消费方按 { error } 分支，改结构即破坏兼容。
   ["app/r/check/route.ts", 9],
   ["app/r/private/index.json/route.ts", 1],
   ["app/r/private/themes/[id]/route.ts", 2],
   ["app/r/scenes/route.ts", 1],
   ["app/r/scenes/[id]/route.ts", 4],
-  ["app/r/themes/[id]/brands/route.ts", 1],
-  ["app/r/themes/[id]/card/route.ts", 1],
-  ["app/r/themes/[id]/platform/route.ts", 2],
-  ["app/r/themes/[id]/route.ts", 3],
-  ["app/r/themes/[id]/rules/route.ts", 1],
-  ["app/r/themes/[id]/tokens/route.ts", 1],
-  ["app/r/themes/[id]/tokens.flat/route.ts", 1],
+  ["app/r/themes/[id]/platform/route.ts", 1],
+  ["app/r/themes/[id]/route.ts", 2],
+  // r/themes/* 共用的主题不存在响应（原各路由内联，现集中在此）。
+  ["lib/route-theme.ts", 1],
 ]);
 
 /** 客户端只能拿到序列化后的错误：instanceof 永远不成立，名称是唯一线索。 */
@@ -60,18 +60,10 @@ const NAME_COMPARE_RE =
   /\.name\s*(?:===|!==)\s*["'](ThemeNotFoundError|UnauthorizedError|ValidationError|SubscriptionRequiredError|RateLimitError|RateLimitUnavailableError)["']/g;
 
 function walk(dir) {
-  const out = [];
-  for (const name of readdirSync(dir)) {
-    const full = join(dir, name);
-    const stat = statSync(full);
-    if (stat.isDirectory()) {
-      if (name === "node_modules" || name.startsWith(".")) continue;
-      out.push(...walk(full));
-    } else if (/\.(ts|tsx)$/.test(name) && !name.endsWith(".test.ts")) {
-      out.push(full);
-    }
-  }
-  return out;
+  return walkFiles(dir, {
+    skipDir: (name) => name === "node_modules" || name.startsWith("."),
+    filter: (name) => /\.(ts|tsx)$/.test(name) && !name.endsWith(".test.ts"),
+  });
 }
 
 function stripComments(source) {

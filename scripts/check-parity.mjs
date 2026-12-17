@@ -2,13 +2,12 @@
 /**
  * APCA 口径一致性门（.mjs 侧）。
  *
- * 背景：APCA 数学存在两份实现 —— utils/contrast-apca.ts（应用/测试）与
- * scripts/lib/apca.mjs（门禁脚本）。TS 侧 import 不了，必须各留一份。
- * 这里用 data/apca-parity.json 作为共享快照：两侧都拿它比对，
- * 任何一侧公式漂移都会让本脚本或 tests/apca.test.ts 失败。
+ * 颜色数学已统一到 utils/color-core.mjs，TS 侧（utils/contrast-apca.ts）与
+ * 门禁脚本（scripts/lib/apca.mjs）共用同一份实现。这里用 data/apca-parity.json
+ * 作为回归快照：任何公式或解析改动都会让本脚本或 tests/apca.test.ts 失败。
  *
  * 前两条还是 APCA 的公开参考值（106.04 / -107.88），等于把快照锚在外部标准上，
- * 而不是「两份实现互相印证」这种循环论证。
+ * 而不是「自己跟自己比」这种循环论证。
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

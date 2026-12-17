@@ -52,9 +52,9 @@ agent 无从分辨「必须遵守」与「作者感想」。现在拆成两半�
 | 策略 | 执行方 | 判据在哪 |
 |---|---|---|
 | `promptChangeRequiresEvalReapproval` | `check:ai-eval` | `scripts/eval-ai-themes.ts` 指纹比对，不一致即 exit 1 |
-| `apcaThresholdChangeRequiresParity` | `check:parity` + `tests/apca.test.ts` | `scripts/check-parity.mjs`：两侧实现与 `data/apca-parity.json` 及外部锚点（106.04 / −107.88）比对 |
-| `deprecatedPresetNeedsReplacedByOrReason` | `check:lifecycle` | `scripts/check-lifecycle.mjs`：`deprecated` 必须给 `replacedBy` 或 `reason` |
-| `newAssertionAxisRequiresConsumer` | **部分**：只查种类白名单 | `scripts/check-rules.mjs` 的 `ASSERTION_KINDS` 会拦未知种类；但「是否真有消费方」无人校验，靠评审人 |
+| `apcaThresholdChangeRequiresParity` | `check:parity` + `tests/apca.test.ts` | `scripts/check-parity.mjs`：共用 `utils/color-core.mjs` 的 APCA/WCAG 实现与 `data/apca-parity.json` 及外部锚点（106.04 / −107.88）比对 |
+| `deprecatedPresetNeedsReplacedByOrReason` | `check:lifecycle` | `utils/preset-lifecycle.ts` 的 `validatePresetLifecycle`（由 `scripts/check-lifecycle.ts` 调用）：`deprecated` 必须给 `replacedBy` 或 `reason` |
+| `newAssertionAxisRequiresConsumer` | **部分**：只查种类白名单 | `scripts/check-rules.ts` 的 `ASSERTION_KINDS` 会拦未知种类；但「是否真有消费方」无人校验，靠评审人 |
 
 ## 4. 相关命令
 

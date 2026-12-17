@@ -10,11 +10,13 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync, statSync } from "node:fs";
 
+import { createArgv } from "./lib/argv.mjs";
+
 const TEXT_EXT = /\.(ts|tsx|js|jsx|mjs|cjs|json|md|mdx|css|scss|yml|yaml|html)$/i;
 
-const baseFlag = process.argv.indexOf("--base");
-const base = baseFlag >= 0 ? process.argv[baseFlag + 1] : process.env.CHECK_EOL_BASE;
-if (baseFlag >= 0 && !base) {
+const { has, valueOf } = createArgv();
+const base = valueOf("--base") ?? process.env.CHECK_EOL_BASE;
+if (has("--base") && !base) {
   console.error("[check:eol] --base 需要提供 git ref，例如 --base origin/main");
   process.exit(2);
 }

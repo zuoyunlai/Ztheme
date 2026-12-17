@@ -21,8 +21,11 @@
  * 用法：node scripts/check-ai-endpoints.mjs [--strict]
  * 默认 exit 0（只报告）；--strict 时有命中即 exit 1。
  */
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { readFileSync } from "node:fs";
+import { relative } from "node:path";
+
+import { createArgv } from "./lib/argv.mjs";
+import { walkFiles } from "./lib/fs-walk.mjs";
 
 const ROOTS = ["app/api"];
 const SKIP_DIRS = new Set(["node_modules", ".next", ".git"]);
@@ -66,29 +69,14 @@ const QUOTA_CONSTANTS = [
  */
 const EXEMPT = new Set();
 
-function walk(dir, out) {
-  let entries;
-  try {
-    entries = readdirSync(dir);
-  } catch {
-    return;
-  }
-  for (const name of entries) {
-    if (SKIP_DIRS.has(name)) continue;
-    const path = join(dir, name);
-    let st;
-    try {
-      st = statSync(path);
-    } catch {
-      continue;
-    }
-    if (st.isDirectory()) walk(path, out);
-    else if (EXT.test(name)) out.push(path);
-  }
-}
-
 const files = [];
-for (const root of ROOTS) walk(root, files);
+for (const root of ROOTS) {
+  walkFiles(root, {
+    skipDir: (name) => SKIP_DIRS.has(name),
+    filter: (name) => EXT.test(name),
+    out: files,
+  });
+}
 
 const findings = [];
 
@@ -177,7 +165,7 @@ if (total === 0) {
   }
 }
 
-if (process.argv.includes("--strict") && total > 0) {
+if (createArgv().has("--strict") && total > 0) {
   process.exit(1);
 }
 process.exit(0);

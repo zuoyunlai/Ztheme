@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 重新生成 data/apca-parity.json（两份实现的一致性锚点）。
+ * 重新生成 data/apca-parity.json（color-core 颜色数学的回归快照 + 外部参考锚点）。
  *
  * 只有在**故意**修改 APCA/WCAG 公式时才需要跑它；正常情况下跑完还要让
  * tests/apca.test.ts 与 check:parity 都通过。先跑 check:parity 看差异，再决定是否重生成。
@@ -16,6 +16,9 @@ const pairs = [
   ["#ef4444", "#ffffff"], ["#22c55e", "#1F2937"],
   ["oklch(0.6657 0.1050 118.9078)", "oklch(0.9882 0.0069 88.6415)"],
   ["oklch(0.4265 0.0310 59.2153)", "oklch(0.8798 0.0534 91.7893)"],
+  // 补齐解析能力：hsl 与命名色必须与 hex 同口径（旧 .mjs 侧会静默返回 null）
+  ["hsl(0 0% 0%)", "white"],
+  ["white", "hsl(0 0% 0%)"],
 ];
 
 const rows = pairs.map(([fg, bg]) => ({
@@ -27,7 +30,7 @@ const rows = pairs.map(([fg, bg]) => ({
 
 const out = {
   "$comment":
-    "APCA/WCAG 一致性快照。两份实现（utils/contrast-apca.ts 与 scripts/lib/apca.mjs）都必须复现这些值；任何一侧公式漂移都会让 check:parity 或 tests/apca.test.ts 失败。前两条是 APCA 公开参考值（106.04 / -107.88）。",
+    "APCA/WCAG 口径快照。颜色数学唯一实现在 utils/color-core.mjs（TS 与门禁脚本共用）；这里用固定行 + 前两条公开参考值（106.04 / -107.88）钉住公式不漂移，任何改动都会让 check:parity 或 tests/apca.test.ts 失败。",
   version: APCA_VERSION,
   rows,
 };

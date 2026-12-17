@@ -19,10 +19,14 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { minify_sync } from "terser";
+
 import { defaultPresets } from "../utils/theme-presets";
 import { CJK_FONTS } from "../lib/cjk-fonts";
 import { firstConcreteFamily } from "../utils/fonts/stack";
 import { POPULAR_FONTS } from "../utils/fonts/popular";
+import { FONT_TOKEN_KEYS } from "../utils/token-kinds";
+import { buildLivePreviewScript } from "./gen-live-preview";
 
 const SNAPSHOT = join("data", "font-catalog.json");
 const LOCAL_MANIFEST = join("data", "local-fonts.json");
@@ -51,10 +55,7 @@ type Snapshot = {
   unavailable?: { family: string; reason: string }[];
 };
 
-const presets = defaultPresets as unknown as Record<
-  string,
-  { styles: { light?: Record<string, string>; dark?: Record<string, string> } }
->;
+const presets = defaultPresets;
 
 /** 取栈里第一个具体家族名（跳过 generic 与 UI 关键字）。 */
 function familyOf(stack: unknown): string | null {
@@ -64,8 +65,8 @@ function familyOf(stack: unknown): string | null {
 const used = new Map<string, string[]>();
 for (const [slug, p] of Object.entries(presets)) {
   for (const mode of ["light", "dark"] as const) {
-    const tokens = p.styles[mode] ?? {};
-    for (const key of ["font-sans", "font-serif", "font-mono"]) {
+    const tokens = p.styles[mode];
+    for (const key of FONT_TOKEN_KEYS) {
       const family = familyOf(tokens[key]);
       if (!family) continue;
       const list = used.get(family) ?? [];
@@ -255,70 +256,41 @@ function checkLocalFonts(): void {
 }
 
 /**
- * 嵌入件（public/live-preview.js）的字体表必须与主站同源。
+ * 嵌入件（public/live-preview.js / .min.js）由 scripts/gen-live-preview.ts 从共享模块生成。
  *
- * 为什么单独查：它是第 3 份独立实现（跑在第三方站点，不能 import），
- * 曾经长期只认 Google CDN，把自托管家族又推回 CDN。这类分叉不会报错，
- * 只会表现为"嵌入件的字和站内不一样"，所以用门来锁。
+ * 为什么整文件比对而不是只比字体表：嵌入件跑在第三方站点、不能 import，
+ * 曾经出现过字体表、主题应用口径、阴影公式多处悄悄分叉。现在源码与 min 产物
+ * 都必须等于生成器的当前输出，任何共享模块改动后忘记重新生成都会在这里报红。
  */
-function checkEmbedTables(): void {
+function checkEmbedArtifacts(): void {
   const embedPath = join("public", "live-preview.js");
-  if (!existsSync(embedPath)) return;
-  const source = readFileSync(embedPath, "utf8");
-
-  const localMatch = source.match(/const LOCAL_FAMILIES = (\[[^\]]*\]);/);
-  const cjkMatch = source.match(/const CJK_CSS = (\{[^}]*\});/);
-  const weightsMatch = source.match(/const DEFAULT_FONT_WEIGHTS = (\[[^\]]*\]);/);
-  if (!localMatch || !cjkMatch || !weightsMatch) {
-    console.error("[check:fonts] 嵌入件里找不到字体表（LOCAL_FAMILIES / CJK_CSS / DEFAULT_FONT_WEIGHTS）");
-    process.exit(1);
-  }
-
+  const minPath = join("public", "live-preview.min.js");
+  const expectedSource = buildLivePreviewScript();
+  const expectedMin = minify_sync(expectedSource, { compress: true, mangle: true }).code ?? "";
   const problems: string[] = [];
 
-  const embedLocal = new Set(JSON.parse(localMatch[1]!) as string[]);
-  const manifestLocal = new Set(readLocalFamilies());
-  const missingInEmbed = [...manifestLocal].filter((f) => !embedLocal.has(f)).sort();
-  const extraInEmbed = [...embedLocal].filter((f) => !manifestLocal.has(f)).sort();
-  if (missingInEmbed.length) {
-    problems.push("自托管清单里有、嵌入件没有：" + missingInEmbed.join("、"));
+  if (!existsSync(embedPath) || readFileSync(embedPath, "utf8") !== expectedSource) {
+    problems.push("public/live-preview.js 不是最新（请运行 npm run gen:live-preview）");
   }
-  if (extraInEmbed.length) {
-    problems.push("嵌入件里有、清单里没有：" + extraInEmbed.join("、"));
-  }
-
-  const embedCjk = Object.keys(JSON.parse(cjkMatch[1]!) as Record<string, string>);
-  const expectedCjk = CJK_FONTS.filter((font) => !!font.cssUrl).map((font) => font.family);
-  const cjkDiff = [
-    ...expectedCjk.filter((f) => !embedCjk.includes(f)),
-    ...embedCjk.filter((f) => !expectedCjk.includes(f)),
-  ];
-  if (cjkDiff.length) problems.push("CJK 分发地址表与 lib/cjk-fonts 不一致：" + cjkDiff.join("、"));
-
-  const embedWeights = JSON.parse(weightsMatch[1]!) as string[];
-  const canonical = ["400", "500", "600", "700"];
-  if (embedWeights.join(";") !== canonical.join(";")) {
-    problems.push("嵌入件权重 " + embedWeights.join(";") + " ≠ 主站 " + canonical.join(";"));
+  if (
+    !existsSync(minPath) ||
+    readFileSync(minPath, "utf8").trim() !== expectedMin.trim()
+  ) {
+    problems.push("public/live-preview.min.js 不是最新（请运行 npm run gen:live-preview）");
   }
 
   if (problems.length === 0) {
-    console.log(
-      "[check:fonts] 嵌入件字体表与主站一致（本地 " +
-        embedLocal.size +
-        " / CJK " +
-        embedCjk.length +
-        "）"
-    );
+    console.log("[check:fonts] 嵌入件源码与 min 产物均与共享模块同源");
     return;
   }
-  console.error("[check:fonts] 嵌入件字体表与主站不一致（改完记得重跑 minify-live-preview）：");
+  console.error("[check:fonts] 嵌入件产物过期：");
   for (const problem of problems) console.error("  × " + problem);
   process.exit(1);
 }
 
 function main(): void {
   checkLocalFonts();
-  checkEmbedTables();
+  checkEmbedArtifacts();
 
   const snapshot = readSnapshot();
 

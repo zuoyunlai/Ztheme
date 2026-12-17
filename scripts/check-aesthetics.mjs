@@ -18,6 +18,8 @@
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { oklabDeltaE, toOklch } from "../utils/color-core.mjs";
+import { isColorToken } from "../utils/token-kinds.mjs";
 
 const THEMES_DIR = join(process.cwd(), "public", "r", "themes");
 const strict = process.argv.includes("--strict");
@@ -26,14 +28,6 @@ const CHROMA_MID = 0.09;
 const MAX_PEAKS = 5;
 const MAX_MID_SHARE = 0.95;
 const JND = 2;
-
-function oklab(v) {
-  const m = String(v || "").match(/^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)/i);
-  if (!m) return null;
-  const L = parseFloat(m[1]), C = parseFloat(m[2]), H = (parseFloat(m[3]) * Math.PI) / 180;
-  return { L, C, a: C * Math.cos(H), b: C * Math.sin(H) };
-}
-const dE = (x, y) => Math.sqrt((x.L - y.L) ** 2 + (x.a - y.a) ** 2 + (x.b - y.b) ** 2) * 100;
 
 const warns = [];
 const files = readdirSync(THEMES_DIR).filter((f) => f.endsWith(".json") && f !== "registry.json");
@@ -47,29 +41,28 @@ for (const f of files) {
     const s = cv[mode];
     if (!s) continue;
     const cols = Object.entries(s)
-      .filter(([k]) => !/(radius|font-|tracking|spacing|letter-|shadow|leading)/.test(k))
-      .map(([k, v]) => [k, oklab(v)])
+      .filter(([k]) => isColorToken(k))
+      .map(([k, v]) => [k, toOklch(v)])
       .filter(([, o]) => o);
-    const chromatic = cols.filter(([, o]) => o.C >= CHROMA_NEUTRAL);
+    const chromatic = cols.filter(([, o]) => o.c >= CHROMA_NEUTRAL);
 
     const bins = new Map();
     for (const [, o] of chromatic) {
-      const k = Math.floor(o.H / 30) * 30;
+      const k = Math.floor(o.h / 30) * 30;
       bins.set(k, (bins.get(k) || 0) + 1);
     }
     const peaks = [...bins.values()].filter((n) => n >= 2).length;
     if (peaks > MAX_PEAKS) warns.push("R1 " + name + "（" + mode + "）：色相主峰 " + peaks + " 个（>" + MAX_PEAKS + "）");
 
-    const mid = chromatic.filter(([, o]) => o.C > CHROMA_NEUTRAL && o.C < CHROMA_MID).length;
+    const mid = chromatic.filter(([, o]) => o.c > CHROMA_NEUTRAL && o.c < CHROMA_MID).length;
     const share = chromatic.length ? mid / chromatic.length : 0;
     if (chromatic.length >= 6 && share > MAX_MID_SHARE) {
       warns.push("R2 " + name + "（" + mode + "）：中色度占比 " + Math.round(share * 100) + "%（>" + Math.round(MAX_MID_SHARE * 100) + "%）");
     }
 
-    const sec = oklab(s["secondary-foreground"]), mut = oklab(s["muted-foreground"]);
-    if (sec && mut) {
-      const d = dE(sec, mut);
-      if (d > 0 && d < JND) warns.push("R4 " + name + "（" + mode + "）：次文↔三级 ΔE " + d.toFixed(1) + "（>0 且 <2，几乎重合却又不相等）");
+    const d = oklabDeltaE(s["secondary-foreground"], s["muted-foreground"]);
+    if (d !== null && d > 0 && d < JND) {
+      warns.push("R4 " + name + "（" + mode + "）：次文↔三级 ΔE " + d.toFixed(1) + "（>0 且 <2，几乎重合却又不相等）");
     }
   }
 }

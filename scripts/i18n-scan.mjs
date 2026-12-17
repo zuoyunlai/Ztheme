@@ -12,9 +12,12 @@
  *   node scripts/i18n-scan.mjs            只报告（默认 exit 0）
  *   node scripts/i18n-scan.mjs --strict   有命中即 exit 1
  */
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { readFileSync } from "node:fs";
+import { relative } from "node:path";
 import ts from "typescript";
+
+import { createArgv } from "./lib/argv.mjs";
+import { walkFiles } from "./lib/fs-walk.mjs";
 
 const allowlist = JSON.parse(readFileSync("scripts/i18n-allowlist.json", "utf8"));
 const TERMS = new Set(allowlist.terms.map((t) => t.toLowerCase()));
@@ -28,16 +31,11 @@ const CJK = /[\u4e00-\u9fa5]/;
 const HAS_WORD = /[A-Za-z]{3,}/;
 
 function walk(dir, out) {
-  let entries;
-  try { entries = readdirSync(dir); } catch { return; }
-  for (const name of entries) {
-    if (SKIP_DIRS.has(name)) continue;
-    const path = join(dir, name);
-    let st;
-    try { st = statSync(path); } catch { continue; }
-    if (st.isDirectory()) walk(path, out);
-    else if (EXT.test(name)) out.push(path);
-  }
+  return walkFiles(dir, {
+    skipDir: (name) => SKIP_DIRS.has(name),
+    filter: (name) => EXT.test(name),
+    out,
+  });
 }
 
 function isEnglishCopy(raw) {
@@ -78,7 +76,7 @@ if (files.length === 0) {
 }
 
 // --all：连同 components/examples 与 components/ui 一起扫（演示样张与基础组件）
-const includeAll = process.argv.includes("--all");
+const includeAll = createArgv().has("--all");
 const FILES_IGNORE = allowlist.filesIgnore ?? [];
 
 const findings = [];
@@ -155,4 +153,4 @@ for (const [file, list] of [...byFile.entries()].sort((a, b) => b[1].length - a[
   console.log(file + "  (" + list.length + ")");
   for (const item of list.slice(0, 4)) console.log("   " + item.line + ": " + item.text);
 }
-if (process.argv.includes("--strict") && findings.length > 0) process.exit(1);
+if (createArgv().has("--strict") && findings.length > 0) process.exit(1);

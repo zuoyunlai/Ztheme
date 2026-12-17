@@ -37,7 +37,7 @@ const SNAPSHOTS = [
 ];
 const checkOnly = process.argv.includes("--check");
 
-const presets = defaultPresets as unknown as Record<string, { label?: string; styles: { light?: Record<string, string>; dark?: Record<string, string> } }>;
+const presets = defaultPresets;
 const slugs = Object.keys(presets).sort();
 
 /**

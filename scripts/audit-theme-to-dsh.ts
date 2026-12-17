@@ -22,22 +22,20 @@
  *   node --import tsx scripts/audit-theme-to-dsh.ts --converter <path> # 换一份转换器做对照
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { defaultPresets } from "../utils/theme-presets";
+import { createArgv } from "./lib/argv.mjs";
+import { findDshPlugin } from "./lib/dsh-plugin.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, "..");
 
-const args = process.argv.slice(2);
-const strict = args.includes("--strict");
-const valueOf = (name: string) => {
-  const i = args.indexOf(name);
-  return i >= 0 ? args[i + 1] : undefined;
-};
+const { argv: args, has, valueOf } = createArgv();
+const strict = has("--strict");
 const CONVERTER = resolve(valueOf("--converter") ?? join(HERE, "ztheme-to-dsh.mjs"));
 
 /**
@@ -62,32 +60,12 @@ const CHAIN = [
   "--dsw-alias-bg-layer-4",
 ];
 
-type Styles = { light?: Record<string, string>; dark?: Record<string, string> };
 type TokenTable = Record<string, string>;
-const presets = defaultPresets as unknown as Record<string, { styles: Styles }>;
+const presets = defaultPresets;
 
 /** 找插件目录：显式 → ~/.dsh 下的各 profile 与安装目录。找不到返回 null。 */
 function findPlugin(): string | null {
-  const explicit = valueOf("--plugin");
-  if (explicit) return existsSync(join(explicit, "client.js")) ? resolve(explicit) : null;
-  const home = process.env.USERPROFILE || process.env.HOME || "";
-  const candidates: string[] = [];
-  for (const base of [join(home, ".dsh", "profiles"), join(home, ".dsh")]) {
-    if (!existsSync(base)) continue;
-    try {
-      for (const name of readdirSync(base)) {
-        candidates.push(join(base, name, "node_modules", "dsh-zhuoer-theme"));
-        candidates.push(join(base, name, "dsh-zhuoer-theme"));
-      }
-    } catch {
-      /* 读不了就当没装 */
-    }
-  }
-  candidates.push(join(home, ".dsh", "profiles", "desktop", "node_modules", "dsh-zhuoer-theme"));
-  return (
-    candidates.find((c) => existsSync(join(c, "client.js")) && existsSync(join(c, "themes.mjs"))) ??
-    null
-  );
+  return findDshPlugin(valueOf("--plugin"), ["client.js", "themes.mjs"]);
 }
 
 /** 把 client.js 里 #region derive 的那段抠出来，连同它依赖的小工具一起编译成函数。 */
