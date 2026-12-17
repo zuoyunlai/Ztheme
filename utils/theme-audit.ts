@@ -1,24 +1,19 @@
-import { analyzeCjk } from "./cjk-check";
-import { applyDeviations } from "./a11y-deviations";
 import type { ApcaFinding } from "./contrast-apca";
 import { summarizeThemeContrastApca } from "./contrast-apca-config";
-import {
-  evaluateThemeContrastDetailed,
-  judgedFromContrastItems,
-  type ContrastItem,
-  type ContrastPair,
-  type StylesLike,
-} from "./contrast-check";
+import type { ContrastItem, ContrastPair, StylesLike } from "./contrast-check";
 import { lifecycleOf, type PresetLifecycle } from "./preset-lifecycle";
 import { ruleConstraints, type RuleConstraint } from "./preset-constraints";
+import { PRESET_CHECKS, type RuleAssertionResult } from "./preset-rules";
 import {
-  PRESET_CHECKS,
-  assertionsFor,
-  evaluateAssertions,
-  getPresetRules,
-  type RuleAssertionResult,
-} from "./preset-rules";
-import { composeVerification, type VerificationReport } from "./theme-verified";
+  badgeStateOf,
+  badgeStateOfReport,
+  evaluateTheme,
+  failureCountOf,
+  type BadgeState,
+  type VerificationReport,
+} from "./theme-verified";
+
+export { badgeStateOf, failureCountOf };
 
 /**
  * 公开审计页的数据组装层。
@@ -30,7 +25,7 @@ import { composeVerification, type VerificationReport } from "./theme-verified";
  * 这里不出现任何阈值字面量，全部从 PRESET_CHECKS 读。
  */
 
-export type AuditBadgeState = "verified" | "unverified" | "failing";
+export type AuditBadgeState = BadgeState;
 
 export type AuditReport = {
   slug: string;
@@ -66,27 +61,6 @@ export type AuditReport = {
     computedAt: string;
   };
 };
-
-/**
- * 三态徽章：
- * - verified：三项都过
- * - failing：存在已知失败（对比度 / 规则断言 / CJK），哪怕同时有判不了的配对
- * - unverified：没有已知失败，但存在「判不了」的配对，不能算通过
- */
-export function badgeStateOf(verified: boolean, unknownCount: number, failureCount = 0): AuditBadgeState {
-  if (verified) return "verified";
-  if (failureCount > 0) return "failing";
-  return unknownCount > 0 ? "unverified" : "failing";
-}
-
-/** 已知失败数：对比度 + 规则断言 + CJK。有已知失败时不能被 unknown 降级成「未验证」。 */
-export function failureCountOf(verification: VerificationReport): number {
-  return (
-    verification.contrast.fails.length +
-    verification.rules.failed.length +
-    (verification.cjk.ok ? 0 : 1)
-  );
-}
 
 /** 稳定排序：light → dark → 品牌按 id 字典序（light 在 dark 前）→ 配对按契约顺序。 */
 function sortItems(items: ContrastItem[], pairs: ContrastPair[]): ContrastItem[] {
@@ -124,25 +98,13 @@ export function assembleAudit(input: {
   const { slug, origin, source, styles } = input;
   const label = input.label ?? slug;
 
-  const { rules } = getPresetRules(slug, label, styles);
-  const assertions = rules.assertions ?? assertionsFor(rules, styles);
-  const results = evaluateAssertions(assertions, styles);
-  const constraints = ruleConstraints(rules, styles);
-
+  const { rules, results, detailed, deviations, verification } = evaluateTheme(
+    slug,
+    label,
+    styles
+  );
+  const constraints = ruleConstraints(rules, styles, results);
   const pairs = PRESET_CHECKS.pairs as ContrastPair[];
-  const detailed = evaluateThemeContrastDetailed(styles, pairs, PRESET_CHECKS.boundary);
-  const deviations = applyDeviations(slug, detailed.items);
-  const verification = composeVerification({
-    contrast: {
-      ...detailed.report,
-      fails: deviations.effectiveFails,
-      judged: judgedFromContrastItems(detailed.items),
-    },
-    results,
-    cjk: analyzeCjk(styles),
-    basis: rules.assertions?.length ? "curated" : "derived",
-    deviations,
-  });
   const apca = summarizeThemeContrastApca(styles ?? undefined);
 
   return {
@@ -151,11 +113,7 @@ export function assembleAudit(input: {
     origin,
     source,
     verified: verification.ok,
-    badgeState: badgeStateOf(
-      verification.ok,
-      verification.contrast.unknown.length,
-      failureCountOf(verification)
-    ),
+    badgeState: badgeStateOfReport(verification),
     contrast: {
       ok: verification.contrast.ok,
       fails: detailed.report.fails,

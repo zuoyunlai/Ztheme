@@ -8,6 +8,19 @@ export const ALLOWED_IMAGE_TYPES = [
   "image/svg+xml",
 ];
 
+/** `<input accept>` 与拖拽 accept 映射共用同一份 MIME 清单。 */
+export const ALLOWED_IMAGE_ACCEPT = ALLOWED_IMAGE_TYPES.join(",");
+export const ALLOWED_IMAGE_ACCEPT_MAP: Record<string, string[]> = Object.fromEntries(
+  ALLOWED_IMAGE_TYPES.map((type) => [type, []])
+);
+
+/** 提交给接口的图片载荷：过滤仍在压缩中的图片，只保留 url。 */
+export function readyImagePayloads(
+  images: ReadonlyArray<{ url: string; loading?: boolean }>
+): Array<{ url: string }> {
+  return images.filter((img) => !img.loading).map(({ url }) => ({ url }));
+}
+
 const COMPRESSION_QUALITIES = [0.85, 0.7, 0.55, 0.4];
 const MAX_DOWNSCALE_ATTEMPTS = 3;
 

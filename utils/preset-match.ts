@@ -12,9 +12,10 @@
  * 读不出信号就返回空数组——宁可不让模型参考，也不要塞三套无关预设去污染生成。
  */
 
+import { containsMonoKeyword, leadsWithRealSerif } from "./fonts/stack";
+
 export type HueFamily = "warm" | "fresh" | "cool" | "neutral";
 export type RadiusTier = "sharp" | "soft" | "round";
-
 export type PresetIndexItem = {
   slug: string;
   label: string;
@@ -69,8 +70,6 @@ const HUE_WORDS: { hue: number; words: string[] }[] = [
   { hue: 150, words: ["绿", "森林"] },
   { hue: 95, words: ["黄", "芥末"] },
 ];
-
-const GENERIC_FONT = new Set(["", "sans-serif", "serif", "monospace", "ui-serif", "ui-sans-serif", "Times New Roman"]);
 
 /** 单字颜色词：切片是 2/3 字，「棕色」永远不会等于标签里的「棕橙」，所以补一层单字。 */
 const COLOR_CHARS = new Set(["棕", "蓝", "绿", "紫", "粉", "橙", "青", "黄", "灰", "红", "黑", "白", "金", "银"]);
@@ -146,10 +145,15 @@ function fontHint(item: PresetIndexItem, query: string): number {
   let score = 0;
   const wantsSerif = has(query, ["衬线", "serif", "编辑", "杂志", "书"]);
   const wantsMono = has(query, ["等宽", "mono", "代码", "终端", "开发者"]);
-  const serif = (item.fonts.serif.split(",")[0] ?? "").trim();
-  const sans = (item.fonts.sans.split(",")[0] ?? "").trim();
-  if (wantsSerif && !GENERIC_FONT.has(serif)) score += 3;
-  if (wantsMono && (/mono|courier|code/i.test(sans) || /mono|courier|code/i.test(serif))) score += 3;
+  // 字体判定统一走 utils/fonts/stack.ts：抽象族/UI 关键字/系统默认衬线
+  // 都不算「真的选了衬线」，等宽关键字也只认那一份口径。
+  if (wantsSerif && leadsWithRealSerif(item.fonts.serif)) score += 3;
+  if (
+    wantsMono &&
+    (containsMonoKeyword(item.fonts.sans) || containsMonoKeyword(item.fonts.serif))
+  ) {
+    score += 3;
+  }
   return score;
 }
 
@@ -200,7 +204,7 @@ export function rankPresets(query: string, index: PresetIndex, limit = 3): Ranke
       (wantLight && item.surfaces.lightL !== null && item.surfaces.lightL >= 0.92 ? 2 : 0);
     const wantsMono = has(q, ["等宽", "mono", "代码", "终端", "开发者"]);
     // 等宽字是细分选择：没点名就不要让它主导候选（darkmatter 这类会挤掉真正的暖色起点）
-    const monoPenalty = !wantsMono && /mono|courier|code/i.test(item.fonts.sans) ? -2 : 0;
+    const monoPenalty = !wantsMono && containsMonoKeyword(item.fonts.sans) ? -2 : 0;
     // 提到「背景/底色/页面」但没要深色时，浅底主题更像用户描述的东西
     const wantsLightSurface = !wantDark && has(q, ["背景", "底色", "页面", "文档", "站"]);
     const surfaceScore = wantsLightSurface && item.surfaces.lightL !== null && item.surfaces.lightL >= 0.94 ? 2 : 0;

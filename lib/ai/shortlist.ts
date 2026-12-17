@@ -97,8 +97,7 @@ export const VALUE_CONSTRAINTS = [
 /** brief 的字符上限：超过就退化为「候选清单 + 固定约束」，不拿上下文换细节。 */
 export const BRIEF_MAX_CHARS = 2600;
 
-type PresetLike = { label?: string; styles: never };
-const PRESETS = defaultPresets as unknown as Record<string, PresetLike>;
+const PRESETS = defaultPresets;
 
 /**
  * 候选预设的「用法约束」摘要（hard 语义 + advisory 原文）。

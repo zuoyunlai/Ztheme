@@ -10,6 +10,8 @@ import { randomBytes, createHash, timingSafeEqual } from "crypto";
 import { NextRequest } from "next/server";
 import { parseBearer } from "@/lib/bearer";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
+import { RequestBodyTooLargeError, readTextWithLimit } from "@/lib/read-json-with-limit";
+import { hashToken } from "@/lib/token-hash";
 import bcrypt from "bcryptjs";
 import cuid from "cuid";
 
@@ -28,9 +30,7 @@ export async function verifySecret(secret: string, hash: string): Promise<boolea
 }
 
 /** SHA-256 hash for fast token lookups (access/refresh tokens) */
-export function hashToken(token: string): string {
-  return createHash("sha256").update(token).digest("hex");
-}
+export { hashToken };
 
 // --- Scopes ---
 
@@ -385,7 +385,74 @@ export async function authenticateClient(clientId: string, clientSecret: string)
   return app;
 }
 
+type AuthenticatedClient = NonNullable<Awaited<ReturnType<typeof authenticateClient>>>;
+
+/**
+ * 机密客户端认证 + 失败专用限流（R-04）。
+ *
+ * 放大器是拿半公开的 client_id 反复提交错误 secret，让服务端每次都跑一遍
+ * cost=10 的 bcrypt；所以认证失败必须先过 oauthAuthFailureLimit 再回 401。
+ * 三个 OAuth 端点共用这一份，避免某个端点漏掉失败限流。
+ */
+export async function authenticateOAuthClient(
+  req: Request,
+  clientId: string,
+  clientSecret: string
+): Promise<
+  { app: AuthenticatedClient; response: null } | { app: null; response: Response }
+> {
+  const app = await authenticateClient(clientId, clientSecret);
+  if (app) return { app, response: null };
+
+  const limited = await oauthAuthFailureLimit(clientId, clientIp(req.headers));
+  if (limited) return { app: null, response: limited };
+  return {
+    app: null,
+    response: oauthError("invalid_client", "Invalid client credentials", 401),
+  };
+}
+
+// --- Endpoint request parsing ---
+
+/**
+ * 读取 OAuth 端点的限长表单体。
+ *
+ * 未认证端点不能直接 `formData()`：chunked 请求没有 content-length，
+ * 超大 body 会先整块进内存。这里统一按字节上限读文本再解析，并映射为
+ * RFC 6749 的 invalid_request 错误响应。
+ */
+export async function readOAuthFormBody(
+  req: Request,
+  maxBytes: number
+): Promise<{ form: FormData; response: null } | { form: null; response: Response }> {
+  try {
+    const text = await readTextWithLimit(req, maxBytes);
+    const contentType = req.headers.get("content-type") ?? "";
+    const form = await new Response(text, {
+      headers: contentType ? { "content-type": contentType } : undefined,
+    }).formData();
+    return { form, response: null };
+  } catch (error) {
+    if (error instanceof RequestBodyTooLargeError) {
+      return {
+        form: null,
+        response: oauthError("invalid_request", "request body too large", 413),
+      };
+    }
+    return {
+      form: null,
+      response: oauthError("invalid_request", "Request body must be form-encoded"),
+    };
+  }
+}
+
 // --- JSON error responses ---
+
+/** RFC 6749 §5.1：令牌响应不得被缓存。 */
+export const OAUTH_NO_STORE_HEADERS = {
+  "Cache-Control": "no-store",
+  Pragma: "no-cache",
+} as const;
 
 export function oauthError(error: string, description: string, status: number = 400) {
   // RFC 6749 §5.1：令牌响应不得被缓存
@@ -393,10 +460,7 @@ export function oauthError(error: string, description: string, status: number = 
     { error, error_description: description },
     {
       status,
-      headers: {
-        "Cache-Control": "no-store",
-        Pragma: "no-cache",
-      },
+      headers: OAUTH_NO_STORE_HEADERS,
     }
   );
 }

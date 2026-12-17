@@ -17,6 +17,7 @@
  *   `$type: "string"` 会被严格校验器判为非法令牌。
  */
 import { parse } from "culori";
+import { parseStack } from "@/utils/fonts/stack";
 
 type TokenMap = Record<string, unknown>;
 
@@ -43,11 +44,7 @@ const isColor = (v: unknown): v is string => typeof v === "string" && COLOR_RE.t
 const isLength = (v: unknown): v is string => typeof v === "string" && /^-?[\d.]+(rem|px|em)$/.test(v.trim());
 
 /** 把 font-family 字符串拆成 DTCG 的 fontFamily 数组（去掉引号与多余空白）。 */
-const fontStack = (v: string): string[] =>
-  v
-    .split(",")
-    .map((s) => s.trim().replace(/^["']|["']$/g, ""))
-    .filter(Boolean);
+const fontStack = (v: string): string[] => parseStack(v);
 
 const round = (n: number, digits = 6) => Number(n.toFixed(digits));
 

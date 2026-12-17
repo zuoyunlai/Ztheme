@@ -3,11 +3,13 @@ import {
   decodeImageFile,
   supportsWebpEncoding,
 } from "@/utils/ai/image-upload";
+import { AVATAR_MAX_BYTES } from "@/utils/avatar-constants";
 
 export const AVATAR_SIZE = 256;
 export const AVATAR_MAX_SOURCE_BYTES = 10 * 1024 * 1024;
-export const AVATAR_MAX_OUTPUT_BYTES = 256 * 1024;
+export const AVATAR_MAX_OUTPUT_BYTES = AVATAR_MAX_BYTES;
 export const AVATAR_SOURCE_TYPES: string[] = ["image/jpeg", "image/png", "image/webp"];
+export const AVATAR_SOURCE_ACCEPT = AVATAR_SOURCE_TYPES.join(",");
 
 const OUTPUT_QUALITIES = [0.82, 0.7, 0.55];
 

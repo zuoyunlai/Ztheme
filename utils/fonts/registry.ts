@@ -14,7 +14,8 @@
  * - `failed`：样式表加载失败，`reason` 记录原因。
  */
 
-import { planFont, type FontPlan } from "./plan";
+import { fontFaceCss } from "@/lib/fonts-cdn";
+import { FONT_HREF_PREFIXES, planFont, type FontPlan } from "./plan";
 
 export type FontLoadStatus = "static" | "pending" | "ready" | "failed";
 
@@ -38,11 +39,11 @@ function canUseDom(): boolean {
 function planKey(plan: FontPlan): string | null {
   switch (plan.kind) {
     case "google":
-      return "google:" + plan.family;
+      return FONT_HREF_PREFIXES.google + plan.family;
     case "cjk-css":
-      return "cjk:" + plan.family;
+      return FONT_HREF_PREFIXES.cjk + plan.family;
     case "cjk-face":
-      return "face:" + plan.family;
+      return FONT_HREF_PREFIXES.face + plan.family;
     default:
       return null;
   }
@@ -92,19 +93,14 @@ function injectStylesheet(entry: FontEntry, href: string, key: string): void {
 
 function injectFontFace(entry: FontEntry, family: string, face: NonNullable<Extract<FontPlan, { kind: "cjk-face" }>["face"]>): void {
   if (!canUseDom()) return;
-  const key = "face:" + family;
+  const key = FONT_HREF_PREFIXES.face + family;
   if (document.head.querySelector(`style[data-font-face="${key}"]`)) {
     settle(entry, "ready");
     return;
   }
   const style = document.createElement("style");
   style.dataset.fontFace = key;
-  style.textContent =
-    `@font-face{font-family:"${family}";` +
-    `src:url("${face.url}") format("woff2");` +
-    `font-weight:${face.weight ?? "400"};` +
-    `font-style:${face.style ?? "normal"};` +
-    `font-display:swap;}`;
+  style.textContent = fontFaceCss(family, face);
   document.head.appendChild(style);
   // 单文件 @font-face 无法用事件观测，标记 ready（真正的网络失败由浏览器静默回退）。
   settle(entry, "ready");

@@ -11,9 +11,9 @@ export interface CommunityListParams {
   timeRange: CommunityTimeRange;
 }
 
-const SORTS = ["popular", "newest", "oldest"] as const;
-const FILTERS = ["all", "mine", "liked"] as const;
-const TIME_RANGES = ["weekly", "monthly", "all"] as const;
+export const COMMUNITY_SORTS = ["popular", "newest", "oldest"] as const;
+export const COMMUNITY_FILTERS = ["all", "mine", "liked"] as const;
+export const COMMUNITY_TIME_RANGES = ["weekly", "monthly", "all"] as const;
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -44,10 +44,10 @@ function parseTags(value: string | string[] | undefined): string[] {
 /** 与客户端 nuqs 参数保持一致，供服务端首屏取数使用。 */
 export function parseCommunityListParams(searchParams: SearchParams): CommunityListParams {
   return {
-    sort: pick(searchParams.sort, SORTS, "popular"),
-    filter: pick(searchParams.filter, FILTERS, "all"),
+    sort: pick(searchParams.sort, COMMUNITY_SORTS, "popular"),
+    filter: pick(searchParams.filter, COMMUNITY_FILTERS, "all"),
     tags: parseTags(searchParams.tags),
-    timeRange: pick(searchParams.t, TIME_RANGES, "all"),
+    timeRange: pick(searchParams.t, COMMUNITY_TIME_RANGES, "all"),
   };
 }
 

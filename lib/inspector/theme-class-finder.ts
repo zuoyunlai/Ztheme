@@ -1,5 +1,5 @@
-import { THEME_CLASS_REGEX } from "../../hooks/use-theme-inspector-regex";
 import { getClassString } from "./class-utils";
+import { THEME_CLASS_REGEX } from "./theme-class-regex";
 
 export const findThemeClasses = (
   target: HTMLElement,

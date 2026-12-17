@@ -76,6 +76,53 @@ export async function isProUser(userId: string, executor: DbExecutor = db): Prom
   return (await getActiveSubscription(userId, executor)) !== null;
 }
 
+type FreeAiQuota = {
+  /** 所有功能加总的已消耗次数（展示用）。 */
+  totalUsed: number;
+  /** 按功能的已消耗与剩余。 */
+  byFeature: Record<AiFeature, { used: number; limit: number; remaining: number }>;
+};
+
+/**
+ * 一次读出免费额度明细。
+ *
+ * `ai_feature_quota` 是「每功能一行」，所以「加总值」与「按功能明细」
+ * 来自**同一批行**，查一次就够。之前的实现查两遍（一次只取 used 求和、
+ * 一次取 feature+used），而 getEntitlementSnapshot 在 AI 热路径上每次都会调用，
+ * 等于每次请求多打一条完全相同的查询。
+ */
+async function readFreeAiQuota(
+  userId: string,
+  executor: DbExecutor = db
+): Promise<FreeAiQuota> {
+  const rows = await executor
+    .select({ feature: aiFeatureQuota.feature, used: aiFeatureQuota.used })
+    .from(aiFeatureQuota)
+    .where(eq(aiFeatureQuota.userId, userId));
+
+  const usedByFeature = new Map<string, number>();
+  let totalUsed = 0;
+  for (const row of rows) {
+    const used = Number(row.used ?? 0);
+    totalUsed += used;
+    usedByFeature.set(row.feature, used);
+  }
+
+  const byFeature = {} as Record<
+    AiFeature,
+    { used: number; limit: number; remaining: number }
+  >;
+  for (const [feature, limit] of Object.entries(AI_FEATURE_QUOTA) as [
+    AiFeature,
+    number,
+  ][]) {
+    const used = usedByFeature.get(feature) ?? 0;
+    byFeature[feature] = { used, limit, remaining: Math.max(0, limit - used) };
+  }
+
+  return { totalUsed, byFeature };
+}
+
 /**
  * 免费额度已消耗（**所有功能加总**，展示用）。
  *
@@ -87,11 +134,7 @@ export async function getFreeAiRequestsUsed(
   userId: string,
   executor: DbExecutor = db
 ): Promise<number> {
-  const rows = await executor
-    .select({ used: aiFeatureQuota.used })
-    .from(aiFeatureQuota)
-    .where(eq(aiFeatureQuota.userId, userId));
-  return rows.reduce((sum, row) => sum + Number(row.used ?? 0), 0);
+  return (await readFreeAiQuota(userId, executor)).totalUsed;
 }
 
 /** 按功能的免费额度明细。 */
@@ -99,26 +142,7 @@ export async function getFreeAiByFeature(
   userId: string,
   executor: DbExecutor = db
 ): Promise<Record<AiFeature, { used: number; limit: number; remaining: number }>> {
-  const rows = await executor
-    .select({ feature: aiFeatureQuota.feature, used: aiFeatureQuota.used })
-    .from(aiFeatureQuota)
-    .where(eq(aiFeatureQuota.userId, userId));
-
-  const usedByFeature = new Map<string, number>();
-  for (const row of rows) usedByFeature.set(row.feature, Number(row.used ?? 0));
-
-  const result = {} as Record<
-    AiFeature,
-    { used: number; limit: number; remaining: number }
-  >;
-  for (const [feature, limit] of Object.entries(AI_FEATURE_QUOTA) as [
-    AiFeature,
-    number,
-  ][]) {
-    const used = usedByFeature.get(feature) ?? 0;
-    result[feature] = { used, limit, remaining: Math.max(0, limit - used) };
-  }
-  return result;
+  return (await readFreeAiQuota(userId, executor)).byFeature;
 }
 
 /** 一次性拿到判定需要的全部事实。 */
@@ -126,27 +150,27 @@ export async function getEntitlementSnapshot(
   userId: string,
   executor: DbExecutor = db
 ): Promise<EntitlementSnapshot> {
-  const [active, freeAiRequestsUsed, freeAiByFeature] = await Promise.all([
+  // 两条查询：一条订阅、一条额度表。额度表只查一次，两种口径都从同一批行算。
+  const [active, quota] = await Promise.all([
     getActiveSubscription(userId, executor),
-    getFreeAiRequestsUsed(userId, executor),
-    getFreeAiByFeature(userId, executor),
+    readFreeAiQuota(userId, executor),
   ]);
 
   if (active) {
     return {
       tier: "pro",
       currentPeriodEnd: active.currentPeriodEnd,
-      freeAiRequestsUsed,
+      freeAiRequestsUsed: quota.totalUsed,
       freeAiRequestsRemaining: Infinity,
-      freeAiByFeature,
+      freeAiByFeature: quota.byFeature,
     };
   }
 
   return {
     tier: "free",
     currentPeriodEnd: null,
-    freeAiRequestsUsed,
-    freeAiRequestsRemaining: freeAiByFeature["generate-theme"].remaining,
-    freeAiByFeature,
+    freeAiRequestsUsed: quota.totalUsed,
+    freeAiRequestsRemaining: quota.byFeature["generate-theme"].remaining,
+    freeAiByFeature: quota.byFeature,
   };
 }

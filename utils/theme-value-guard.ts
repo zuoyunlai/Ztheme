@@ -1,5 +1,6 @@
 import { ValidationError } from "@/types/errors";
 import type { ThemeStyleProps, ThemeStyles } from "@/types/theme";
+import { FONT_TOKEN_KEYS } from "@/utils/token-kinds";
 
 /**
  * 主题令牌值的写入门槛与导出兜底。
@@ -15,7 +16,7 @@ import type { ThemeStyleProps, ThemeStyles } from "@/types/theme";
  * - 其余（颜色、shadow-color）：统一拒绝 `; { } < > \ @`、`url(` 与控制字符。
  */
 
-const FONT_KEYS = new Set(["font-sans", "font-serif", "font-mono"]);
+const FONT_KEYS = new Set<string>(FONT_TOKEN_KEYS);
 
 const LENGTH_KEYS = new Set([
   "radius",

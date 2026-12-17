@@ -1,6 +1,7 @@
 import { ThemeStyleProps, ThemeStyles } from "@/types/theme";
 import { colorFormatter } from "@/utils/color-converter";
 import { luminance } from "@/utils/contrast-check";
+import { COLOR_TOKEN_KEYS } from "@/utils/token-kinds";
 
 /**
  * 主题的「导出视图」：把嵌套的 `{light, dark}` token 集拍平成一张扁平表，
@@ -14,42 +15,6 @@ import { luminance } from "@/utils/contrast-check";
  * 刻意只做取值，不做格式化：不同目标对 `hsl()` / `oklch()` / 裸分量的偏好不同，
  * 由格式实现决定取哪个投影。R-03 的格式注册表就建立在这张表上。
  */
-
-/** 颜色令牌键：与 `themeStylePropsSchema` 的颜色字段保持一致。 */
-export const COLOR_TOKEN_KEYS = [
-  "background",
-  "foreground",
-  "card",
-  "card-foreground",
-  "popover",
-  "popover-foreground",
-  "primary",
-  "primary-foreground",
-  "secondary",
-  "secondary-foreground",
-  "muted",
-  "muted-foreground",
-  "accent",
-  "accent-foreground",
-  "destructive",
-  "destructive-foreground",
-  "border",
-  "input",
-  "ring",
-  "chart-1",
-  "chart-2",
-  "chart-3",
-  "chart-4",
-  "chart-5",
-  "sidebar",
-  "sidebar-foreground",
-  "sidebar-primary",
-  "sidebar-primary-foreground",
-  "sidebar-accent",
-  "sidebar-accent-foreground",
-  "sidebar-border",
-  "sidebar-ring",
-] as const;
 
 /** 非颜色令牌：字号、圆角、字距、阴影。导出目标拿它们的方式与颜色不同，故分开登记。 */
 export const SCALAR_TOKEN_KEYS = [

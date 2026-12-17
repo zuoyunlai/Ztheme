@@ -5,6 +5,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { aiFeatureQuota, aiUsage } from "@/db/schema";
 import { AI_FEATURE_QUOTA, type AiFeature } from "@/lib/ai/features";
+import { aiUsageTimeframeDays, type AiUsageTimeframe } from "@/lib/ai-usage-timeframes";
 import { ValidationError } from "@/types/errors";
 
 /**
@@ -29,6 +30,20 @@ export const getDaysSinceEpoch = (daysAgo: number = 0) =>
  * 直接用 N 天前会数成 N+1 个日桶，标题写「最近 7 天」却多算一天。
  */
 export const getUsageWindowStartDay = (days: number) => getDaysSinceEpoch(Math.max(0, days - 1));
+
+/**
+ * 某个时间范围的用量过滤条件。
+ *
+ * 1d 只有「最近 24 小时」一种说法：按天桶算会滑成两天，跟小时图对不上。
+ * 读路径（请求数 / 图表 / 明细）共用这一份，避免窗口口径分叉。
+ */
+export function usageWindowFilter(timeframe: AiUsageTimeframe) {
+  if (timeframe === "1d") {
+    return gte(aiUsage.createdAt, new Date(Date.now() - 24 * 60 * 60 * 1000));
+  }
+  const days = aiUsageTimeframeDays(timeframe);
+  return gte(aiUsage.daysSinceEpoch, getUsageWindowStartDay(days).toString());
+}
 
 /**
  * 用量行在表里可能出现的档位。

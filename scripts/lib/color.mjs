@@ -1,19 +1,14 @@
 /**
- * ztheme → DSH 转换器用的颜色原语（**唯一的颜色数学**）。
+ * ztheme → DSH 转换器用的颜色原语。
  *
- * 之前这些都内联在 scripts/ztheme-to-dsh.mjs 里，和 1200 行的抓取/映射/输出逻辑缠在一起，
- * 想给转换算法补单测就只能起子进程。抽出来后既可以直接断言，也有了两条钉住行为的锚：
- *
- *  - oklch → hex 与 WCAG 亮度交给 culori。对 data/theme-presets.json 的全部 hex 值（917 个）
- *    与 1470 个 oklch 采样点做过逐位比对，与原先手写公式完全一致（tests/color-lib.test.ts
- *    把这条一致性钉死）；
- *  - HSL ↔ hex 与 Lab 距离保留本地实现。面层阶梯的判据单位就是 HSL 明度加法
- *    （见 docs/specs/ztheme-surface-ladder.md §10），而 base 选取用的 Lab 是 D65 白点；
- *    换成 culori 的 hsl/lab 会引入舍入与白点口径差异，收益为零、风险不为零，
- *    所以由测试和 culori 交叉校验，而不是替换。
+ * hex/oklch 解析、WCAG 亮度与对比度统一转调 utils/color-core.mjs（唯一颜色数学）；
+ * 这里只保留转换器特有的 HSL ↔ hex 与 CIELAB 距离：
+ *  - 面层阶梯的判据单位就是 HSL 明度加法（见 docs/specs/ztheme-surface-ladder.md §10），
+ *    必须与被判对象同单位；
+ *  - base 选取用的 Lab 是 D65 白点，保留本地实现并由测试与 culori 交叉校验。
  */
 
-import * as culori from "culori";
+import { contrastRatio, luminance as coreLuminance, toSrgb255 } from "../../utils/color-core.mjs";
 
 /** oklch(...) / #rgb / #rrggbb → 小写 #rrggbb；无法解析直接抛错（不静默跳过）。 */
 export function oklchToHex(input) {
@@ -30,15 +25,15 @@ export function oklchToHex(input) {
     );
   if (/^#[0-9a-f]{6}$/i.test(s)) return s.toLowerCase();
 
-  const parsed = /^oklch\(/i.test(s) ? culori.parse(s) : undefined;
-  if (!parsed) throw new Error("无法解析颜色：" + s);
+  if (!/^oklch\(/i.test(s)) throw new Error("无法解析颜色：" + s);
+  const rgb = toSrgb255(s);
+  if (!rgb) throw new Error("无法解析颜色：" + s);
 
-  const { r, g, b } = culori.rgb(parsed);
   const to8 = (v) =>
-    Math.round(Math.max(0, Math.min(1, v)) * 255)
+    Math.round(Math.max(0, Math.min(255, v)))
       .toString(16)
       .padStart(2, "0");
-  return "#" + to8(r) + to8(g) + to8(b);
+  return "#" + to8(rgb[0]) + to8(rgb[1]) + to8(rgb[2]);
 }
 
 /** #rrggbb → CIELAB（D65 白点）。只用于挑 base 主题的欧氏距离。 */
@@ -85,21 +80,17 @@ export const isChromatic = (hex, minSat = 0.35) => {
   return s >= minSat && l >= 0.2 && l <= 0.9;
 };
 
-/** 相对亮度（WCAG）：对比度计算与「字亮还是暗」的判断都用它。 */
+/** 相对亮度（WCAG）：只接受 #rrggbb，非法输入返回 null。 */
 export function luminance(hex) {
   if (typeof hex !== "string" || !/^#[0-9a-f]{6}$/i.test(hex)) return null;
-  const parsed = culori.parse(hex);
-  if (!parsed) return null;
-  const lum = culori.wcagLuminance(parsed);
-  return typeof lum === "number" && !Number.isNaN(lum) ? lum : null;
+  return coreLuminance(hex);
 }
 
 /** WCAG 对比度；任一颜色非法返回 null（不当作 0，也不当作达标）。 */
 export function contrastHex(a, b) {
-  const [la, lb] = [luminance(a), luminance(b)];
-  if (la === null || lb === null) return null;
-  const [hi, lo] = la > lb ? [la, lb] : [lb, la];
-  return (hi + 0.05) / (lo + 0.05);
+  if (typeof a !== "string" || typeof b !== "string") return null;
+  if (!/^#[0-9a-f]{6}$/i.test(a) || !/^#[0-9a-f]{6}$/i.test(b)) return null;
+  return contrastRatio(a, b);
 }
 
 /** hsl → #rrggbb。层序修补要用它：阶梯按 HSL 明度加法，往返必须同单位。 */

@@ -1,6 +1,7 @@
 import { create } from "zustand";
 
-import { DEFAULT_TAB, useControlsTabFromUrl } from "@/hooks/use-controls-tab-from-url";
+import { useControlsTabFromUrl } from "@/hooks/use-controls-tab-from-url";
+import { DEFAULT_TAB } from "@/lib/control-tabs";
 import type { FocusColorId } from "@/types/color-control";
 
 export type { FocusColorId };

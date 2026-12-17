@@ -31,6 +31,27 @@ export function formatTime(value: DateInput): string {
   return formatDate(value, { hour: "2-digit", minute: "2-digit" });
 }
 
+/** 日期 + 时间，用于版本历史/登录设备等列表；默认 24 小时制。 */
+export function formatDateTime(
+  value: DateInput,
+  options: { locale?: string; hour12?: boolean } = {}
+): string {
+  const { locale = DEFAULT_LOCALE, hour12 = false } = options;
+  return formatDate(
+    value,
+    {
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12,
+    },
+    locale
+  );
+}
+
 /** 数字千分位，跟随中文分组习惯。 */
 export function formatNumber(value: number, locale: string = DEFAULT_LOCALE): string {
   return new Intl.NumberFormat(locale).format(value);

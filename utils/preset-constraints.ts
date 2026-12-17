@@ -1,4 +1,10 @@
-import { type PresetRuleEntry, type RuleAssertion, assertionsFor, evaluateAssertions } from "@/utils/preset-rules";
+import {
+  type PresetRuleEntry,
+  type RuleAssertion,
+  type RuleAssertionResult,
+  assertionsFor,
+  evaluateAssertions,
+} from "@/utils/preset-rules";
 
 /**
  * 规则的「可读视图」：把断言与散文拆到两个 level，供 /r/themes/<id>/rules 与 CLI 共用。
@@ -17,9 +23,15 @@ export type RuleConstraint = {
 
 type StylesLike = { light?: Record<string, unknown>; dark?: Record<string, unknown> } | undefined;
 
-export function ruleConstraints(rules: PresetRuleEntry, styles: StylesLike): RuleConstraint[] {
-  const assertions = rules.assertions ?? assertionsFor(rules, styles);
-  const hard: RuleConstraint[] = evaluateAssertions(assertions, styles).map((r) => ({
+export function ruleConstraints(
+  rules: PresetRuleEntry,
+  styles: StylesLike,
+  precomputedResults?: RuleAssertionResult[]
+): RuleConstraint[] {
+  const results =
+    precomputedResults ??
+    evaluateAssertions(rules.assertions ?? assertionsFor(rules, styles), styles);
+  const hard: RuleConstraint[] = results.map((r) => ({
     text: r.about,
     level: "hard" as const,
     kind: r.kind,

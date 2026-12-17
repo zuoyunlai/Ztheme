@@ -6,8 +6,6 @@ import { queryRefund, refundTrade } from "@/lib/alipay";
 import { PaymentConflictError } from "@/lib/payment-service";
 import { buildRefundRequestNo, planStackedShift, quoteRefund } from "@/lib/refund-policy";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
 export type RefundOutcome =
   | { status: "not_found" }
   | { status: "not_paid" }
@@ -400,9 +398,4 @@ export async function previewRefund(input: { outTradeNo: string; now?: Date }) {
     paidAt: order.paidAt,
     now: input.now,
   });
-}
-
-/** 订单已用天数（展示用）。 */
-export function usedDaysOf(paidAt: Date, now: Date = new Date()): number {
-  return Math.max(1, Math.floor((now.getTime() - paidAt.getTime()) / DAY_MS) + 1);
 }

@@ -6,6 +6,13 @@ import { defaultLightThemeStyles } from "@/config/theme";
 import { ThemeStyles } from "@/types/theme";
 import { extractFontFamily } from "./fonts";
 import { sanitizeStylesForExport } from "./theme-value-guard";
+import {
+  COLOR_TOKEN_KEYS,
+  FONT_TOKEN_KEYS,
+  colorThemeInlineLines,
+  colorVariableLines,
+  type FontTokenKey,
+} from "./token-kinds";
 
 type ThemeMode = "light" | "dark";
 
@@ -15,39 +22,7 @@ const generateColorVariables = (
   formatColor: (color: string) => string
 ): string => {
   const styles = themeStyles[mode];
-  return `
-  --background: ${formatColor(styles.background)};
-  --foreground: ${formatColor(styles.foreground)};
-  --card: ${formatColor(styles.card)};
-  --card-foreground: ${formatColor(styles["card-foreground"])};
-  --popover: ${formatColor(styles.popover)};
-  --popover-foreground: ${formatColor(styles["popover-foreground"])};
-  --primary: ${formatColor(styles.primary)};
-  --primary-foreground: ${formatColor(styles["primary-foreground"])};
-  --secondary: ${formatColor(styles.secondary)};
-  --secondary-foreground: ${formatColor(styles["secondary-foreground"])};
-  --muted: ${formatColor(styles.muted)};
-  --muted-foreground: ${formatColor(styles["muted-foreground"])};
-  --accent: ${formatColor(styles.accent)};
-  --accent-foreground: ${formatColor(styles["accent-foreground"])};
-  --destructive: ${formatColor(styles.destructive)};
-  --destructive-foreground: ${formatColor(styles["destructive-foreground"])};
-  --border: ${formatColor(styles.border)};
-  --input: ${formatColor(styles.input)};
-  --ring: ${formatColor(styles.ring)};
-  --chart-1: ${formatColor(styles["chart-1"])};
-  --chart-2: ${formatColor(styles["chart-2"])};
-  --chart-3: ${formatColor(styles["chart-3"])};
-  --chart-4: ${formatColor(styles["chart-4"])};
-  --chart-5: ${formatColor(styles["chart-5"])};
-  --sidebar: ${formatColor(styles.sidebar)};
-  --sidebar-foreground: ${formatColor(styles["sidebar-foreground"])};
-  --sidebar-primary: ${formatColor(styles["sidebar-primary"])};
-  --sidebar-primary-foreground: ${formatColor(styles["sidebar-primary-foreground"])};
-  --sidebar-accent: ${formatColor(styles["sidebar-accent"])};
-  --sidebar-accent-foreground: ${formatColor(styles["sidebar-accent-foreground"])};
-  --sidebar-border: ${formatColor(styles["sidebar-border"])};
-  --sidebar-ring: ${formatColor(styles["sidebar-ring"])};`;
+  return `\n${colorVariableLines(styles, formatColor).join("\n")}`;
 };
 
 const generateFontVariables = (themeStyles: ThemeStyles, mode: ThemeMode): string => {
@@ -137,38 +112,7 @@ const generateThemeVariables = (
 
 const generateTailwindV4ThemeInline = (themeStyles: ThemeStyles): string => {
   return `@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
+${colorThemeInlineLines().join("\n")}
 
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
@@ -190,70 +134,58 @@ const generateTailwindV4ThemeInline = (themeStyles: ThemeStyles): string => {
 }`;
 };
 
+const TAILWIND_V3_SIMPLE_COLORS = ["border", "input", "ring", "background", "foreground"] as const;
+const TAILWIND_V3_PAIR_BASES = [
+  "primary",
+  "secondary",
+  "destructive",
+  "muted",
+  "accent",
+  "popover",
+  "card",
+] as const;
+
+/** Tailwind v3 配置的嵌套颜色结构由 COLOR_TOKEN_KEYS 派生（sidebar/chart 按前缀分组）。 */
+const renderTailwindV3Colors = (colorFormat: ColorFormat): string => {
+  const colorToken = (key: string) =>
+    colorFormat === "hsl" ? `"hsl(var(--${key}))"` : `"var(--${key})"`;
+  const lines: string[] = [];
+
+  for (const key of TAILWIND_V3_SIMPLE_COLORS) {
+    lines.push(`        ${key}: ${colorToken(key)},`);
+  }
+  for (const base of TAILWIND_V3_PAIR_BASES) {
+    lines.push(`        ${base}: {`);
+    lines.push(`          DEFAULT: ${colorToken(base)},`);
+    lines.push(`          foreground: ${colorToken(`${base}-foreground`)},`);
+    lines.push(`        },`);
+  }
+  lines.push(`        sidebar: {`);
+  for (const key of COLOR_TOKEN_KEYS.filter((item) => item.startsWith("sidebar"))) {
+    const name = key === "sidebar" ? "DEFAULT" : key.slice("sidebar-".length);
+    const rendered = /^[a-z0-9]+$/i.test(name) ? name : `"${name}"`;
+    lines.push(`          ${rendered}: ${colorToken(key)},`);
+  }
+  lines.push(`        },`);
+  lines.push(`        chart: {`);
+  for (const key of COLOR_TOKEN_KEYS.filter((item) => item.startsWith("chart-"))) {
+    lines.push(`          ${key.slice("chart-".length)}: ${colorToken(key)},`);
+  }
+  lines.push(`        },`);
+  return lines.join("\n");
+};
+
 const generateTailwindV3Config = (
   _themeStyles: ThemeStyles,
   colorFormat: ColorFormat = "hsl"
 ): string => {
-  const colorToken = (key: string) => {
-    return colorFormat === "hsl" ? `"hsl(var(--${key}))"` : `"var(--${key})"`;
-  };
-
   return `/** @type {import('tailwindcss').Config} */
 module.exports = {
   darkMode: ["class"],
   theme: {
     extend: {
       colors: {
-        border: ${colorToken("border")},
-        input: ${colorToken("input")},
-        ring: ${colorToken("ring")},
-        background: ${colorToken("background")},
-        foreground: ${colorToken("foreground")},
-        primary: {
-          DEFAULT: ${colorToken("primary")},
-          foreground: ${colorToken("primary-foreground")},
-        },
-        secondary: {
-          DEFAULT: ${colorToken("secondary")},
-          foreground: ${colorToken("secondary-foreground")},
-        },
-        destructive: {
-          DEFAULT: ${colorToken("destructive")},
-          foreground: ${colorToken("destructive-foreground")},
-        },
-        muted: {
-            DEFAULT: ${colorToken("muted")},
-          foreground: ${colorToken("muted-foreground")},
-        },
-        accent: {
-          DEFAULT: ${colorToken("accent")},
-          foreground: ${colorToken("accent-foreground")},
-        },
-        popover: {
-          DEFAULT: ${colorToken("popover")},
-          foreground: ${colorToken("popover-foreground")},
-        },
-        card: {
-          DEFAULT: ${colorToken("card")},
-          foreground: ${colorToken("card-foreground")},
-        },
-        sidebar: {
-          DEFAULT: ${colorToken("sidebar")},
-          foreground: ${colorToken("sidebar-foreground")},
-          primary: ${colorToken("sidebar-primary")},
-          "primary-foreground": ${colorToken("sidebar-primary-foreground")},
-          accent: ${colorToken("sidebar-accent")},
-          "accent-foreground": ${colorToken("sidebar-accent-foreground")},
-          border: ${colorToken("sidebar-border")},
-          ring: ${colorToken("sidebar-ring")},
-        },
-        chart: {
-          1: ${colorToken("chart-1")},
-          2: ${colorToken("chart-2")},
-          3: ${colorToken("chart-3")},
-          4: ${colorToken("chart-4")},
-          5: ${colorToken("chart-5")},
-        },
+${renderTailwindV3Colors(colorFormat)}
       },
       borderRadius: {
         xl: "calc(var(--radius) + 4px)",
@@ -396,11 +328,16 @@ export const generateTailwindConfigCode = (
   return generateTailwindV3Config(themeStyles, colorFormat);
 };
 
-const FONT_SLOTS = [
-  { key: "font-sans" as const, varName: "fontSans", cssVar: "--font-sans" },
-  { key: "font-serif" as const, varName: "fontSerif", cssVar: "--font-serif" },
-  { key: "font-mono" as const, varName: "fontMono", cssVar: "--font-mono" },
-];
+const FONT_SLOT_META: Record<FontTokenKey, { varName: string; cssVar: string }> = {
+  "font-sans": { varName: "fontSans", cssVar: "--font-sans" },
+  "font-serif": { varName: "fontSerif", cssVar: "--font-serif" },
+  "font-mono": { varName: "fontMono", cssVar: "--font-mono" },
+};
+
+const FONT_SLOTS = FONT_TOKEN_KEYS.map((key) => ({
+  key,
+  ...FONT_SLOT_META[key],
+}));
 
 export const generateLayoutCode = (themeEditorState: ThemeEditorState): string => {
   if (

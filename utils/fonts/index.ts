@@ -1,30 +1,39 @@
 import { FontCategory, FontInfo } from "@/types/fonts";
 import { cjkFallbackFor, isCjkFamily } from "@/lib/cjk-fonts";
-import { firstFamily } from "@/utils/fonts/stack";
+import { isSystemFontFamily } from "@/utils/fonts/plan";
+import { GENERIC_FAMILY_LIST, firstConcreteFamilyIn } from "@/utils/fonts/stack";
 import { withCjkStack } from "@/utils/preset-fonts";
+
+/** 各字体类别的系统回退栈（唯一真源，FONT_CATEGORIES 与 buildFontFamily 共用）。 */
+export const SYSTEM_FONTS_FALLBACKS = {
+  "sans-serif": "ui-sans-serif, sans-serif, system-ui",
+  serif: "ui-serif, serif",
+  monospace: "ui-monospace, monospace",
+  display: "ui-serif, serif",
+  handwriting: "cursive",
+} as const;
 
 // Categories mapped to their display names and common fallbacks
 export const FONT_CATEGORIES = {
   "sans-serif": {
     label: "无衬线",
-    fallback: "ui-sans-serif, system-ui, sans-serif",
+    fallback: SYSTEM_FONTS_FALLBACKS["sans-serif"],
   },
   serif: {
     label: "Serif",
-    fallback: "ui-serif, Georgia, serif",
+    fallback: SYSTEM_FONTS_FALLBACKS.serif,
   },
   monospace: {
     label: "Monospace",
-    fallback:
-      "ui-monospace, 'Cascadia Code', 'Source Code Pro', Menlo, Monaco, Consolas, 'Courier New', monospace",
+    fallback: SYSTEM_FONTS_FALLBACKS.monospace,
   },
   display: {
     label: "Display",
-    fallback: "ui-serif, Georgia, serif",
+    fallback: SYSTEM_FONTS_FALLBACKS.display,
   },
   handwriting: {
     label: "Handwriting",
-    fallback: "cursive",
+    fallback: SYSTEM_FONTS_FALLBACKS.handwriting,
   },
 } as const;
 
@@ -244,13 +253,12 @@ export function buildFontFamily(fontFamily: string, category: FontCategory): str
 
 // Extract font family name from CSS font-family value
 // e.g., "Inter, ui-sans-serif, system-ui, sans-serif" -> "Inter"
+// 统一走 stack.ts 的 firstConcreteFamilyIn（跳过任意位置的 generic 关键字）；
+// 若首个具体家族本身是平台自带字体（Georgia / Segoe UI / 苹方等），视为系统栈返回 null。
 export function extractFontFamily(fontFamilyValue: string): string | null {
-  const firstFont = firstFamily(fontFamilyValue);
-  if (!firstFont) return null;
-
-  // Skip system fonts
-  if (SYSTEM_FONTS.includes(firstFont.toLowerCase())) return null;
-  return firstFont;
+  const family = firstConcreteFamilyIn(fontFamilyValue, GENERIC_FAMILY_LIST);
+  if (!family || isSystemFontFamily(family)) return null;
+  return family;
 }
 
 // Check if a font is available using the native document.fonts API
@@ -284,22 +292,4 @@ export async function waitForFont(
   }
 }
 
-export const SYSTEM_FONTS = [
-  "ui-sans-serif",
-  "ui-serif",
-  "ui-monospace",
-  "system-ui",
-  "sans-serif",
-  "serif",
-  "monospace",
-  "cursive",
-  "fantasy",
-];
-
-export const SYSTEM_FONTS_FALLBACKS = {
-  "sans-serif": "ui-sans-serif, sans-serif, system-ui",
-  serif: "ui-serif, serif",
-  monospace: "ui-monospace, monospace",
-  display: "ui-serif, serif",
-  handwriting: "cursive",
-};
+export const SYSTEM_FONTS: string[] = [...GENERIC_FAMILY_LIST];

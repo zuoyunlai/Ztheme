@@ -1,4 +1,5 @@
 import { colorFormatter } from "./color-converter";
+import { isColorToken } from "./token-kinds";
 
 /**
  * 平台侧颜色导出（iOS / Android）。
@@ -12,13 +13,11 @@ import { colorFormatter } from "./color-converter";
 
 type StyleMap = Record<string, string | undefined>;
 
-const NON_COLOR = /(radius|font-|tracking|spacing|letter-|shadow|leading)/i;
-
 function colorEntries(styles: StyleMap | undefined): [string, string][] {
   if (!styles) return [];
   const out: [string, string][] = [];
   for (const [key, value] of Object.entries(styles)) {
-    if (!value || NON_COLOR.test(key)) continue;
+    if (!value || !isColorToken(key)) continue;
     out.push([key, colorFormatter(value, "hex")]);
   }
   return out.sort((a, b) => a[0].localeCompare(b[0]));

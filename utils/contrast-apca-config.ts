@@ -5,9 +5,9 @@
  * 这样它能被纯 node 直接跑测试；读取 PRESET_CHECKS 的事放在这里。
  */
 import { PRESET_CHECKS } from "./preset-rules";
+import { minLcForPair as resolveMinLcForPair } from "./color-core.mjs";
 import {
   evaluateThemeContrastApca,
-  APCA_MIN_LC_BODY,
   type ApcaFinding,
   type ContrastPair,
 } from "./contrast-apca";
@@ -15,11 +15,8 @@ import {
 export const APCA_CONFIG = PRESET_CHECKS.apca ?? {};
 
 /** 按 pairRoles → roles 解析某个配对（形如 "primary-foreground/primary"）的 Lc 门槛。 */
-export const minLcForPair: (pairKey: string) => number = (pairKey: string): number => {
-  const roleId = APCA_CONFIG.pairRoles?.[pairKey];
-  const role = (APCA_CONFIG.roles ?? []).find((r) => r.id === roleId);
-  return role?.minLc ?? APCA_CONFIG.minLc ?? APCA_MIN_LC_BODY;
-};
+export const minLcForPair: (pairKey: string) => number = (pairKey: string): number =>
+  resolveMinLcForPair(APCA_CONFIG, pairKey);
 
 /** 按站点契约 + 角色表跑一遍 APCA，返回 WCAG 已放行但感知不达标的配对。 */
 export function summarizeThemeContrastApca(

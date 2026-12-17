@@ -1,4 +1,11 @@
 import { CJK_FONTS, SYSTEM_CJK_FONTS, cjkFallbackFor } from "@/lib/cjk-fonts";
+import {
+  SANS_GENERIC_FAMILIES,
+  SERIF_GENERIC_FAMILIES,
+  fontCategoryOfFamilies,
+  parseStack,
+  unquoteFamily,
+} from "@/utils/fonts/stack";
 
 /**
  * CJK 就绪判定：主题声明的字体栈里，有没有「对应类别」的中文回退。
@@ -13,18 +20,10 @@ import { CJK_FONTS, SYSTEM_CJK_FONTS, cjkFallbackFor } from "@/lib/cjk-fonts";
  * 类别不匹配（serif 栈里只写雅黑）同样算不通过，因为那会把宋体标题换成黑体。
  */
 
-const SERIF_GENERIC = new Set(["serif", "ui-serif"]);
-const SANS_GENERIC = new Set(["sans-serif", "ui-sans-serif", "system-ui"]);
-
 const SANS_FAMILIES = new Set<string>();
 const SERIF_FAMILIES = new Set<string>();
 
-const clean = (value: string) =>
-  value
-    .trim()
-    .replace(/^['"]|['"]$/g, "")
-    .trim()
-    .toLowerCase();
+const clean = (value: string) => unquoteFamily(value).toLowerCase();
 
 for (const font of [...CJK_FONTS, ...SYSTEM_CJK_FONTS]) {
   if (font.category === "sans-serif") SANS_FAMILIES.add(font.family.toLowerCase());
@@ -34,21 +33,15 @@ for (const font of [...CJK_FONTS, ...SYSTEM_CJK_FONTS]) {
 // 回退链里还有几个不在字体清单里的家族（例如 Hiragino Sans GB），一并认作合法回退。
 for (const family of cjkFallbackFor("sans-serif").split(",")) {
   const name = clean(family);
-  if (!SANS_GENERIC.has(name)) SANS_FAMILIES.add(name);
+  if (!SANS_GENERIC_FAMILIES.has(name)) SANS_FAMILIES.add(name);
 }
 for (const family of cjkFallbackFor("serif").split(",")) {
   const name = clean(family);
-  if (!SERIF_GENERIC.has(name)) SERIF_FAMILIES.add(name);
+  if (!SERIF_GENERIC_FAMILIES.has(name)) SERIF_FAMILIES.add(name);
 }
 
 function familiesOf(stack: string): string[] {
-  return stack.split(",").map(clean).filter(Boolean);
-}
-
-function genericOf(families: string[]): "sans" | "serif" | "other" {
-  if (families.some((family) => SERIF_GENERIC.has(family))) return "serif";
-  if (families.some((family) => SANS_GENERIC.has(family))) return "sans";
-  return "other";
+  return parseStack(stack).map((family) => family.toLowerCase());
 }
 
 type StylesLike =
@@ -64,8 +57,8 @@ function fontStackOf(styles: StylesLike, token: string): string | null {
 /** 单个字体栈是否已带同类中文回退（回填脚本用它决定「不用改」）。 */
 export function stackCjkOk(stack: string): boolean {
   const families = familiesOf(stack);
-  const generic = genericOf(families);
-  if (generic === "other") return false;
+  const generic = fontCategoryOfFamilies(families);
+  if (!generic) return false;
   const pool = generic === "sans" ? SANS_FAMILIES : SERIF_FAMILIES;
   return families.some((family) => pool.has(family));
 }
@@ -74,8 +67,8 @@ export function stackCjkOk(stack: string): boolean {
 function judgeStack(token: string, stack: string) {
   const families = familiesOf(stack);
   // 全衬线主题把 serif 栈放进 font-sans 是合法设计，只要它的中文回退也是衬线即可。
-  const generic = genericOf(families);
-  if (generic === "other") {
+  const generic = fontCategoryOfFamilies(families);
+  if (!generic) {
     return { ok: false, detail: token + " 没有 serif / sans-serif 通用族，判不了中文回退该用哪一类" };
   }
   const pool = generic === "sans" ? SANS_FAMILIES : SERIF_FAMILIES;

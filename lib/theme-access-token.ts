@@ -1,6 +1,7 @@
-import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 import { requireSigningSecret } from "@/lib/signing-secret";
+import { hashToken } from "@/lib/token-hash";
 
 /**
  * 私有主题的访问令牌：给「用户自己的 AI」一条短时只读链接，
@@ -104,12 +105,20 @@ export function generateDbToken(): { token: string; hash: string } {
   return { token, hash: hashToken(token) };
 }
 
-export function hashToken(token: string): string {
-  return createHash("sha256").update(token).digest("hex");
-}
+export { hashToken };
 
 export function looksLikeDbToken(token: string): boolean {
   return token.startsWith(DB_TOKEN_PREFIX);
+}
+
+/** 是否是 theme-access 的签名令牌（v1./v2. 开头）。 */
+export function looksLikeSignedToken(token: string): boolean {
+  return token.startsWith("v1.") || token.startsWith("v2.");
+}
+
+/** 是否属于 theme-access 体系（入库 PAT 或签名令牌）。 */
+export function looksLikeThemeAccessToken(token: string): boolean {
+  return looksLikeDbToken(token) || looksLikeSignedToken(token);
 }
 
 /**

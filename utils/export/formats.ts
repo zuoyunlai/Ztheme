@@ -3,6 +3,7 @@ import type { ThemeEditorState } from "@/types/editor";
 import { themeToDtcg } from "@/utils/dtcg-export";
 import { buildFlatTokenDocument } from "@/utils/export/flat-token";
 import { themeToAndroidColors, themeToIosColors } from "@/utils/platform-export";
+import { COLOR_TOKEN_KEYS } from "@/utils/token-kinds";
 import { generateThemeRegistryItemFromStyles } from "@/utils/registry/themes";
 import {
   generateLayoutCode,
@@ -57,42 +58,6 @@ export type ExportFormat = {
   available?: (request: ExportRequest) => boolean;
   render: (request: ExportRequest) => string;
 };
-
-/** 兼容形态只带这些颜色变量：都是 shadcn 语义色的标准名，扩展项一律不带。 */
-const COMPAT_COLOR_KEYS = [
-  "background",
-  "foreground",
-  "card",
-  "card-foreground",
-  "popover",
-  "popover-foreground",
-  "primary",
-  "primary-foreground",
-  "secondary",
-  "secondary-foreground",
-  "muted",
-  "muted-foreground",
-  "accent",
-  "accent-foreground",
-  "destructive",
-  "destructive-foreground",
-  "border",
-  "input",
-  "ring",
-  "chart-1",
-  "chart-2",
-  "chart-3",
-  "chart-4",
-  "chart-5",
-  "sidebar",
-  "sidebar-foreground",
-  "sidebar-primary",
-  "sidebar-primary-foreground",
-  "sidebar-accent",
-  "sidebar-accent-foreground",
-  "sidebar-border",
-  "sidebar-ring",
-] as const;
 
 const platformInput = (request: ExportRequest) => ({
   name: request.name,
@@ -150,7 +115,7 @@ export const EXPORT_FORMATS: ExportFormat[] = [
       };
       const pick = (set: Record<string, unknown>) => {
         const out: Record<string, string> = {};
-        for (const key of COMPAT_COLOR_KEYS) {
+        for (const key of COLOR_TOKEN_KEYS) {
           const value = set[key];
           if (typeof value === "string") out["--" + key] = value;
         }

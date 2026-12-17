@@ -69,6 +69,58 @@ const updateThemeSchema = z.object({
   styles: themeStylesSchema.optional(),
 });
 
+/**
+ * 创建主题的共享写入路径（普通创建与 fork 复制共用）。
+ *
+ * 事务内先对用户行加锁再校验配额，避免并发创建突破上限；
+ * 插入成功后记录 v1 首版。调用方负责完成名称/样式校验。
+ */
+export async function insertThemeForUser(input: {
+  userId: string;
+  name: string;
+  styles: ThemeStyles;
+}): Promise<ActionResult<typeof themeTable.$inferSelect>> {
+  const newThemeId = cuid();
+  const now = new Date();
+
+  const result = await db.transaction(
+    async (
+      tx
+    ): Promise<
+      | { quotaError: ActionResult<never> }
+      | { insertedTheme: typeof themeTable.$inferSelect }
+    > => {
+      const quotaError = await lockUserAndCheckThemeQuota(tx, input.userId);
+      if (quotaError) return { quotaError };
+
+      const [insertedTheme] = await tx
+        .insert(themeTable)
+        .values({
+          id: newThemeId,
+          userId: input.userId,
+          name: input.name,
+          styles: input.styles,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .returning();
+      if (!insertedTheme) throw new Error("主题写入失败：insert 未返回行");
+      return { insertedTheme };
+    }
+  );
+
+  if ("quotaError" in result) return result.quotaError;
+
+  // v1：创建即第一版，之后每次保存各记一版（保留最近 MAX_THEME_VERSIONS 版）
+  await recordThemeVersion(
+    result.insertedTheme.id,
+    result.insertedTheme.name,
+    result.insertedTheme.styles
+  );
+
+  return actionSuccess(result.insertedTheme);
+}
+
 export async function createThemeForUser(
   userId: string,
   formData: { name: string; styles: ThemeStyles }
@@ -91,45 +143,7 @@ export async function createThemeForUser(
   assertThemeValuesSafe(validation.data.styles);
 
   const { name, styles } = validation.data;
-  const newThemeId = cuid();
-  const now = new Date();
-
-  const result = await db.transaction(
-    async (
-      tx
-    ): Promise<
-      | { quotaError: ActionResult<never> }
-      | { insertedTheme: typeof themeTable.$inferSelect }
-    > => {
-      const quotaError = await lockUserAndCheckThemeQuota(tx, userId);
-      if (quotaError) return { quotaError };
-
-      const [insertedTheme] = await tx
-        .insert(themeTable)
-        .values({
-          id: newThemeId,
-          userId,
-          name,
-          styles,
-          createdAt: now,
-          updatedAt: now,
-        })
-        .returning();
-      if (!insertedTheme) throw new Error("主题写入失败：insert 未返回行");
-      return { insertedTheme };
-    }
-  );
-
-  if ("quotaError" in result) return result.quotaError;
-
-  // v1：创建即第一版，之后每次保存各记一版（保留最近 MAX_THEME_VERSIONS 版）
-  await recordThemeVersion(
-    result.insertedTheme.id,
-    result.insertedTheme.name,
-    result.insertedTheme.styles
-  );
-
-  return actionSuccess(result.insertedTheme);
+  return insertThemeForUser({ userId, name, styles: styles as ThemeStyles });
 }
 
 export async function updateThemeForUser(
@@ -204,20 +218,38 @@ export async function listThemesForUser(userId: string, limit: number, offset: n
   return { rows, total: Number(totalRow?.count ?? 0) };
 }
 
-/** 读路径：按归属取单条主题；不存在或不属于该用户都返回 null（不泄露存在性）。 */
-export async function getThemeForUser(userId: string, themeId: string) {
-  const [theme] = await db
-    .select({
-      id: themeTable.id,
-      name: themeTable.name,
-      styles: themeTable.styles,
-      createdAt: themeTable.createdAt,
-      updatedAt: themeTable.updatedAt,
-    })
+/** 归属查询：不存在或不属于该用户都返回 null（不泄露存在性）。 */
+export async function getOwnedTheme(userId: string, themeId: string) {
+  const [owned] = await db
+    .select()
     .from(themeTable)
     .where(and(eq(themeTable.id, themeId), eq(themeTable.userId, userId)))
     .limit(1);
-  return theme ?? null;
+  return owned ?? null;
+}
+
+/**
+ * 读路径：已发布到社区的主题（公开可读的唯一条件）。
+ *
+ * 未发布主题一律返回 null：/r/*、徽章、sitemap 这些公开面只认「已发布」，
+ * 这里就是它们的口径真源。
+ */
+export async function getPublishedTheme(themeId: string) {
+  const [published] = await db
+    .select({ theme: themeTable })
+    .from(themeTable)
+    .innerJoin(communityTheme, eq(communityTheme.themeId, themeTable.id))
+    .where(eq(themeTable.id, themeId))
+    .limit(1);
+  return published?.theme ?? null;
+}
+
+/** 读路径：按归属取单条主题；不存在或不属于该用户都返回 null（不泄露存在性）。 */
+export async function getThemeForUser(userId: string, themeId: string) {
+  const owned = await getOwnedTheme(userId, themeId);
+  if (!owned) return null;
+  const { id, name, styles, createdAt, updatedAt } = owned;
+  return { id, name, styles, createdAt, updatedAt };
 }
 
 /** 私有索引：用户自己的未发布主题（已发布主题走公开索引，不重复列出）。 */

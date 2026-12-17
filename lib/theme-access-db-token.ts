@@ -6,6 +6,7 @@ import {
   DEFAULT_DB_TOKEN_SCOPE,
   generateDbToken,
   hashToken,
+  looksLikeDbToken,
 } from "@/lib/theme-access-token";
 
 /**
@@ -74,7 +75,7 @@ export async function revokeDbToken(userId: string, id: string) {
 export async function verifyDbToken(
   token: string
 ): Promise<{ userId: string; scope: string } | null> {
-  if (!token.startsWith("zpat_")) return null;
+  if (!looksLikeDbToken(token)) return null;
 
   const [row] = await db
     .select({

@@ -11,6 +11,18 @@ import { join } from "node:path";
 
 export type SceneVisibility = "public" | "internal";
 
+export interface ScenePreviewConfig {
+  /** tab = 顶部标签栏；menu = 「更多预览」下拉菜单 */
+  placement: "tab" | "menu";
+  /** 窄屏（< md）是否隐藏标签 */
+  hideBelowMd?: boolean;
+  /** 内容容器是否加 @container（影响场景内部响应式断点） */
+  container?: boolean;
+  scrollClassName?: string;
+  frameClassName?: string;
+  showScrollbar?: boolean;
+}
+
 export interface SceneConfig {
   id: string;
   label: string;
@@ -24,6 +36,7 @@ export interface SceneConfig {
   weight?: number;
   visibility?: SceneVisibility;
   distribution?: "registry:block";
+  preview?: ScenePreviewConfig;
 }
 
 export interface ScenesConfig {
@@ -72,6 +85,7 @@ const KNOWN_FIELDS = new Set([
   "weight",
   "visibility",
   "distribution",
+  "preview",
 ]);
 const CJK_RE = /[\u4e00-\u9fa5]/g;
 const COLOR_LITERAL_RE = /#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(|\boklch\(|\bcolor-mix\(/;
@@ -129,6 +143,62 @@ function optionalStringArray(value: unknown, where: string): string[] | undefine
     throw new Error(`${where} 必须是字符串数组`);
   }
   return value as string[];
+}
+
+function parseScenePreview(value: unknown, where: string): ScenePreviewConfig {
+  if (value === undefined) {
+    return {
+      placement: "tab",
+      hideBelowMd: false,
+      container: false,
+      scrollClassName: "",
+      frameClassName: "",
+      showScrollbar: false,
+    };
+  }
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error(`${where} 必须是对象`);
+  }
+  const preview = value as Record<string, unknown>;
+  const known = new Set([
+    "placement",
+    "hideBelowMd",
+    "container",
+    "scrollClassName",
+    "frameClassName",
+    "showScrollbar",
+  ]);
+  for (const key of Object.keys(preview)) {
+    if (!known.has(key)) throw new Error(`${where} 未知字段 ${key}`);
+  }
+  const placement = preview.placement ?? "tab";
+  if (placement !== "tab" && placement !== "menu") {
+    throw new Error(`${where}.placement 只能是 tab / menu`);
+  }
+  // 输出时补齐默认值：生成文件里每个场景的 preview 形状一致，客户端无需可选链
+  const result: ScenePreviewConfig = {
+    placement,
+    hideBelowMd: false,
+    container: false,
+    scrollClassName: "",
+    frameClassName: "",
+    showScrollbar: false,
+  };
+  for (const key of ["hideBelowMd", "container", "showScrollbar"] as const) {
+    if (preview[key] === undefined) continue;
+    if (typeof preview[key] !== "boolean") {
+      throw new Error(`${where}.${key} 必须是布尔值`);
+    }
+    result[key] = preview[key] as boolean;
+  }
+  for (const key of ["scrollClassName", "frameClassName"] as const) {
+    if (preview[key] === undefined) continue;
+    if (typeof preview[key] !== "string") {
+      throw new Error(`${where}.${key} 必须是字符串`);
+    }
+    result[key] = preview[key] as string;
+  }
+  return result;
 }
 
 export function parseScenesConfig(raw: unknown): { config: ScenesConfig; warnings: string[] } {
@@ -212,6 +282,7 @@ export function parseScenesConfig(raw: unknown): { config: ScenesConfig; warning
       weight: (scene.weight as number | undefined) ?? 3,
       visibility: (scene.visibility as SceneVisibility | undefined) ?? "public",
       distribution: scene.distribution as SceneConfig["distribution"],
+      preview: parseScenePreview(scene.preview, `${where}.preview`),
     } satisfies SceneConfig;
   });
 

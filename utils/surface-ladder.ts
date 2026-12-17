@@ -1,3 +1,5 @@
+import { toOklab } from "./color-core.mjs";
+
 /**
  * 面层关系判定（地表契约）。
  *
@@ -105,46 +107,16 @@ export type ThemeSurfaceReport = {
 type StylesLike = { light?: Record<string, unknown>; dark?: Record<string, unknown> };
 type PresetsLike = Record<string, { styles?: StylesLike }>;
 
-const HEX = /^#([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
-const OKLCH = /^oklch\(\s*([\d.]+)(%?)\s+/i;
-
 /**
- * 取一个 CSS 颜色令牌的 oklab L（0..1）。认 hex 与 oklch 两种写法——
- * 42 套预设里就有一套的面层写成 `oklch(0.99 0 0)`，只认 hex 会把它悄悄漏掉。
- * 别的写法返回 null，由调用方记一条 unparsable，不假装判定过。
+ * 取一个 CSS 颜色令牌的 oklab L（0..1）。
+ *
+ * 解析统一走 color-core 的 toOklab：hex / oklch / rgb / hsl 等写法都与
+ * 对比度检查同一口径，半透明与无法解析的表达式返回 null，由调用方记一条
+ * unparsable，不假装判定过。
  */
 export function oklabLightness(value: unknown): number | null {
-  if (typeof value !== "string") return null;
-  const raw = value.trim();
-
-  const oklch = raw.match(OKLCH);
-  if (oklch) {
-    const rawL = oklch[1];
-    if (!rawL) return null;
-    const l = parseFloat(rawL);
-    if (!Number.isFinite(l)) return null;
-    return oklch[2] === "%" ? l / 100 : l;
-  }
-
-  if (!HEX.test(raw)) return null;
-  const hex = raw.slice(1);
-  const full =
-    hex.length <= 4
-      ? hex
-          .split("")
-          .map((c) => c + c)
-          .join("")
-      : hex;
-  const n = parseInt(full.slice(0, 6), 16);
-  const chan = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
-    const c = v / 255;
-    return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
-  }) as [number, number, number];
-  const [r, g, b] = chan;
-  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
-  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
-  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
-  return 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
+  const lab = toOklab(value);
+  return lab ? lab.l : null;
 }
 
 const fmt = (n: number) => (n >= 0 ? "+" : "") + n.toFixed(3);

@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
 
+import { badgeStateOfReport } from "@/utils/theme-verified";
+
 /**
  * verified.json 的单一构造器与指纹。
  *
@@ -56,14 +58,6 @@ export type VerifiedDoc = {
   fingerprint?: string;
 };
 
-export function badgeStateOfVerification(report: VerificationLike): VerifiedDoc["badgeState"] {
-  if (report.ok) return "verified";
-  const failureCount =
-    report.contrast.fails.length + report.rules.failed.length + (report.cjk.ok ? 0 : 1);
-  if (failureCount > 0) return "failing";
-  return report.contrast.unknown.length > 0 ? "unverified" : "failing";
-}
-
 export function buildVerifiedDoc(input: {
   slug: string;
   generatedAt: string;
@@ -83,7 +77,7 @@ export function buildVerifiedDoc(input: {
       apcaVersion: String(checks.apca?.version ?? "unknown"),
     },
     ok: report.ok,
-    badgeState: badgeStateOfVerification(report),
+    badgeState: badgeStateOfReport(report),
     contrast: {
       ok: report.contrast.ok,
       fails: report.contrast.fails,

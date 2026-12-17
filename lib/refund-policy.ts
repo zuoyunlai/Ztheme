@@ -23,6 +23,11 @@ export const FULL_REFUND_GRACE_DAYS = 3;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** 订单已用天数（含当天）：当天算 1 天，付款后立刻申请退款也是用了 1 天。 */
+export function usedDaysOf(paidAt: Date, now: Date = new Date()): number {
+  return Math.max(1, Math.floor((now.getTime() - paidAt.getTime()) / DAY_MS) + 1);
+}
+
 export interface RefundQuote {
   /** 是否可退 */
   eligible: boolean;
@@ -52,9 +57,7 @@ export function quoteRefund(input: {
   const paidCents = Math.max(0, Math.floor(input.paidCents));
   const totalDays = Math.max(1, Math.floor(input.totalDays));
 
-  const elapsedMs = now.getTime() - input.paidAt.getTime();
-  // 当天算 1 天：付款后立刻申请退款，也是「用了 1 天」
-  const usedDays = Math.max(1, Math.floor(elapsedMs / DAY_MS) + 1);
+  const usedDays = usedDaysOf(input.paidAt, now);
 
   if (usedDays > REFUND_WINDOW_DAYS) {
     return {

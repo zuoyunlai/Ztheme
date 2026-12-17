@@ -1,6 +1,9 @@
 import presetChecksJson from "@/data/preset-checks.json";
 import curatedRulesJson from "@/data/preset-rules.json";
 
+import { toOklch } from "./color-core.mjs";
+import { fontCategoryOf } from "./fonts/stack";
+
 /**
  * 预设的「用法规则」。
  *
@@ -98,49 +101,18 @@ export const CONTRAST_UI_MIN =
 
 type StylesLike = { light?: Record<string, unknown>; dark?: Record<string, unknown> } | undefined;
 
-const numberFromRem = (value: unknown): number | null => {
+export const numberFromRem = (value: unknown): number | null => {
   if (typeof value !== "string") return null;
   const m = value.trim().match(/^([\d.]+)\s*rem$/);
   const raw = m?.[1];
   return raw ? parseFloat(raw) : null;
 };
 
-/** oklch 的 L 分量（0..1），拿不到返回 null。只用于判断底色明暗。 */
-const lightnessOf = (value: unknown): number | null => {
-  if (typeof value !== "string") return null;
-  const ok = value.match(/^oklch\(\s*([\d.]+)(%)?/i);
-  if (ok) {
-    const raw = ok[1];
-    if (!raw) return null;
-    return ok[2] ? parseFloat(raw) / 100 : parseFloat(raw);
-  }
-  const hex = value.match(/^#([0-9a-f]{6})$/i);
-  if (hex) {
-    const hexBody = hex[1];
-    if (!hexBody) return null;
-    const n = parseInt(hexBody, 16);
-    return (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
-  }
-  return null;
-};
-
-const SERIF_GENERIC = new Set(["serif", "ui-serif"]);
-const SANS_GENERIC = new Set(["sans-serif", "ui-sans-serif", "system-ui"]);
-
 /**
- * 字体栈声明的是无衬线还是衬线，按**通用族**判（与 CJK 判定同一口径）。
- * 不看令牌名：全衬线主题把 serif 栈放进 font-sans 是合法设计。
+ * 底色明度（OKLCH L，0..1），拿不到返回 null。
+ * 解析统一走颜色核心：hex / oklch / rgb / hsl 与对比度检查同一口径。
  */
-function fontCategoryOf(stack: unknown): "sans" | "serif" | null {
-  if (typeof stack !== "string" || !stack.trim()) return null;
-  const families = stack
-    .split(",")
-    .map((family) => family.trim().replace(/^['"]|['"]$/g, "").toLowerCase())
-    .filter(Boolean);
-  if (families.some((family) => SERIF_GENERIC.has(family))) return "serif";
-  if (families.some((family) => SANS_GENERIC.has(family))) return "sans";
-  return null;
-}
+const lightnessOf = (value: unknown): number | null => toOklch(value)?.l ?? null;
 
 /** 圆角数值 → 三个档位。check:rules 与 deriveRules 共用同一套阈值。 */
 export function radiusTiers(radiusRem: number) {
@@ -231,6 +203,25 @@ export type RuleAssertion =
   | { kind: "dark-surface"; expect: "dark" | "neutral" }
   | { kind: "light-surface"; expect: "white-ish" | "tinted" }
   | { kind: "font-category"; token: "font-sans" | "font-serif"; expect: "sans" | "serif" };
+
+export type AssertionKindSpec = {
+  token?: readonly string[];
+  expect: readonly string[];
+};
+
+/** 人工规则里 assertions 的白名单（check:rules 与断言派生共用一份）。 */
+export const ASSERTION_KINDS: Record<RuleAssertion["kind"], AssertionKindSpec> = {
+  "radius-tier": { token: ["control", "card", "modal"], expect: ["sm", "md", "lg", "xl"] },
+  tracking: { expect: ["tight", "normal", "wide"] },
+  "dark-surface": { expect: ["dark", "neutral"] },
+  "light-surface": { expect: ["white-ish", "tinted"] },
+  "font-category": { token: ["font-sans", "font-serif"], expect: ["sans", "serif"] },
+};
+
+export function assertionKindSpec(kind: unknown): AssertionKindSpec | null {
+  if (typeof kind !== "string" || !(kind in ASSERTION_KINDS)) return null;
+  return ASSERTION_KINDS[kind as RuleAssertion["kind"]] ?? null;
+}
 
 export type RuleAssertionResult = {
   kind: RuleAssertion["kind"];

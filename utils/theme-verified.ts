@@ -12,6 +12,8 @@ import {
   assertionsFor,
   evaluateAssertions,
   getPresetRules,
+  type PresetRuleEntry,
+  type RuleAssertion,
   type RuleAssertionResult,
 } from "@/utils/preset-rules";
 
@@ -89,24 +91,80 @@ export function composeVerification({
   };
 }
 
-export function verifyTheme(slug: string, label: string, styles: StylesLike): VerificationReport {
-  const { rules } = getPresetRules(slug, label, styles);
+export type BadgeState = "verified" | "unverified" | "failing";
+
+type BadgeReportLike = {
+  ok: boolean;
+  contrast: { fails: string[]; unknown: string[] };
+  rules: { failed: string[] };
+  cjk: { ok: boolean };
+};
+
+/** 已知失败数：对比度 + 规则断言 + CJK。有已知失败时不能被 unknown 降级成「未验证」。 */
+export function failureCountOf(report: BadgeReportLike): number {
+  return (
+    report.contrast.fails.length +
+    report.rules.failed.length +
+    (report.cjk.ok ? 0 : 1)
+  );
+}
+
+/** 三态徽章的唯一判定：verified → 无已知失败但有 unknown → failing。 */
+export function badgeStateOf(verified: boolean, unknownCount: number, failureCount = 0): BadgeState {
+  if (verified) return "verified";
+  if (failureCount > 0) return "failing";
+  return unknownCount > 0 ? "unverified" : "failing";
+}
+
+export function badgeStateOfReport(report: BadgeReportLike): BadgeState {
+  return badgeStateOf(report.ok, report.contrast.unknown.length, failureCountOf(report));
+}
+
+export type ThemeEvaluation = {
+  rules: PresetRuleEntry;
+  /** 规则来源：人工规则命中为 curated，否则 derived */
+  source: "curated" | "derived";
+  assertions: RuleAssertion[];
+  results: RuleAssertionResult[];
+  detailed: ReturnType<typeof evaluateThemeContrastDetailed>;
+  deviations: DeviationOutcome;
+  cjk: VerificationReport["cjk"];
+  basis: "curated" | "derived";
+  verification: VerificationReport;
+};
+
+/**
+ * 主题判定的一次完整求值。
+ *
+ * verifyTheme / assembleAudit / /r/themes/<id>/rules 都从这里取结果，
+ * 避免同一次请求里重复跑断言、对比度与 CJK。
+ */
+export function evaluateTheme(slug: string, label: string, styles: StylesLike): ThemeEvaluation {
+  const { rules, source } = getPresetRules(slug, label, styles);
   const assertions = rules.assertions ?? assertionsFor(rules, styles);
   const results = evaluateAssertions(assertions, styles);
 
   const pairs = PRESET_CHECKS.pairs as ContrastPair[];
   const detailed = evaluateThemeContrastDetailed(styles, pairs, PRESET_CHECKS.boundary);
   const deviations = applyDeviations(slug, detailed.items);
+  const cjk = analyzeCjk(styles);
+  const basis: "curated" | "derived" = rules.assertions?.length ? "curated" : "derived";
 
-  return composeVerification({
+  const verification = composeVerification({
     contrast: {
       ...detailed.report,
       fails: deviations.effectiveFails,
       judged: judgedFromContrastItems(detailed.items),
     },
     results,
-    cjk: analyzeCjk(styles),
-    basis: rules.assertions?.length ? "curated" : "derived",
+    cjk,
+    basis,
     deviations,
   });
+
+  return { rules, source, assertions, results, detailed, deviations, cjk, basis, verification };
+}
+
+export function verifyTheme(slug: string, label: string, styles: StylesLike): VerificationReport {
+  return evaluateTheme(slug, label, styles).verification;
 }

@@ -2,10 +2,69 @@
 // 部署到正式域名时设 NEXT_PUBLIC_SITE_URL（或 BASE_URL），不要改这个文件。
 export const SITE_NAME = "Ztheme";
 
-export const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
-  process.env.BASE_URL?.trim() ||
-  "http://localhost:3001";
+const LOCAL_SITE_URL = "http://localhost:3001";
+
+type SiteEnv = Record<string, string | undefined>;
+
+/** 对外站点地址解析顺序：NEXT_PUBLIC_SITE_URL → BASE_URL → 本机默认。 */
+export function resolveSiteUrl(env: SiteEnv = process.env): string {
+  return env.NEXT_PUBLIC_SITE_URL?.trim() || env.BASE_URL?.trim() || LOCAL_SITE_URL;
+}
+
+/** better-auth 的 baseURL：BETTER_AUTH_URL 优先，其余与站点地址同一套解析。 */
+export function resolveAuthBaseUrl(env: SiteEnv = process.env): string {
+  return env.BETTER_AUTH_URL?.trim() || resolveSiteUrl(env);
+}
+
+/** 把配置值规范成 origin；不是合法 URL 时返回 null。 */
+function toOrigin(value: string | undefined): string | null {
+  const trimmed = value?.trim();
+  if (!trimmed) return null;
+  try {
+    return new URL(trimmed).origin;
+  } catch {
+    return null;
+  }
+}
+
+// 开发期把本机常见入口都放行，避免换端口/换 localhost 与 127.0.0.1 就登录失败。
+const DEV_ORIGINS = [
+  "http://localhost:3000",
+  "http://localhost:3001",
+  "http://127.0.0.1:3000",
+  "http://127.0.0.1:3001",
+  "http://[::1]:3000",
+  "http://[::1]:3001",
+];
+
+/**
+ * 受信任的站点 origin 集合。
+ *
+ * better-auth 的 trustedOrigins、OAuth 同意 POST、theme-access 签发共用这一份，
+ * 避免只配 NEXT_PUBLIC_SITE_URL 或追加 AUTH_TRUSTED_ORIGINS 时各处判定分叉。
+ * AUTH_TRUSTED_ORIGINS 用逗号分隔，例如
+ * AUTH_TRUSTED_ORIGINS="https://ztheme.example.com,https://www.ztheme.example.com"。
+ */
+export function resolveTrustedOrigins(env: SiteEnv = process.env): string[] {
+  const origins = new Set<string>();
+  const add = (value: string | undefined) => {
+    const origin = toOrigin(value);
+    if (origin) origins.add(origin);
+  };
+
+  add(resolveSiteUrl(env));
+  add(env.BETTER_AUTH_URL);
+
+  if (env.NODE_ENV !== "production") {
+    for (const origin of DEV_ORIGINS) origins.add(origin);
+  }
+
+  for (const value of (env.AUTH_TRUSTED_ORIGINS ?? "").split(",")) add(value);
+
+  return [...origins];
+}
+
+export const SITE_URL = resolveSiteUrl();
 
 export const SITE_REPO = "https://github.com/zuoyunlai/Ztheme";
 

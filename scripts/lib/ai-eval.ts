@@ -13,7 +13,10 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { toOklch } from "../../utils/color-core.mjs";
 import { contrastRatio } from "../../utils/contrast-check";
+
+export { toOklch };
 
 export type Styles = { light?: Record<string, unknown>; dark?: Record<string, unknown> };
 export type RadiusTier = "sharp" | "soft" | "round";
@@ -48,44 +51,7 @@ const REQUIRED_PAIRS: [string, string][] = [
 
 const norm = (v: unknown) => String(v ?? "").trim().toLowerCase();
 
-/** hex 或 oklch() 转 oklch。解析不了返回 null（不猜）。 */
-export function toOklch(value: unknown): { l: number; c: number; h: number } | null {
-  const raw = norm(value);
-  const ok = raw.match(/^oklch\(\s*([\d.]+)%?\s+([\d.]+)\s+([\d.]+)/);
-  if (ok) {
-    const rawL = ok[1];
-    const rawC = ok[2];
-    const rawH = ok[3];
-    if (!rawL || !rawC || !rawH) return null;
-    const l = rawL.endsWith("%") || parseFloat(rawL) > 1 ? parseFloat(rawL) / 100 : parseFloat(rawL);
-    return { l, c: parseFloat(rawC), h: parseFloat(rawH) % 360 };
-  }
-  const hex = raw.match(/^#([0-9a-f]{6})$/);
-  if (!hex) return null;
-  const hexBody = hex[1];
-  if (!hexBody) return null;
-  const n = parseInt(hexBody, 16);
-  const srgb = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => v / 255);
-  const lin = srgb.map((v) => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4))) as [
-    number,
-    number,
-    number,
-  ];
-  const [r, g, b] = lin;
-  const L = 0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b;
-  const M = 0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b;
-  const S = 0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b;
-  const l_ = Math.cbrt(L);
-  const m_ = Math.cbrt(M);
-  const s_ = Math.cbrt(S);
-  const okL = 0.2104542553 * l_ + 0.793617785 * m_ - 0.0040720468 * s_;
-  const okA = 1.9779984951 * l_ - 2.428592205 * m_ + 0.4505937099 * s_;
-  const okB = 0.0259040371 * l_ + 0.7827717662 * m_ - 0.808675766 * s_;
-  const c = Math.sqrt(okA * okA + okB * okB);
-  let h = (Math.atan2(okB, okA) * 180) / Math.PI;
-  if (h < 0) h += 360;
-  return { l: okL, c, h };
-}
+
 
 export const tierOf = (rem: number): "sharp" | "soft" | "round" =>
   rem <= 0.35 ? "sharp" : rem <= 0.5 ? "soft" : "round";

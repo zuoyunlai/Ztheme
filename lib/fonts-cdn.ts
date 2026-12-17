@@ -37,8 +37,27 @@ export function isLocallyHosted(family: string): boolean {
   return LOCAL_FAMILIES.has(family.trim().toLowerCase());
 }
 
-export function buildFontCssUrl(family: string, weights: string[] = ["400"]): string {
+/** 纯函数版 CSS URL 构造（可序列化给首屏内联脚本，origin 由调用方传入）。 */
+export function fontCssUrl(origin: string, family: string, weights: readonly string[]): string {
   const encodedFamily = encodeURIComponent(family);
   const weightsParam = weights.join(";");
-  return `${FONT_CSS_ORIGIN}/css2?family=${encodedFamily}:wght@${weightsParam}&display=swap`;
+  return `${origin}/css2?family=${encodedFamily}:wght@${weightsParam}&display=swap`;
+}
+
+export function buildFontCssUrl(family: string, weights: string[] = ["400"]): string {
+  return fontCssUrl(FONT_CSS_ORIGIN, family, weights);
+}
+
+/** 单文件 @font-face CSS（客户端注册表与首屏内联脚本共用同一模板）。 */
+export function fontFaceCss(
+  family: string,
+  face: { url: string; weight?: string; style?: string }
+): string {
+  return (
+    `@font-face{font-family:"${family}";` +
+    `src:url("${face.url}") format("woff2");` +
+    `font-weight:${face.weight ?? "400"};` +
+    `font-style:${face.style ?? "normal"};` +
+    `font-display:swap;}`
+  );
 }

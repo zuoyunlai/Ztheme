@@ -27,26 +27,47 @@ import { isGenericFamily } from "./stack";
 /** 统一请求的字重集合：并集，且 Google 对不存在的字重会静默去掉（实测 200）。 */
 export const CANONICAL_WEIGHTS = ["400", "500", "600", "700"] as const;
 
+/** 内联脚本与客户端共用的注入去重键前缀。 */
+export const FONT_HREF_PREFIXES = {
+  google: "google:",
+  cjk: "cjk:",
+  face: "face:",
+} as const;
+
 /**
  * 平台自带、本仓不投递的家族。
  * 只列预设/选择器里真实出现过的；它们若是 Google 上没有的（Georgia、Courier New 等），
  * 以前会被当成"要下载的 Google 字体"打一条必然 400 的请求。
  */
 export const SYSTEM_FAMILY_NAMES = [
+  "-apple-system",
   "Arial",
+  "BlinkMacSystemFont",
   "Cambria",
   "Courier New",
   "Georgia",
   "Helvetica",
+  "Helvetica Neue",
   "Menlo",
   "Monaco",
   "SFMono-Regular",
+  "Segoe UI",
   "Times",
   "Times New Roman",
   "Verdana",
 ] as const;
 
 const SYSTEM_FAMILY_SET = new Set(SYSTEM_FAMILY_NAMES.map((name) => name.toLowerCase()));
+
+/** 平台自带/无需投递的家族（含 generic 关键字与系统 CJK 字体）。 */
+export function isSystemFontFamily(family: string): boolean {
+  const name = typeof family === "string" ? family.trim().toLowerCase() : "";
+  if (!name) return false;
+  if (isGenericFamily(name)) return true;
+  const cjk = getCjkFont(name);
+  if (cjk?.system) return true;
+  return SYSTEM_FAMILY_SET.has(name);
+}
 
 export type FontPlan =
   /** 不需要投递：平台自带字体或 generic 关键字。 */

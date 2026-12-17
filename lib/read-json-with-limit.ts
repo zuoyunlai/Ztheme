@@ -1,3 +1,5 @@
+import { ValidationError } from "@/types/errors";
+
 export class RequestBodyTooLargeError extends Error {
   constructor(maxBytes: number) {
     super(`请求体超过 ${maxBytes} 字节上限`);
@@ -65,5 +67,28 @@ export async function readJsonWithLimit(req: BodyRequest, maxBytes: number): Pro
     return JSON.parse(text);
   } catch {
     throw new RequestBodyInvalidJsonError();
+  }
+}
+
+/**
+ * 读取 JSON 请求体，并把解析错误统一映射成 ValidationError。
+ *
+ * 路由只需要处理业务校验，不用每个都抄一遍「超限 / 非法 JSON」的 try/catch。
+ */
+export async function readJsonBody(
+  req: BodyRequest,
+  maxBytes: number,
+  options: { tooLargeMessage?: string; invalidJsonMessage?: string } = {}
+): Promise<unknown> {
+  try {
+    return await readJsonWithLimit(req, maxBytes);
+  } catch (error) {
+    if (error instanceof RequestBodyTooLargeError) {
+      throw new ValidationError(options.tooLargeMessage ?? "请求体过大");
+    }
+    if (error instanceof RequestBodyInvalidJsonError) {
+      throw new ValidationError(options.invalidJsonMessage ?? "请求体不是合法 JSON");
+    }
+    throw error;
   }
 }

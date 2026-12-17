@@ -31,10 +31,34 @@ export const UI_KEYWORDS = new Set([
   "emoji",
   "math",
   "fangsong",
+  "-apple-system",
+  "blinkmacsystemfont",
 ]);
 
 /** 不是“具体家族名”的全部关键字：抽象族 + UI 关键字。 */
 export const GENERIC_FAMILIES = new Set([...ABSTRACT_FAMILIES, ...UI_KEYWORDS]);
+
+/** 通用族关键字数组（可序列化给首屏内联脚本）。 */
+export const GENERIC_FAMILY_LIST: readonly string[] = Object.freeze([...GENERIC_FAMILIES]);
+
+/**
+ * 栈里第一个具体家族名；可序列化（不依赖模块内常量）给内联脚本使用。
+ * @param value font-family 字符串
+ * @param genericFamilies 通用族关键字列表（小写）
+ */
+export function firstConcreteFamilyIn(
+  value: unknown,
+  genericFamilies: readonly string[]
+): string | null {
+  if (typeof value !== "string" || !value.trim()) return null;
+  const parts = value.split(",");
+  for (const part of parts) {
+    const family = part.trim().replace(/^['"]|['"]$/g, "").trim();
+    if (!family) continue;
+    if (!genericFamilies.includes(family.toLowerCase())) return family;
+  }
+  return null;
+}
 
 /** 去掉包裹的引号与首尾空白。 */
 export function unquoteFamily(family: string): string {
@@ -50,6 +74,56 @@ export function parseStack(value: unknown): string[] {
     .filter(Boolean);
 }
 
+/** 判定衬线/无衬线时认的通用族（`monospace` 等其它抽象族不参与分类）。 */
+export const SERIF_GENERIC_FAMILIES: ReadonlySet<string> = new Set(["serif", "ui-serif"]);
+export const SANS_GENERIC_FAMILIES: ReadonlySet<string> = new Set([
+  "sans-serif",
+  "ui-sans-serif",
+  "system-ui",
+]);
+
+/**
+ * 系统默认衬线：直接用它等于「没在衬线上做选择」。
+ *
+ * 与 SERIF_GENERIC_FAMILIES 的区别：后者是 CSS 层面的抽象族（UA 决定具体家族），
+ * 这里是有名字但毫无辨识度的默认字体。判定主题「是否真的选了衬线」时，
+ * 两者都要排除。
+ */
+export const DEFAULT_SERIF_FAMILIES: ReadonlySet<string> = new Set(["times new roman"]);
+
+/**
+ * 判定「是否真的选了衬线」时，一律视为「没选」的家族名。
+ *
+ * 覆盖三类：CSS 抽象族（UA 决定具体家族）、UI 关键字（指向平台字体）、
+ * 系统默认衬线（有名字但无辨识度）。
+ */
+const NON_SERIF_CHOICE_FAMILIES: ReadonlySet<string> = new Set([
+  ...SERIF_GENERIC_FAMILIES,
+  ...SANS_GENERIC_FAMILIES,
+  "monospace",
+  ...DEFAULT_SERIF_FAMILIES,
+]);
+
+export type FontCategory = "sans" | "serif";
+
+/**
+ * 按字体栈自身声明的通用族判定衬线/无衬线。
+ * 不看令牌名：全衬线主题把 serif 栈放进 font-sans 是合法设计。
+ * 返回 null 表示没有可辨认的 sans/serif 通用族（例如只有具体家族或 monospace）。
+ */
+export function fontCategoryOfFamilies(families: readonly string[]): FontCategory | null {
+  const lower = families.map((family) => unquoteFamily(family).toLowerCase());
+  if (lower.some((family) => SERIF_GENERIC_FAMILIES.has(family))) return "serif";
+  if (lower.some((family) => SANS_GENERIC_FAMILIES.has(family))) return "sans";
+  return null;
+}
+
+/** 单个字体栈字符串的衬线/无衬线分类；判不出返回 null。 */
+export function fontCategoryOf(stack: unknown): FontCategory | null {
+  if (typeof stack !== "string" || !stack.trim()) return null;
+  return fontCategoryOfFamilies(parseStack(stack));
+}
+
 /** 栈里第一个家族名（可能本身就是抽象族）。 */
 export function firstFamily(value: unknown): string | null {
   return parseStack(value)[0] ?? null;
@@ -57,7 +131,7 @@ export function firstFamily(value: unknown): string | null {
 
 /** 栈里第一个**具体**家族名；全是关键字时返回 null。 */
 export function firstConcreteFamily(value: unknown): string | null {
-  return parseStack(value).find((family) => !isGenericFamily(family)) ?? null;
+  return firstConcreteFamilyIn(value, GENERIC_FAMILY_LIST);
 }
 
 /** 该项是否不是具体家族名（抽象族或 UI 关键字）。 */
@@ -68,6 +142,36 @@ export function isGenericFamily(family: string): boolean {
 /** 该项是否是抽象族（`serif` 等；UI 关键字不算）。 */
 export function isAbstractFamily(family: string): boolean {
   return ABSTRACT_FAMILIES.has(unquoteFamily(family).toLowerCase());
+}
+
+/**
+ * 字体栈里是否出现「等宽 / 代码类」关键字。
+ *
+ * 检索打分、预设标签派生、回归用例三处都要判断「这套是不是等宽风格」，
+ * 判定口径必须一致：一个按整栈匹配、一个按首项匹配，会让同一套预设
+ * 时而带「等宽字」标签、时而在检索里被当成非等宽。
+ *
+ * 这是**关键字启发式**，不是字体元数据查询：等宽字大多自带
+ * mono / courier / code 词根，个别漏网的（如 Oxanium）由调用方另行处理。
+ */
+export function containsMonoKeyword(value: unknown): boolean {
+  return typeof value === "string" && /mono|courier|code/i.test(value);
+}
+
+/**
+ * 栈首是否「真的选了衬线」。
+ *
+ * 判据看**首项**（实际生效的那个家族）：它既不能是抽象族/UI 关键字，
+ * 也不能是系统默认衬线（Times New Roman 有名字但没辨识度）。
+ *
+ * 为什么看首项而不是「首个具体家族」：首项才决定渲染结果。
+ * `ui-serif, Georgia, …` 实际落地的是 ui-serif，按具体家族判会把
+ * 「系统默认衬线」误当成「精选衬线」。
+ */
+export function leadsWithRealSerif(stack: unknown): boolean {
+  const leading = firstFamily(stack);
+  if (!leading) return false;
+  return !NON_SERIF_CHOICE_FAMILIES.has(leading.toLowerCase());
 }
 
 /** 含空白/逗号的家族名加引号，其余原样；输出与调用方既有格式一致。 */

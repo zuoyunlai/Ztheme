@@ -1,12 +1,14 @@
 import type { ThemeStyles } from "@/types/theme";
-import { presetDisplayName } from "@/utils/preset-names";
-import { defaultPresets } from "@/utils/theme-presets";
+import { resolveBuiltInPreset } from "@/utils/theme-preset-defaults";
 
 import { normalizeThemeId } from "./theme-path";
 
 export interface PresetThemeView {
   id: string;
+  /** 展示名（中文主名优先，回落英文 label / slug）。 */
   name: string;
+  /** 英文原名（缺失回落 slug），供需要英文标识的字段使用。 */
+  label: string;
   styles: ThemeStyles;
 }
 
@@ -16,11 +18,12 @@ export interface PresetThemeView {
  */
 export function resolvePresetTheme(rawId: string): PresetThemeView | null {
   const slug = normalizeThemeId(rawId);
-  const preset = defaultPresets[slug];
+  const preset = resolveBuiltInPreset(slug);
   if (!preset) return null;
   return {
     id: slug,
-    name: presetDisplayName(slug, preset.label),
-    styles: preset.styles as ThemeStyles,
+    name: preset.displayName,
+    label: preset.label,
+    styles: preset.rawStyles,
   };
 }

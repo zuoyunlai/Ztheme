@@ -1,24 +1,22 @@
 import { ThemeStyles, ThemeStyleProps } from "@/types/theme";
 import { colorFormatter } from "@/utils/color-converter";
 import { getShadowMap } from "@/utils/shadows";
-import { defaultLightThemeStyles, defaultDarkThemeStyles } from "@/config/theme";
-import { SYSTEM_FONTS } from "@/utils/fonts";
+import { extractFontFamily } from "@/utils/fonts";
+import { firstFamily } from "@/utils/fonts/stack";
 import { brandCssBlocks } from "@/utils/brand-css";
 import { sanitizeStylesForExport } from "@/utils/theme-value-guard";
+import { mergeStylesWithDefaults } from "@/utils/theme-styles";
+import {
+  FONT_TOKEN_KEYS,
+  colorThemeInlineLines,
+  colorVariableLines,
+} from "@/utils/token-kinds";
 
 type FontConfig = {
   family: string;
   variable: string;
   variableName: string;
 };
-
-function extractFontFamily(fontFamilyValue: string): string | null {
-  if (!fontFamilyValue) return null;
-  const firstFont = fontFamilyValue.split(",")[0]?.trim() ?? "";
-  const cleanFont = firstFont.replace(/['"]/g, "");
-  if (SYSTEM_FONTS.includes(cleanFont.toLowerCase())) return null;
-  return cleanFont;
-}
 
 function toVariableName(fontFamily: string): string {
   // "Plus Jakarta Sans" -> "plusJakartaSans"
@@ -37,9 +35,7 @@ function extractGoogleFonts(themeStyles: ThemeStyles): FontConfig[] {
   const fonts: FontConfig[] = [];
   const seen = new Set<string>();
 
-  const fontKeys: (keyof ThemeStyleProps)[] = ["font-sans", "font-serif", "font-mono"];
-
-  for (const key of fontKeys) {
+  for (const key of FONT_TOKEN_KEYS) {
     const fontValue = themeStyles.light[key] || themeStyles.dark[key];
     if (!fontValue) continue;
 
@@ -61,53 +57,26 @@ function formatColor(color: string): string {
   return colorFormatter(color, "oklch");
 }
 
-function generateColorVariables(styles: ThemeStyleProps): string {
-  return `  --background: ${formatColor(styles.background)};
-  --foreground: ${formatColor(styles.foreground)};
-  --card: ${formatColor(styles.card)};
-  --card-foreground: ${formatColor(styles["card-foreground"])};
-  --popover: ${formatColor(styles.popover)};
-  --popover-foreground: ${formatColor(styles["popover-foreground"])};
-  --primary: ${formatColor(styles.primary)};
-  --primary-foreground: ${formatColor(styles["primary-foreground"])};
-  --secondary: ${formatColor(styles.secondary)};
-  --secondary-foreground: ${formatColor(styles["secondary-foreground"])};
-  --muted: ${formatColor(styles.muted)};
-  --muted-foreground: ${formatColor(styles["muted-foreground"])};
-  --accent: ${formatColor(styles.accent)};
-  --accent-foreground: ${formatColor(styles["accent-foreground"])};
-  --destructive: ${formatColor(styles.destructive)};
-  --destructive-foreground: ${formatColor(styles["destructive-foreground"])};
-  --border: ${formatColor(styles.border)};
-  --input: ${formatColor(styles.input)};
-  --ring: ${formatColor(styles.ring)};
-  --chart-1: ${formatColor(styles["chart-1"])};
-  --chart-2: ${formatColor(styles["chart-2"])};
-  --chart-3: ${formatColor(styles["chart-3"])};
-  --chart-4: ${formatColor(styles["chart-4"])};
-  --chart-5: ${formatColor(styles["chart-5"])};
-  --radius: ${styles.radius};
-  --sidebar: ${formatColor(styles.sidebar)};
-  --sidebar-foreground: ${formatColor(styles["sidebar-foreground"])};
-  --sidebar-primary: ${formatColor(styles["sidebar-primary"])};
-  --sidebar-primary-foreground: ${formatColor(styles["sidebar-primary-foreground"])};
-  --sidebar-accent: ${formatColor(styles["sidebar-accent"])};
-  --sidebar-accent-foreground: ${formatColor(styles["sidebar-accent-foreground"])};
-  --sidebar-border: ${formatColor(styles["sidebar-border"])};
-  --sidebar-ring: ${formatColor(styles["sidebar-ring"])};`;
+/** v0 的变量块：颜色令牌共用导出顺序，`--radius` 位于 chart-5 之后。 */
+function renderV0ColorVariables(styles: ThemeStyleProps): string {
+  return colorVariableLines(styles, formatColor, {
+    after: { "chart-5": [{ name: "radius", value: styles.radius }] },
+  }).join("\n");
 }
 
 export function generateV0GlobalsCss(themeStyles: ThemeStyles): string {
   // 历史数据里可能有注入值；生成前先兜底，非法键直接删掉，由默认值补位
   const safeStyles = sanitizeStylesForExport(themeStyles);
-  const light = { ...defaultLightThemeStyles, ...safeStyles.light };
-  const dark = { ...defaultDarkThemeStyles, ...safeStyles.dark };
+  const { light, dark } = mergeStylesWithDefaults({
+    light: safeStyles.light,
+    dark: safeStyles.dark,
+  });
 
   const lightShadows = getShadowMap({ styles: { light, dark }, currentMode: "light" });
   const darkShadows = getShadowMap({ styles: { light, dark }, currentMode: "dark" });
 
-  const lightVars = generateColorVariables(light);
-  const darkVars = generateColorVariables(dark);
+  const lightVars = renderV0ColorVariables(light);
+  const darkVars = renderV0ColorVariables(dark);
 
   // 多品牌：v0 导出的 globals.css 也要带 [data-brand] 段，否则装进 v0 后品牌丢失
   const brands = safeStyles.brands;
@@ -118,17 +87,15 @@ export function generateV0GlobalsCss(themeStyles: ThemeStyles): string {
           .flatMap((id) => {
             const brand = brands[id];
             if (!brand) return [];
+            const brandStyles = mergeStylesWithDefaults({
+              light: brand.light,
+              dark: brand.dark,
+            });
             return [
               {
                 id,
-                light: generateColorVariables({
-                  ...defaultLightThemeStyles,
-                  ...brand.light,
-                } as ThemeStyleProps),
-                dark: generateColorVariables({
-                  ...defaultDarkThemeStyles,
-                  ...brand.dark,
-                } as ThemeStyleProps),
+                light: renderV0ColorVariables(brandStyles.light),
+                dark: renderV0ColorVariables(brandStyles.dark),
               },
             ];
           })
@@ -138,19 +105,13 @@ export function generateV0GlobalsCss(themeStyles: ThemeStyles): string {
   // Get font values with fallbacks
   // Transform "Roboto Mono, sans-serif" -> "Roboto Mono, Roboto Mono Fallback"
   const formatFontWithFallback = (fontValue: string): string => {
-    const firstFont = fontValue.split(",")[0]?.trim().replace(/['"]/g, "") ?? "";
+    const firstFont = firstFamily(fontValue) ?? "";
     return `${firstFont}, ${firstFont} Fallback`;
   };
 
-  const fontSans = formatFontWithFallback(
-    light["font-sans"] || defaultLightThemeStyles["font-sans"]
-  );
-  const fontMono = formatFontWithFallback(
-    light["font-mono"] || defaultLightThemeStyles["font-mono"]
-  );
-  const fontSerif = formatFontWithFallback(
-    light["font-serif"] || defaultLightThemeStyles["font-serif"]
-  );
+  const fontSans = formatFontWithFallback(light["font-sans"]);
+  const fontMono = formatFontWithFallback(light["font-mono"]);
+  const fontSerif = formatFontWithFallback(light["font-serif"]);
 
   return `@import "tailwindcss";
 @import "tw-animate-css";
@@ -161,38 +122,7 @@ export function generateV0GlobalsCss(themeStyles: ThemeStyles): string {
   --font-sans: ${fontSans};
   --font-mono: ${fontMono};
   --font-serif: ${fontSerif};
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
+${colorThemeInlineLines().join("\n")}
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);

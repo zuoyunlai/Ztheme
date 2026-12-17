@@ -11,7 +11,7 @@ import { describeAiQuota, type AiFeature } from "@/lib/ai/features";
 import { parseBearer } from "@/lib/bearer";
 import { resolvePrivateAccess } from "@/lib/private-access";
 import { oauthScopesToCapabilities, resolveUserFromBearerToken } from "@/lib/oauth";
-import { looksLikeDbToken, themeTokenHasScope } from "@/lib/theme-access-token";
+import { looksLikeThemeAccessToken, themeTokenHasScope } from "@/lib/theme-access-token";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { getCurrentUserId, logError } from "@/lib/shared";
 import { validateSubscriptionAndUsage } from "@/lib/subscription";
@@ -31,11 +31,6 @@ import { RateLimitError, SubscriptionRequiredError, UnauthorizedError } from "@/
 /** 取出 Bearer 令牌本体（统一解析，大小写不敏感）。 */
 function readBearerToken(header: string | null): string | null {
   return parseBearer(header);
-}
-
-/** 是不是 theme-access 的签名令牌（v1./v2. 开头）。 */
-function looksLikeSignedToken(token: string): boolean {
-  return token.startsWith("v1.") || token.startsWith("v2.");
 }
 
 /**
@@ -65,7 +60,7 @@ export async function resolveAiUserId(req: NextRequest): Promise<string> {
   // （那种查库必然落空，还会让 OAuth 的可用性依赖另一张表的健康）。
   const bearer = readBearerToken(req.headers.get("authorization"));
   if (bearer) {
-    if (looksLikeDbToken(bearer) || looksLikeSignedToken(bearer)) {
+    if (looksLikeThemeAccessToken(bearer)) {
       // theme-access 体系：PAT（zpat_ 前缀）或签名令牌（v1./v2. 开头）
       const access = await resolvePrivateAccess(req);
       if (access && themeTokenHasScope(access.scope, "ai")) return access.userId;
@@ -175,6 +170,13 @@ export async function runAiCall<T>(
   }
 }
 
+/** 客户端主动中断（AI SDK 的 AbortError / ResponseAborted）。 */
+export function isAbortError(error: unknown): boolean {
+  return (
+    error instanceof Error && (error.name === "AbortError" || error.name === "ResponseAborted")
+  );
+}
+
 /**
  * 流式调用失败时的退额。
  *
@@ -190,9 +192,7 @@ export async function refundAiUsageOnStreamError(
   usageId: string,
   error: unknown
 ): Promise<void> {
-  if (error instanceof Error && (error.name === "AbortError" || error.name === "ResponseAborted")) {
-    return;
-  }
+  if (isAbortError(error)) return;
   try {
     await refundAiUsage(userId, usageId);
   } catch (refundError) {
@@ -204,7 +204,8 @@ export async function recordAiTokens(
   userId: string,
   usageId: string,
   usage: { inputTokens?: number; outputTokens?: number } | undefined,
-  action: string
+  action: string,
+  context: Record<string, unknown> = {}
 ) {
   try {
     await updateAIUsageTokensForUser(
@@ -214,6 +215,35 @@ export async function recordAiTokens(
       usage?.outputTokens ?? 0
     );
   } catch (error) {
-    logError(error as Error, { action });
+    logError(error as Error, { ...context, action });
   }
+}
+
+/**
+ * 流式路由统一的 onError / onEnd 回调。
+ *
+ * 流式阶段的错误不会回到外层 catch：这里显式上报、退额（abort 除外），
+ * 结束时回填 token 用量。所有 streamText 路由共用这一份，避免规则分叉。
+ */
+export function createAiStreamCallbacks(options: {
+  userId: string;
+  usageId: string;
+  action: string;
+  route: string;
+}) {
+  const { userId, usageId, action, route } = options;
+  return {
+    onError: async ({ error }: { error: unknown }) => {
+      if (isAbortError(error)) return;
+      logError(error as Error, { action: `${action}-stream`, route });
+      await refundAiUsageOnStreamError(userId, usageId, error);
+    },
+    onEnd: async ({
+      totalUsage,
+    }: {
+      totalUsage: { inputTokens?: number; outputTokens?: number } | undefined;
+    }) => {
+      await recordAiTokens(userId, usageId, totalUsage, "updateAIUsageTokens", { route });
+    },
+  };
 }

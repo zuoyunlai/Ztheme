@@ -1,6 +1,7 @@
 import { ruleConstraints } from "@/utils/preset-constraints";
 import { assertionsFor, deriveRules, getPresetRules } from "@/utils/preset-rules";
 import { lifecycleOf } from "@/utils/preset-lifecycle";
+import type { ColorTokenKey } from "@/utils/token-kinds";
 
 /** 只读需要的两种模式；不认识 brands 等扩展字段，也不该认识 */
 export type CardStyles = { light?: Record<string, unknown>; dark?: Record<string, unknown> };
@@ -24,7 +25,8 @@ export type ThemeCardInput = {
   source: "curated" | "derived";
 };
 
-const KEYS = [
+/** 规格卡只展示关键令牌；用 ColorTokenKey 约束，颜色令牌改名/删除时这里会编译失败。 */
+const CARD_COLOR_KEYS: readonly ColorTokenKey[] = [
   "background",
   "foreground",
   "primary",
@@ -33,8 +35,9 @@ const KEYS = [
   "accent",
   "muted-foreground",
   "border",
-  "radius",
-] as const;
+];
+
+const KEYS = [...CARD_COLOR_KEYS, "radius"] as const;
 
 export function renderThemeCard(input: ThemeCardInput): string {
   const { slug, label, origin, styles, source } = input;

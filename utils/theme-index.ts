@@ -2,7 +2,7 @@ import licenseLedger from "@/data/preset-licenses.json";
 import { presetDisplayName } from "@/utils/preset-names";
 import { deriveRules, getPresetRules } from "@/utils/preset-rules";
 import { defaultPresets } from "@/utils/theme-presets";
-import { verifyTheme } from "@/utils/theme-verified";
+import { badgeStateOfReport, verifyTheme } from "@/utils/theme-verified";
 
 /**
  * 轻量主题索引（批次 F）。
@@ -44,17 +44,6 @@ const LICENSE_BY_SLUG: Record<string, string> = Object.fromEntries(
     (licenseLedger as { items?: Record<string, { license?: string }> }).items ?? {}
   ).map(([slug, entry]) => [slug, entry.license ?? "unknown"])
 );
-
-/** 与 theme-audit 的 badgeStateOf 同语义；索引只引结论不引整个 audit 管道。 */
-function badgeStateOfReport(report: { ok: boolean; contrast: { fails: string[]; unknown: string[] }; rules: { failed: string[] }; cjk: { ok: boolean } }): "verified" | "failing" | "unverified" {
-  if (report.ok) return "verified";
-  const failures =
-    report.contrast.fails.length +
-    report.rules.failed.length +
-    (report.cjk.ok ? 0 : 1);
-  if (failures > 0) return "failing";
-  return report.contrast.unknown.length > 0 ? "unverified" : "failing";
-}
 
 export type ThemeIndex = {
   $comment: string;

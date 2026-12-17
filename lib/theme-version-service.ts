@@ -3,6 +3,7 @@ import { and, desc, eq, inArray, lt } from "drizzle-orm";
 
 import { db } from "@/db";
 import { theme as themeTable, themeVersion } from "@/db/schema";
+import { requireOwnedTheme } from "@/lib/theme-ownership";
 import {
   ErrorCode,
   ThemeNotFoundError,
@@ -80,13 +81,11 @@ export async function listThemeVersionsForUser(
   themeId: string
 ): Promise<ActionResult<ThemeVersionSummary[]>> {
   try {
-    const [owned] = await db
-      .select({ id: themeTable.id })
-      .from(themeTable)
-      .where(and(eq(themeTable.id, themeId), eq(themeTable.userId, userId)))
-      .limit(1);
+    if (!themeId) {
+      return actionError(ErrorCode.VALIDATION_ERROR, "缺少主题 ID");
+    }
 
-    if (!owned) throw new ThemeNotFoundError("Theme not found or not owned by user");
+    await requireOwnedTheme(userId, themeId);
 
     const rows = await db
       .select({
@@ -126,7 +125,7 @@ export async function getThemeVersionDiffForUser(
 ): Promise<ActionResult<ThemeVersionDiff>> {
   try {
     if (!themeId) {
-      return actionError(ErrorCode.UNKNOWN_ERROR, "缺少主题 ID");
+      return actionError(ErrorCode.VALIDATION_ERROR, "缺少主题 ID");
     }
     if (
       !Number.isInteger(fromVersion) ||
@@ -134,16 +133,10 @@ export async function getThemeVersionDiffForUser(
       fromVersion < 1 ||
       toVersion < 1
     ) {
-      return actionError(ErrorCode.UNKNOWN_ERROR, "无效的版本号");
+      return actionError(ErrorCode.VALIDATION_ERROR, "无效的版本号");
     }
 
-    const [owned] = await db
-      .select({ id: themeTable.id })
-      .from(themeTable)
-      .where(and(eq(themeTable.id, themeId), eq(themeTable.userId, userId)))
-      .limit(1);
-
-    if (!owned) throw new ThemeNotFoundError("Theme not found or not owned by user");
+    await requireOwnedTheme(userId, themeId);
 
     const rows = await db
       .select({
@@ -163,7 +156,7 @@ export async function getThemeVersionDiffForUser(
     const to = rows.find((row) => row.version === toVersion);
 
     if (!from || !to) {
-      return actionError(ErrorCode.UNKNOWN_ERROR, "版本不存在或已超出保留范围");
+      return actionError(ErrorCode.THEME_NOT_FOUND, "版本不存在或已超出保留范围");
     }
 
     return actionSuccess(
@@ -192,13 +185,7 @@ export async function restoreThemeVersionForUser(
   version: number
 ): Promise<ActionResult<{ version: number; name: string }>> {
   try {
-    const [owned] = await db
-      .select()
-      .from(themeTable)
-      .where(and(eq(themeTable.id, themeId), eq(themeTable.userId, userId)))
-      .limit(1);
-
-    if (!owned) throw new ThemeNotFoundError("Theme not found or not owned by user");
+    await requireOwnedTheme(userId, themeId);
 
     const [target] = await db
       .select()

@@ -1,54 +1,17 @@
-import {
-  defaultDarkThemeStyles,
-  defaultLightThemeStyles,
-} from "@/config/theme";
 import { ThemeStyleProps, ThemeStyles } from "@/types/theme";
 import { colorFormatter } from "@/utils/color-converter";
 import { parse as parseColor } from "culori";
 import { brandRegistryCss } from "./brand-css";
 import { getShadowMap } from "@/utils/shadows";
-import { getBuiltInThemeStyles } from "@/utils/theme-preset-defaults";
+import { getPresetRegistrySource } from "./preset-source";
 import { sanitizeStylesForExport } from "@/utils/theme-value-guard";
+import { mergeStylesWithDefaults } from "@/utils/theme-styles";
+import { COLOR_TOKEN_KEYS } from "@/utils/token-kinds";
 
 // Convert HSL color to the format expected by shadcn registry
 const convertToRegistryColor = (color: string): string => {
   return colorFormatter(color, "oklch");
 };
-
-const COLOR_KEYS: Array<keyof ThemeStyleProps> = [
-  "background",
-  "foreground",
-  "card",
-  "card-foreground",
-  "popover",
-  "popover-foreground",
-  "primary",
-  "primary-foreground",
-  "secondary",
-  "secondary-foreground",
-  "muted",
-  "muted-foreground",
-  "accent",
-  "accent-foreground",
-  "destructive",
-  "destructive-foreground",
-  "border",
-  "input",
-  "ring",
-  "chart-1",
-  "chart-2",
-  "chart-3",
-  "chart-4",
-  "chart-5",
-  "sidebar",
-  "sidebar-foreground",
-  "sidebar-primary",
-  "sidebar-primary-foreground",
-  "sidebar-accent",
-  "sidebar-accent-foreground",
-  "sidebar-border",
-  "sidebar-ring",
-];
 
 // Helper to get a value from either dark or light theme
 const getThemeValue = (
@@ -70,7 +33,7 @@ const convertThemeStyles = (styles: ThemeStyles) => {
     // 缺值/非法值不写键：调用方随后展开默认值。
     // 以前无条件写 `convertColor(color || "")`，空串会把默认值覆盖成
     // `--background: ;`，并且每个键都打一条 "Failed to convert color" 堆栈。
-    for (const key of COLOR_KEYS) {
+    for (const key of COLOR_TOKEN_KEYS) {
       const color = theme[key];
       if (typeof color !== "string" || !color || !parseColor(color)) {
         delete (result as Partial<ThemeStyleProps>)[key];
@@ -82,17 +45,17 @@ const convertThemeStyles = (styles: ThemeStyles) => {
     return result;
   };
 
-  return {
-    light: { ...defaultLightThemeStyles, ...convertTheme(light) },
-    dark: { ...defaultDarkThemeStyles, ...convertTheme(dark) },
-  };
+  const merged = mergeStylesWithDefaults({
+    light: convertTheme(light),
+    dark: convertTheme(dark),
+  });
+  return { light: merged.light, dark: merged.dark };
 };
 
-// This method will do the same as "generateThemeRegistry" from `scripts/generate-theme-registry.ts`
-export const generateThemeRegistryFromPreset = (name: string) => {
-  const builtIn = getBuiltInThemeStyles(name);
-  if (!builtIn) throw new Error("未知预设：" + name);
-  return generateThemeRegistryItemFromStyles(builtIn.name, builtIn.styles);
+// 与 scripts/generate-theme-registry.ts 同源：name 一律用 slug，样式走统一合并逻辑
+export const generateThemeRegistryFromPreset = (slug: string) => {
+  const source = getPresetRegistrySource(slug);
+  return generateThemeRegistryItemFromStyles(source.slug, source.styles);
 };
 
 export const generateThemeRegistryItemFromStyles = (
