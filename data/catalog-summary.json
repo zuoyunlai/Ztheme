@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "verifiedAt": "2026-12-14",
+  "verifiedAt": "2026-12-17",
   "counts": {
     "presets": 42,
     "licenseEntries": 42,
@@ -22,14 +22,14 @@
     "utils/theme-presets.ts": "a6426ccaf632275431504c2199950cfedd548d7beb4c2964ee26d1c98517dc97",
     "data/preset-rules.json": "706aea6c5f0ea178e15dfe03cf9945fd954cf00af18efe896284f9122f94a5f7",
     "data/preset-checks.json": "cde610c19d531dff3032643d026ec5b62c103fe8ea755e4616774a7db477b8ce",
-    "data/preset-index.json": "524f775c8f2eaaa5249f2a6bcf89f3ee93c3ddd4c2d8f0f4b136692b5697423c",
+    "data/preset-index.json": "735c35f3b96b0146b4092f9f0baa502f117781d946996f3f61a0f8723e6f28ed",
     "data/preset-licenses.json": "b9cb7a29afec6689c44ae0ea70949e7441459c776696d2b0922fe99f1f67efe4",
     "data/local-fonts.json": "f6f89446d771088f2f083718cbfde8a3772ebaf713c469fb5e8c35b2992316b4",
     "data/cjk-glyph-coverage.json": "fb00e2fb76db60c87220790570c217581d50c2049d5112c18aa9fb343fc7c248",
     "data/upstream-palettes.json": "cc007d5cd65053c09d511b8ce7a281ecbe1d259492bc2dd8235a56b975c8be12",
     "data/preset-lifecycle.json": "9731b87f9442cbc09b4b3b68fb5add47e2df5378e192b1d8864855177cf9e5eb",
     "lib/ai/prompts.ts": "e0eb9872ebc3fabaeb4b5f7398e0d0cd598a24d93ad154e73d768c13e945b357",
-    "lib/ai/shortlist.ts": "bc6e27885242d263f0ca7d6c348b96e87b46eb6f0c646d752d5d41057ad1bedb",
+    "lib/ai/shortlist.ts": "d713d5c5268953c901de508c54092b4f2a3741547491ea6f68214ba959a29ff4",
     "lib/ai/generate-theme/tools.ts": "7cf4d5085a2580e56a9879ed28f9cbfc1442edf738881e8e93aa17d85ef91dd6",
     "data/ai-eval-cases.json": "7bc948b799e129dd9b51208c96acf4d3e3ea590e407a6c7f09954318b82c87fc"
   },

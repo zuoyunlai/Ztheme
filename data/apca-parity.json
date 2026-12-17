@@ -1,5 +1,5 @@
 {
-  "$comment": "APCA/WCAG 一致性快照。两份实现（utils/contrast-apca.ts 与 scripts/lib/apca.mjs）都必须复现这些值；任何一侧公式漂移都会让 check:parity 或 tests/apca.test.ts 失败。前两条是 APCA 公开参考值（106.04 / -107.88）。",
+  "$comment": "APCA/WCAG 口径快照。颜色数学唯一实现在 utils/color-core.mjs（TS 与门禁脚本共用）；这里用固定行 + 前两条公开参考值（106.04 / -107.88）钉住公式不漂移，任何改动都会让 check:parity 或 tests/apca.test.ts 失败。",
   "version": "0.0.98G-4g",
   "rows": [
     {
@@ -49,6 +49,18 @@
       "bg": "oklch(0.8798 0.0534 91.7893)",
       "wcag": 5.7856,
       "lc": 65.5077
+    },
+    {
+      "fg": "hsl(0 0% 0%)",
+      "bg": "white",
+      "wcag": 21,
+      "lc": 106.0407
+    },
+    {
+      "fg": "white",
+      "bg": "hsl(0 0% 0%)",
+      "wcag": 21,
+      "lc": -107.8847
     }
   ]
 }

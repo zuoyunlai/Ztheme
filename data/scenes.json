@@ -13,7 +13,8 @@
       "states": [],
       "cjkMin": 0,
       "weight": 4,
-      "visibility": "public"
+      "visibility": "public",
+      "preview": { "placement": "tab", "hideBelowMd": false, "container": false }
     },
     {
       "id": "dashboard",
@@ -26,7 +27,14 @@
       "states": ["hover", "focus-visible"],
       "cjkMin": 0,
       "weight": 4,
-      "visibility": "public"
+      "visibility": "public",
+      "preview": {
+        "placement": "tab",
+        "hideBelowMd": true,
+        "container": true,
+        "frameClassName": "size-full min-w-[1400px]",
+        "showScrollbar": true
+      }
     },
     {
       "id": "application",
@@ -39,7 +47,8 @@
       "states": ["focus-visible"],
       "cjkMin": 0,
       "weight": 3,
-      "visibility": "public"
+      "visibility": "public",
+      "preview": { "placement": "tab", "hideBelowMd": true, "container": true }
     },
     {
       "id": "marketing",
@@ -53,7 +62,13 @@
       "cjkMin": 40,
       "weight": 5,
       "visibility": "public",
-      "distribution": "registry:block"
+      "distribution": "registry:block",
+      "preview": {
+        "placement": "tab",
+        "hideBelowMd": false,
+        "container": true,
+        "scrollClassName": "size-full [&_[data-slot=scroll-area-scrollbar]]:z-[60]"
+      }
     },
     {
       "id": "mail",
@@ -66,7 +81,13 @@
       "states": ["hover", "focus-visible"],
       "cjkMin": 0,
       "weight": 3,
-      "visibility": "public"
+      "visibility": "public",
+      "preview": {
+        "placement": "menu",
+        "container": true,
+        "frameClassName": "size-full min-w-[1300px] rounded-lg border",
+        "showScrollbar": true
+      }
     },
     {
       "id": "typography",
@@ -79,7 +100,8 @@
       "states": [],
       "cjkMin": 0,
       "weight": 4,
-      "visibility": "public"
+      "visibility": "public",
+      "preview": { "placement": "menu", "container": false }
     }
   ]
 }
