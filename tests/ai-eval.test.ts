@@ -53,13 +53,17 @@ test("评测真的在判：色相漂移、圆角跨档、纯白底、高色度�
   );
 });
 
-test("oklch 与 hex 两种写法都能解析；解析不了返回 null 而不是猜", () => {
+test("hex / oklch / rgb / hsl 都能解析；无法判定返回 null 而不是猜", () => {
   const a = toOklch("#8b5e34");
   const b = toOklch("oklch(0.45 0.06 40)");
   assert.ok(a && a.h > 55 && a.h < 70, JSON.stringify(a));
   assert.ok(b && Math.abs(b.h - 40) < 0.01 && Math.abs(b.c - 0.06) < 0.001);
-  assert.equal(toOklch("rgb(1,2,3)"), null);
+  const rgb = toOklch("rgb(139, 94, 52)");
+  assert.ok(rgb && rgb.h > 55 && rgb.h < 70, JSON.stringify(rgb));
+  assert.ok(toOklch("hsl(30 40% 30%)"));
   assert.equal(toOklch("transparent"), null);
+  assert.equal(toOklch("color-mix(in srgb, red, blue)"), null);
+  assert.equal(toOklch("not-a-color"), null);
 });
 
 test("指纹随提示词/用例/样本变化", () => {

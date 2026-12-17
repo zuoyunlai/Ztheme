@@ -53,6 +53,29 @@ test("合法 JSON 正常返回，非法 JSON 有独立错误", async () => {
   );
 });
 
+test("readJsonBody 把超限与非法 JSON 统一映射为 ValidationError", async () => {
+  const { readJsonBody } = await import("../lib/read-json-with-limit");
+
+  const tooLarge = { headers: new Headers(), body: streamedBody("x".repeat(64)) } as RequestBody;
+  await assert.rejects(
+    () => readJsonBody(tooLarge, 16, { tooLargeMessage: "请求体过大，请缩短对话" }),
+    (error: unknown) =>
+      (error as Error).name === "ValidationError" &&
+      (error as Error).message === "请求体过大，请缩短对话"
+  );
+
+  const broken = { headers: new Headers(), body: streamedBody("{oops") } as RequestBody;
+  await assert.rejects(
+    () => readJsonBody(broken, 1024),
+    (error: unknown) =>
+      (error as Error).name === "ValidationError" &&
+      (error as Error).message === "请求体不是合法 JSON"
+  );
+
+  const ok = { headers: new Headers(), body: streamedBody('{"a":1}') } as RequestBody;
+  assert.deepEqual(await readJsonBody(ok, 1024), { a: 1 });
+});
+
 test("文本读取保留原始内容，同样按字节上限拦截", async () => {
   const { readTextWithLimit } = await import("../lib/read-json-with-limit");
 

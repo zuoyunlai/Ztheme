@@ -21,7 +21,7 @@ const one = (light: Record<string, string>, dark: Record<string, string>) => ({
   probe: { styles: { light, dark } },
 });
 
-test("oklabLightness 认 hex 与 oklch，别的写法明确返回 null", () => {
+test("oklabLightness 与颜色核心同口径：hex/oklch/rgb/hsl 可解析，表达式返回 null", () => {
   assert.ok(Math.abs((oklabLightness("#ffffff") as number) - 1) < 1e-6);
   assert.ok(Math.abs(oklabLightness("#000000") as number) < 1e-6);
   assert.ok(Math.abs((oklabLightness("oklch(0.99 0 0)") as number) - 0.99) < 1e-9);
@@ -29,6 +29,8 @@ test("oklabLightness 认 hex 与 oklch，别的写法明确返回 null", () => {
   assert.ok(Math.abs((oklabLightness("oklch(99% 0 0)") as number) - 0.99) < 1e-9);
   // 3 位 hex 是 #rgb，展开成 #rrggbb 后判定
   assert.ok(Math.abs((oklabLightness("#fff") as number) - 1) < 1e-6);
+  assert.ok(Math.abs((oklabLightness("rgb(255, 255, 255)") as number) - 1) < 1e-6);
+  assert.ok(Math.abs((oklabLightness("hsl(0 0% 100%)") as number) - 1) < 1e-6);
   assert.equal(oklabLightness("var(--card)"), null);
   assert.equal(oklabLightness("color-mix(in oklab, #fff, #000)"), null);
   assert.equal(oklabLightness(undefined), null);

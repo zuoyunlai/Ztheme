@@ -55,7 +55,7 @@ test("未发布主题不可匿名读取，公开主题仍可读取", async (t) =
     publishedAt: now,
   });
 
-  const { getViewableTheme } = await import("../actions/themes");
+  const { getViewableTheme } = await import("../lib/theme-visibility");
 
   await assert.rejects(
     getViewableTheme("private-theme"),

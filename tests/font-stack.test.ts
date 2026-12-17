@@ -27,7 +27,7 @@ test("parseStack 去引号、去空白项、保持顺序", () => {
 test("firstConcreteFamily 跳过抽象族与 UI 关键字，继续往后找", () => {
   // 旧实现只看栈首项：ui-serif 开头时整条栈被当成"没有具体家族"。
   assert.equal(firstConcreteFamily("ui-serif, Georgia, Cambria, serif"), "Georgia");
-  assert.equal(firstConcreteFamily("system-ui, -apple-system, Inter"), "-apple-system");
+  assert.equal(firstConcreteFamily("system-ui, -apple-system, Inter"), "Inter");
   assert.equal(firstConcreteFamily("ui-serif, serif"), null);
 });
 

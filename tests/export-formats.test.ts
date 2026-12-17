@@ -12,7 +12,9 @@ import {
   type ExportRequest,
 } from "@/utils/export/formats";
 import { themeToAndroidColors, themeToIosColors } from "@/utils/platform-export";
+import { generateV0GlobalsCss } from "@/utils/registry/v0";
 import { generateThemeRegistryItemFromStyles } from "@/utils/registry/themes";
+import { COLOR_TOKEN_KEYS } from "@/utils/token-kinds";
 import {
   generateLayoutCode,
   generateTailwindConfigCode,
@@ -62,6 +64,23 @@ test("注册表里的 7 个既有格式输出与直调生成器逐字节相等",
 
   for (const [id, text] of Object.entries(expected)) {
     assert.equal(renderExport(id, req), text, id + " 输出发生变化");
+  }
+});
+
+test("所有导出目标覆盖 COLOR_TOKEN_KEYS 的全部颜色令牌", () => {
+  const css = generateThemeCode(state, "hsl", "4");
+  const v3 = generateTailwindConfigCode(state, "hsl", "3");
+  const v0 = generateV0GlobalsCss(state.styles);
+  const registry = generateThemeRegistryItemFromStyles("modern-minimal", state.styles) as {
+    cssVars: { light: Record<string, unknown>; dark: Record<string, unknown> };
+  };
+
+  for (const key of COLOR_TOKEN_KEYS) {
+    assert.ok(css.includes(`--${key}:`), `index.css 缺 ${key}`);
+    assert.ok(v3.includes(`--${key}`), `tailwind.config.ts 缺 ${key}`);
+    assert.ok(v0.includes(`--${key}:`), `v0 globals.css 缺 ${key}`);
+    assert.ok(registry.cssVars.light[key], `registry light 缺 ${key}`);
+    assert.ok(registry.cssVars.dark[key], `registry dark 缺 ${key}`);
   }
 });
 

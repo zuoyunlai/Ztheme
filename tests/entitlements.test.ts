@@ -1,4 +1,4 @@
-import { resetDbForTests } from "../db";
+import { resetDbForTests, type DbExecutor } from "../db";
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -149,4 +149,48 @@ test("权益判定：到期即回收，且订阅期用量不吃免费额度", as
     freeRows.every((row) => row.tier === "free"),
     "免费档用量行应标为 free 档"
   );
+});
+
+/**
+ * 权益快照在 AI 热路径上每次都会调用：订阅一条查询、额度表一条查询就够了。
+ *
+ * 之前额度表被查了两遍（一次求加总值、一次求按功能明细），每次 AI 请求
+ * 多打一条完全相同的查询。这里用计数 executor 把「查了几次」钉住。
+ */
+test("权益快照只查一次额度表", async (t) => {
+  const client = new PGlite();
+  const database = drizzle({ client });
+  await migrate(database, { migrationsFolder: "drizzle" });
+
+  resetDbForTests(database);
+  t.after(async () => {
+    resetDbForTests(null);
+    await client.close();
+  });
+
+  const { getEntitlementSnapshot, getFreeAiRequestsUsed, getFreeAiByFeature } =
+    await import("../lib/entitlements");
+
+  let selects = 0;
+  const countingExecutor = {
+    select: (...args: unknown[]) => {
+      selects += 1;
+      return (
+        database.select as unknown as (...a: unknown[]) => unknown
+      ).apply(database, args);
+    },
+    execute: database.execute.bind(database),
+  } as unknown as DbExecutor;
+
+  selects = 0;
+  await getEntitlementSnapshot("query-count-user", countingExecutor);
+  assert.equal(selects, 2, "权益快照应当只有「订阅」与「额度表」两条查询");
+
+  selects = 0;
+  await getFreeAiRequestsUsed("query-count-user", countingExecutor);
+  assert.equal(selects, 1, "加总值口径只需查一次额度表");
+
+  selects = 0;
+  await getFreeAiByFeature("query-count-user", countingExecutor);
+  assert.equal(selects, 1, "按功能明细也只需查一次额度表");
 });

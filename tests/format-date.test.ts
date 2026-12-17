@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   formatDate,
+  formatDateTime,
   formatNumber,
   formatShortDate,
   formatTime,
@@ -26,6 +27,11 @@ test("自定义 Intl 选项生效", () => {
 test("短日期与时间格式", () => {
   assert.equal(formatShortDate(d), "6月12日");
   assert.equal(formatTime(d), "14:05");
+});
+
+test("日期时间默认 24 小时制，可切换英文 locale", () => {
+  assert.equal(formatDateTime(d), "2025/6/12 14:05:09");
+  assert.equal(formatDateTime(d, { locale: "en-US" }), "6/12/2025, 14:05:09");
 });
 
 test("数字按中文分组", () => {

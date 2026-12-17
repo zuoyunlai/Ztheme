@@ -11,7 +11,8 @@ test("内置预设可解析为主题视图", () => {
   assert.ok(preset);
   assert.equal(theme.id, "modern-minimal");
   assert.equal(theme.styles, preset.styles);
-  assert.ok(theme.name.length > 0);
+  assert.equal(theme.name, "留白");
+  assert.equal(theme.label, "Modern Minimal");
 });
 
 test("预设的 .json 请求解析为同一预设", () => {

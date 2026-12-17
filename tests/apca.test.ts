@@ -4,6 +4,11 @@ import { join } from "node:path";
 import test from "node:test";
 
 import { apcaLc, evaluateThemeContrastApca, toSrgb255, wcagRatio } from "../utils/contrast-apca";
+import {
+  apcaLc as scriptApcaLc,
+  toSrgb255 as scriptToSrgb255,
+  wcagRatio as scriptWcagRatio,
+} from "../scripts/lib/apca.mjs";
 
 type Row = { fg: string; bg: string; wcag: number; lc: number };
 const snap = JSON.parse(readFileSync(join(process.cwd(), "data", "apca-parity.json"), "utf8")) as {
@@ -11,8 +16,8 @@ const snap = JSON.parse(readFileSync(join(process.cwd(), "data", "apca-parity.js
   rows: Row[];
 };
 
-// 这份快照是两侧实现（TS 与 scripts/lib/apca.mjs）的共同锚点：
-// 任何一侧公式漂移，这里或 `npm run check:parity` 会失败。
+// 颜色数学唯一实现在 utils/color-core.mjs（TS 与门禁脚本共用）；
+// 这份快照是公式与解析行为的回归锚点，任何漂移这里或 `npm run check:parity` 会失败。
 test("TS 侧复现 data/apca-parity.json 全部行", () => {
   for (const row of snap.rows) {
     const lc = apcaLc(row.fg, row.bg);
@@ -57,6 +62,21 @@ test("toSrgb255 支持 hsl 与命名色（与 WCAG 的 culori 口径对齐）", 
   assert.ok(hsl.every((v) => v === 0), String(hsl));
   const hsla = toSrgb255("hsla(0 0% 0% / 50%)");
   assert.equal(hsla, null);
+});
+
+test("门禁脚本侧与 TS 侧共用颜色核心（hsl / 命名色 / 半透明）", () => {
+  const cases: [string, string][] = [
+    ["hsl(0 0% 0%)", "white"],
+    ["white", "black"],
+    ["hsla(0 0% 0% / 50%)", "#ffffff"],
+    ["#ffffff66", "#000000"],
+  ];
+  for (const [fg, bg] of cases) {
+    assert.deepEqual(scriptToSrgb255(fg), toSrgb255(fg), fg);
+    assert.equal(scriptWcagRatio(fg, bg), wcagRatio(fg, bg), fg + "/" + bg);
+    assert.equal(scriptApcaLc(fg, bg), apcaLc(fg, bg), fg + "/" + bg);
+  }
+  assert.equal(scriptToSrgb255("hsla(0 0% 0% / 50%)"), null);
 });
 
 test("evaluateThemeContrastApca 覆盖 brands 下的 light/dark", () => {

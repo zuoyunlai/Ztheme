@@ -156,19 +156,77 @@ test("S8 检查 entry 与 include 匹配", () => {
   assert.ok(result.errors.some((e) => e.includes("S8 include 没有匹配到文件")));
 });
 
-test("预览 tabs 的场景集合与清单完全相等", () => {
+test("预览 tabs 与菜单从 SCENES 派生，只保留非场景静态标签", () => {
   const panel = readFileSync("components/editor/theme-preview-panel.tsx", "utf8");
 
-  const tabs = new Set<string>();
-  for (const match of panel.matchAll(/value="([a-z-]+)"/g)) tabs.add(match[1]!);
-  for (const match of panel.matchAll(/handleTabChange\("([a-z-]+)"\)/g)) tabs.add(match[1]!);
+  assert.match(
+    panel,
+    /import\s*\{[^}]*\bSCENES\b[^}]*\}\s*from\s*"@\/components\/examples\/scenes\.generated"/
+  );
+  assert.match(panel, /TAB_SCENES\.map/);
+  assert.match(panel, /MENU_SCENES\.map/);
+  assert.match(panel, /SCENES\.map/);
 
+  const staticValues = new Set(
+    [...panel.matchAll(/value="([a-z-]+)"/g)].map((match) => match[1]!)
+  );
   const nonSceneBlock = panel.match(/NON_SCENE_TABS = \[([^\]]+)\]/);
   assert.ok(nonSceneBlock, "theme-preview-panel 必须导出 NON_SCENE_TABS");
   const nonScene = new Set([...nonSceneBlock[1]!.matchAll(/"([a-z-]+)"/g)].map((m) => m[1]!));
+  assert.deepEqual([...staticValues].sort(), [...nonScene].sort());
 
-  const sceneTabs = [...tabs].filter((tab) => !nonScene.has(tab)).sort();
-  assert.deepEqual(sceneTabs, [...SCENES.map((item) => item.id)].sort());
+  for (const scene of SCENES) {
+    assert.ok(
+      panel.includes(`handleTabChange("${scene.id}")`) === false,
+      "场景 tab 不应再手写 id"
+    );
+  }
+});
+
+test("场景 preview 布局字段校验与默认值", () => {
+  const parsed = parseScenesConfig({
+    version: 1,
+    scenes: [{ ...scene }],
+  });
+  assert.deepEqual(parsed.config.scenes[0]!.preview, {
+    placement: "tab",
+    hideBelowMd: false,
+    container: false,
+    scrollClassName: "",
+    frameClassName: "",
+    showScrollbar: false,
+  });
+
+  assert.throws(
+    () =>
+      parseScenesConfig({
+        version: 1,
+        scenes: [{ ...scene, preview: { placement: "drawer" } }],
+      }),
+    /placement 只能是 tab \/ menu/
+  );
+  assert.throws(
+    () =>
+      parseScenesConfig({
+        version: 1,
+        scenes: [{ ...scene, preview: { placement: "tab", hideBelowMd: "yes" } }],
+      }),
+    /hideBelowMd 必须是布尔值/
+  );
+  assert.throws(
+    () =>
+      parseScenesConfig({
+        version: 1,
+        scenes: [{ ...scene, preview: { placement: "tab", extra: true } }],
+      }),
+    /未知字段 extra/
+  );
+
+  const placements = Object.fromEntries(SCENES.map((item) => [item.id, item.preview.placement]));
+  assert.equal(placements.cards, "tab");
+  assert.equal(placements.marketing, "tab");
+  assert.equal(placements.mail, "menu");
+  assert.equal(placements.typography, "menu");
 });
 
 test("加载器 key 与清单 id 一一对应", () => {

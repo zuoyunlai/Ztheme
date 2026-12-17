@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { badgeStateOfReport } from "../utils/theme-verified";
 import {
-  badgeStateOfVerification,
   buildVerifiedDoc,
   fingerprintOf,
   type A11yLike,
@@ -38,29 +38,29 @@ function buildDoc(overrides: Record<string, unknown> = {}) {
 }
 
 test("ok 的报告直接是 verified，不看 unknown 列表", () => {
-  assert.equal(badgeStateOfVerification(baseReport({ ok: true })), "verified");
+  assert.equal(badgeStateOfReport(baseReport({ ok: true })), "verified");
 });
 
 test("对比度或规则失败判 failing", () => {
   assert.equal(
-    badgeStateOfVerification(
+    badgeStateOfReport(
       baseReport({ contrast: { ok: false, fails: ["foreground/background"], unknown: [], accepted: [], expired: [] } })
     ),
     "failing"
   );
   assert.equal(
-    badgeStateOfVerification(baseReport({ rules: { ok: false, basis: "derived", failed: ["radius"] } })),
+    badgeStateOfReport(baseReport({ rules: { ok: false, basis: "derived", failed: ["radius"] } })),
     "failing"
   );
 });
 
 test("只有 CJK 失败也判 failing", () => {
-  assert.equal(badgeStateOfVerification(baseReport({ cjk: { ok: false, checks: [] } })), "failing");
+  assert.equal(badgeStateOfReport(baseReport({ cjk: { ok: false, checks: [] } })), "failing");
 });
 
 test("没有硬失败但有 unknown 时判 unverified", () => {
   assert.equal(
-    badgeStateOfVerification(
+    badgeStateOfReport(
       baseReport({ contrast: { ok: false, fails: [], unknown: ["card/card-foreground"], accepted: [], expired: [] } })
     ),
     "unverified"
