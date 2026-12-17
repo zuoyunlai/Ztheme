@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { toOklchIgnoringAlpha } from "../utils/color-core.mjs";
 import { fingerprint, gradeTheme, loadCases, toOklch, type Styles } from "../scripts/lib/ai-eval";
 
 const cases = loadCases(join("data", "ai-eval-cases.json"));
@@ -66,6 +68,32 @@ test("hex / oklch / rgb / hsl 都能解析；无法判定返回 null 而不是�
   assert.equal(toOklch("not-a-color"), null);
 });
 
+test("带 alpha 的颜色按去掉 alpha 后判定色相；全透明仍不判定", () => {
+  const base = load("coffee-warm") as {
+    light: Record<string, string>;
+    dark: Record<string, string>;
+  };
+  const alpha: Styles = JSON.parse(JSON.stringify(base));
+  alpha.light!.primary = "oklch(0.45 0.08 60 / 0.5)";
+  const passed = gradeTheme(alpha, cases[0]!.expect)
+    .filter((x) => !x.ok)
+    .map((x) => x.name);
+  assert.ok(!passed.includes("primary-hue"), "带 alpha 的正确主色不该判失败，实际 " + passed.join("、"));
+
+  const wrongHue: Styles = JSON.parse(JSON.stringify(base));
+  wrongHue.light!.primary = "oklch(0.45 0.08 250 / 50%)";
+  const failed = gradeTheme(wrongHue, cases[0]!.expect)
+    .filter((x) => !x.ok)
+    .map((x) => x.name);
+  assert.ok(failed.includes("primary-hue"), "带 alpha 的错误色相仍应命中，实际 " + failed.join("、"));
+
+  assert.equal(toOklch("oklch(0.45 0.08 60 / 0.5)"), null, "对比度口径仍不判定半透明");
+  const stripped = toOklchIgnoringAlpha("oklch(0.45 0.08 60 / 0.5)");
+  assert.ok(stripped && Math.abs(stripped.h - 60) < 0.01 && Math.abs(stripped.c - 0.08) < 0.001);
+  assert.equal(toOklchIgnoringAlpha("transparent"), null);
+  assert.equal(toOklchIgnoringAlpha("rgb(0 0 0 / 0)"), null);
+});
+
 test("指纹随提示词/用例/样本变化", () => {
   const base = fingerprint(["lib/ai/prompts.ts", "data/ai-eval-cases.json"]);
   const other = fingerprint([
@@ -95,6 +123,27 @@ test("指纹与换行符、BOM 无关：同一份内容必须算出同一个值"
     assert.equal(fingerprint(["sample.ts"]), lf, "CRLF 不该改变指纹");
     writeFileSync(join(dir, "sample.ts"), "\uFEFF" + body, "utf8");
     assert.equal(fingerprint(["sample.ts"]), lf, "BOM 不该改变指纹");
+  } finally {
+    process.chdir(cwd);
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// 回归：指纹曾取 HEAD 的 blob，未提交的评测器改动会被静默放行——用新代码跑用例、拿旧指纹比对。
+test("未提交的改动也会改变指纹：指纹跟着工作区走，不跟着 HEAD 走", () => {
+  const dir = mkdtempSync(join(tmpdir(), "ztheme-fp-git-"));
+  const cwd = process.cwd();
+  const git = (...args: string[]) =>
+    execFileSync("git", args, { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+  try {
+    git("init", "-q");
+    writeFileSync(join(dir, "sample.ts"), "export const a = 1;\n", "utf8");
+    git("add", "sample.ts");
+    git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "init");
+    process.chdir(dir);
+    const committed = fingerprint(["sample.ts"]);
+    writeFileSync(join(dir, "sample.ts"), "export const a = 2;\n", "utf8");
+    assert.notEqual(fingerprint(["sample.ts"]), committed, "工作区改了，指纹必须变");
   } finally {
     process.chdir(cwd);
     rmSync(dir, { recursive: true, force: true });

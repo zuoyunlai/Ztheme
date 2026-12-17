@@ -8,6 +8,8 @@
  *
  * 约定：无法解析、transparent、半透明（alpha < 1）、color-mix 一律返回 null，
  * 由调用方记入 unknown，绝不静默当成黑色或跳过。
+ * 唯一例外是 toOklchIgnoringAlpha：判定颜色自身的色相/色度/明度时忽略 alpha；
+ * 对比度没有例外，半透明色叠在什么底色上未知。
  */
 import * as culori from "culori";
 
@@ -19,10 +21,12 @@ export const APCA_MIN_LC_BODY = 60;
 const clamp01 = (value) => Math.max(0, Math.min(1, value));
 
 /**
- * 解析成不透明 culori 颜色；不可判定返回 null。
+ * 解析成 culori 颜色；不可判定返回 null。
  * @param {unknown} input
+ * @param {{ ignoreAlpha?: boolean }} [options]
+ *   ignoreAlpha：保留 0 < alpha < 1 的半透明色，只给「颜色自身属性」的判定用。
  */
-function parseOpaque(input) {
+function parseColor(input, { ignoreAlpha = false } = {}) {
   if (typeof input !== "string") return null;
   const raw = input.trim();
   if (!raw) return null;
@@ -36,10 +40,17 @@ function parseOpaque(input) {
   }
   if (!parsed) return null;
 
-  // 半透明色需要底色才能算，单独判定没有意义
   const alpha = parsed.alpha;
-  if (typeof alpha === "number" && alpha < 1) return null;
+  if (typeof alpha === "number" && alpha < 1) {
+    // 半透明色需要底色才能算对比度；全透明没有颜色可言，即使 ignoreAlpha 也不判定
+    if (!ignoreAlpha || alpha <= 0) return null;
+  }
   return parsed;
+}
+
+/** 解析成不透明 culori 颜色；不可判定返回 null。 */
+function parseOpaque(input) {
+  return parseColor(input);
 }
 
 /**
@@ -107,15 +118,8 @@ export function luminance(input) {
   }
 }
 
-/**
- * 任意颜色 → OKLab（l 0..1，a/b 约 −0.4..0.4）。
- * 无法解析 / 半透明返回 null。
- * @param {unknown} input
- * @returns {{ l: number, a: number, b: number } | null}
- */
-export function toOklab(input) {
-  const parsed = parseOpaque(input);
-  if (!parsed) return null;
+/** culori 颜色 → OKLab（l 0..1，a/b 约 −0.4..0.4）；转换失败返回 null。 */
+function oklabOf(parsed) {
   try {
     const converted = culori.converter("oklab")(parsed);
     if (
@@ -132,6 +136,25 @@ export function toOklab(input) {
   }
 }
 
+/** OKLab → OKLCH（c ≥ 0，h 0..360）；消色差颜色返回 h = 0。 */
+function oklchOf(lab) {
+  const c = Math.sqrt(lab.a * lab.a + lab.b * lab.b);
+  let h = (Math.atan2(lab.b, lab.a) * 180) / Math.PI;
+  if (h < 0) h += 360;
+  return { l: lab.l, c, h };
+}
+
+/**
+ * 任意颜色 → OKLab（l 0..1，a/b 约 −0.4..0.4）。
+ * 无法解析 / 半透明返回 null。
+ * @param {unknown} input
+ * @returns {{ l: number, a: number, b: number } | null}
+ */
+export function toOklab(input) {
+  const parsed = parseOpaque(input);
+  return parsed ? oklabOf(parsed) : null;
+}
+
 /**
  * 任意颜色 → OKLCH（l 0..1，c ≥ 0，h 0..360）。
  * 色相由 OKLab 的 a/b 计算，消色差颜色返回 h = 0。
@@ -140,11 +163,22 @@ export function toOklab(input) {
  */
 export function toOklch(input) {
   const lab = toOklab(input);
-  if (!lab) return null;
-  const c = Math.sqrt(lab.a * lab.a + lab.b * lab.b);
-  let h = (Math.atan2(lab.b, lab.a) * 180) / Math.PI;
-  if (h < 0) h += 360;
-  return { l: lab.l, c, h };
+  return lab ? oklchOf(lab) : null;
+}
+
+/**
+ * 任意颜色 → OKLCH，忽略 0 < alpha < 1：色相/色度/明度是颜色自身的属性，不受 alpha 影响。
+ * 这是「半透明一律 null」约定的唯一例外，只用于判定颜色自身属性；
+ * 对比度不能用它（半透明色叠在什么底色上未知），仍走 toOklch / contrastRatio。
+ * transparent 与 alpha = 0 仍返回 null。
+ * @param {unknown} input
+ * @returns {{ l: number, c: number, h: number } | null}
+ */
+export function toOklchIgnoringAlpha(input) {
+  const parsed = parseColor(input, { ignoreAlpha: true });
+  if (!parsed) return null;
+  const lab = oklabOf(parsed);
+  return lab ? oklchOf(lab) : null;
 }
 
 /**

@@ -8,12 +8,11 @@
  * - 不联网、不调模型。评测对象是**已保存的模型输出样本**（tests/fixtures/ai-themes）。
  * - 不判「好不好看」。判的是「有没有踩到我们在提示词里明确禁止的坑」。
  */
-import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { toOklch } from "../../utils/color-core.mjs";
+import { toOklch, toOklchIgnoringAlpha } from "../../utils/color-core.mjs";
 import { contrastRatio } from "../../utils/contrast-check";
 
 export { toOklch };
@@ -73,10 +72,12 @@ export function gradeTheme(styles: Styles, expect: EvalExpect): CheckResult[] {
   const light = styles.light ?? {};
   const dark = styles.dark ?? {};
   const out: CheckResult[] = [];
-  const primary = toOklch(light.primary);
-  const accent = toOklch(light.accent);
-  const bg = toOklch(light.background);
-  const darkBg = toOklch(dark.background);
+  // 色相/色度/明度是颜色自身的属性，不受 alpha 影响：带 alpha 的输出按去掉 alpha 后判定。
+  // 对比度不适用（半透明叠在什么底色上未知），仍走 color-core 的 null → 跳过。
+  const primary = toOklchIgnoringAlpha(light.primary);
+  const accent = toOklchIgnoringAlpha(light.accent);
+  const bg = toOklchIgnoringAlpha(light.background);
+  const darkBg = toOklchIgnoringAlpha(dark.background);
 
   if (expect.primaryHue) {
     const [min, max] = expect.primaryHue;
@@ -147,65 +148,30 @@ export function loadCases(path: string): EvalCase[] {
 }
 
 /**
- * 指纹不读文件内容，只读 git 为每个文件算好的 blob 哈希。
+ * 统一成正斜杠：指纹的键必须平台无关。
  *
- * 读内容时，同一份提交在 Windows 与 Linux 上会因为 CRLF、BOM、编辑器回写算出两个值
- * （2026-11-28 实测：本机一个、CI 一个，门禁长期只在一边有效）。blob 哈希存在 .git 里，
- * 由提交本身决定，跨平台、跨机器都只有一个值。
- *
- * 未跟踪文件（临时目录里的测试文件、还没 git add 的新样本）没有 blob，退回哈希内容。
- */
-/**
- * 统一成正斜杠。
- *
- * Windows 上 `join()` 产出的是反斜杠，而 `git ls-tree` 的 pathspec 只认正斜杠。
- * 不做这一步的话，凡是经 join() 拼出来的路径（data/ai-eval-cases.json、
- * tests/fixtures/*.json）都会匹配 0 个文件，**静默退回内容哈希**——
- * 那正是 blob 哈希本要避免的跨平台差异（CRLF/BOM）。
- * 2026-12-02 实测：11 个输入文件里只有 4 个真拿到了 blob，其余 7 个一直在走内容哈希。
+ * Windows 上 `join()` 产出反斜杠、Linux 是正斜杠；键若直接用原路径，
+ * 同一棵树在两边会算出两个指纹（本地绿、CI 恒红）。
  */
 function toPosix(relativePath: string): string {
   return relativePath.split("\\").join("/");
 }
 
-function blobHashes(files: string[]): Map<string, string> {
-  const map = new Map<string, string>();
-  const posixFiles = files.map(toPosix);
-  try {
-    const out = execFileSync("git", ["ls-tree", "HEAD", "--", ...posixFiles], {
-      cwd: process.cwd(),
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
-      maxBuffer: 8 * 1024 * 1024,
-    });
-    for (const line of out.split("\n")) {
-      const tab = line.indexOf("\t");
-      if (tab < 0) continue;
-      const blob = line.slice(0, tab).split(/\s+/)[2];
-      if (blob) map.set(toPosix(line.slice(tab + 1)), blob);
-    }
-  } catch {
-    // 不是 git 仓库：全部走内容哈希
-  }
-  return map;
-}
-
-/** 指纹覆盖「提示词 + 评测器 + 用例 + 样本」：任一改动都会让旧批准失效。 */
+/**
+ * 指纹覆盖「提示词 + 评测器 + 用例 + 样本」：任一改动都会让旧批准失效。
+ *
+ * 哈希的是**工作区**内容（去 BOM、CRLF→LF 归一），不是 HEAD 的 blob。
+ * 之前取 `git ls-tree HEAD` 的 blob，未提交的评测器改动会被静默放行——
+ * 用新代码跑用例、拿旧指纹比对（2026-12-17 实测）。归一化本身已经保证
+ * Windows（CRLF 检出）与 CI（LF）算出同一个值，不需要靠 blob 规避跨平台差异。
+ */
 export function fingerprint(files: string[]): string {
   const digest = createHash("sha256");
-  const blobs = blobHashes(files);
-  for (const rel of [...files].sort()) {
-    digest.update(toPosix(rel) + "\0");
-    const blob = blobs.get(toPosix(rel));
-    if (blob) {
-      digest.update("blob:" + blob);
-    } else {
-      const text = readFileSync(join(process.cwd(), rel), "utf8")
-        .replace(/^\uFEFF/, "")
-        .replace(/\r\n?/g, "\n");
-      digest.update("file:" + createHash("sha256").update(text).digest("hex"));
-    }
-    digest.update("\0");
+  for (const rel of files.map(toPosix).sort()) {
+    const text = readFileSync(join(process.cwd(), rel), "utf8")
+      .replace(/^\uFEFF/, "")
+      .replace(/\r\n?/g, "\n");
+    digest.update(rel + "\0file:" + createHash("sha256").update(text).digest("hex") + "\0");
   }
   return digest.digest("hex");
 }
