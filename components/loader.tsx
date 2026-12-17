@@ -20,6 +20,13 @@ export interface LoaderProps {
   className?: string;
 }
 
+/** 圆盘类 loader 的通用尺寸映射（circular / classic / pulse 共用）。 */
+const CIRCLE_SIZE_CLASSES: Record<"sm" | "md" | "lg", string> = {
+  sm: "size-4",
+  md: "size-5",
+  lg: "size-6",
+};
+
 export function CircularLoader({
   className,
   size = "md",
@@ -27,17 +34,11 @@ export function CircularLoader({
   className?: string;
   size?: "sm" | "md" | "lg";
 }) {
-  const sizeClasses = {
-    sm: "size-4",
-    md: "size-5",
-    lg: "size-6",
-  };
-
   return (
     <div
       className={cn(
         "border-primary animate-spin rounded-full border-2 border-t-transparent",
-        sizeClasses[size],
+        CIRCLE_SIZE_CLASSES[size],
         className
       )}
     >
@@ -53,12 +54,6 @@ export function ClassicLoader({
   className?: string;
   size?: "sm" | "md" | "lg";
 }) {
-  const sizeClasses = {
-    sm: "size-4",
-    md: "size-5",
-    lg: "size-6",
-  };
-
   const barSizes = {
     sm: { height: "6px", width: "1.5px" },
     md: { height: "8px", width: "2px" },
@@ -66,7 +61,7 @@ export function ClassicLoader({
   };
 
   return (
-    <div className={cn("relative", sizeClasses[size], className)}>
+    <div className={cn("relative", CIRCLE_SIZE_CLASSES[size], className)}>
       <div className="absolute h-full w-full">
         {[...Array(12)].map((_, i) => (
           <div
@@ -98,14 +93,8 @@ export function PulseLoader({
   className?: string;
   size?: "sm" | "md" | "lg";
 }) {
-  const sizeClasses = {
-    sm: "size-4",
-    md: "size-5",
-    lg: "size-6",
-  };
-
   return (
-    <div className={cn("relative", sizeClasses[size], className)}>
+    <div className={cn("relative", CIRCLE_SIZE_CLASSES[size], className)}>
       <div className="border-primary absolute inset-0 animate-[thin-pulse_1.5s_ease-in-out_infinite] rounded-full border-2" />
       <span className="sr-only">加载中</span>
     </div>

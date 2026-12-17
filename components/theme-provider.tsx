@@ -104,3 +104,14 @@ export const useTheme = () => {
 
   return context;
 };
+
+/** 点击切换：把点击坐标交给 view transition，让圆形展开从点击处开始。 */
+export function useToggleThemeOnClick() {
+  const { toggleTheme } = useTheme();
+  return useCallback(
+    (event: React.MouseEvent<HTMLButtonElement>) => {
+      toggleTheme({ x: event.clientX, y: event.clientY });
+    },
+    [toggleTheme]
+  );
+}

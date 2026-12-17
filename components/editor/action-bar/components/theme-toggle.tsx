@@ -1,16 +1,12 @@
-import { useTheme } from "@/components/theme-provider";
+import { useTheme, useToggleThemeOnClick } from "@/components/theme-provider";
 import { TooltipWrapper } from "@/components/tooltip-wrapper";
 import { cn } from "@/lib/utils";
 import { Switch as SwitchPrimitives } from "radix-ui";
 import { Moon, Sun } from "lucide-react";
 
 export function ThemeToggle() {
-  const { theme, toggleTheme } = useTheme();
-
-  const handleThemeToggle = (event: React.MouseEvent<HTMLButtonElement>) => {
-    const { clientX: x, clientY: y } = event;
-    toggleTheme({ x, y });
-  };
+  const { theme } = useTheme();
+  const handleThemeToggle = useToggleThemeOnClick();
 
   return (
     <div className="px-2">

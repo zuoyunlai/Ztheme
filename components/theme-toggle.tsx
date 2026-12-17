@@ -1,6 +1,6 @@
 "use client";
 
-import { useTheme } from "@/components/theme-provider";
+import { useTheme, useToggleThemeOnClick } from "@/components/theme-provider";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Moon, Sun } from "lucide-react";
@@ -9,12 +9,8 @@ import { TooltipWrapper } from "./tooltip-wrapper";
 interface ThemeToggleProps extends React.ComponentProps<typeof Button> {}
 
 export function ThemeToggle({ className, ...props }: ThemeToggleProps) {
-  const { theme, toggleTheme } = useTheme();
-
-  const handleThemeToggle = (event: React.MouseEvent<HTMLButtonElement>) => {
-    const { clientX: x, clientY: y } = event;
-    toggleTheme({ x, y });
-  };
+  const { theme } = useTheme();
+  const handleThemeToggle = useToggleThemeOnClick();
 
   return (
     <TooltipWrapper label="切换主题" asChild>
