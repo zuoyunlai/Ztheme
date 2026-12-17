@@ -16,9 +16,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { ColorSelectorTab, usePreferencesStore } from "@/store/preferences-store";
 import { TAILWIND_PALETTE } from "@/utils/registry/tailwind-colors";
+import { normalizeToHex } from "@/utils/color-converter";
 import { Check, LayoutGrid, List } from "lucide-react";
 import { useCallback } from "react";
-import { formatHex, parse } from "culori";
 import { Separator } from "../ui/separator";
 
 type ColorSelectorPopoverProps = {
@@ -43,14 +43,14 @@ export function ColorSelectorPopover({ currentColor, onChange }: ColorSelectorPo
     [setColorSelectorTab]
   );
 
-  const toHex = (c: string) => formatHex(parse(c));
   const isColorSelected = useCallback(
     (color: string) => {
-      try {
-        return toHex(currentColor) === toHex(color);
-      } catch {
-        return currentColor === color;
-      }
+      const current = normalizeToHex(currentColor);
+      const candidate = normalizeToHex(color);
+      // 任一解析不了就回落到原字符串比较：两个非法色如果都被 normalizeToHex
+      // 归一成同一个值，会误判成同色。
+      if (current === null || candidate === null) return currentColor === color;
+      return current === candidate;
     },
     [currentColor]
   );

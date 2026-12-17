@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { toHexColor } from "../utils/color-converter";
+import { normalizeToHex, toHexColor } from "../utils/color-converter";
 
 /**
  * 原生 `<input type="color">` 只接受 `#rrggbb`。
@@ -32,4 +32,11 @@ test("解析不了时退回 fallback，且 fallback 自身合法", () => {
   assert.equal(toHexColor("color-mix(in oklch, red, blue)"), "#000000");
   assert.equal(toHexColor("not-a-color", "#123456"), "#123456");
   assert.equal(toHexColor("", "#abcdef"), "#abcdef");
+});
+
+test("normalizeToHex 对非法输入返回 null，而不是同一个 fallback", () => {
+  // 相等比较依赖这一点：两段非法色若都归一成 fallback，会误判成同色
+  assert.equal(normalizeToHex("not-a-color"), null);
+  assert.equal(normalizeToHex(""), null);
+  assert.match(normalizeToHex("oklch(0.205 0 0)")!, /^#[0-9a-f]{6}$/);
 });
