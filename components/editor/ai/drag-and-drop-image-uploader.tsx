@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { ALLOWED_IMAGE_ACCEPT_MAP } from "@/utils/ai/image-upload";
 import { Upload } from "lucide-react";
 import { useDropzone } from "react-dropzone";
 
@@ -18,13 +19,7 @@ export function DragAndDropImageUploader({
     multiple: true,
     noClick: true,
     disabled,
-    accept: {
-      "image/jpeg": [],
-      "image/jpg": [],
-      "image/png": [],
-      "image/webp": [],
-      "image/svg+xml": [],
-    },
+    accept: ALLOWED_IMAGE_ACCEPT_MAP,
   });
 
   return (

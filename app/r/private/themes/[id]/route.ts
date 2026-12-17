@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 
+import { NO_STORE_HEADERS } from "@/lib/http-cache";
 import { resolvePrivateAccess } from "@/lib/private-access";
+import { normalizeThemeId } from "@/lib/theme-path";
 import { getThemeForUser } from "@/lib/theme-service";
 import { themeTokenHasScope } from "@/lib/theme-access-token";
 import { generateThemeRegistryItemFromStyles } from "@/utils/registry/themes";
@@ -21,7 +23,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   }
 
   const { id } = await params;
-  const themeId = id.replace(/\.json$/, "");
+  const themeId = normalizeThemeId(id);
 
   const row = await getThemeForUser(access.userId, themeId);
 
@@ -31,5 +33,5 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
   const item = generateThemeRegistryItemFromStyles(row.name, row.styles);
 
-  return NextResponse.json(item, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json(item, { headers: NO_STORE_HEADERS });
 }

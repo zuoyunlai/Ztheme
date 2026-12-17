@@ -3,46 +3,34 @@ import { join, resolve, sep } from "node:path";
 
 import { auditProject, formatHuman, formatJson } from "../audit.mjs";
 import { applyFixes, diffLines } from "../fix.mjs";
-import { validateRules } from "../rules.mjs";
+import { RULES_FILE, validateRules } from "../rules.mjs";
 import {
   BASE,
   LOCK_DIR,
   LOCK_FILE,
-  argv,
   failWith,
   fetchWithRetry,
   flags,
   parseCssVars,
+  positionals,
   tryGetJson,
   unreachableHint,
   valueOf,
 } from "../runtime.mjs";
 
-/** audit 的位置参数：跳过 --theme / --max-warnings / --token 的取值 */
-const auditTargetOf = () => {
-  const rest = argv.slice(1);
-  for (let index = 0; index < rest.length; index++) {
-    const arg = rest[index];
-    if (arg === "--theme" || arg === "--max-warnings" || arg === "--token") {
-      index += 1;
-      continue;
-    }
-    if (arg.startsWith("--")) continue;
-    return arg;
+const readJsonFile = (file, label = " ") => {
+  try {
+    return JSON.parse(readFileSync(file, "utf8"));
+  } catch (error) {
+    failWith("无法解析" + label + file + "：" + (error?.message ?? error), 2);
   }
-  return ".";
 };
 
 const loadAuditConfig = (root) => {
   const file = join(root, LOCK_DIR, "audit.json");
   if (!existsSync(file)) return { config: {}, warnings: [] };
 
-  let parsed;
-  try {
-    parsed = JSON.parse(readFileSync(file, "utf8"));
-  } catch (error) {
-    failWith("无法解析 " + file + "：" + (error?.message ?? error), 2);
-  }
+  const parsed = readJsonFile(file);
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
     failWith("audit 配置必须是对象：" + file, 2);
   }
@@ -101,15 +89,10 @@ const loadAuditConfig = (root) => {
  * 坏掉的规则文件必须让退出码变成 2——当成「没有规则」继续扫会静默放行。
  */
 const loadAuditRules = (root) => {
-  const file = join(root, LOCK_DIR, "rules.json");
+  const file = join(root, RULES_FILE);
   if (!existsSync(file)) return null;
 
-  let parsed;
-  try {
-    parsed = JSON.parse(readFileSync(file, "utf8"));
-  } catch (error) {
-    failWith("无法解析 " + file + "：" + (error?.message ?? error), 2);
-  }
+  const parsed = readJsonFile(file);
   const { policy, warnings, errors } = validateRules(parsed);
   for (const warning of warnings) console.error("[ztheme] 警告：" + warning);
   if (errors.length) failWith("rules.json 无效（" + file + "）：" + errors.join("；"), 2);
@@ -119,11 +102,7 @@ const loadAuditRules = (root) => {
 const readLockFile = (root) => {
   const file = join(root, LOCK_FILE);
   if (!existsSync(file)) return null;
-  try {
-    return JSON.parse(readFileSync(file, "utf8"));
-  } catch (error) {
-    failWith("无法解析锁文件 " + file + "：" + (error?.message ?? error), 2);
-  }
+  return readJsonFile(file, "锁文件 ");
 };
 
 /**
@@ -316,7 +295,7 @@ const explainFindings = async (result) => {
 };
 
 export const auditTheme = async () => {
-  const target = auditTargetOf();
+  const target = positionals[0] ?? ".";
   const root = resolve(target);
   if (!existsSync(root)) failWith("扫描目录不存在：" + root, 2);
 

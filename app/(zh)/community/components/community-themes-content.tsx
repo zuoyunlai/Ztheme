@@ -16,6 +16,12 @@ import {
   parseAsString,
 } from "nuqs";
 import { useEffect, useRef, useState, useCallback } from "react";
+import {
+  COMMUNITY_FILTERS,
+  COMMUNITY_SORTS,
+  COMMUNITY_TIME_RANGES,
+  effectiveCommunityTimeRange,
+} from "@/lib/community-list-params";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -70,13 +76,11 @@ export function CommunityThemesContent({
 }) {
   const [sort, setSort] = useQueryState(
     "sort",
-    parseAsStringLiteral(["popular", "newest", "oldest"] as const).withDefault(
-      "popular"
-    )
+    parseAsStringLiteral(COMMUNITY_SORTS).withDefault("popular")
   );
   const [filter, setFilter] = useQueryState(
     "filter",
-    parseAsStringLiteral(["all", "mine", "liked"] as const).withDefault("all")
+    parseAsStringLiteral(COMMUNITY_FILTERS).withDefault("all")
   );
   const [tags, setTags] = useQueryState(
     "tags",
@@ -84,9 +88,7 @@ export function CommunityThemesContent({
   );
   const [timeRange, setTimeRange] = useQueryState(
     "t",
-    parseAsStringLiteral(["weekly", "monthly", "all"] as const).withDefault(
-      "all"
-    )
+    parseAsStringLiteral(COMMUNITY_TIME_RANGES).withDefault("all")
   );
   const [sheetOpen, setSheetOpen] = useState(false);
   const [previewThemeId, setPreviewThemeId] = useState<string | null>(null);
@@ -140,12 +142,13 @@ export function CommunityThemesContent({
   // 否则新查询键会拿旧列表当初始数据。
   const isDefaultQuery =
     sort === "popular" && filter === "all" && tags.length === 0 && timeRange === "all";
+  const effectiveTimeRange = effectiveCommunityTimeRange(sort, timeRange);
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } =
     useCommunityThemes(
       sort,
       filter,
       tags,
-      sort === "popular" ? timeRange : "all",
+      effectiveTimeRange,
       isDefaultQuery ? initialPage : undefined
     );
 

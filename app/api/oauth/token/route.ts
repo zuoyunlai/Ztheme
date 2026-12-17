@@ -1,11 +1,6 @@
-import { clientIp } from "@/lib/rate-limit";
 import {
-  RequestBodyTooLargeError,
-  readTextWithLimit,
-} from "@/lib/read-json-with-limit";
-import {
-  oauthAuthFailureLimit,
-  authenticateClient,
+  OAUTH_NO_STORE_HEADERS,
+  authenticateOAuthClient,
   claimAuthorizationCode,
   claimRefreshToken,
   createTokenPair,
@@ -14,6 +9,7 @@ import {
   hashToken,
   oauthError,
   oauthRateLimit,
+  readOAuthFormBody,
   revokeTokenFamily,
   validateRequestedScopes,
   verifyCodeChallenge,
@@ -23,27 +19,8 @@ import { NextRequest } from "next/server";
 const MAX_BODY_BYTES = 16 * 1024;
 
 export async function POST(req: NextRequest) {
-  // OAuth token 端点未认证，不能直接 formData()：chunked 请求没有
-  // content-length，超大 body 会先整块进内存。先按字节上限读文本再解析。
-  let body: FormData | null = null;
-  try {
-    const text = await readTextWithLimit(req, MAX_BODY_BYTES);
-    const contentType = req.headers.get("content-type") ?? "";
-    body = await new Response(text, {
-      headers: contentType ? { "content-type": contentType } : undefined,
-    }).formData();
-  } catch (error) {
-    if (error instanceof RequestBodyTooLargeError) {
-      return Response.json(
-        { error: "invalid_request", error_description: "request body too large" },
-        { status: 413 }
-      );
-    }
-    body = null;
-  }
-  if (!body) {
-    return oauthError("invalid_request", "Request body must be form-encoded");
-  }
+  const { form: body, response: bodyError } = await readOAuthFormBody(req, MAX_BODY_BYTES);
+  if (!body) return bodyError;
 
   // 限流放在 body 解析后：client_id 在 body 里，直连部署（无可信 IP）时
   // 也能按客户端分桶。两者都取不到时 oauthRateLimit 会 503 失败关闭，
@@ -81,15 +58,10 @@ async function handleAuthorizationCode(body: FormData, req: Request) {
     );
   }
 
-  // Authenticate the client
-  const app = await authenticateClient(clientId, clientSecret);
-  if (!app) {
-    // R-04：认证失败要走**失败专用限流**。放大器的本质是拿半公开的 client_id
-    // 反复提交错误 secret，让服务端每次都跑一遍 cost=10 的 bcrypt。
-    const limited = await oauthAuthFailureLimit(clientId, clientIp(req.headers));
-    if (limited) return limited;
-    return oauthError("invalid_client", "Invalid client credentials", 401);
-  }
+  // Authenticate the client（含 R-04 失败专用限流）
+  const auth = await authenticateOAuthClient(req, clientId, clientSecret);
+  if (!auth.app) return auth.response;
+  const app = auth.app;
 
   // Look up the authorization code
   const authCode = await findAuthorizationCode(app.id, hashToken(code));
@@ -140,9 +112,7 @@ async function handleAuthorizationCode(body: FormData, req: Request) {
   // Create tokens
   const tokenResponse = await createTokenPair(app.id, authCode.userId, authCode.scopes);
 
-  return Response.json(tokenResponse, {
-    headers: { "Cache-Control": "no-store", Pragma: "no-cache" },
-  });
+  return Response.json(tokenResponse, { headers: OAUTH_NO_STORE_HEADERS });
 }
 
 async function handleRefreshToken(body: FormData, req: Request) {
@@ -157,14 +127,9 @@ async function handleRefreshToken(body: FormData, req: Request) {
     );
   }
 
-  const app = await authenticateClient(clientId, clientSecret);
-  if (!app) {
-    // R-04：认证失败要走**失败专用限流**。放大器的本质是拿半公开的 client_id
-    // 反复提交错误 secret，让服务端每次都跑一遍 cost=10 的 bcrypt。
-    const limited = await oauthAuthFailureLimit(clientId, clientIp(req.headers));
-    if (limited) return limited;
-    return oauthError("invalid_client", "Invalid client credentials", 401);
-  }
+  const auth = await authenticateOAuthClient(req, clientId, clientSecret);
+  if (!auth.app) return auth.response;
+  const app = auth.app;
 
   // Look up the refresh token
   const refreshTokenHash = hashToken(refreshToken);
@@ -200,7 +165,5 @@ async function handleRefreshToken(body: FormData, req: Request) {
   // Issue new token pair
   const tokenResponse = await createTokenPair(app.id, tokenRecord.userId, tokenRecord.scopes);
 
-  return Response.json(tokenResponse, {
-    headers: { "Cache-Control": "no-store", Pragma: "no-cache" },
-  });
+  return Response.json(tokenResponse, { headers: OAUTH_NO_STORE_HEADERS });
 }

@@ -15,11 +15,12 @@
 import { readFile } from "node:fs/promises";
 import { resolve, sep } from "node:path";
 
-import { resolveSlug } from "@/utils/preset-lifecycle";
+import { publicCacheControl } from "@/lib/http-cache";
+import { normalizeThemeId } from "@/lib/theme-path";
 
 export const runtime = "nodejs";
 
-const CACHE = "public, max-age=300, stale-while-revalidate=86400";
+const CACHE = publicCacheControl(300, { staleWhileRevalidateSeconds: 86400 });
 
 /** 与预设 slug 同一约束；不允许路径分隔符、点段或空段。 */
 const SLUG_RE = /^[a-z0-9][a-z0-9-]*$/;
@@ -32,7 +33,7 @@ const SLUG_RE = /^[a-z0-9][a-z0-9-]*$/;
  * 目录包含校验，不能把原始参数直接交给 join。
  */
 export function resolveVerifiedFile(id: string, root = process.cwd()): string | null {
-  const slug = resolveSlug(id.replace(/\.json$/, ""));
+  const slug = normalizeThemeId(id);
   if (!SLUG_RE.test(slug)) return null;
 
   const dir = resolve(root, "public", "r", "verified");
@@ -42,7 +43,7 @@ export function resolveVerifiedFile(id: string, root = process.cwd()): string | 
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const slug = resolveSlug(id.replace(/\.json$/, ""));
+  const slug = normalizeThemeId(id);
   const file = resolveVerifiedFile(id);
 
   if (file) {

@@ -1,12 +1,10 @@
 import { NextResponse } from "next/server";
 
-import { getViewableTheme } from "@/actions/themes";
 import { isThemeNotFound } from "@/lib/error-identity";
+import { PRIVATE_NO_STORE_HEADERS } from "@/lib/http-cache";
+import { normalizeThemeId } from "@/lib/theme-path";
+import { resolveRouteTheme, themeNotFoundResponse } from "@/lib/route-theme";
 import { buildFlatTokenDocument } from "@/utils/export/flat-token";
-import { resolveSlug } from "@/utils/preset-lifecycle";
-import { getBuiltInThemeStyles } from "@/utils/theme-preset-defaults";
-import { sanitizeStylesForExport } from "@/utils/theme-value-guard";
-import type { ThemeStyles } from "@/types/theme";
 
 /**
  * GET /r/themes/<slug>/tokens.flat
@@ -25,22 +23,18 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
-  const slug = id.replace(/\.json$/, "");
+  const slug = normalizeThemeId(id);
 
   try {
-    const builtIn = getBuiltInThemeStyles(resolveSlug(slug));
-    const theme = builtIn
-      ? { name: builtIn.name, styles: builtIn.styles }
-      : await getViewableTheme(slug);
-
-    const styles = sanitizeStylesForExport(theme.styles as ThemeStyles);
-    const document = buildFlatTokenDocument({ name: theme.name, styles });
-
-    return NextResponse.json(document, {
-      headers: { "cache-control": "private, no-store" },
+    const theme = await resolveRouteTheme(id, {
+      visibility: "viewable",
+      sanitize: true,
     });
+    const document = buildFlatTokenDocument({ name: theme.name, styles: theme.styles });
+
+    return NextResponse.json(document, { headers: PRIVATE_NO_STORE_HEADERS });
   } catch (error) {
     if (!isThemeNotFound(error)) throw error;
-    return NextResponse.json({ error: "theme_not_found", slug }, { status: 404 });
+    return themeNotFoundResponse(slug);
   }
 }

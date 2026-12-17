@@ -6,7 +6,7 @@ import {
 import { aiFeatureTier, type AiFeature } from "@/lib/ai/features";
 import { PRO_PACK_DAYS } from "@/lib/constants";
 import { getEntitlementSnapshot } from "@/lib/entitlements";
-import { formatDate } from "@/utils/format-date";
+import { formatDate, formatNumber } from "@/utils/format-date";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getCurrentSession } from "@/lib/shared";
@@ -161,11 +161,11 @@ export default async function SubscriptionPage({
                         <td className="py-2 pr-4">
                           <code className="break-all text-xs">{row.modelId}</code>
                         </td>
-                        <td className="px-4 py-2 text-right">{Number(row.requests).toLocaleString("zh-CN")}</td>
-                        <td className="px-4 py-2 text-right">{promptTokens.toLocaleString("zh-CN")}</td>
-                        <td className="px-4 py-2 text-right">{completionTokens.toLocaleString("zh-CN")}</td>
+                        <td className="px-4 py-2 text-right">{formatNumber(Number(row.requests))}</td>
+                        <td className="px-4 py-2 text-right">{formatNumber(promptTokens)}</td>
+                        <td className="px-4 py-2 text-right">{formatNumber(completionTokens)}</td>
                         <td className="py-2 pl-4 text-right">
-                          {(promptTokens + completionTokens).toLocaleString("zh-CN")}
+                          {formatNumber(promptTokens + completionTokens)}
                         </td>
                       </tr>
                     );

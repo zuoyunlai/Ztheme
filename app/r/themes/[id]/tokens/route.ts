@@ -1,13 +1,11 @@
 import { NextResponse } from "next/server";
 
-import { getViewableTheme } from "@/actions/themes";
 import { isThemeNotFound } from "@/lib/error-identity";
+import { PRIVATE_NO_STORE_HEADERS } from "@/lib/http-cache";
+import { normalizeThemeId } from "@/lib/theme-path";
+import { resolveRouteTheme, themeNotFoundResponse } from "@/lib/route-theme";
 import { applyContrastPolicy, parseContrastPolicy } from "@/utils/contrast-policy";
 import { themeToDtcg } from "@/utils/dtcg-export";
-import { resolveSlug } from "@/utils/preset-lifecycle";
-import { getBuiltInThemeStyles } from "@/utils/theme-preset-defaults";
-import { sanitizeStylesForExport } from "@/utils/theme-value-guard";
-import type { ThemeStyles } from "@/types/theme";
 
 /**
  * GET /r/themes/<slug>/tokens
@@ -32,16 +30,15 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
-  const slug = id.replace(/\.json$/, "");
+  const slug = normalizeThemeId(id);
 
   try {
-    const builtIn = getBuiltInThemeStyles(resolveSlug(slug));
-    const theme = builtIn
-      ? { name: builtIn.name, styles: builtIn.styles }
-      : await getViewableTheme(slug);
-
+    const theme = await resolveRouteTheme(id, {
+      visibility: "viewable",
+      sanitize: true,
+    });
     // ThemeStyles 已含 brands（types/theme.ts），这里编译期就有类型，不必手写结构
-    const styles = sanitizeStylesForExport(theme.styles as ThemeStyles);
+    const styles = theme.styles;
 
     const policy = parseContrastPolicy(new URL(req.url).searchParams.get("contrast"));
     const clamped = applyContrastPolicy(styles, policy);
@@ -68,9 +65,9 @@ export async function GET(
       };
     }
 
-    return NextResponse.json(dtcg, { headers: { "cache-control": "private, no-store" } });
+    return NextResponse.json(dtcg, { headers: PRIVATE_NO_STORE_HEADERS });
   } catch (error) {
     if (!isThemeNotFound(error)) throw error;
-    return NextResponse.json({ error: "theme_not_found", slug }, { status: 404 });
+    return themeNotFoundResponse(slug);
   }
 }

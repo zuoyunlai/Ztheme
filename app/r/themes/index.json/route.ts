@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { buildThemeIndex } from "@/utils/theme-index";
+import { publicCacheHeaders } from "@/lib/http-cache";
 import { SITE_URL } from "@/lib/site";
 
 /**
@@ -17,7 +18,7 @@ export async function GET(req: Request) {
   return NextResponse.json(body, {
     headers: {
       "Access-Control-Allow-Origin": "*",
-      "cache-control": "public, max-age=3600",
+      ...publicCacheHeaders(3600),
     },
   });
 }

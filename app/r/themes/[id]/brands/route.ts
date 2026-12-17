@@ -1,10 +1,9 @@
 import { NextResponse } from "next/server";
 
-import { getViewableTheme } from "@/actions/themes";
 import { isThemeNotFound } from "@/lib/error-identity";
-import { getBuiltInThemeStyles } from "@/utils/theme-preset-defaults";
-import { sanitizeStylesForExport } from "@/utils/theme-value-guard";
-import type { ThemeStyles } from "@/types/theme";
+import { PRIVATE_NO_STORE_HEADERS } from "@/lib/http-cache";
+import { normalizeThemeId } from "@/lib/theme-path";
+import { resolveRouteTheme, themeNotFoundResponse } from "@/lib/route-theme";
 
 /**
  * GET /r/themes/<slug>/brands
@@ -20,20 +19,21 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
-  const slug = id.replace(/\.json$/, "");
+  const slug = normalizeThemeId(id);
 
   try {
-    const builtIn = getBuiltInThemeStyles(slug);
-    const styles = builtIn ? builtIn.styles : (await getViewableTheme(slug)).styles;
-    const safeStyles = sanitizeStylesForExport(styles as ThemeStyles);
-    const brands = safeStyles.brands ?? {};
+    const theme = await resolveRouteTheme(id, {
+      visibility: "viewable",
+      sanitize: true,
+    });
+    const brands = theme.styles.brands ?? {};
 
     return NextResponse.json(
       { slug, count: Object.keys(brands).length, brands },
-      { headers: { "cache-control": "private, no-store" } }
+      { headers: PRIVATE_NO_STORE_HEADERS }
     );
   } catch (error) {
     if (!isThemeNotFound(error)) throw error;
-    return NextResponse.json({ error: "theme_not_found", slug }, { status: 404 });
+    return themeNotFoundResponse(slug);
   }
 }

@@ -1,6 +1,7 @@
 import { presetDisplayName } from "@/utils/preset-names";
 import { isVerifiedPreset } from "@/utils/preset-verified";
 import { defaultPresets } from "@/utils/theme-presets";
+import { publicCacheHeaders } from "@/lib/http-cache";
 import { SITE_URL } from "@/lib/site";
 
 /**
@@ -100,7 +101,7 @@ export async function GET() {
   return new Response(body, {
     headers: {
       "content-type": "text/plain; charset=utf-8",
-      "cache-control": "public, max-age=3600",
+      ...publicCacheHeaders(3600),
     },
   });
 }

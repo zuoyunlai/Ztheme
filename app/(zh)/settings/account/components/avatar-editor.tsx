@@ -6,7 +6,7 @@ import { Loader2, Trash2, Upload } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/hooks/use-toast";
-import { fileToAvatarBlob } from "@/utils/avatar-image";
+import { AVATAR_SOURCE_ACCEPT, fileToAvatarBlob } from "@/utils/avatar-image";
 
 interface AvatarEditorProps {
   image: string | null;
@@ -105,7 +105,7 @@ export function AvatarEditor({ image, fallbackName, onChanged }: AvatarEditorPro
       <input
         ref={inputRef}
         type="file"
-        accept="image/jpeg,image/png,image/webp"
+        accept={AVATAR_SOURCE_ACCEPT}
         className="hidden"
         onChange={(event) => void handleFile(event.target.files?.[0])}
       />

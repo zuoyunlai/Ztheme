@@ -1,14 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { getViewableTheme } from "@/actions/themes";
-import { isThemeNotFound } from "@/lib/error-identity";
 import { A11yGallery } from "@/components/a11y/gallery";
 import { COMMON_STYLES } from "@/config/theme";
+import { loadThemeDetail } from "@/lib/theme-detail";
 import type { ThemeStyles } from "@/types/theme";
 import { formatThemeColorForElement } from "@/utils/apply-theme";
-import { resolveSlug } from "@/utils/preset-lifecycle";
-import { defaultPresets } from "@/utils/theme-presets";
 import { themeValueIssue } from "@/utils/theme-value-guard";
 
 /**
@@ -47,18 +44,9 @@ function declarationsOf(styles: Record<string, unknown> | undefined): string {
 }
 
 async function load(themeId: string): Promise<Loaded | null> {
-  const slug = resolveSlug(themeId.replace(/\.json$/, ""));
-  const preset = defaultPresets[slug];
-  if (preset) {
-    return { slug, label: preset.label ?? slug, styles: preset.styles as ThemeStyles };
-  }
-  try {
-    const theme = await getViewableTheme(slug);
-    return { slug, label: theme.name ?? slug, styles: theme.styles as ThemeStyles };
-  } catch (error) {
-    if (!isThemeNotFound(error)) throw error;
-    return null;
-  }
+  const loaded = await loadThemeDetail(themeId, { allowPrivate: true });
+  if (!loaded) return null;
+  return { slug: loaded.theme.id, label: loaded.theme.name, styles: loaded.theme.styles };
 }
 
 export default async function ThemeA11yPage({ params }: PageProps) {

@@ -1,11 +1,11 @@
 import { unstable_cache } from "next/cache";
 
-import { getPublicTheme } from "@/actions/themes";
 import { isThemeNotFound } from "@/lib/error-identity";
+import { NO_STORE_HEADERS, publicCacheControl } from "@/lib/http-cache";
+import { resolveRouteTheme } from "@/lib/route-theme";
+import { normalizeThemeId } from "@/lib/theme-path";
 import { renderAuditBadgeSvg, type AuditBadgeStyle } from "@/utils/audit-badge";
-import { resolveSlug } from "@/utils/preset-lifecycle";
 import { assembleAudit, type AuditBadgeState } from "@/utils/theme-audit";
-import { defaultPresets } from "@/utils/theme-presets";
 import { CACHE_TAGS } from "@/utils/cache-tags";
 import { absoluteUrl } from "@/lib/site";
 
@@ -22,9 +22,12 @@ import { absoluteUrl } from "@/lib/site";
  */
 export const runtime = "nodejs";
 
-const CACHE = "public, max-age=60, s-maxage=300, stale-while-revalidate=3600";
+const CACHE = publicCacheControl(60, {
+  sharedMaxAgeSeconds: 300,
+  staleWhileRevalidateSeconds: 3600,
+});
 
-type BadgeData = { state: AuditBadgeState; label: string };
+type BadgeData = { state: AuditBadgeState; label: string; builtIn: boolean };
 
 /**
  * 判定结果按主题缓存，不按 label 缓存。
@@ -35,30 +38,19 @@ type BadgeData = { state: AuditBadgeState; label: string };
  */
 const loadBadgeData = unstable_cache(
   async (slug: string): Promise<BadgeData | null> => {
-    const preset = defaultPresets[slug];
-    if (preset) {
-      const label = preset.label ?? slug;
-      const report = assembleAudit({
-        slug,
-        label,
-        origin: "内置预设",
-        source: "curated",
-        styles: preset.styles,
-      });
-      return { state: report.badgeState, label };
-    }
-
     try {
-      const theme = await getPublicTheme(slug);
-      const label = theme.name ?? slug;
+      const theme = await resolveRouteTheme(slug, {
+        visibility: "public",
+        preset: "raw",
+      });
       const report = assembleAudit({
-        slug,
-        label,
-        origin: "用户/社区主题",
-        source: "derived",
+        slug: theme.slug,
+        label: theme.displayName,
+        origin: theme.builtIn ? "内置预设" : "用户/社区主题",
+        source: theme.builtIn ? "curated" : "derived",
         styles: theme.styles,
       });
-      return { state: report.badgeState, label };
+      return { state: report.badgeState, label: theme.displayName, builtIn: theme.builtIn };
     } catch (error) {
       // 跨 bundle 时 instanceof 会失效，按 name 判定（与 /themes/[themeId] 一致）
       if (!isThemeNotFound(error)) throw error;
@@ -73,13 +65,13 @@ const loadBadgeData = unstable_cache(
 function plain404() {
   return new Response("Not Found", {
     status: 404,
-    headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
+    headers: { "content-type": "text/plain; charset=utf-8", ...NO_STORE_HEADERS },
   });
 }
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const slug = resolveSlug(id.replace(/\.svg$/, ""));
+  const slug = normalizeThemeId(id.replace(/\.svg$/, ""));
 
   const url = new URL(req.url);
   const label = url.searchParams.get("label") ?? undefined;
@@ -92,7 +84,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   // 不能把徽章链到一个必然 404 的地址。
   // 徽章是给别人贴出去的永久链接：目标地址取配置的对外域名，
   // 不用请求的 Host（后者可被伪造，把徽章链到攻击者站点）。
-  const target = defaultPresets[slug]
+  const target = data.builtIn
     ? absoluteUrl(`/r/themes/${slug}/verified`)
     : undefined;
   const svg = renderAuditBadgeSvg({

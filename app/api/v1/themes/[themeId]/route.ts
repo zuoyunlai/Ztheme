@@ -1,16 +1,12 @@
 import { oauthError, requireAuth } from "@/lib/oauth";
-import {
-  RequestBodyInvalidJsonError,
-  RequestBodyTooLargeError,
-  readJsonWithLimit,
-} from "@/lib/read-json-with-limit";
 import { getThemeForUser, updateThemeForUser } from "@/lib/theme-service";
+import {
+  checkThemeContrastGate,
+  readThemeWriteBody,
+  readThemeWriteFields,
+} from "@/lib/theme-write-gate";
 import { isThemeNotFound, isValidationError } from "@/lib/error-identity";
-import { summarizeThemeContrast } from "@/utils/contrast-check";
-import type { ThemeStyles } from "@/types/theme";
 import { NextRequest } from "next/server";
-
-const MAX_BODY_BYTES = 64 * 1024;
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ themeId: string }> }) {
   const auth = await requireAuth(req, "themes:read");
@@ -42,40 +38,20 @@ export async function PATCH(
 
   const { themeId } = await params;
 
-  let body: { name?: unknown; styles?: unknown };
-  try {
-    body = (await readJsonWithLimit(req, MAX_BODY_BYTES)) as { name?: unknown; styles?: unknown };
-  } catch (error) {
-    if (error instanceof RequestBodyTooLargeError) {
-      return Response.json({ error: "body_too_large" }, { status: 413 });
-    }
-    if (error instanceof RequestBodyInvalidJsonError) {
-      return Response.json({ error: "invalid_json" }, { status: 400 });
-    }
-    throw error;
-  }
+  const read = await readThemeWriteBody(req);
+  if (!read.ok) return read.response;
 
-  const name = typeof body.name === "string" ? body.name.trim() : undefined;
-  const styles =
-    body.styles && typeof body.styles === "object" ? (body.styles as ThemeStyles) : undefined;
+  const { name, styles } = readThemeWriteFields(read.body);
   if (!name && !styles) {
     return Response.json({ error: "no_update" }, { status: 400 });
   }
 
   let contrast = undefined;
   if (styles) {
-    contrast = summarizeThemeContrast(styles);
-    const judged = contrast.judged.light + contrast.judged.dark;
-    if (contrast.fails.length > 0 || contrast.unknown.length > 0 || judged === 0) {
-      return Response.json(
-        {
-          error: "contrast_failed",
-          message: "对比度不达标或无法判定，未写入。请调整后重试。",
-          details: contrast,
-        },
-        { status: 422 }
-      );
-    }
+    // 与 POST 同一道闸门；只传 name 时不跑判定（没改颜色就不该被色值卡住）。
+    const gate = checkThemeContrastGate(styles);
+    if (!gate.ok) return gate.response;
+    contrast = gate.contrast;
   }
 
   try {

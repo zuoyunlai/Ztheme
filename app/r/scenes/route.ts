@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { NO_STORE_HEADERS, publicCacheHeaders } from "@/lib/http-cache";
 import { SITE_URL } from "@/lib/site";
 import { loadScenesConfig, toPublicScene } from "@/utils/scenes";
 
@@ -18,7 +19,7 @@ export async function GET() {
   } catch {
     return NextResponse.json(
       { error: "scenes_config_error" },
-      { status: 500, headers: { "cache-control": "no-store" } }
+      { status: 500, headers: NO_STORE_HEADERS }
     );
   }
 
@@ -29,6 +30,6 @@ export async function GET() {
 
   return NextResponse.json(
     { version: config.version, scenes },
-    { headers: { "cache-control": "public, max-age=3600", "x-content-type-options": "nosniff" } }
+    { headers: publicCacheHeaders(3600) }
   );
 }

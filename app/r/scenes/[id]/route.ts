@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { NO_STORE_HEADERS, publicCacheHeaders } from "@/lib/http-cache";
 import { SITE_URL } from "@/lib/site";
 import { loadScenesConfig, toPublicScene } from "@/utils/scenes";
 import { loadGeneratedSceneRegistryItem } from "@/utils/scene-blocks";
@@ -22,7 +23,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   } catch {
     return NextResponse.json(
       { error: "scenes_config_error" },
-      { status: 500, headers: { "cache-control": "no-store" } }
+      { status: 500, headers: NO_STORE_HEADERS }
     );
   }
 
@@ -32,25 +33,25 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   if (!scene) {
     return NextResponse.json(
       { error: "not_found" },
-      { status: 404, headers: { "cache-control": "no-store" } }
+      { status: 404, headers: NO_STORE_HEADERS }
     );
   }
 
-  const headers = { "cache-control": "public, max-age=3600", "x-content-type-options": "nosniff" };
+  const headers = publicCacheHeaders(3600);
   const summary = toPublicScene(scene, SITE_URL);
   if (scene.distribution === "registry:block") {
     const item = loadGeneratedSceneRegistryItem(scene.id);
     if (!item) {
       return NextResponse.json(
         { error: "scene_registry_stale" },
-        { status: 500, headers: { "cache-control": "no-store" } }
+        { status: 500, headers: NO_STORE_HEADERS }
       );
     }
     const parsed = registryBlockItemSchema.safeParse(item);
     if (!parsed.success) {
       return NextResponse.json(
         { error: "scene_registry_invalid" },
-        { status: 500, headers: { "cache-control": "no-store" } }
+        { status: 500, headers: NO_STORE_HEADERS }
       );
     }
     // M2 摘要字段保留给契约消费者；标准 registry 字段供 shadcn add 直接安装。

@@ -1,5 +1,6 @@
 import { presetDisplayName } from "@/utils/preset-names";
 import { defaultPresets } from "@/utils/theme-presets";
+import { publicCacheHeaders } from "@/lib/http-cache";
 import { SITE_URL } from "@/lib/site";
 
 /** 绝对地址只用配置的站点地址，不信任请求 Host（响应可被公共缓存）。 */
@@ -65,7 +66,7 @@ export async function GET() {
   return new Response(body, {
     headers: {
       "content-type": "text/plain; charset=utf-8",
-      "cache-control": "public, max-age=3600",
+      ...publicCacheHeaders(3600),
     },
   });
 }

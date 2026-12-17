@@ -1,7 +1,7 @@
 import { useEditorStore } from "@/store/editor-store";
 import { EmbedMessage, IframeStatus, MESSAGE } from "@/types/live-preview-embed";
 import { useBrandStore } from "@/store/brand-store";
-import { applyThemeToElement, formatThemeColorForElement } from "@/utils/apply-theme";
+import { applyThemeToElement } from "@/utils/apply-theme";
 import { composeBrandStyles } from "@/utils/brand-compose";
 import { probeInjectedTheme, PROBE_KEYS, type ProbeResult } from "@/utils/injected-theme-probe";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -49,13 +49,13 @@ export const useIframeThemeInjector = ({
     const view = iframe?.contentWindow;
     if (view) {
       const cs = view.getComputedStyle(iframeRoot);
-      // 两处都必须对齐 applyThemeToElement：① 按当前明暗模式取那套 styles；
-      // ② 颜色要过同一个 HSL 变换，否则拿 #ffffff 比 hsl(0 0% 100%) 必然误报。
+      // applyThemeToElement 现在原样写入 CSS 颜色值（与首屏 ThemeScript 同口径），
+      // 回读比对也直接用原始值，不再做 HSL 变换。
       const modeStyles = (composed.styles?.[composed.currentMode] ?? {}) as Record<string, unknown>;
       const expected: Record<string, unknown> = {};
       for (const key of PROBE_KEYS) {
         const raw = modeStyles[key];
-        if (typeof raw === "string") expected[key] = formatThemeColorForElement(raw);
+        if (typeof raw === "string") expected[key] = raw;
       }
       const next = probeInjectedTheme((key) => cs.getPropertyValue("--" + key), expected);
       setThemeProbe((prev) =>

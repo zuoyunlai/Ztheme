@@ -8,6 +8,7 @@ import { SiteHeaderEn } from "@/components/en/site-header";
 import { ThemePreview } from "@/components/theme-preview";
 import { pageMetadata } from "@/lib/seo";
 import type { CommunityTheme } from "@/types/community";
+import { formatDate as formatLocalizedDate } from "@/utils/format-date";
 
 export const dynamic = "force-dynamic";
 
@@ -20,11 +21,11 @@ export const metadata: Metadata = pageMetadata({
 });
 
 function formatDate(value: string): string {
-  return new Date(value).toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
+  return formatLocalizedDate(
+    value,
+    { year: "numeric", month: "short", day: "numeric" },
+    "en-US"
+  );
 }
 
 export default async function EnCommunityPage() {

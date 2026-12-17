@@ -1,11 +1,10 @@
 import { NextResponse } from "next/server";
 
-import { getViewableTheme } from "@/actions/themes";
 import { isThemeNotFound } from "@/lib/error-identity";
+import { PRIVATE_NO_STORE_HEADERS } from "@/lib/http-cache";
+import { normalizeThemeId } from "@/lib/theme-path";
+import { resolveRouteTheme, themeNotFoundResponse } from "@/lib/route-theme";
 import { themeToAndroidColors, themeToIosColors } from "@/utils/platform-export";
-import { getBuiltInThemeStyles } from "@/utils/theme-preset-defaults";
-import { sanitizeStylesForExport } from "@/utils/theme-value-guard";
-import type { ThemeStyles } from "@/types/theme";
 
 /**
  * GET /r/themes/<slug>/platform?target=ios|android|android-night
@@ -25,13 +24,13 @@ function isTarget(value: string): value is Target {
 
 function textResponse(body: string, contentType: string) {
   return new NextResponse(body, {
-    headers: { "content-type": contentType, "cache-control": "private, no-store" },
+    headers: { "content-type": contentType, ...PRIVATE_NO_STORE_HEADERS },
   });
 }
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const slug = id.replace(/\.json$/, "");
+  const slug = normalizeThemeId(id);
   const target = new URL(req.url).searchParams.get("target") ?? "ios";
 
   if (!isTarget(target)) {
@@ -42,10 +41,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   }
 
   try {
-    const builtIn = getBuiltInThemeStyles(slug);
-    const theme = builtIn ? { name: builtIn.name, styles: builtIn.styles } : await getViewableTheme(slug);
-    const styles = sanitizeStylesForExport(theme.styles as ThemeStyles);
-    const input = { name: theme.name, light: styles.light, dark: styles.dark };
+    const theme = await resolveRouteTheme(id, {
+      visibility: "viewable",
+      sanitize: true,
+    });
+    const input = { name: theme.name, light: theme.styles.light, dark: theme.styles.dark };
 
     if (target === "ios") return textResponse(themeToIosColors(input), "text/plain; charset=utf-8");
     return textResponse(
@@ -54,6 +54,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     );
   } catch (error) {
     if (!isThemeNotFound(error)) throw error;
-    return NextResponse.json({ error: "theme_not_found", slug }, { status: 404 });
+    return themeNotFoundResponse(slug);
   }
 }

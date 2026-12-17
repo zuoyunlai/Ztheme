@@ -6,6 +6,7 @@ import { imageUploadReducer } from "@/hooks/use-image-upload-reducer";
 import { MAX_IMAGE_FILES, MAX_IMAGE_FILE_SIZE } from "@/lib/constants";
 import { useDocumentDragAndDropIntent } from "@/hooks/use-document-drag-and-drop-intent";
 import { convertJSONContentToPromptData } from "@/utils/ai/ai-prompt";
+import { readyImagePayloads } from "@/utils/ai/image-upload";
 import { JSONContent } from "@tiptap/react";
 import { useCallback, useReducer, useEffect, useRef, useTransition } from "react";
 
@@ -44,7 +45,7 @@ export function useAIChatForm() {
   useEffect(() => {
     if (!shouldSyncDraft.current) return;
     shouldSyncDraft.current = false;
-    setImagesDraft(uploadedImages.filter((img) => !img.loading).map(({ url }) => ({ url })));
+    setImagesDraft(readyImagePayloads(uploadedImages));
   }, [uploadedImages, setImagesDraft]);
 
   // Initialize uploadedImages from persisted draft once

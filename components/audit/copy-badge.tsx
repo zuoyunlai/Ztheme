@@ -1,22 +1,20 @@
 "use client";
 
-import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 
 /** 复制徽章 Markdown；成功后用 aria-live 告知读屏器。 */
 export function CopyBadge({ value }: { value: string }) {
-  const [copied, setCopied] = useState(false);
+  // 剪贴板被浏览器拒绝时保持原状，用户仍可手动选中复制
+  const { hasCopied: copied, copyToClipboard } = useCopyToClipboard({
+    resetMs: 1500,
+    onError: () => {},
+  });
 
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1500);
-    } catch {
-      // 剪贴板被浏览器拒绝时保持原状，用户仍可手动选中复制
-    }
+  const handleCopy = () => {
+    void copyToClipboard(value);
   };
 
   return (

@@ -9,7 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useIsMobile } from "@/hooks/use-media-query";
 import { useImeSafeInput } from "@/hooks/use-ime-safe-input";
 import type { Theme } from "@/types/theme";
 import type { VerificationSummary } from "@/utils/verification-summary";

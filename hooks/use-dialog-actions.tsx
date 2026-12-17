@@ -12,6 +12,7 @@ import { hasUnsavedChangesState, useEditorStore } from "@/store/editor-store";
 import { useThemePresetStore } from "@/store/theme-preset-store";
 import { useBrandStore } from "@/store/brand-store";
 import { parseCssInput } from "@/utils/parse-css-input";
+import { siteOrigin } from "@/utils/theme-url";
 import { mergeImportedColors, sanitizeThemeStyles } from "@/utils/theme-sanitize";
 import { usePostHog } from "posthog-js/react";
 import { ReactNode, useState } from "react";
@@ -165,7 +166,7 @@ function useDialogActionsStore(): DialogActionsContextType {
     const currentPreset = presetId ? getPreset(presetId) : undefined;
 
     if (!currentPreset) {
-      setShareUrl(`${window.location.origin}/editor/theme`);
+      setShareUrl(`${siteOrigin()}/editor/theme`);
       setShareDialogOpen(true);
       return;
     }
@@ -179,8 +180,8 @@ function useDialogActionsStore(): DialogActionsContextType {
     });
 
     const url = isSavedPreset
-      ? `${window.location.origin}/themes/${id}`
-      : `${window.location.origin}/editor/theme?theme=${id}`;
+      ? `${siteOrigin()}/themes/${id}`
+      : `${siteOrigin()}/editor/theme?theme=${id}`;
 
     setShareUrl(url);
     setShareDialogOpen(true);
@@ -203,8 +204,8 @@ function useDialogActionsStore(): DialogActionsContextType {
     });
 
     const themeUrl = isSavedPreset
-      ? `${window.location.origin}/r/v0/${presetId}`
-      : `${window.location.origin}/r/v0/${presetId}.json`;
+      ? `${siteOrigin()}/r/v0/${presetId}`
+      : `${siteOrigin()}/r/v0/${presetId}.json`;
     const title = `"${themeName}" from Ztheme`.slice(0, 32);
     const v0Url = `https://v0.dev/chat/api/open?url=${encodeURIComponent(themeUrl)}&title=${encodeURIComponent(title)}`;
     window.open(v0Url, "_blank", "noopener,noreferrer");

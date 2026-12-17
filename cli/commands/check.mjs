@@ -2,7 +2,6 @@ import { existsSync, readFileSync } from "node:fs";
 
 import {
   LOCK_FILE,
-  argv,
   die,
   digestOf,
   expandCssTargets,
@@ -14,21 +13,21 @@ import {
   parseCssVars,
   positionals,
   postCheck,
+  valueOf,
 } from "../runtime.mjs";
 
 export const checkTheme = async () => {
   const strict = flags.has("strict");
-  const fileAt = argv.indexOf("--file");
-  const isFile = fileAt >= 0;
-  const target = isFile ? argv[fileAt + 1] : positionals[0];
+  const file = valueOf("file");
+  const isFile = file !== undefined;
+  const target = isFile ? file : positionals[0];
 
   // --lock：本地 CSS 与锁文件 / 站点当前主题比对，报漂移。
   // 无参数时只比对锁文件与站点当前主题，所以这里不要求 target。
-  const lockAt = argv.indexOf("--lock");
-  if (!target && lockAt < 0) die("缺少参数：ztheme check <slug> 或 ztheme check --file globals.css [或目录]");
-  if (lockAt >= 0) {
-    const maybe = argv[lockAt + 1];
-    const lockPath = maybe && !maybe.startsWith("--") ? maybe : LOCK_FILE;
+  const hasLock = flags.has("lock");
+  if (!target && !hasLock) die("缺少参数：ztheme check <slug> 或 ztheme check --file globals.css [或目录]");
+  if (hasLock) {
+    const lockPath = valueOf("lock") ?? LOCK_FILE;
     if (!existsSync(lockPath)) die("找不到锁文件：" + lockPath + "（先跑 ztheme init <slug>）");
     const lock = JSON.parse(readFileSync(lockPath, "utf8"));
     let drift = 0;
@@ -107,12 +106,10 @@ export const checkTheme = async () => {
   }
 
   // --rules [slug]：把这些主题的规则断言一并交给站点判定（批次 D）
-  const rulesAt = argv.indexOf("--rules");
-  const rulesValue = rulesAt >= 0 ? argv[rulesAt + 1] : undefined;
-  const explicitRulesSlug =
-    rulesValue && !rulesValue.startsWith("--") ? rulesValue : undefined;
+  const hasRules = flags.has("rules");
+  const explicitRulesSlug = valueOf("rules");
   let assertions = null;
-  if (rulesAt >= 0) {
+  if (hasRules) {
     // --file 场景下 positionals[0] 是 CSS 路径，不能拿它当 slug 去请求规则。
     const slugForRules = explicitRulesSlug ?? (isFile ? undefined : positionals[0]);
     if (!slugForRules) {
@@ -127,11 +124,8 @@ export const checkTheme = async () => {
 
   // --a11y [slug]：把真机审计结果打出来。它是独立来源，不参与对比度判定；
   // 但「没跑过」不能说成「达标」，--strict 下两者都算失败。
-  const a11yAt = argv.indexOf("--a11y");
-  if (a11yAt >= 0) {
-    const next = argv[a11yAt + 1];
-    const explicitA11ySlug = next && !next.startsWith("--") ? next : undefined;
-    const slugForA11y = explicitA11ySlug ?? (isFile ? undefined : positionals[0]);
+  if (flags.has("a11y")) {
+    const slugForA11y = valueOf("a11y") ?? (isFile ? undefined : positionals[0]);
     if (!slugForA11y) {
       failWith("--a11y 需要一个显式 slug：ztheme check --a11y modern-minimal", 2);
     }

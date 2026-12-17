@@ -5,13 +5,13 @@ import {
   oauthError,
   oauthRateLimit,
   parseScopes,
+  readOAuthFormBody,
   validateRedirectUri,
   validateRequestedScopes,
   validateScopes,
 } from "@/lib/oauth";
-import { absoluteUrl } from "@/lib/site";
+import { absoluteUrl, resolveTrustedOrigins } from "@/lib/site";
 import { getCurrentSession } from "@/lib/shared";
-import { RequestBodyTooLargeError, readTextWithLimit } from "@/lib/read-json-with-limit";
 import { NextRequest } from "next/server";
 
 type AuthorizeParams = {
@@ -100,15 +100,7 @@ async function validateAuthorizeRequest(
 }
 
 function isTrustedOrigin(origin: string, req: NextRequest): boolean {
-  const allowed = new Set<string>([req.nextUrl.origin]);
-  for (const value of [process.env.BETTER_AUTH_URL, process.env.BASE_URL]) {
-    if (!value) continue;
-    try {
-      allowed.add(new URL(value).origin);
-    } catch {
-      // 配置值不合法时忽略
-    }
-  }
+  const allowed = new Set<string>([req.nextUrl.origin, ...resolveTrustedOrigins()]);
   return allowed.has(origin);
 }
 
@@ -144,22 +136,8 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   // 先按字节上限读表单再限流：既拿到 client_id 维度（无可信 IP 时可兜底），
   // 也不让 chunked 超大 body 在限流前先整块进内存。
-  let form: FormData | null = null;
-  try {
-    const text = await readTextWithLimit(req, MAX_BODY_BYTES);
-    const contentType = req.headers.get("content-type") ?? "";
-    form = await new Response(text, {
-      headers: contentType ? { "content-type": contentType } : undefined,
-    }).formData();
-  } catch (error) {
-    if (error instanceof RequestBodyTooLargeError) {
-      return oauthError("invalid_request", "request body too large", 413);
-    }
-    form = null;
-  }
-  if (!form) {
-    return oauthError("invalid_request", "Request body must be form-encoded");
-  }
+  const { form, response: bodyError } = await readOAuthFormBody(req, MAX_BODY_BYTES);
+  if (!form) return bodyError;
 
   const params = toAuthorizeParams(form);
 

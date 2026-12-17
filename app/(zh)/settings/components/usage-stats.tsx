@@ -14,26 +14,13 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/
 import { BarChart, Bar, XAxis, YAxis } from "recharts";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getMyUsageStats, getMyUsageChartData } from "@/actions/ai-usage";
-
-type Timeframe = "1d" | "7d" | "30d";
-
-interface UsageStats {
-  requests: number;
-  timeframe: Timeframe;
-}
-
-interface ChartDataPoint {
-  daysSinceEpoch?: number;
-  hoursSinceEpoch?: number;
-  date: string;
-  totalRequests: number;
-}
-
-const timeframeLabels = {
-  "1d": "最近 24 小时",
-  "7d": "最近 7 天",
-  "30d": "最近 30 天",
-};
+import {
+  AI_USAGE_TIMEFRAMES,
+  AI_USAGE_TIMEFRAME_LABELS,
+  type AiUsageChartPoint,
+  type AiUsageStats,
+  type AiUsageTimeframe,
+} from "@/lib/ai-usage-timeframes";
 
 const chartConfig = {
   totalRequests: {
@@ -43,9 +30,9 @@ const chartConfig = {
 };
 
 export function UsageStats() {
-  const [timeframe, setTimeframe] = useState<Timeframe>("7d");
-  const [stats, setStats] = useState<UsageStats | null>(null);
-  const [chartData, setChartData] = useState<ChartDataPoint[]>([]);
+  const [timeframe, setTimeframe] = useState<AiUsageTimeframe>("7d");
+  const [stats, setStats] = useState<AiUsageStats | null>(null);
+  const [chartData, setChartData] = useState<AiUsageChartPoint[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -68,21 +55,26 @@ export function UsageStats() {
     void fetchData();
   }, [timeframe]);
 
-  const formatAxisLabel = (dateString: string, timeframe: Timeframe) => {
+  const formatAxisLabel = (dateString: string, timeframe: AiUsageTimeframe) => {
     return timeframe === "1d" ? formatTime(dateString) : formatShortDate(dateString);
   };
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-end">
-        <Select value={timeframe} onValueChange={(value: Timeframe) => setTimeframe(value)}>
+        <Select
+          value={timeframe}
+          onValueChange={(value: AiUsageTimeframe) => setTimeframe(value)}
+        >
           <SelectTrigger className="w-[160px]">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="1d">最近 24 小时</SelectItem>
-            <SelectItem value="7d">最近 7 天</SelectItem>
-            <SelectItem value="30d">最近 30 天</SelectItem>
+            {AI_USAGE_TIMEFRAMES.map((value) => (
+              <SelectItem key={value} value={value}>
+                {AI_USAGE_TIMEFRAME_LABELS[value]}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
       </div>
@@ -98,7 +90,7 @@ export function UsageStats() {
             <div className="space-y-1">
               <div className="text-3xl font-bold tracking-tight">{stats?.requests || 0}</div>
               <p className="text-muted-foreground text-sm">
-                {timeframeLabels[timeframe]}的请求数
+                {AI_USAGE_TIMEFRAME_LABELS[timeframe]}的请求数
               </p>
             </div>
           )}

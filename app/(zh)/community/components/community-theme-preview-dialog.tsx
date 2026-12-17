@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { useEditorStore } from "@/store/editor-store";
 import { useToggleLike } from "@/hooks/themes";
+import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import { useSessionGuard } from "@/hooks/use-guards";
 import { usePostLoginAction } from "@/hooks/use-post-login-action";
 import {
@@ -18,8 +19,8 @@ import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import ExamplesPreviewContainer from "@/components/editor/theme-preview/examples-preview-container";
 import { Heart, Moon, Sun, ArrowUpRight, ChevronLeft, ChevronRight, Share2 } from "lucide-react";
-import { toast } from "@/components/ui/use-toast";
 import type { CommunityTheme } from "@/types/community";
+import { themeShareUrl } from "@/utils/theme-url";
 
 const DemoCards = lazy(() => import("@/components/examples/cards"));
 
@@ -43,6 +44,7 @@ export function CommunityThemePreviewDialog({
   const setThemeState = useEditorStore((state) => state.setThemeState);
   const toggleLike = useToggleLike();
   const { checkValidSession } = useSessionGuard();
+  const { copyToClipboard } = useCopyToClipboard();
 
   const currentIndex = theme ? themes.findIndex((t) => t.id === theme.id) : -1;
   const hasPrev = currentIndex > 0;
@@ -107,11 +109,7 @@ export function CommunityThemePreviewDialog({
   };
 
   const handleShare = () => {
-    // 域名不能写死：本仓是 Ztheme 分叉，写死 tweakcn.com 会把分享者导到上游站点
-    const origin = (process.env.NEXT_PUBLIC_SITE_URL || window.location.origin).replace(/\/$/, "");
-    const url = `${origin}/themes/${theme.themeId}`;
-    void navigator.clipboard.writeText(url);
-    toast({
+    void copyToClipboard(themeShareUrl(theme.themeId), {
       title: "主题链接已复制到剪贴板！",
     });
   };

@@ -1,8 +1,12 @@
 import { createHash } from "node:crypto";
 import { readdirSync, realpathSync, statSync } from "node:fs";
+import { createRequire } from "node:module";
 import { join } from "node:path";
 
-import postcss from "postcss";
+// postcss 只在真正解析 CSS 变量时才需要；按需加载，避免 list/show/verify 等
+// 不发本地 CSS 的命令也承担它的启动开销。
+let postcss;
+const loadPostcss = () => (postcss ??= createRequire(import.meta.url)("postcss"));
 
 /**
  * 默认端点：本机开发服务器。
@@ -13,21 +17,91 @@ export const DEFAULT_BASE = "http://localhost:3001";
 
 export const BASE = (process.env.ZTHEME_BASE ?? DEFAULT_BASE).replace(/\/$/, "");
 
-export const argv = process.argv.slice(2).flatMap((arg) => {
+// 参数白名单：拼写错误的 flag 不能被静默忽略，否则 CI 里 --strcit 也能退出 0。
+const BOOL_FLAGS = new Set([
+  "help", "print", "dry-run", "strict", "check", "pr", "write", "force", "fix", "json", "quiet",
+  "explain", "allow-missing", "allow-unknown",
+]);
+// lock/rules/a11y 的值可省略（省略时取默认锁文件或位置参数），其余带值参数必须给值。
+const VALUE_FLAGS = new Set(["out", "patch", "dir", "file", "theme", "max-warnings", "token"]);
+const OPTIONAL_VALUE_FLAGS = new Set(["lock", "rules", "a11y"]);
+const COMMAND_FLAGS = {
+  add: ["out", "print", "patch", "dry-run", "force"],
+  init: ["dir", "force"],
+  check: ["strict", "file", "lock", "rules", "a11y"],
+  verify: ["allow-missing", "allow-unknown"],
+  upgrade: ["check", "pr", "lock", "strict", "write", "force", "file"],
+  audit: ["json", "quiet", "fix", "write", "theme", "max-warnings", "explain", "token"],
+  list: [],
+  show: [],
+};
+
+const flattenArg = (arg) => {
   // 统一 `--name=value`：命令实现都按 `--name value` 读取；拆开后再做
   // 白名单校验，避免 `--file=x.css` 被当成未知参数。
   if (!arg.startsWith("--")) return [arg];
   const eq = arg.indexOf("=");
   if (eq < 0) return [arg];
   return [arg.slice(0, eq), arg.slice(eq + 1)];
-});
-export const cmd = argv[0];
-export const positionals = argv.slice(1).filter((a) => !a.startsWith("--"));
-export const flags = new Set(argv.filter((a) => a.startsWith("--")).map((a) => a.replace(/^--/, "")));
-export const outDir = (() => {
-  const i = argv.indexOf("--out");
-  return i >= 0 ? argv[i + 1] : "ztheme";
-})();
+};
+
+export function parseCliArgs(rawArgv) {
+  const argv = rawArgv.flatMap(flattenArg);
+  const cmd = argv[0];
+  const flags = new Set();
+  const values = Object.create(null);
+  const positionals = [];
+  for (let index = 1; index < argv.length; index += 1) {
+    const arg = argv[index];
+    if (!arg.startsWith("--")) {
+      positionals.push(arg);
+      continue;
+    }
+    const name = arg.slice(2);
+    flags.add(name);
+    if (VALUE_FLAGS.has(name)) {
+      const next = argv[index + 1];
+      if (next !== undefined && !next.startsWith("--")) {
+        values[name] = next;
+        index += 1;
+      }
+    } else if (OPTIONAL_VALUE_FLAGS.has(name)) {
+      // 可选值只“看一眼”下一个 token，不消费：`check --rules <slug>` 里
+      // 这个 slug 同时是检查目标，仍要留在 positionals 里。
+      const next = argv[index + 1];
+      if (next !== undefined && !next.startsWith("--")) values[name] = next;
+    }
+  }
+  return { argv, cmd, flags, values, positionals };
+}
+
+const cli = parseCliArgs(process.argv.slice(2));
+
+export const validateCli = () => {
+  const allowed = COMMAND_FLAGS[cli.cmd];
+  for (let index = 0; index < cli.argv.length; index += 1) {
+    const arg = cli.argv[index];
+    if (!arg.startsWith("--")) continue;
+    const name = arg.slice(2);
+    if (name === "help") continue;
+    if (!BOOL_FLAGS.has(name) && !VALUE_FLAGS.has(name) && !OPTIONAL_VALUE_FLAGS.has(name)) {
+      failWith("未知参数 --" + name, 2);
+    }
+    if (allowed && !allowed.includes(name)) {
+      failWith("命令 " + cli.cmd + " 不支持参数 --" + name, 2);
+    }
+    if (VALUE_FLAGS.has(name)) {
+      const next = cli.argv[index + 1];
+      if (next === undefined || next.startsWith("--")) failWith("参数 --" + name + " 缺值", 2);
+    }
+  }
+};
+
+export const cmd = cli.cmd;
+export const positionals = cli.positionals;
+export const flags = cli.flags;
+export const valueOf = (name) => cli.values[name];
+export const outDir = valueOf("out") ?? "ztheme";
 
 /** 预设 slug：CLI 只会写这个形态的文件名，拒绝路径分隔符与点段。 */
 export const isValidSlug = (slug) => typeof slug === "string" && /^[a-z0-9][a-z0-9-]*$/.test(slug);
@@ -78,16 +152,29 @@ export const fetchWithRetry = async (url, init, attempts = 5) => {
   throw lastError;
 };
 
-export const getJson = async (path) => {
+const requestJson = async (path, { network = "die", http = "die", parse = "throw" } = {}) => {
   let res;
   try {
     res = await fetchWithRetry(BASE + path);
   } catch {
-    die(unreachableHint());
+    if (network === "null") return null;
+    return die(unreachableHint());
   }
-  if (!res.ok) die("请求失败 " + res.status + "：" + BASE + path);
+  if (!res.ok) {
+    if (http === "null") return null;
+    return die("请求失败 " + res.status + "：" + BASE + path);
+  }
+  if (parse === "null") {
+    try {
+      return await res.json();
+    } catch {
+      return null;
+    }
+  }
   return res.json();
 };
+
+export const getJson = (path) => requestJson(path);
 
 /**
  * 可选端点：旧站点没有该路由时返回 null，不阻断 init。
@@ -96,16 +183,7 @@ export const getJson = async (path) => {
  * 注意区分两种失败：**端点不存在**（HTTP 非 2xx）只跳过小节；
  * **网络不可达**要报错——否则 init 会在站点连不上的情况下静默生成一份缺小节的 AGENTS.md。
  */
-export const getJsonOptional = async (path) => {
-  let res;
-  try {
-    res = await fetchWithRetry(BASE + path);
-  } catch {
-    die(unreachableHint());
-  }
-  if (!res.ok) return null;
-  return await res.json();
-};
+export const getJsonOptional = (path) => requestJson(path, { http: "null" });
 
 /**
  * 真正“可选”的读取：网络不可达也返回 null。
@@ -113,20 +191,8 @@ export const getJsonOptional = async (path) => {
  * 只给 audit 用：README 承诺「拉不到主题只关闭 token 建议，不阻断扫描」。
  * init 的 getJsonOptional 仍要在站点不可达时报错，避免生成缺小节的 AGENTS.md。
  */
-export const tryGetJson = async (path) => {
-  let res;
-  try {
-    res = await fetchWithRetry(BASE + path);
-  } catch {
-    return null;
-  }
-  if (!res.ok) return null;
-  try {
-    return await res.json();
-  } catch {
-    return null;
-  }
-};
+export const tryGetJson = (path) =>
+  requestJson(path, { network: "null", http: "null", parse: "null" });
 
 /**
  * 对比度契约的唯一真源：站点 /r/themes/<slug>/rules 的 checks 字段
@@ -170,9 +236,11 @@ const modeOfSelector = (selector) => {
  */
 export const parseCssVars = (text) => {
   const modes = { light: {}, dark: {} };
+  // 依赖缺失属于环境错误，必须在 try 外抛出；不能伪装成「这份 CSS 没有变量」。
+  const parser = loadPostcss();
   let root;
   try {
-    root = postcss.parse(text);
+    root = parser.parse(text);
   } catch {
     return modes;
   }
@@ -259,14 +327,3 @@ export const digestOf = (value) =>
 
 export const LOCK_DIR = ".ztheme";
 export const LOCK_FILE = join(LOCK_DIR, "theme-lock.json");
-
-/** 支持 --name value 与 --name=value；缺值返回 undefined */
-export const valueOf = (name) => {
-  const prefix = "--" + name + "=";
-  const inline = argv.find((arg) => arg.startsWith(prefix));
-  if (inline) return inline.slice(prefix.length);
-  const index = argv.indexOf("--" + name);
-  if (index < 0) return undefined;
-  const value = argv[index + 1];
-  return value && !value.startsWith("--") ? value : undefined;
-};

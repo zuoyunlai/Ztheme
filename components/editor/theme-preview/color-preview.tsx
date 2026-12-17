@@ -1,8 +1,10 @@
 import { CopyButton } from "@/components/copy-button";
 import { TooltipWrapper } from "@/components/tooltip-wrapper";
 import { Button } from "@/components/ui/button";
-import { FocusColorId, useColorControlFocus } from "@/store/color-control-focus-store";
+import { useColorControlFocus } from "@/store/color-control-focus-store";
 import { ThemeEditorPreviewProps } from "@/types/theme";
+import { COLOR_PREVIEW_GROUPS } from "@/utils/color-token-meta";
+import type { ColorTokenKey } from "@/utils/token-kinds";
 import { SquarePen } from "lucide-react";
 
 interface ColorPreviewProps {
@@ -10,7 +12,15 @@ interface ColorPreviewProps {
   currentMode: ThemeEditorPreviewProps["currentMode"];
 }
 
-function ColorPreviewItem({ label, color, name }: { label: string; color: string; name: string }) {
+function ColorPreviewItem({
+  label,
+  color,
+  name,
+}: {
+  label: string;
+  color: string;
+  name: ColorTokenKey;
+}) {
   const { focusColor } = useColorControlFocus();
 
   return (
@@ -29,7 +39,7 @@ function ColorPreviewItem({ label, color, name }: { label: string; color: string
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => focusColor(name as FocusColorId)}
+            onClick={() => focusColor(name)}
             className="size-7 @max-3xl:size-6 [&>svg]:size-3.5"
           >
             <SquarePen />
@@ -42,170 +52,28 @@ function ColorPreviewItem({ label, color, name }: { label: string; color: string
 }
 
 const ColorPreview = ({ styles, currentMode }: ColorPreviewProps) => {
-  if (!styles || !styles[currentMode]) {
+  const modeStyles = styles?.[currentMode];
+  if (!modeStyles) {
     return null;
   }
 
   return (
     <div className="@container grid grid-cols-1 gap-4 md:gap-8">
-      {/* Primary Colors */}
-      <div className="space-y-4 @max-3xl:space-y-2">
-        <h3 className="text-muted-foreground text-sm font-semibold">主色主题配色</h3>
-        <div className="@6xl grid grid-cols-1 gap-2 @sm:grid-cols-2 @2xl:grid-cols-3 @4xl:grid-cols-4">
-          <ColorPreviewItem
-            label="背景"
-            color={styles[currentMode].background}
-            name="background"
-          />
-          <ColorPreviewItem
-            label="前景"
-            color={styles[currentMode].foreground}
-            name="foreground"
-          />
-          <ColorPreviewItem label="主色" color={styles[currentMode].primary} name="primary" />
-          <ColorPreviewItem
-            label="主色前景"
-            color={styles[currentMode]["primary-foreground"]}
-            name="primary-foreground"
-          />
+      {COLOR_PREVIEW_GROUPS.map((group) => (
+        <div key={group.title} className="space-y-4 @max-3xl:space-y-2">
+          <h3 className="text-muted-foreground text-sm font-semibold">{group.title}</h3>
+          <div className="grid grid-cols-1 gap-4 @sm:grid-cols-2 @2xl:grid-cols-3 @4xl:grid-cols-4">
+            {group.colors.map((color) => (
+              <ColorPreviewItem
+                key={color.key}
+                label={color.label}
+                color={modeStyles[color.key]}
+                name={color.key}
+              />
+            ))}
+          </div>
         </div>
-      </div>
-
-      {/* Secondary & Accent Colors */}
-      <div className="space-y-4 @max-3xl:space-y-2">
-        <h3 className="text-muted-foreground text-sm font-semibold">次色与强调色</h3>
-        <div className="@6xl grid grid-cols-1 gap-4 @sm:grid-cols-2 @2xl:grid-cols-3 @4xl:grid-cols-4">
-          <ColorPreviewItem
-            label="次色"
-            color={styles[currentMode].secondary}
-            name="secondary"
-          />
-          <ColorPreviewItem
-            label="次色前景"
-            color={styles[currentMode]["secondary-foreground"]}
-            name="secondary-foreground"
-          />
-          <ColorPreviewItem label="强调色" color={styles[currentMode].accent} name="accent" />
-          <ColorPreviewItem
-            label="强调色前景"
-            color={styles[currentMode]["accent-foreground"]}
-            name="accent-foreground"
-          />
-        </div>
-      </div>
-
-      {/* UI Component Colors */}
-      <div className="space-y-4 @max-3xl:space-y-2">
-        <h3 className="text-muted-foreground text-sm font-semibold">UI 组件配色</h3>
-        <div className="grid grid-cols-1 gap-4 @sm:grid-cols-2 @2xl:grid-cols-3 @4xl:grid-cols-4">
-          <ColorPreviewItem label="卡片" color={styles[currentMode].card} name="card" />
-          <ColorPreviewItem
-            label="卡片前景"
-            color={styles[currentMode]["card-foreground"]}
-            name="card-foreground"
-          />
-          <ColorPreviewItem label="浮层" color={styles[currentMode].popover} name="popover" />
-          <ColorPreviewItem
-            label="浮层前景"
-            color={styles[currentMode]["popover-foreground"]}
-            name="popover-foreground"
-          />
-          <ColorPreviewItem label="弱化" color={styles[currentMode].muted} name="muted" />
-          <ColorPreviewItem
-            label="弱化前景"
-            color={styles[currentMode]["muted-foreground"]}
-            name="muted-foreground"
-          />
-        </div>
-      </div>
-
-      {/* Utility & Form Colors */}
-      <div className="space-y-4 @max-3xl:space-y-2">
-        <h3 className="text-muted-foreground text-sm font-semibold">工具与表单配色</h3>
-        <div className="grid grid-cols-1 gap-4 @sm:grid-cols-2 @2xl:grid-cols-3 @4xl:grid-cols-4">
-          <ColorPreviewItem label="边框" color={styles[currentMode].border} name="border" />
-          <ColorPreviewItem label="输入框" color={styles[currentMode].input} name="input" />
-          <ColorPreviewItem label="聚焦环" color={styles[currentMode].ring} name="ring" />
-        </div>
-      </div>
-
-      {/* Status & Feedback Colors */}
-      <div className="space-y-4 @max-3xl:space-y-2">
-        <h3 className="text-muted-foreground text-sm font-semibold">状态与反馈配色</h3>
-        <div className="grid grid-cols-1 gap-4 @sm:grid-cols-2 @2xl:grid-cols-3 @4xl:grid-cols-4">
-          <ColorPreviewItem
-            label="危险"
-            color={styles[currentMode].destructive}
-            name="destructive"
-          />
-          <ColorPreviewItem
-            label="危险色前景"
-            color={styles[currentMode]["destructive-foreground"]}
-            name="destructive-foreground"
-          />
-        </div>
-      </div>
-
-      {/* Chart & Data Visualization Colors */}
-      <div className="space-y-4 @max-3xl:space-y-2">
-        <h3 className="text-muted-foreground text-sm font-semibold">
-          图表与可视化配色
-        </h3>
-        <div className="grid grid-cols-1 gap-4 @sm:grid-cols-2 @2xl:grid-cols-3 @4xl:grid-cols-4">
-          <ColorPreviewItem label="图表 1" color={styles[currentMode]["chart-1"]} name="chart-1" />
-          <ColorPreviewItem label="图表 2" color={styles[currentMode]["chart-2"]} name="chart-2" />
-          <ColorPreviewItem label="图表 3" color={styles[currentMode]["chart-3"]} name="chart-3" />
-          <ColorPreviewItem label="图表 4" color={styles[currentMode]["chart-4"]} name="chart-4" />
-          <ColorPreviewItem label="图表 5" color={styles[currentMode]["chart-5"]} name="chart-5" />
-        </div>
-      </div>
-
-      {/* Sidebar Colors */}
-      <div className="space-y-4 @max-3xl:space-y-2">
-        <h3 className="text-muted-foreground text-sm font-semibold">侧栏与导航配色</h3>
-        <div className="grid grid-cols-1 gap-4 @sm:grid-cols-2 @2xl:grid-cols-3 @4xl:grid-cols-4">
-          <ColorPreviewItem
-            label="侧栏背景"
-            color={styles[currentMode].sidebar}
-            name="sidebar"
-          />
-          <ColorPreviewItem
-            label="侧栏前景"
-            color={styles[currentMode]["sidebar-foreground"]}
-            name="sidebar-foreground"
-          />
-          <ColorPreviewItem
-            label="侧栏主色"
-            color={styles[currentMode]["sidebar-primary"]}
-            name="sidebar-primary"
-          />
-          <ColorPreviewItem
-            label="侧栏主色前景"
-            color={styles[currentMode]["sidebar-primary-foreground"]}
-            name="sidebar-primary-foreground"
-          />
-          <ColorPreviewItem
-            label="侧栏强调色"
-            color={styles[currentMode]["sidebar-accent"]}
-            name="sidebar-accent"
-          />
-          <ColorPreviewItem
-            label="侧栏强调色前景"
-            color={styles[currentMode]["sidebar-accent-foreground"]}
-            name="sidebar-accent-foreground"
-          />
-          <ColorPreviewItem
-            label="侧栏边框"
-            color={styles[currentMode]["sidebar-border"]}
-            name="sidebar-border"
-          />
-          <ColorPreviewItem
-            label="侧栏聚焦环"
-            color={styles[currentMode]["sidebar-ring"]}
-            name="sidebar-ring"
-          />
-        </div>
-      </div>
+      ))}
     </div>
   );
 };

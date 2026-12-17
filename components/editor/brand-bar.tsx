@@ -22,6 +22,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/components/ui/use-toast";
+import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import { useBrandFromUrl } from "@/hooks/use-brand-from-url";
 import { useBrandStore } from "@/store/brand-store";
 import { useEditorStore } from "@/store/editor-store";
@@ -40,6 +41,12 @@ type BrandMap = NonNullable<ThemeStyles["brands"]>;
  */
 export function BrandBar() {
   const { toast } = useToast();
+  const { copyToClipboard } = useCopyToClipboard({
+    errorMessage: {
+      title: "复制失败",
+      description: "浏览器不允许写剪贴板，手动复制地址栏即可。",
+    },
+  });
   const brands = useEditorStore((state) => state.themeState.styles.brands);
   const setThemeState = useEditorStore((state) => state.setThemeState);
   const activeBrand = useBrandStore((state) => state.activeBrand);
@@ -94,17 +101,12 @@ export function BrandBar() {
   // 对方打开就直接落到同一个品牌（没有参数时回落他自己的上次选择）。
   const handleCopyLink = async () => {
     if (typeof window === "undefined") return;
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      toast({
-        title: "链接已复制",
-        description: activeBrand
-          ? `打开这条链接会直接编辑品牌 ${activeBrand}`
-          : "打开这条链接会编辑默认集。",
-      });
-    } catch {
-      toast({ title: "复制失败", description: "浏览器不允许写剪贴板，手动复制地址栏即可。" });
-    }
+    await copyToClipboard(window.location.href, {
+      title: "链接已复制",
+      description: activeBrand
+        ? `打开这条链接会直接编辑品牌 ${activeBrand}`
+        : "打开这条链接会编辑默认集。",
+    });
   };
 
   const handleDelete = (id: string) => {

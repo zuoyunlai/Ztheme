@@ -4,13 +4,14 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { formatDate } from "@/utils/format-date";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { toast } from "@/components/ui/use-toast";
 import { useEditorStore } from "@/store/editor-store";
 import { useForkTheme, useToggleLike } from "@/hooks/themes";
+import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import { useSessionGuard } from "@/hooks/use-guards";
 import { usePostLoginAction } from "@/hooks/use-post-login-action";
 import type { Theme } from "@/types/theme";
 import { licenseLabel } from "@/utils/license-id";
+import { themeShareUrl } from "@/utils/theme-url";
 import type { VerificationReport } from "@/utils/theme-verified";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
@@ -65,6 +66,7 @@ export default function ThemeView({ theme, communityData, verification }: ThemeV
   const [codePanelOpen, setCodePanelOpen] = useState(false);
   const forkThemeMutation = useForkTheme();
   const { checkValidSession } = useSessionGuard();
+  const { copyToClipboard } = useCopyToClipboard();
 
   useEffect(() => {
     // 查看不是编辑：预览专用动作不写 history、不清空 redo
@@ -98,9 +100,7 @@ export default function ThemeView({ theme, communityData, verification }: ThemeV
   };
 
   const handleShare = () => {
-    const url = `${window.location.origin}/themes/${theme.id}`;
-    void navigator.clipboard.writeText(url);
-    toast({
+    void copyToClipboard(themeShareUrl(theme.id), {
       title: "主题链接已复制到剪贴板！",
     });
   };

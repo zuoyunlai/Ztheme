@@ -2,7 +2,6 @@
 
 import { db } from "@/db";
 import {
-  account as accountTable,
   session as sessionTable,
   user as userTable,
   paymentOrder,
@@ -19,6 +18,7 @@ import {
   type ActionResult,
 } from "@/types/errors";
 import { deleteAvatarByUrl } from "@/lib/avatar-storage";
+import { getUserImage, getUserLoginMethods } from "@/lib/user-service";
 import { revalidateTag } from "next/cache";
 import { CACHE_TAGS } from "@/utils/cache-tags";
 
@@ -29,17 +29,8 @@ import { CACHE_TAGS } from "@/utils/cache-tags";
 export async function getHasCredentialPassword(): Promise<boolean> {
   try {
     const userId = await getCurrentUserId();
-    const rows = await db
-      .select({ password: accountTable.password })
-      .from(accountTable)
-      .where(
-        and(
-          eq(accountTable.userId, userId),
-          eq(accountTable.providerId, "credential")
-        )
-      )
-      .limit(1);
-    return rows.some((row) => !!row.password);
+    const { hasCredentialPassword } = await getUserLoginMethods(userId);
+    return hasCredentialPassword;
   } catch (error) {
     logError(error as Error, { action: "getHasCredentialPassword" });
     return false;
@@ -65,11 +56,7 @@ export async function deleteAccount(): Promise<ActionResult<boolean>> {
     const userId = session.user.id;
 
     // 删用户前取出头像 URL：删完就查不到了，本地文件会变孤儿
-    const [current] = await db
-      .select({ image: userTable.image })
-      .from(userTable)
-      .where(eq(userTable.id, userId))
-      .limit(1);
+    const image = await getUserImage(userId);
 
     const now = new Date();
 
@@ -92,7 +79,7 @@ export async function deleteAccount(): Promise<ActionResult<boolean>> {
     });
 
     // 本地头像文件不在库里，需要单独清；第三方 URL 不碰
-    await deleteAvatarByUrl(current?.image, userId).catch((error) => {
+    await deleteAvatarByUrl(image, userId).catch((error) => {
       console.warn("[avatar] 删除账号时清理头像失败", error);
     });
 

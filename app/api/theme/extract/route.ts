@@ -20,11 +20,7 @@ import { sanitizeThemeStyles } from "@/utils/theme-sanitize";
 import { sanitizeThemeValues } from "@/utils/theme-value-guard";
 import { defaultThemeState } from "@/config/theme";
 import { mergeThemeStylesWithDefaults } from "@/utils/theme-styles";
-import {
-  RequestBodyInvalidJsonError,
-  RequestBodyTooLargeError,
-  readJsonWithLimit,
-} from "@/lib/read-json-with-limit";
+import { readJsonBody } from "@/lib/read-json-with-limit";
 
 /**
  * POST /api/theme/extract
@@ -49,16 +45,7 @@ export async function POST(req: NextRequest) {
       limit: 5,
     });
 
-    let body: unknown;
-    try {
-      body = await readJsonWithLimit(req, MAX_BODY_BYTES);
-    } catch (error) {
-      if (error instanceof RequestBodyTooLargeError) throw new ValidationError("请求体过大");
-      if (error instanceof RequestBodyInvalidJsonError) {
-        throw new ValidationError("请求体不是合法 JSON");
-      }
-      throw error;
-    }
+    const body = await readJsonBody(req, MAX_BODY_BYTES);
 
     const parsed = requestSchema.safeParse(body);
     if (!parsed.success) throw new ValidationError("URL 无效");

@@ -16,6 +16,7 @@ import {
 } from "@/hooks/themes";
 import type { ThemeVersionSummary } from "@/actions/theme-versions";
 import { cn } from "@/lib/utils";
+import { formatDateTime } from "@/utils/format-date";
 import type { TokenChange } from "@/utils/theme-token-diff";
 import { ArrowRight, GitCompare, Loader2 } from "lucide-react";
 import { useState } from "react";
@@ -86,7 +87,7 @@ export function ThemeCardHistoryDialogs({
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium">v{v.version} · {v.name}</p>
                     <p className="text-muted-foreground text-xs">
-                      {new Date(v.createdAt).toLocaleString()}
+                      {formatDateTime(v.createdAt)}
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-1.5">

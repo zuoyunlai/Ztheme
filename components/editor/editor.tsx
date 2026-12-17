@@ -3,7 +3,7 @@
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DialogActionsProvider } from "@/hooks/use-dialog-actions";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useIsMobile } from "@/hooks/use-media-query";
 import { applyBrandAwareChange, composeBrandStyles } from "@/utils/brand-compose";
 import { applyGeneratedTheme } from "@/hooks/use-apply-generated-theme";
 import { shouldApplyInitialTheme, toMillis } from "@/utils/initial-theme-apply";

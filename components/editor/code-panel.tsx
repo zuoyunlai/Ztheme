@@ -24,6 +24,7 @@ import { useEditorStore } from "@/store/editor-store";
 import { usePreferencesStore } from "@/store/preferences-store";
 import { useThemePresetStore } from "@/store/theme-preset-store";
 import { useDialogActions } from "@/hooks/use-dialog-actions-context";
+import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import { ColorFormat } from "@/types";
 import { composeBrandStyles } from "@/utils/brand-compose";
 import { ExportRequest, renderExport, visibleExportFormats } from "@/utils/export/formats";
@@ -35,9 +36,6 @@ interface CodePanelProps {
 }
 
 const CodePanel: React.FC<CodePanelProps> = ({ themeEditorState, themeId }) => {
-  const [registryCopied, setRegistryCopied] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const [registryJsonCopied, setRegistryJsonCopied] = useState(false);
   const [activeTab, setActiveTab] = useState<string>("index.css");
   const posthog = usePostHog();
   const { handleSaveClick } = useDialogActions();
@@ -57,6 +55,24 @@ const CodePanel: React.FC<CodePanelProps> = ({ themeEditorState, themeId }) => {
   );
   const presetLabel = useThemePresetStore((state) => (preset ? state.getPreset(preset)?.label : undefined));
   const getAvailableColorFormats = usePreferencesStore((state) => state.getAvailableColorFormats);
+
+  const captureCopyEvent = (event: string) => {
+    posthog.capture(event, {
+      editorType: "theme",
+      preset,
+      colorFormat,
+      tailwindVersion,
+    });
+  };
+
+  const { hasCopied: copied, copyToClipboard: copyCode } = useCopyToClipboard({
+    onCopied: () => captureCopyEvent("COPY_CODE"),
+  });
+  const { hasCopied: registryCopied, copyToClipboard: copyRegistry } = useCopyToClipboard({
+    onCopied: () => captureCopyEvent("COPY_REGISTRY_COMMAND"),
+  });
+  const { hasCopied: registryJsonCopied, copyToClipboard: copyRegistryJson } =
+    useCopyToClipboard();
 
   // 品牌编辑时导出跟随「正在编辑的那一套」（所见即所得）
   const composedState = {
@@ -95,35 +111,8 @@ const CodePanel: React.FC<CodePanelProps> = ({ themeEditorState, themeId }) => {
   const registryId = themeId ?? preset;
   const isRegistrySaved = !!themeId || !!isSavedPreset;
 
-  const copyRegistryCommand = async () => {
-    try {
-      await navigator.clipboard.writeText(getRegistryCommand(registryId ?? "default", isRegistrySaved));
-      setRegistryCopied(true);
-      setTimeout(() => setRegistryCopied(false), 2000);
-      captureCopyEvent("COPY_REGISTRY_COMMAND");
-    } catch (err) {
-      console.error("复制失败：", err);
-    }
-  };
-
-  const captureCopyEvent = (event: string) => {
-    posthog.capture(event, {
-      editorType: "theme",
-      preset,
-      colorFormat,
-      tailwindVersion,
-    });
-  };
-
-  const copyToClipboard = async (text: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-      captureCopyEvent("COPY_CODE");
-    } catch (err) {
-      console.error("复制失败：", err);
-    }
+  const copyRegistryCommand = () => {
+    void copyRegistry(getRegistryCommand(registryId ?? "default", isRegistrySaved));
   };
 
   const showRegistryCommand = useMemo(() => {
@@ -161,16 +150,10 @@ const CodePanel: React.FC<CodePanelProps> = ({ themeEditorState, themeId }) => {
               size="sm"
               className="h-8 gap-1"
               aria-label={registryJsonCopied ? "已复制 Registry JSON" : "复制 Registry JSON"}
-              onClick={async () => {
+              onClick={() => {
                 // 直接复制 registry 条目：不少应用「粘贴主题 JSON」认的就是这份，
                 // 但代码面板默认停在 index.css，用户很容易复制错东西，所以这里给一个直达入口。
-                try {
-                  await navigator.clipboard.writeText(renderExport("registry.json", exportRequest));
-                  setRegistryJsonCopied(true);
-                  setTimeout(() => setRegistryJsonCopied(false), 2000);
-                } catch (err) {
-                  console.error("复制失败：", err);
-                }
+                void copyRegistryJson(renderExport("registry.json", exportRequest));
               }}
             >
               {registryJsonCopied ? <Check className="size-4" /> : <Copy className="size-4" />}
@@ -303,7 +286,7 @@ const CodePanel: React.FC<CodePanelProps> = ({ themeEditorState, themeId }) => {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => copyToClipboard(activeCode)}
+              onClick={() => void copyCode(activeCode)}
               className="h-8"
               aria-label={copied ? "Copied to clipboard" : "Copy to clipboard"}
             >

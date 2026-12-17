@@ -1,9 +1,7 @@
 import { NextResponse } from "next/server";
-import { getPublicTheme } from "@/actions/themes";
 import { generateV0RegistryPayload } from "@/utils/registry/v0";
-import { getBuiltInThemeStyles } from "@/utils/theme-preset-defaults";
-import { sanitizeStylesForExport } from "@/utils/theme-value-guard";
 import { isThemeNotFound } from "@/lib/error-identity";
+import { resolveRouteTheme } from "@/lib/route-theme";
 
 // 不设 force-static：同上，用户主题必须运行期按发布状态过滤
 
@@ -11,25 +9,12 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const { id } = await params;
 
   try {
-    // First, check if this is a built-in theme
-    const builtInTheme = getBuiltInThemeStyles(id.replace(/\.json$/, ""));
-    if (builtInTheme) {
-      const payload = generateV0RegistryPayload(
-        builtInTheme.name,
-        sanitizeStylesForExport(builtInTheme.styles)
-      );
-      return new NextResponse(JSON.stringify(payload), {
-        status: 200,
-        headers: {
-          "Access-Control-Allow-Origin": "*",
-          "Content-Type": "application/json",
-        },
-      });
-    }
-
-    // Fall back to database lookup for user-saved themes
-    const theme = await getPublicTheme(id);
-    const payload = generateV0RegistryPayload(theme.name, sanitizeStylesForExport(theme.styles));
+    const theme = await resolveRouteTheme(id, {
+      visibility: "public",
+      sanitize: true,
+    });
+    // 内置预设的展示名与静态 v0 产物同口径（中文主名优先，回落 label / slug）
+    const payload = generateV0RegistryPayload(theme.displayName, theme.styles);
 
     return new NextResponse(JSON.stringify(payload), {
       status: 200,

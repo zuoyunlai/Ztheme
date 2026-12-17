@@ -7,11 +7,7 @@ import { BRAND_DERIVE_SYSTEM } from "@/lib/ai/prompts";
 import { myProvider } from "@/lib/ai/providers";
 import { chargeAiRequest, recordAiTokens, startAiRequest, runAiCall } from "@/lib/ai/route-guard";
 import { handleError } from "@/lib/error-response";
-import {
-  RequestBodyInvalidJsonError,
-  RequestBodyTooLargeError,
-  readJsonWithLimit,
-} from "@/lib/read-json-with-limit";
+import { readJsonBody } from "@/lib/read-json-with-limit";
 import { ValidationError } from "@/types/errors";
 import { themeStylePropsSchema } from "@/types/theme";
 import { buildBrandDeriveInput, finalizeBrandSuggestion } from "@/utils/ai/brand-derive";
@@ -41,16 +37,7 @@ export async function POST(req: NextRequest) {
       limit: 8,
     });
 
-    let body: unknown;
-    try {
-      body = await readJsonWithLimit(req, MAX_BODY_BYTES);
-    } catch (error) {
-      if (error instanceof RequestBodyTooLargeError) throw new ValidationError("请求体过大");
-      if (error instanceof RequestBodyInvalidJsonError) {
-        throw new ValidationError("请求体不是合法 JSON");
-      }
-      throw error;
-    }
+    const body = await readJsonBody(req, MAX_BODY_BYTES);
 
     const parsed = requestSchema.safeParse(body);
     if (!parsed.success) throw new ValidationError("品牌推导参数无效");

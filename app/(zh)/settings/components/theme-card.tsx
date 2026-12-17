@@ -56,6 +56,8 @@ import {
 } from "@/components/community/attribution-fields";
 import type { VerificationSummary } from "@/utils/verification-summary";
 import { useThemeVerification } from "@/hooks/use-theme-verification";
+import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
+import { themeShareUrl } from "@/utils/theme-url";
 import { ThemeCardDeleteDialog } from "./theme-card-delete-dialog";
 import { ThemeCardHistoryDialogs } from "./theme-card-history-dialogs";
 import { ThemeCardVerifyDialog } from "./theme-card-verify-dialog";
@@ -90,6 +92,7 @@ export function ThemeCard({
   const mode = themeState.currentMode;
 
   const verification = useThemeVerification(theme.id, initialVerification);
+  const { copyToClipboard } = useCopyToClipboard();
 
   const handleDelete = () => {
     setShowDeleteDialog(true);
@@ -115,11 +118,7 @@ export function ThemeCard({
   };
 
   const handleShare = () => {
-    // 同上：分享链接跟随当前站点，而不是上游 tweakcn.com
-    const origin = (process.env.NEXT_PUBLIC_SITE_URL ?? window.location.origin).replace(/\/$/, "");
-    const url = `${origin}/themes/${theme.id}`;
-    void navigator.clipboard.writeText(url);
-    toast({
+    void copyToClipboard(themeShareUrl(theme.id), {
       title: "主题链接已复制到剪贴板！",
     });
   };

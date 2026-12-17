@@ -3,7 +3,6 @@
 import { db } from "@/db";
 import { theme as themeTable, communityTheme } from "@/db/schema";
 import { eq, and, sql } from "drizzle-orm";
-import cuid from "cuid";
 import { revalidateTag } from "next/cache";
 import { CACHE_TAGS } from "@/utils/cache-tags";
 import { type ThemeStyles } from "@/types/theme";
@@ -19,12 +18,13 @@ import {
 } from "@/types/errors";
 import { getCurrentUserId, logError } from "@/lib/shared";
 import { isUnauthorized } from "@/lib/error-identity";
+import { getViewableTheme } from "@/lib/theme-visibility";
 import {
   createThemeForUser,
-  lockUserAndCheckThemeQuota,
+  getOwnedTheme,
+  insertThemeForUser,
   updateThemeForUser,
 } from "@/lib/theme-service";
-import { recordThemeVersion } from "@/lib/theme-version-service";
 import { describeVerification, type VerificationSummary } from "@/utils/verification-summary";
 import { verifyTheme } from "@/utils/theme-verified";
 import { assertThemeValuesSafe } from "@/utils/theme-value-guard";
@@ -78,67 +78,6 @@ export const getTheme = cache(async (themeId: string) => {
 });
 
 /**
- * 公开可读的主题：**只有已发布到社区的主题**才允许匿名读取。
- *
- * 为什么不直接按 id 查：/r/themes/[id]、/r/v0/[id]、/themes/[id] 这些公开面
- * 只允许「已发布」这一条件；编辑器与客户端读取走 getTheme/getViewableTheme，
- * 额外允许本人读取自己的草稿。
- */
-export const getPublicTheme = cache(async (themeId: string) => {
-  if (!themeId) {
-    throw new ValidationError("Theme ID required");
-  }
-
-  const [published] = await db
-    .select({ theme: themeTable })
-    .from(themeTable)
-    .innerJoin(communityTheme, eq(communityTheme.themeId, themeTable.id))
-    .where(eq(themeTable.id, themeId))
-    .limit(1);
-
-  if (!published) {
-    throw new ThemeNotFoundError();
-  }
-
-  return published.theme;
-});
-
-/**
- * 页面/编辑器用：已发布主题，或本人未发布的主题。
- *
- * 未发布且不属于当前用户时按「不存在」处理（抛 ThemeNotFoundError），刻意不用 403——
- * 否则这个端点就成了存在性探测器，可以用它枚举别人的草稿 id。
- */
-export async function getViewableTheme(themeId: string) {
-  try {
-    return await getPublicTheme(themeId);
-  } catch (error) {
-    if (!(error instanceof ThemeNotFoundError)) {
-      throw error;
-    }
-  }
-
-  let userId: string;
-  try {
-    userId = await getCurrentUserId();
-  } catch {
-    throw new ThemeNotFoundError();
-  }
-
-  const [owned] = await db
-    .select()
-    .from(themeTable)
-    .where(and(eq(themeTable.id, themeId), eq(themeTable.userId, userId)))
-    .limit(1);
-
-  if (!owned) {
-    throw new ThemeNotFoundError();
-  }
-
-  return owned;
-}
-
-/**
  * 「提交验证」：按当前用户与主题 id 现算三项判定（对比度 / 规则 / CJK）。
  *
  * 只查 themeTable 且带 userId 条件：已发布主题的公开读取走 getViewableTheme，
@@ -152,16 +91,7 @@ export async function verifyMyTheme(themeId: string): Promise<ActionResult<Verif
     if (!themeId) return actionError(ErrorCode.VALIDATION_ERROR, "Theme ID required");
 
     const userId = await getCurrentUserId();
-    const [owned] = await db
-      .select({
-        id: themeTable.id,
-        name: themeTable.name,
-        styles: themeTable.styles,
-      })
-      .from(themeTable)
-      .where(and(eq(themeTable.id, themeId), eq(themeTable.userId, userId)))
-      .limit(1);
-
+    const owned = await getOwnedTheme(userId, themeId);
     if (!owned) return actionError(ErrorCode.THEME_NOT_FOUND, "Theme not found");
 
     return actionSuccess(
@@ -225,45 +155,14 @@ export async function forkTheme(themeId: string) {
       throw error;
     }
 
-    const now = new Date();
     // 保留「副本」后缀不被截断：名称上限 50，后缀占 3 个字符
     const name = `${source.name.slice(0, 47)} 副本`;
 
-    const result = await db.transaction(
-      async (
-        tx
-      ): Promise<
-        | { quotaError: ActionResult<never> }
-        | { inserted: typeof themeTable.$inferSelect }
-      > => {
-        const quotaError = await lockUserAndCheckThemeQuota(tx, userId);
-        if (quotaError) return { quotaError };
-
-        const [inserted] = await tx
-          .insert(themeTable)
-          .values({
-            id: cuid(),
-            userId,
-            name,
-            styles: source.styles,
-            createdAt: now,
-            updatedAt: now,
-          })
-          .returning();
-        if (!inserted) throw new Error("主题写入失败：insert 未返回行");
-        return { inserted };
-      }
-    );
-
-    if ("quotaError" in result) return result.quotaError;
-
-    await recordThemeVersion(
-      result.inserted.id,
-      result.inserted.name,
-      result.inserted.styles
-    );
-
-    return actionSuccess(result.inserted);
+    return insertThemeForUser({
+      userId,
+      name,
+      styles: source.styles as ThemeStyles,
+    });
   } catch (error) {
     logError(error as Error, { action: "forkTheme", themeId });
     throw error;

@@ -1,20 +1,19 @@
-import { updateAIUsageTokensForUser } from "@/lib/ai-usage-core";
 import { ENHANCE_PROMPT_SYSTEM } from "@/lib/ai/prompts";
 import { enhancePromptRequestSchema } from "@/lib/ai/request-schema";
 import { baseProviderOptions, myProvider } from "@/lib/ai/providers";
 import { handleError } from "@/lib/error-response";
 import { MAX_CHAT_REQUEST_BYTES } from "@/lib/constants";
-import { logError } from "@/lib/shared";
 import { AIPromptData } from "@/types/ai";
 import { ValidationError } from "@/types/errors";
 import { buildUserContentPartsFromPromptData } from "@/utils/ai/message-converter";
-import {
-  RequestBodyInvalidJsonError,
-  RequestBodyTooLargeError,
-  readJsonWithLimit,
-} from "@/lib/read-json-with-limit";
+import { readJsonBody } from "@/lib/read-json-with-limit";
 import { smoothStream, streamText } from "ai";
-import { chargeAiRequest, refundAiUsageOnStreamError, startAiRequest } from "@/lib/ai/route-guard";
+import {
+  chargeAiRequest,
+  createAiStreamCallbacks,
+  refundAiUsageOnStreamError,
+  startAiRequest,
+} from "@/lib/ai/route-guard";
 import { NextRequest } from "next/server";
 
 export async function POST(req: NextRequest) {
@@ -29,18 +28,9 @@ export async function POST(req: NextRequest) {
       ipLimit: 20,
     });
 
-    let body: unknown;
-    try {
-      body = await readJsonWithLimit(req, MAX_CHAT_REQUEST_BYTES);
-    } catch (error) {
-      if (error instanceof RequestBodyTooLargeError) {
-        throw new ValidationError("请求体过大，请缩短提示词或移除图片");
-      }
-      if (error instanceof RequestBodyInvalidJsonError) {
-        throw new ValidationError("请求体不是合法 JSON");
-      }
-      throw error;
-    }
+    const body = await readJsonBody(req, MAX_CHAT_REQUEST_BYTES, {
+      tooLargeMessage: "请求体过大，请缩短提示词或移除图片",
+    });
 
     const parsed = enhancePromptRequestSchema.safeParse(body);
     if (!parsed.success) {
@@ -73,29 +63,12 @@ export async function POST(req: NextRequest) {
       ],
       model,
       providerOptions: baseProviderOptions,
-      onEnd: async ({ totalUsage }) => {
-        try {
-          await updateAIUsageTokensForUser(
-            userId,
-            usage.id,
-            totalUsage.inputTokens ?? 0,
-            totalUsage.outputTokens ?? 0
-          );
-        } catch (error) {
-          logError(error as Error, { action: "updateAIUsageTokens", route: "/api/enhance-prompt" });
-        }
-      },
-      onError: async ({ error }) => {
-        // 与 generate-theme 同口径：流式阶段的错误不会回到外层 catch
-        if (
-          error instanceof Error &&
-          (error.name === "AbortError" || error.name === "ResponseAborted")
-        ) {
-          return;
-        }
-        logError(error as Error, { action: "enhance-prompt-stream" });
-        await refundAiUsageOnStreamError(userId, usage.id, error);
-      },
+      ...createAiStreamCallbacks({
+        userId,
+        usageId: usage.id,
+        action: "enhance-prompt",
+        route: "/api/enhance-prompt",
+      }),
       experimental_transform: smoothStream({
         delayInMs: 10,
         chunking: "word",

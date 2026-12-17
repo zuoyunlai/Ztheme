@@ -8,7 +8,8 @@ import {
 } from "@/components/ui/revola";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import { useEditorStore } from "@/store/editor-store";
-import { usablePresetSlug } from "@/utils/theme-url";
+import { formatDate } from "@/utils/format-date";
+import { siteOrigin, usablePresetSlug } from "@/utils/theme-url";
 import { Check, Copy } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -74,7 +75,7 @@ export function MCPDialog({ open, onOpenChange }: MCPDialogProps) {
   };
 
   useEffect(() => {
-    setOrigin(process.env.NEXT_PUBLIC_SITE_URL || window.location.origin);
+    setOrigin(siteOrigin());
   }, []);
 
   useEffect(() => {
@@ -267,9 +268,9 @@ export function MCPDialog({ open, onOpenChange }: MCPDialogProps) {
                           {t.id.slice(0, 10)}…
                         </p>
                         <p className="text-muted-foreground text-xs">
-                          创建 {new Date(t.createdAt).toLocaleDateString()}
+                          创建 {formatDate(t.createdAt)}
                           {t.lastUsedAt
-                            ? ` · 最近使用 ${new Date(t.lastUsedAt).toLocaleDateString()}`
+                            ? ` · 最近使用 ${formatDate(t.lastUsedAt)}`
                             : " · 从未使用"}
                         </p>
                       </div>

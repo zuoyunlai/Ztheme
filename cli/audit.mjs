@@ -53,7 +53,8 @@ const DEFAULT_EXCLUDE = [
 const SOURCE_EXT = /\.(tsx|jsx|ts|js)$/i;
 const MAX_FILE_SIZE = 1024 * 1024;
 
-const COLOR_TOKENS = [
+/** 与站点 utils/token-kinds.ts 的 COLOR_TOKEN_KEYS 保持一致（由 tests/cli-token-parity.test.ts 锚定）。 */
+export const COLOR_TOKENS = [
   "background",
   "foreground",
   "card",
@@ -78,6 +79,14 @@ const COLOR_TOKENS = [
   "chart-3",
   "chart-4",
   "chart-5",
+  "sidebar",
+  "sidebar-foreground",
+  "sidebar-primary",
+  "sidebar-primary-foreground",
+  "sidebar-accent",
+  "sidebar-accent-foreground",
+  "sidebar-border",
+  "sidebar-ring",
 ];
 
 const COLOR_PATTERN =

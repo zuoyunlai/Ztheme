@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { NO_STORE_HEADERS } from "@/lib/http-cache";
 import { getCurrentSession } from "@/lib/shared";
 import { listDbTokens, revokeDbToken } from "@/lib/theme-access-db-token";
 
@@ -11,7 +12,7 @@ export async function GET() {
   }
 
   const items = await listDbTokens(session.user.id);
-  return NextResponse.json({ items }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ items }, { headers: NO_STORE_HEADERS });
 }
 
 /** 撤销一条令牌：只能撤销自己的，已撤销的返回 404。 */
@@ -31,5 +32,5 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: "令牌不存在或已撤销" }, { status: 404 });
   }
 
-  return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ ok: true }, { headers: NO_STORE_HEADERS });
 }

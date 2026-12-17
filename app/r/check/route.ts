@@ -6,6 +6,7 @@ import {
   readJsonWithLimit,
 } from "@/lib/read-json-with-limit";
 import { rateLimit, clientIp } from "@/lib/rate-limit";
+import { NO_STORE_HEADERS } from "@/lib/http-cache";
 import { PRESET_CHECKS } from "@/utils/preset-rules";
 import { evaluateThemeContrastDetailed, type ContrastPair } from "@/utils/contrast-check";
 import { evaluateThemeAdvisory } from "@/utils/contrast-nontext";
@@ -211,6 +212,6 @@ export async function POST(req: Request) {
       pairs: PRESET_CHECKS.pairs,
       ...(assertionResults ? { assertionResults } : {}),
     },
-    { headers: { "cache-control": "no-store" } }
+    { headers: NO_STORE_HEADERS }
   );
 }

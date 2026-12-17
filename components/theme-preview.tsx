@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { defaultLightThemeStyles } from "@/config/theme";
 import { ThemeStyleProps } from "@/types/theme";
 import { cn } from "@/lib/utils";
 import { extractFontFamily } from "@/utils/fonts";
 import { loadGoogleFont } from "@/utils/fonts/google-fonts";
-import { colorFormatter } from "@/utils/color-converter";
+import { buildShadowMap } from "@/utils/theme-apply-core.mjs";
 
 interface ThemePreviewProps {
   styles: ThemeStyleProps;
@@ -13,25 +14,10 @@ interface ThemePreviewProps {
   className?: string;
 }
 
-function computeBoxShadow(styles: ThemeStyleProps): string | undefined {
-  const shadowColor = styles["shadow-color"] || "oklch(0 0 0)";
-  const shadowOpacity = parseFloat(styles["shadow-opacity"] || "0.1");
-  const shadowBlur = styles["shadow-blur"] || "3px";
-  const shadowSpread = styles["shadow-spread"] || "0px";
-  const offsetX = styles["shadow-offset-x"] || "0";
-  const offsetY = styles["shadow-offset-y"] || "1px";
-
-  try {
-    const hsl = colorFormatter(shadowColor, "hsl", "3");
-    const color = `hsl(${hsl} / ${shadowOpacity.toFixed(2)})`;
-    return `${offsetX} ${offsetY} ${shadowBlur} ${shadowSpread} ${color}`;
-  } catch {
-    return undefined;
-  }
-}
-
 export function ThemePreview({ styles, name, className }: ThemePreviewProps) {
-  const fontSans = styles["font-sans"];
+  // 缺键回退到主站默认 light 主题，不再维护一份过期的 hex 兜底表
+  const resolvedStyles = { ...defaultLightThemeStyles, ...styles } as ThemeStyleProps;
+  const fontSans = resolvedStyles["font-sans"];
   const fontFamily = fontSans ? extractFontFamily(fontSans) : null;
 
   const [fontLoaded, setFontLoaded] = useState(!fontFamily);
@@ -59,35 +45,20 @@ export function ThemePreview({ styles, name, className }: ThemePreviewProps) {
   }, [fontFamily]);
 
   const c = {
-    bg: styles.background || "#ffffff",
-    primary: styles.primary || "#000000",
-    secondary: styles.secondary || "#f1f5f9",
-    accent: styles.accent || "#f1f5f9",
-    muted: styles.muted || "#f1f5f9",
-    fg: styles.foreground || "#000000",
-    primaryFg: styles["primary-foreground"] || "#ffffff",
-    secondaryFg: styles["secondary-foreground"] || "#000000",
-    accentFg: styles["accent-foreground"] || "#000000",
-    mutedFg: styles["muted-foreground"] || "#666666",
-    destructive: styles.destructive || "#ef4444",
-    destructiveFg: styles["destructive-foreground"] || "#ffffff",
-    card: styles.card || "#ffffff",
-    cardFg: styles["card-foreground"] || "#000000",
-    border: styles.border || "#e2e8f0",
-    ring: styles.ring || "#000000",
-    radius: styles.radius || "0.5",
+    bg: resolvedStyles.background,
+    primary: resolvedStyles.primary,
+    secondary: resolvedStyles.secondary,
+    accent: resolvedStyles.accent,
+    muted: resolvedStyles.muted,
+    fg: resolvedStyles.foreground,
+    border: resolvedStyles.border,
+    radius: resolvedStyles.radius,
   };
 
-  const boxShadow = computeBoxShadow(styles);
+  // 阴影与主站同源（theme-apply-core.mjs），卡片只展示首层
+  const boxShadow = buildShadowMap(resolvedStyles)["shadow-sm"]?.split(", ")[0];
 
-  const palette = [
-    c.primary,
-    c.secondary,
-    c.accent,
-    c.muted,
-    c.border,
-    c.card,
-  ];
+  const palette = [c.primary, c.secondary, c.accent, c.muted, c.border, resolvedStyles.card];
 
   return (
     <div

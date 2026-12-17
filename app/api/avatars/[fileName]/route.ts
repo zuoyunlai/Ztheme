@@ -1,4 +1,5 @@
 import { readAvatar } from "@/lib/avatar-storage";
+import { IMMUTABLE_PUBLIC_CACHE } from "@/lib/http-cache";
 
 export const runtime = "nodejs";
 
@@ -27,7 +28,7 @@ export async function GET(
     headers: {
       "Content-Type": avatar.mime,
       "Content-Length": String(bytes.byteLength),
-      "Cache-Control": "public, max-age=31536000, immutable",
+      "Cache-Control": IMMUTABLE_PUBLIC_CACHE,
       "X-Content-Type-Options": "nosniff",
     },
   });

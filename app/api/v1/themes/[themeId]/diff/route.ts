@@ -1,5 +1,6 @@
 import { oauthError, requireAuth } from "@/lib/oauth";
 import { getThemeVersionDiffForUser } from "@/lib/theme-version-service";
+import { ErrorCode } from "@/types/errors";
 import { NextRequest } from "next/server";
 
 /**
@@ -18,8 +19,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ them
   const result = await getThemeVersionDiffForUser(auth.tokenData.userId, themeId, from, to);
   if (!result.success) {
     const message = result.error?.message ?? "Theme not found";
-    const status = /无效的版本号|缺少主题 ID/.test(message) ? 400 : 404;
-    return oauthError(status === 400 ? "invalid_request" : "not_found", message, status);
+    const invalid = result.error?.code === ErrorCode.VALIDATION_ERROR;
+    return oauthError(
+      invalid ? "invalid_request" : "not_found",
+      message,
+      invalid ? 400 : 404
+    );
   }
   return Response.json({ data: result.data });
 }

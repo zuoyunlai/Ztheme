@@ -6,7 +6,6 @@ import {
   BASE,
   LOCK_DIR,
   LOCK_FILE,
-  argv,
   die,
   digestOf,
   failWith,
@@ -17,13 +16,13 @@ import {
   isValidSlug,
   positionals,
   postCheck,
+  valueOf,
 } from "../runtime.mjs";
 
 export const initTheme = async () => {
   const slug = positionals[0] ?? die("缺少 slug：ztheme init <slug>");
   if (!isValidSlug(slug)) failWith("slug 非法：" + slug + "（只允许小写字母、数字与连字符）", 2);
-  const dirAt = argv.indexOf("--dir");
-  const root = dirAt >= 0 ? argv[dirAt + 1] : ".";
+  const root = valueOf("dir") ?? ".";
 
   const [item, rulesRes, checks, scenesRes] = await Promise.all([
     getJson("/r/themes/" + slug),

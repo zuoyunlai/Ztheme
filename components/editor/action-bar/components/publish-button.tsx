@@ -18,6 +18,7 @@ import { Copy, Globe, Loader2, Sparkles } from "lucide-react";
 import posthog from "posthog-js";
 import { useState } from "react";
 import { usePublishTheme } from "@/hooks/themes";
+import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import {
   AttributionFields,
   EMPTY_ATTRIBUTION,
@@ -38,6 +39,7 @@ export function PublishButton({
   className,
 }: PublishButtonProps) {
   const publishMutation = usePublishTheme();
+  const { copyToClipboard } = useCopyToClipboard();
   const [showDialog, setShowDialog] = useState(false);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [attribution, setAttribution] = useState<AttributionValue>(EMPTY_ATTRIBUTION);
@@ -118,14 +120,9 @@ export function PublishButton({
     }
   };
 
-  const handleCopySummary = async () => {
+  const handleCopySummary = () => {
     if (!suggestion) return;
-    try {
-      await navigator.clipboard.writeText(suggestion);
-      toast({ title: "已复制简介" });
-    } catch {
-      toast({ title: "复制失败", variant: "destructive" });
-    }
+    void copyToClipboard(suggestion, { title: "已复制简介" });
   };
 
   return (

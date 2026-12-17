@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { NO_STORE_HEADERS } from "@/lib/http-cache";
 import { resolvePrivateAccess } from "@/lib/private-access";
 import { listUnpublishedThemesForUser } from "@/lib/theme-service";
 import { absoluteUrl } from "@/lib/site";
@@ -38,6 +39,6 @@ export async function GET(request: Request) {
         };
       }),
     },
-    { headers: { "Cache-Control": "no-store" } }
+    { headers: NO_STORE_HEADERS }
   );
 }

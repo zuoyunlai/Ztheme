@@ -1,11 +1,15 @@
 import { NextResponse } from "next/server";
 
+import { NO_STORE_HEADERS } from "@/lib/http-cache";
 import { rateLimit } from "@/lib/rate-limit";
 import { getCurrentSession } from "@/lib/shared";
-import { absoluteUrl } from "@/lib/site";
-import { DEFAULT_TTL_SECONDS, createThemeAccessToken } from "@/lib/theme-access-token";
+import { absoluteUrl, resolveTrustedOrigins } from "@/lib/site";
+import {
+  DEFAULT_DB_TOKEN_SCOPE,
+  DEFAULT_TTL_SECONDS,
+  createThemeAccessToken,
+} from "@/lib/theme-access-token";
 import { createDbToken, listDbTokens, MAX_DB_TOKENS_PER_USER } from "@/lib/theme-access-db-token";
-import { DEFAULT_DB_TOKEN_SCOPE } from "@/lib/theme-access-token";
 
 /**
  * 给「AI 接入」面板签发一条短时私有链接。
@@ -19,7 +23,7 @@ import { DEFAULT_DB_TOKEN_SCOPE } from "@/lib/theme-access-token";
 function isSameOriginRequest(request: Request): boolean {
   const origin = request.headers.get("origin");
   if (!origin) return false;
-  const allowed = new Set<string>([new URL(request.url).origin, new URL(absoluteUrl("/")).origin]);
+  const allowed = new Set<string>([new URL(request.url).origin, ...resolveTrustedOrigins()]);
   return allowed.has(origin);
 }
 
@@ -76,7 +80,7 @@ export async function POST(request: Request) {
         header: `Authorization: Bearer ${dbToken.token}`,
         note: "长期令牌只放请求头，默认 90 天到期；服务端只存指纹，丢失即重新生成，撤销见「令牌列表」。",
       },
-      { headers: { "Cache-Control": "no-store" } }
+      { headers: NO_STORE_HEADERS }
     );
   }
 
@@ -97,6 +101,6 @@ export async function POST(request: Request) {
       indexUrl,
       note: "该链接 1 小时后失效，只列出你本人未发布到社区的主题；不要公开分享。",
     },
-    { headers: { "Cache-Control": "no-store" } }
+    { headers: NO_STORE_HEADERS }
   );
 }

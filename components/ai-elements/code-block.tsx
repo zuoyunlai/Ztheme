@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { CheckIcon, CopyIcon } from "lucide-react";
 import type { ComponentProps, HTMLAttributes, ReactNode } from "react";
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext } from "react";
+import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { oneDark, oneLight } from "react-syntax-highlighter/dist/esm/styles/prism";
 import { useTheme } from "../theme-provider";
@@ -52,12 +53,12 @@ export const CodeBlock = ({
               margin: 0,
               padding: "1rem",
               fontSize: "0.875rem",
-              background: "hsl(var(--background))",
-              color: "hsl(var(--foreground))",
+              background: "var(--background)",
+              color: "var(--foreground)",
             }}
             language={language}
             lineNumberStyle={{
-              color: "hsl(var(--muted-foreground))",
+              color: "var(--muted-foreground)",
               paddingRight: "1rem",
               minWidth: "2.5rem",
             }}
@@ -89,23 +90,19 @@ export const CodeBlockCopyButton = ({
   className,
   ...props
 }: CodeBlockCopyButtonProps) => {
-  const [isCopied, setIsCopied] = useState(false);
   const { code } = useContext(CodeBlockContext);
+  const { hasCopied: isCopied, copyToClipboard } = useCopyToClipboard({
+    resetMs: timeout,
+    onCopied: onCopy,
+    onError: (error) => onError?.(error as Error),
+  });
 
-  const copyToClipboard = async () => {
+  const handleCopy = async () => {
     if (typeof window === "undefined" || !navigator.clipboard.writeText) {
       onError?.(new Error("剪贴板接口不可用"));
       return;
     }
-
-    try {
-      await navigator.clipboard.writeText(code);
-      setIsCopied(true);
-      onCopy?.();
-      setTimeout(() => setIsCopied(false), timeout);
-    } catch (error) {
-      onError?.(error as Error);
-    }
+    await copyToClipboard(code);
   };
 
   const Icon = isCopied ? CheckIcon : CopyIcon;
@@ -113,7 +110,7 @@ export const CodeBlockCopyButton = ({
   return (
     <Button
       className={cn("shrink-0", className)}
-      onClick={copyToClipboard}
+      onClick={handleCopy}
       size="icon"
       variant="ghost"
       {...props}

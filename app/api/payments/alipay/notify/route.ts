@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 
+import { NO_STORE_HEADERS } from "@/lib/http-cache";
 import {
   getAlipayAppId,
   getAlipaySellerId,
@@ -31,7 +32,7 @@ const FAILURE = "failure";
 function text(body: string, status = 200): Response {
   return new Response(body, {
     status,
-    headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
+    headers: { "content-type": "text/plain; charset=utf-8", ...NO_STORE_HEADERS },
   });
 }
 

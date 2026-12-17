@@ -20,43 +20,9 @@ import { initTheme } from "./commands/init.mjs";
 import { addTheme, listThemes, showTheme } from "./commands/themes.mjs";
 import { upgradeTheme } from "./commands/upgrade.mjs";
 import { verifyThemeCommand } from "./commands/verify.mjs";
-import { BASE, argv, cmd, die, failWith, flags } from "./runtime.mjs";
+import { BASE, cmd, die, flags, validateCli } from "./runtime.mjs";
 
-// 参数白名单：拼写错误的 flag 不能被静默忽略，否则 CI 里 --strcit 也能退出 0。
-const BOOL_FLAGS = new Set([
-  "help", "print", "dry-run", "strict", "check", "pr", "write", "force", "fix", "json", "quiet",
-  "explain", "allow-missing", "allow-unknown",
-]);
-// lock/rules 的值可省略（省略时取默认锁文件或位置参数），其余带值参数必须给值。
-const VALUE_FLAGS = new Set(["out", "patch", "dir", "file", "theme", "max-warnings", "token"]);
-const OPTIONAL_VALUE_FLAGS = new Set(["lock", "rules", "a11y"]);
-const COMMAND_FLAGS = {
-  add: ["out", "print", "patch", "dry-run", "force"],
-  init: ["dir", "force"],
-  check: ["strict", "file", "lock", "rules", "a11y"],
-  verify: ["allow-missing", "allow-unknown"],
-  upgrade: ["check", "pr", "lock", "strict", "write", "force", "file"],
-  audit: ["json", "quiet", "fix", "write", "theme", "max-warnings", "explain", "token"],
-  list: [],
-  show: [],
-};
-
-for (let i = 0; i < argv.length; i += 1) {
-  const arg = argv[i];
-  if (!arg.startsWith("--")) continue;
-  const name = arg.slice(2);
-  if (name === "help") continue;
-  const takesValue = VALUE_FLAGS.has(name);
-  if (!takesValue && !BOOL_FLAGS.has(name) && !OPTIONAL_VALUE_FLAGS.has(name)) {
-    failWith("未知参数 --" + name, 2);
-  }
-  const allowed = COMMAND_FLAGS[cmd];
-  if (allowed && !allowed.includes(name)) failWith("命令 " + cmd + " 不支持参数 --" + name, 2);
-  if (takesValue) {
-    const next = argv[i + 1];
-    if (next === undefined || next.startsWith("--")) failWith("参数 --" + name + " 缺值", 2);
-  }
-}
+validateCli();
 
 const COMMANDS = {
   list: listThemes,

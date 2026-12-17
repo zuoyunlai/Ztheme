@@ -17,6 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/hooks/use-toast";
 import { revokeMyOtherSessions, revokeSessionById } from "@/actions/account";
+import { formatDateTime } from "@/utils/format-date";
 
 /**
  * 会话摘要。
@@ -56,10 +57,6 @@ function describeAgent(userAgent?: string | null): string {
             ? "Linux"
             : "";
   return [browser, os].filter(Boolean).join(" · ");
-}
-
-function formatTime(value: string | Date): string {
-  return new Date(value).toLocaleString("zh-CN", { hour12: false });
 }
 
 /**
@@ -150,7 +147,7 @@ export function SessionsSection({
                       {isCurrent ? <Badge variant="secondary">当前设备</Badge> : null}
                     </p>
                     <p className="text-muted-foreground truncate text-xs">
-                      登录于 {formatTime(row.createdAt)}
+                      登录于 {formatDateTime(row.createdAt)}
                       {row.ipAddress ? ` · ${row.ipAddress}` : ""}
                     </p>
                   </div>

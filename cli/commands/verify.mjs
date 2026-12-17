@@ -1,4 +1,4 @@
-import { BASE, die, fetchWithRetry, getJson, flags, positionals } from "../runtime.mjs";
+import { BASE, die, fetchWithRetry, getJson, flags, positionals, postCheck } from "../runtime.mjs";
 
 /**
  * ztheme verify <slug> —— 语义层对外契约的 CLI 消费者（V3）。
@@ -46,13 +46,7 @@ export const verifyThemeCommand = async () => {
   // 2. 拉该主题令牌并复算
   const theme = await getJson("/r/themes/" + published.slug);
   const vars = collectVars(theme.cssVars ?? {});
-  const checkRes = await fetchWithRetry(BASE + "/r/check", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ light: vars.light, dark: vars.dark }),
-  });
-  if (!checkRes.ok) die("复算请求失败 " + checkRes.status + "：" + BASE + "/r/check");
-  const recomputed = await checkRes.json();
+  const recomputed = await postCheck(vars);
 
   const publishedFails = published.contrast.fails;
   const publishedUnknown = published.contrast.unknown ?? [];

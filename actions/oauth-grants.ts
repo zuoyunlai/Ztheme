@@ -4,7 +4,7 @@ import { and, desc, eq, isNull } from "drizzle-orm";
 
 import { db } from "@/db";
 import { oauthApp, oauthToken } from "@/db/schema";
-import { getCurrentUserId } from "@/lib/shared";
+import { getCurrentUserId, logError } from "@/lib/shared";
 import { actionError, actionSuccess, ErrorCode, type ActionResult } from "@/types/errors";
 
 /**
@@ -69,7 +69,7 @@ export async function getMyOauthGrants(): Promise<ActionResult<OauthGrant[]>> {
 
     return actionSuccess(Array.from(byApp.values()));
   } catch (error) {
-    console.error("读取 OAuth 授权失败：", error);
+    logError(error as Error, { action: "getMyOauthGrants" });
     return actionError(ErrorCode.UNKNOWN_ERROR, "读取授权列表失败，请稍后再试。");
   }
 }
@@ -97,7 +97,7 @@ export async function revokeMyOauthGrant(appId: string): Promise<ActionResult<nu
 
     return actionSuccess(rows.length);
   } catch (error) {
-    console.error("撤销 OAuth 授权失败：", error);
+    logError(error as Error, { action: "revokeMyOauthGrant", appId });
     return actionError(ErrorCode.UNKNOWN_ERROR, "撤销失败，请稍后再试。");
   }
 }

@@ -2,17 +2,13 @@ import { NextRequest } from "next/server";
 import { generateObject } from "ai";
 import { z } from "zod";
 
-import { getViewableTheme } from "@/actions/themes";
+import { getViewableTheme } from "@/lib/theme-visibility";
 import { myProvider } from "@/lib/ai/providers";
 import { AUDIT_EXPLAIN_SYSTEM, FINDINGS_EXPLAIN_SYSTEM } from "@/lib/ai/prompts";
 import { auditExplainSchema, findingsExplainSchema } from "@/lib/ai/assist-schemas";
 import { chargeAiRequest, recordAiTokens, startAiRequest, runAiCall } from "@/lib/ai/route-guard";
 import { handleError } from "@/lib/error-response";
-import {
-  RequestBodyInvalidJsonError,
-  RequestBodyTooLargeError,
-  readJsonWithLimit,
-} from "@/lib/read-json-with-limit";
+import { readJsonBody } from "@/lib/read-json-with-limit";
 import { ValidationError } from "@/types/errors";
 import type { ThemeStyles } from "@/types/theme";
 import { buildAuditExplainInput, buildFindingsExplainInput } from "@/utils/ai/audit-explain";
@@ -59,18 +55,7 @@ export async function POST(req: NextRequest) {
       limit: 10,
     });
 
-    let body: unknown;
-    try {
-      body = await readJsonWithLimit(req, MAX_BODY_BYTES);
-    } catch (error) {
-      if (error instanceof RequestBodyTooLargeError) {
-        throw new ValidationError("请求体过大");
-      }
-      if (error instanceof RequestBodyInvalidJsonError) {
-        throw new ValidationError("请求体不是合法 JSON");
-      }
-      throw error;
-    }
+    const body = await readJsonBody(req, MAX_BODY_BYTES);
 
     const parsed = requestSchema.safeParse(body);
     if (!parsed.success) {

@@ -10,6 +10,7 @@ import { TooltipWrapper } from "@/components/tooltip-wrapper";
 import { cn } from "@/lib/utils";
 import { FocusColorId, useColorControlFocus } from "@/store/color-control-focus-store";
 import { ThemeStyleProps } from "@/types/theme";
+import { COLOR_TOKEN_GROUPS } from "@/utils/color-token-meta";
 
 type ColorEntry = {
   key: keyof ThemeStyleProps;
@@ -23,97 +24,15 @@ type ColorGroup = {
   colors: ColorEntry[];
 };
 
-const COLOR_GROUPS: ColorGroup[] = [
-  {
-    title: "主色",
-    expanded: true,
-    colors: [
-      { key: "primary", name: "primary", label: "背景" },
-      { key: "primary-foreground", name: "primary-foreground", label: "前景" },
-    ],
-  },
-  {
-    title: "次色",
-    expanded: true,
-    colors: [
-      { key: "secondary", name: "secondary", label: "背景" },
-      { key: "secondary-foreground", name: "secondary-foreground", label: "前景" },
-    ],
-  },
-  {
-    title: "强调色",
-    colors: [
-      { key: "accent", name: "accent", label: "背景" },
-      { key: "accent-foreground", name: "accent-foreground", label: "前景" },
-    ],
-  },
-  {
-    title: "基础",
-    colors: [
-      { key: "background", name: "background", label: "背景" },
-      { key: "foreground", name: "foreground", label: "前景" },
-    ],
-  },
-  {
-    title: "卡片",
-    colors: [
-      { key: "card", name: "card", label: "背景" },
-      { key: "card-foreground", name: "card-foreground", label: "前景" },
-    ],
-  },
-  {
-    title: "浮层",
-    colors: [
-      { key: "popover", name: "popover", label: "背景" },
-      { key: "popover-foreground", name: "popover-foreground", label: "前景" },
-    ],
-  },
-  {
-    title: "弱化",
-    colors: [
-      { key: "muted", name: "muted", label: "背景" },
-      { key: "muted-foreground", name: "muted-foreground", label: "前景" },
-    ],
-  },
-  {
-    title: "危险",
-    colors: [
-      { key: "destructive", name: "destructive", label: "背景" },
-      { key: "destructive-foreground", name: "destructive-foreground", label: "前景" },
-    ],
-  },
-  {
-    title: "边框与输入框",
-    colors: [
-      { key: "border", name: "border", label: "边框" },
-      { key: "input", name: "input", label: "输入框" },
-      { key: "ring", name: "ring", label: "环" },
-    ],
-  },
-  {
-    title: "图表",
-    colors: [
-      { key: "chart-1", name: "chart-1", label: "图表 1" },
-      { key: "chart-2", name: "chart-2", label: "图表 2" },
-      { key: "chart-3", name: "chart-3", label: "图表 3" },
-      { key: "chart-4", name: "chart-4", label: "图表 4" },
-      { key: "chart-5", name: "chart-5", label: "图表 5" },
-    ],
-  },
-  {
-    title: "侧栏",
-    colors: [
-      { key: "sidebar", name: "sidebar", label: "背景" },
-      { key: "sidebar-foreground", name: "sidebar-foreground", label: "前景" },
-      { key: "sidebar-primary", name: "sidebar-primary", label: "主色" },
-      { key: "sidebar-primary-foreground", name: "sidebar-primary-foreground", label: "主色前景" },
-      { key: "sidebar-accent", name: "sidebar-accent", label: "强调色" },
-      { key: "sidebar-accent-foreground", name: "sidebar-accent-foreground", label: "强调色前景" },
-      { key: "sidebar-border", name: "sidebar-border", label: "边框" },
-      { key: "sidebar-ring", name: "sidebar-ring", label: "环" },
-    ],
-  },
-];
+// 分组顺序与中文标签来自统一 token 元数据；name 直接复用规范化后的 key
+const COLOR_GROUPS: ColorGroup[] = COLOR_TOKEN_GROUPS.map((group) => ({
+  ...group,
+  colors: group.colors.map((color) => ({
+    key: color.key,
+    name: color.key,
+    label: color.label,
+  })),
+}));
 
 // Maps sidebar color keys to their base counterparts
 const SIDEBAR_SYNC_MAP: Partial<Record<keyof ThemeStyleProps, keyof ThemeStyleProps>> = {

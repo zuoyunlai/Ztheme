@@ -1,4 +1,4 @@
-import { getOAuthUserProfile, oauthError, requireScope, resolveUserFromBearerToken } from "@/lib/oauth";
+import { getOAuthUserProfile, oauthError, requireAuth } from "@/lib/oauth";
 import { NextRequest } from "next/server";
 
 /**
@@ -7,17 +7,12 @@ import { NextRequest } from "next/server";
  * (e.g. Better Auth's genericOAuth plugin).
  */
 export async function GET(req: NextRequest) {
-  const tokenData = await resolveUserFromBearerToken(req.headers.get("authorization"));
-
-  if (!tokenData) {
-    return oauthError("invalid_token", "Invalid or expired access token", 401);
+  const auth = await requireAuth(req, "profile:read");
+  if (!auth.tokenData) {
+    return auth.error;
   }
 
-  if (!requireScope(tokenData.scopes, "profile:read")) {
-    return oauthError("insufficient_scope", "Requires profile:read scope", 403);
-  }
-
-  const profile = await getOAuthUserProfile(tokenData.userId);
+  const profile = await getOAuthUserProfile(auth.tokenData.userId);
 
   if (!profile) {
     return oauthError("invalid_token", "User not found", 401);

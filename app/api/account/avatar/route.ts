@@ -10,11 +10,10 @@ import { jsonError } from "@/lib/error-response";
 import { getCurrentSession } from "@/lib/shared";
 import { getUserImage } from "@/lib/user-service";
 import { rateLimit } from "@/lib/rate-limit";
+import { AVATAR_MAX_BYTES } from "@/utils/avatar-constants";
 import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
-
-const MAX_AVATAR_BYTES = 256 * 1024;
 
 /**
  * 更新 user.image，并透传 better-auth 的 Set-Cookie。
@@ -37,27 +36,61 @@ function jsonWithCookie(body: object, setCookie: string | null) {
   return response;
 }
 
-/** 旧头像从库里现查：session 里的 image 可能是缓存过的 */
-async function currentImage(userId: string) {
-  return getUserImage(userId);
-}
-
-export async function POST(request: Request) {
+/** 头像写操作（上传与移除）共用的会话校验与限流。 */
+async function authorizeAvatarMutation(
+  request: Request
+): Promise<{ userId: string } | { response: Response }> {
   const session = await getCurrentSession(request);
   if (!session?.user) {
-    return jsonError("UNAUTHORIZED", "请先登录", undefined, 401);
+    return { response: jsonError("UNAUTHORIZED", "请先登录", undefined, 401) };
   }
 
-  // 头像上传是写盘操作：每用户每分钟最多 10 次，避免重复上传/并发孤儿刷盘。
+  // 头像写操作会改库、写盘或删盘：每用户每分钟最多 10 次，避免重复上传/并发孤儿刷盘。
   const limited = await rateLimit(`avatar:${session.user.id}`, {
     limit: 10,
     windowSeconds: 60,
   });
   if (!limited.success) {
-    const response = jsonError("RATE_LIMITED", "头像上传过于频繁，请稍后再试", undefined, 429);
+    const response = jsonError(
+      "RATE_LIMITED",
+      "头像操作过于频繁，请稍后再试",
+      undefined,
+      429
+    );
     response.headers.set("Retry-After", "60");
-    return response;
+    return { response };
   }
+
+  return { userId: session.user.id };
+}
+
+/**
+ * 切换 user.image，并在成功后清理旧头像与并发/失败留下的孤儿文件。
+ * 清理失败只记录日志，不影响头像已经生效的主流程。
+ */
+async function applyAvatarChange(
+  request: Request,
+  userId: string,
+  previous: string | null,
+  nextImage: string | null
+): Promise<string | null> {
+  const setCookie = await updateUserImage(request, nextImage);
+
+  await deleteAvatarByUrl(previous, userId).catch((error) => {
+    console.warn("[avatar] 旧头像清理失败", error);
+  });
+  // 并发上传/失败回滚可能留下孤儿；按用户保留最近 3 个，其余清掉。
+  await pruneAvatarsForUser(userId).catch((error) => {
+    console.warn("[avatar] 孤儿头像清理失败", error);
+  });
+
+  return setCookie;
+}
+
+export async function POST(request: Request) {
+  const authResult = await authorizeAvatarMutation(request);
+  if ("response" in authResult) return authResult.response;
+  const { userId } = authResult;
 
   const lengthCheck = checkAvatarUploadLength(request.headers.get("content-length"));
   if (lengthCheck === "missing") {
@@ -74,7 +107,7 @@ export async function POST(request: Request) {
   }
 
   const bytes = new Uint8Array(await file.arrayBuffer());
-  if (bytes.length > MAX_AVATAR_BYTES) {
+  if (bytes.length > AVATAR_MAX_BYTES) {
     return jsonError("VALIDATION_ERROR", "头像不能超过 256KB", undefined, 413);
   }
   const mime = detectAvatarMime(bytes);
@@ -83,38 +116,27 @@ export async function POST(request: Request) {
   }
 
   // userId 只来自 session；旧 URL 先读出来，等新头像生效后再删
-  const previous = await currentImage(session.user.id);
-  const saved = await saveAvatar(session.user.id, bytes, mime);
+  const previous = await getUserImage(userId);
+  const saved = await saveAvatar(userId, bytes, mime);
 
   let setCookie: string | null;
   try {
-    setCookie = await updateUserImage(request, saved.url);
+    setCookie = await applyAvatarChange(request, userId, previous, saved.url);
   } catch (error) {
-    await deleteAvatarByUrl(saved.url, session.user.id).catch(() => {});
+    await deleteAvatarByUrl(saved.url, userId).catch(() => {});
     throw error;
   }
-
-  await deleteAvatarByUrl(previous, session.user.id).catch((error) => {
-    console.warn("[avatar] 旧头像清理失败", error);
-  });
-  // 并发上传/失败回滚可能留下孤儿；按用户保留最近 3 个，其余清掉。
-  await pruneAvatarsForUser(session.user.id).catch((error) => {
-    console.warn("[avatar] 孤儿头像清理失败", error);
-  });
 
   return jsonWithCookie({ url: saved.url }, setCookie);
 }
 
 export async function DELETE(request: Request) {
-  const session = await getCurrentSession(request);
-  if (!session?.user) {
-    return jsonError("UNAUTHORIZED", "请先登录", undefined, 401);
-  }
+  const authResult = await authorizeAvatarMutation(request);
+  if ("response" in authResult) return authResult.response;
+  const { userId } = authResult;
 
-  const previous = await currentImage(session.user.id);
-  const setCookie = await updateUserImage(request, null);
-  await deleteAvatarByUrl(previous, session.user.id).catch(() => {});
-  await pruneAvatarsForUser(session.user.id).catch(() => {});
+  const previous = await getUserImage(userId);
+  const setCookie = await applyAvatarChange(request, userId, previous, null);
 
   return jsonWithCookie({ url: null }, setCookie);
 }

@@ -1,4 +1,3 @@
-import { updateAIUsageTokensForUser } from "@/lib/ai-usage-core";
 import { THEME_GENERATION_TOOLS } from "@/lib/ai/generate-theme/tools";
 import { GENERATE_THEME_SYSTEM } from "@/lib/ai/prompts";
 import { generateThemeRequestSchema } from "@/lib/ai/request-schema";
@@ -14,22 +13,23 @@ import { sanitizeSuggestedName } from "@/utils/ai/suggested-name";
 import { baseProviderOptions, myProvider } from "@/lib/ai/providers";
 import { handleError } from "@/lib/error-response";
 import { MAX_CHAT_REQUEST_BYTES } from "@/lib/constants";
-import { logError } from "@/lib/shared";
 import { AdditionalAIContext, ChatMessage } from "@/types/ai";
 import { ValidationError } from "@/types/errors";
 import { convertMessagesToModelMessages } from "@/utils/ai/message-converter";
 import { presetDisplayName } from "@/utils/preset-names";
 import { messagesHaveImage, visionGuardError } from "@/lib/ai/vision-guard";
 import { aiRuntimeInfo } from "@/lib/ai/providers";
-import {
-  RequestBodyInvalidJsonError,
-  RequestBodyTooLargeError,
-  readJsonWithLimit,
-} from "@/lib/read-json-with-limit";
+import { readJsonBody } from "@/lib/read-json-with-limit";
 import { createUIMessageStream, createUIMessageStreamResponse, isStepCount, streamText } from "ai";
 import { NextRequest } from "next/server";
 import { summarizeThemeContrast } from "@/utils/contrast-check";
-import { chargeAiRequest, refundAiUsageOnStreamError, startAiRequest } from "@/lib/ai/route-guard";
+import {
+  chargeAiRequest,
+  createAiStreamCallbacks,
+  isAbortError,
+  refundAiUsageOnStreamError,
+  startAiRequest,
+} from "@/lib/ai/route-guard";
 
 export async function POST(req: NextRequest) {
   // 额度一旦占用，后续任何同步失败（构建流、写响应头）都必须原样退回；
@@ -45,18 +45,9 @@ export async function POST(req: NextRequest) {
       ipLimit: 5,
     });
 
-    let body: unknown;
-    try {
-      body = await readJsonWithLimit(req, MAX_CHAT_REQUEST_BYTES);
-    } catch (error) {
-      if (error instanceof RequestBodyTooLargeError) {
-        throw new ValidationError("请求体过大，请缩短对话或移除图片");
-      }
-      if (error instanceof RequestBodyInvalidJsonError) {
-        throw new ValidationError("请求体不是合法 JSON");
-      }
-      throw error;
-    }
+    const body = await readJsonBody(req, MAX_CHAT_REQUEST_BYTES, {
+      tooLargeMessage: "请求体过大，请缩短对话或移除图片",
+    });
 
     const parsed = generateThemeRequestSchema.safeParse(body);
     if (!parsed.success) {
@@ -113,30 +104,12 @@ export async function POST(req: NextRequest) {
           messages: modelMessages,
           tools: THEME_GENERATION_TOOLS,
           stopWhen: isStepCount(5),
-          onError: async ({ error }) => {
-            // 流式阶段抛错不会再经过外层 catch，这里必须显式上报
-            if (
-              error instanceof Error &&
-              (error.name === "AbortError" || error.name === "ResponseAborted")
-            ) {
-              return;
-            }
-            logError(error as Error, { action: "generate-theme-stream" });
-            await refundAiUsageOnStreamError(userId, usage.id, error);
-          },
-          onEnd: async (result) => {
-            const { totalUsage } = result;
-            try {
-              await updateAIUsageTokensForUser(
-                userId,
-                usage.id,
-                totalUsage.inputTokens ?? 0,
-                totalUsage.outputTokens ?? 0
-              );
-            } catch (error) {
-              logError(error as Error, { action: "updateAIUsageTokens", totalUsage });
-            }
-          },
+          ...createAiStreamCallbacks({
+            userId,
+            usageId: usage.id,
+            action: "generate-theme",
+            route: "/api/generate-theme",
+          }),
           toolsContext: {
             generateTheme: {
               ...context,
@@ -181,10 +154,7 @@ export async function POST(req: NextRequest) {
 
     return createUIMessageStreamResponse({ stream });
   } catch (error) {
-    if (
-      error instanceof Error &&
-      (error.name === "AbortError" || error.name === "ResponseAborted")
-    ) {
+    if (isAbortError(error)) {
       return new Response("Request aborted by user", { status: 499 });
     }
 

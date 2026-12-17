@@ -14,7 +14,7 @@ import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList } from "@/components/ui/tabs";
 import { useDialogActions } from "@/hooks/use-dialog-actions";
 import { useFullscreen } from "@/hooks/use-fullscreen";
-import { useThemeInspector } from "@/hooks/use-theme-inspector";
+import { useThemeInspector } from "@/hooks/inspector/use-theme-inspector";
 import { cn } from "@/lib/utils";
 import { ThemeEditorPreviewProps } from "@/types/theme";
 import { Inspect, Maximize, Minimize, MoreVertical } from "lucide-react";
@@ -24,7 +24,7 @@ import InspectorOverlay from "./inspector-overlay";
 import ColorPreview from "./theme-preview/color-preview";
 import ExamplesPreviewContainer from "./theme-preview/examples-preview-container";
 import TabsTriggerPill from "./theme-preview/tabs-trigger-pill";
-import type { SceneId } from "@/components/examples/scenes.generated";
+import { SCENES, type SceneId } from "@/components/examples/scenes.generated";
 
 /**
  * 场景加载器：`Record<SceneId, …>` 让 tsc 强制每个清单 id 都有对应组件。
@@ -42,12 +42,10 @@ export const SCENE_LOADERS: Record<SceneId, LazyExoticComponent<ComponentType>> 
 /** 调色板与自定义 iframe 预览不是静态示例场景，不参与契约清单。 */
 export const NON_SCENE_TABS = ["colors", "custom"] as const;
 
-const DemoCards = SCENE_LOADERS.cards;
-const DemoApplication = SCENE_LOADERS.application;
-const DemoMarketing = SCENE_LOADERS.marketing;
-const DemoMail = SCENE_LOADERS.mail;
-const DemoDashboard = SCENE_LOADERS.dashboard;
-const TypographyDemo = SCENE_LOADERS.typography;
+// 标签/菜单归属、标签文案、窄屏隐藏与内容容器全部来自 SCENES（data/scenes.json）。
+const TAB_SCENES = SCENES.filter((scene) => scene.preview.placement === "tab");
+const MENU_SCENES = SCENES.filter((scene) => scene.preview.placement === "menu");
+
 const CustomDemo = lazy(() => import("@/components/examples/custom"));
 
 const V0Logo = ({ className }: { className?: string }) => (
@@ -108,16 +106,15 @@ const ThemePreviewPanel = ({
           <HorizontalScrollArea className="mt-2 mb-1 flex w-full items-center justify-between px-4">
             <TabsList className="bg-background text-muted-foreground inline-flex w-fit items-center justify-center rounded-full px-0">
               <TabsTriggerPill value="custom">自定义</TabsTriggerPill>
-              <TabsTriggerPill value="cards">卡片</TabsTriggerPill>
-
-              <TabsTriggerPill value="dashboard" className="hidden md:inline-flex">
-                仪表盘
-              </TabsTriggerPill>
-              <TabsTriggerPill value="application" className="hidden md:inline-flex">
-                应用
-              </TabsTriggerPill>
-              <TabsTriggerPill value="marketing">营销</TabsTriggerPill>
-
+              {TAB_SCENES.map((scene) => (
+                <TabsTriggerPill
+                  key={scene.id}
+                  value={scene.id}
+                  className={scene.preview.hideBelowMd ? "hidden md:inline-flex" : undefined}
+                >
+                  {scene.label}
+                </TabsTriggerPill>
+              ))}
             </TabsList>
 
             <DropdownMenu>
@@ -129,10 +126,11 @@ const ThemePreviewPanel = ({
                 </TooltipWrapper>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => handleTabChange("mail")}>邮件</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => handleTabChange("typography")}>
-                  排版
-                </DropdownMenuItem>
+                {MENU_SCENES.map((scene) => (
+                  <DropdownMenuItem key={scene.id} onClick={() => handleTabChange(scene.id)}>
+                    {scene.label}
+                  </DropdownMenuItem>
+                ))}
                 <DropdownMenuItem onClick={() => handleTabChange("colors")}>
                   调色板
                 </DropdownMenuItem>
@@ -209,65 +207,36 @@ const ThemePreviewPanel = ({
               onMouseMove={handleMouseMove}
               onMouseLeave={handleMouseLeave}
             >
-              <TabsContent value="cards" className="m-0 size-full">
-                <ExamplesPreviewContainer className="size-full">
-                  <ScrollArea className="size-full">
-                    <DemoCards />
-                  </ScrollArea>
-                </ExamplesPreviewContainer>
-              </TabsContent>
-
               <TabsContent value="custom" className="@container m-0 size-full">
                 <ExamplesPreviewContainer className="size-full">
                   <CustomDemo />
                 </ExamplesPreviewContainer>
               </TabsContent>
 
-              <TabsContent value="dashboard" className="@container m-0 size-full">
-                <ExamplesPreviewContainer className="size-full">
-                  <ScrollArea className="size-full">
-                    <div className="size-full min-w-[1400px]">
-                      <DemoDashboard />
-                    </div>
-                    <ScrollBar orientation="horizontal" />
-                  </ScrollArea>
-                </ExamplesPreviewContainer>
-              </TabsContent>
-
-              <TabsContent value="application" className="@container m-0 size-full">
-                <ExamplesPreviewContainer className="size-full">
-                  <ScrollArea className="size-full">
-                    <DemoApplication />
-                  </ScrollArea>
-                </ExamplesPreviewContainer>
-              </TabsContent>
-
-              <TabsContent value="marketing" className="@container m-0 size-full">
-                <ExamplesPreviewContainer className="size-full">
-                  <ScrollArea className="size-full [&_[data-slot=scroll-area-scrollbar]]:z-[60]">
-                    <DemoMarketing />
-                  </ScrollArea>
-                </ExamplesPreviewContainer>
-              </TabsContent>
-
-              <TabsContent value="mail" className="@container m-0 size-full">
-                <ExamplesPreviewContainer className="size-full">
-                  <ScrollArea className="size-full">
-                    <div className="size-full min-w-[1300px] rounded-lg border">
-                      <DemoMail />
-                    </div>
-                    <ScrollBar orientation="horizontal" />
-                  </ScrollArea>
-                </ExamplesPreviewContainer>
-              </TabsContent>
-
-              <TabsContent value="typography" className="m-0 size-full">
-                <ExamplesPreviewContainer className="size-full">
-                  <ScrollArea className="size-full">
-                    <TypographyDemo />
-                  </ScrollArea>
-                </ExamplesPreviewContainer>
-              </TabsContent>
+              {SCENES.map((scene) => {
+                const SceneComponent = SCENE_LOADERS[scene.id];
+                const preview = scene.preview;
+                return (
+                  <TabsContent
+                    key={scene.id}
+                    value={scene.id}
+                    className={cn("m-0 size-full", preview.container && "@container")}
+                  >
+                    <ExamplesPreviewContainer className="size-full">
+                      <ScrollArea className={cn("size-full", preview.scrollClassName)}>
+                        {preview.frameClassName ? (
+                          <div className={preview.frameClassName}>
+                            <SceneComponent />
+                          </div>
+                        ) : (
+                          <SceneComponent />
+                        )}
+                        {preview.showScrollbar && <ScrollBar orientation="horizontal" />}
+                      </ScrollArea>
+                    </ExamplesPreviewContainer>
+                  </TabsContent>
+                );
+              })}
 
               <TabsContent value="colors" className="m-0 size-full">
                 <ScrollArea className="size-full">

@@ -20,12 +20,13 @@ import {
   actionSuccess,
   type ActionResult,
 } from "@/types/errors";
-import {
-  COMMUNITY_THEMES_PAGE_SIZE,
-  COMMUNITY_THEME_TAGS,
-  MAX_TAGS_PER_THEME,
-} from "@/lib/constants";
+import { COMMUNITY_THEMES_PAGE_SIZE } from "@/lib/constants";
 import { getCurrentSession, logError, getCurrentUserId } from "@/lib/shared";
+import {
+  findOwnedCommunityTheme,
+  validateCommunityThemeTags,
+} from "@/lib/community-theme-service";
+import { getOwnedTheme } from "@/lib/theme-service";
 import {
   ATTRIBUTION_NOTE_MAX,
   isAllowedLicense,
@@ -317,22 +318,10 @@ export async function publishTheme(
     }
 
     // Validate tags
-    if (tags.length > MAX_TAGS_PER_THEME) {
-      throw new ValidationError(
-        `You can select at most ${MAX_TAGS_PER_THEME} tags`
-      );
-    }
-    const validTags = tags.filter((t): t is string =>
-      (COMMUNITY_THEME_TAGS as readonly string[]).includes(t)
-    );
+    const validTags = validateCommunityThemeTags(tags);
 
     // Verify theme ownership
-    const [existingTheme] = await db
-      .select()
-      .from(themeTable)
-      .where(and(eq(themeTable.id, themeId), eq(themeTable.userId, userId)))
-      .limit(1);
-
+    const existingTheme = await getOwnedTheme(userId, themeId);
     if (!existingTheme) {
       throw new ThemeNotFoundError("Theme not found or not owned by user");
     }
@@ -659,27 +648,10 @@ export async function updateCommunityThemeTags(
       throw new ValidationError("Theme ID required");
     }
 
-    if (tags.length > MAX_TAGS_PER_THEME) {
-      throw new ValidationError(
-        `You can select at most ${MAX_TAGS_PER_THEME} tags`
-      );
-    }
-
-    const validTags = tags.filter((t): t is string =>
-      (COMMUNITY_THEME_TAGS as readonly string[]).includes(t)
-    );
+    const validTags = validateCommunityThemeTags(tags);
 
     // Verify ownership via the community_theme row
-    const [ct] = await db
-      .select({ id: communityTheme.id })
-      .from(communityTheme)
-      .where(
-        and(
-          eq(communityTheme.themeId, themeId),
-          eq(communityTheme.userId, userId)
-        )
-      )
-      .limit(1);
+    const ct = await findOwnedCommunityTheme(userId, themeId);
 
     if (!ct) {
       throw new ThemeNotFoundError(
@@ -736,16 +708,7 @@ export async function updateCommunityAttribution(
 
     const normalized = assertAttribution(attribution);
 
-    const [ct] = await db
-      .select({ id: communityTheme.id })
-      .from(communityTheme)
-      .where(
-        and(
-          eq(communityTheme.themeId, themeId),
-          eq(communityTheme.userId, userId)
-        )
-      )
-      .limit(1);
+    const ct = await findOwnedCommunityTheme(userId, themeId);
 
     if (!ct) {
       throw new ThemeNotFoundError("Published theme not found or not owned by user");

@@ -4,7 +4,6 @@ import { join, resolve, sep } from "node:path";
 import { toCss } from "../css.mjs";
 import {
   BASE,
-  argv,
   die,
   failWith,
   flags,
@@ -12,6 +11,7 @@ import {
   isValidSlug,
   outDir,
   positionals,
+  valueOf,
 } from "../runtime.mjs";
 
 export const listThemes = async () => {
@@ -34,9 +34,9 @@ export const addTheme = async () => {
   const css = toCss(slug, item, BASE);
 
   // --patch：把主题包进标记块，幂等；--dry-run 只报不写
-  const patchIdx = argv.indexOf("--patch");
-  if (patchIdx >= 0) {
-    const target = argv[patchIdx + 1];
+  const patchTarget = valueOf("patch");
+  if (patchTarget !== undefined) {
+    const target = patchTarget;
     if (!target) die("--patch 需要一个 globals.css 路径");
     if (!existsSync(target)) die("文件不存在：" + target);
     const begin = "/* ztheme:begin " + slug + " */";
