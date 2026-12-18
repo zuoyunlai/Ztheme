@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 
+import { closeServer, listenReachable } from "./helpers/fake-site";
 import { evaluateThemeContrast, type ContrastPair } from "../utils/contrast-check";
 
 const PAIRS: ContrastPair[] = [
@@ -59,14 +60,11 @@ async function withFakeSite(fn: (base: string) => Promise<void>) {
     }
     res.writeHead(404).end();
   });
-  await new Promise<void>((r) => server.listen(0, "127.0.0.1", () => r()));
-  const addr = server.address();
-  const port = typeof addr === "object" && addr ? addr.port : 0;
+  const base = await listenReachable(server);
   try {
-    await fn("http://127.0.0.1:" + port);
+    await fn(base);
   } finally {
-    server.closeAllConnections?.();
-    await new Promise<void>((r) => server.close(() => r()));
+    await closeServer(server);
   }
 }
 

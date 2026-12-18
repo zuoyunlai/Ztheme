@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 
+import { closeServer, listenReachable } from "./helpers/fake-site";
 import { evaluateThemeContrast, type ContrastPair } from "../utils/contrast-check";
 import { analyzeCjkForProject } from "../utils/cjk-check";
 import { evaluateAssertions } from "../utils/preset-rules";
@@ -81,33 +82,11 @@ function fakeSiteHandler(options: FakeSiteOptions) {
   };
 }
 
-async function closeServer(server: ReturnType<typeof createServer>) {
-  server.closeAllConnections?.();
-  await new Promise<void>((r) => server.close(() => r()));
-}
-
-/**
- * 绑端口后先自检一次回环可达，不通就换端口重来。
- *
- * 本机 Windows 的动态端口范围被调到 1024–15000，与 Hyper-V/WSL 的排除区间
- * 重叠，`listen(0)` 偶尔会分到一个 bind 成功但连接被拒的端口（全套 verify
- * 并行跑时出现过两次）。让测试吃这个环境抖动没有诊断价值，换端口更直接。
- */
+/** 起假站点前先拿一个自检可达的端口（不通换端口），避免本机回环端口抖动误报。 */
 async function startReachableSite(handler: (req: IncomingMessage, res: ServerResponse) => void) {
-  for (let attempt = 1; attempt <= 4; attempt += 1) {
-    const server = createServer(handler);
-    await new Promise<void>((r) => server.listen(0, "127.0.0.1", () => r()));
-    const addr = server.address();
-    const port = typeof addr === "object" && addr ? addr.port : 0;
-    const base = "http://127.0.0.1:" + port;
-    try {
-      await fetch(base + "/", { signal: AbortSignal.timeout(2000) });
-      return { server, base };
-    } catch {
-      await closeServer(server);
-    }
-  }
-  throw new Error("假站点连续 4 个端口都不可达（本机回环端口被系统占用）");
+  const server = createServer(handler);
+  const base = await listenReachable(server);
+  return { server, base };
 }
 
 /**
@@ -149,7 +128,7 @@ function runOnce(base: string, args: string[], env: Record<string, string>): Pro
  * 连不上站点时整轮重跑一次。
  *
  * CLI 自己已经重试 5 次（约 2.5 秒）；但整套 verify 并行跑时，假站点端口
- * 偶发被系统短暂掐断（见 startReachableSite 注释），再多给一次机会即可，
+ * 偶发被系统短暂掐断（见 helpers/fake-site 的 listenReachable 注释），再多给一次机会即可，
  * 真不可达仍会在第二次如实失败，不会掩盖连通性回归。
  */
 async function runCli(
@@ -206,9 +185,7 @@ test("站点首次连接失败会有限重试，而不是直接判失败", async
     }
     res.writeHead(404).end();
   });
-  await new Promise<void>((r) => server.listen(0, "127.0.0.1", () => r()));
-  const addr = server.address();
-  const port = typeof addr === "object" && addr ? addr.port : 0;
+  const base = await listenReachable(server);
 
   try {
     const file = css(
@@ -218,12 +195,11 @@ test("站点首次连接失败会有限重试，而不是直接判失败", async
         "--primary: #ffffff;\n--primary-foreground: #111111;\n--background: #111111;\n--foreground: #ffffff;"
       )
     );
-    const run = await runCli("http://127.0.0.1:" + port, ["check", "--file", file, "--strict"]);
+    const run = await runCli(base, ["check", "--file", file, "--strict"]);
     assert.equal(run.code, 0, run.stdout);
     assert.ok(calls >= 2, "应至少重试一次");
   } finally {
-    server.closeAllConnections?.();
-    await new Promise<void>((r) => server.close(() => r()));
+    await closeServer(server);
   }
 });
 

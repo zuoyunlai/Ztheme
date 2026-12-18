@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import test from "node:test";
 
+import { closeServer, listenReachable } from "./helpers/fake-site";
 import { isEmailConfigured, sendEmail } from "../lib/email";
 
 function restoreEnv(name: string, previous: string | undefined) {
@@ -34,14 +35,12 @@ test("sendEmail 把 from/to/subject/text 发到 webhook，并带 bearer token", 
       res.writeHead(204).end();
     });
   });
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
-  const address = server.address();
-  const port = typeof address === "object" && address ? address.port : 0;
+  const base = await listenReachable(server);
 
   const previousUrl = process.env.AUTH_EMAIL_WEBHOOK_URL;
   const previousToken = process.env.AUTH_EMAIL_WEBHOOK_TOKEN;
   const previousFrom = process.env.AUTH_EMAIL_FROM;
-  process.env.AUTH_EMAIL_WEBHOOK_URL = `http://127.0.0.1:${port}/send`;
+  process.env.AUTH_EMAIL_WEBHOOK_URL = base + "/send";
   process.env.AUTH_EMAIL_WEBHOOK_TOKEN = "test-token";
   process.env.AUTH_EMAIL_FROM = "Ztheme <no-reply@example.com>";
 
@@ -49,8 +48,7 @@ test("sendEmail 把 from/to/subject/text 发到 webhook，并带 bearer token", 
     restoreEnv("AUTH_EMAIL_WEBHOOK_URL", previousUrl);
     restoreEnv("AUTH_EMAIL_WEBHOOK_TOKEN", previousToken);
     restoreEnv("AUTH_EMAIL_FROM", previousFrom);
-    server.closeAllConnections?.();
-    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await closeServer(server);
   });
 
   await sendEmail({
@@ -74,16 +72,13 @@ test("webhook 非 2xx 时抛出，注册不会假装成功", async (t) => {
   const server = createServer((_req, res) => {
     res.writeHead(500).end();
   });
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
-  const address = server.address();
-  const port = typeof address === "object" && address ? address.port : 0;
+  const base = await listenReachable(server);
 
   const previous = process.env.AUTH_EMAIL_WEBHOOK_URL;
-  process.env.AUTH_EMAIL_WEBHOOK_URL = `http://127.0.0.1:${port}/send`;
+  process.env.AUTH_EMAIL_WEBHOOK_URL = base + "/send";
   t.after(async () => {
     restoreEnv("AUTH_EMAIL_WEBHOOK_URL", previous);
-    server.closeAllConnections?.();
-    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await closeServer(server);
   });
 
   await assert.rejects(

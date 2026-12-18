@@ -6,6 +6,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
 
+import { closeServer, listenReachable } from "./helpers/fake-site";
+
 const FAKE_THEME = {
   name: "Fake",
   cssVars: {
@@ -48,14 +50,11 @@ async function withFakeSite(fn: (base: string) => Promise<void>) {
     }
     res.writeHead(404).end();
   });
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
-  const address = server.address();
-  const port = typeof address === "object" && address ? address.port : 0;
+  const base = await listenReachable(server);
   try {
-    await fn("http://127.0.0.1:" + port);
+    await fn(base);
   } finally {
-    server.closeAllConnections?.();
-    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await closeServer(server);
   }
 }
 

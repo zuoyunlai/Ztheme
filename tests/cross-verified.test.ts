@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
-import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
+import { closeServer, listenReachable } from "./helpers/fake-site";
 import { POST } from "../app/r/check/route";
 import { verifyTheme } from "../utils/theme-verified";
 import { defaultPresets } from "../utils/theme-presets";
@@ -180,17 +180,10 @@ async function startStub(): Promise<{ base: string; close: () => Promise<void> }
     }
   });
 
-  await new Promise<void>((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", resolve);
-  });
-  const { port } = server.address() as AddressInfo;
+  const base = await listenReachable(server);
   return {
-    base: `http://127.0.0.1:${port}`,
-    close: () => {
-      server.closeAllConnections?.();
-      return new Promise<void>((resolve) => server.close(() => resolve()));
-    },
+    base,
+    close: () => closeServer(server),
   };
 }
 

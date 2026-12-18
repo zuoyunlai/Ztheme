@@ -12,6 +12,7 @@ import test from "node:test";
  *   结论与复算不一致 → FAIL(1)（陈旧契约）；404 无 --allow-missing → 报错。
  * CLI 不许自带判定算法：假站点的 /r/check 用与线上同一份 utils/contrast-check 计算。
  */
+import { closeServer, listenReachable } from "./helpers/fake-site";
 import { evaluateThemeContrast, type ContrastPair } from "../utils/contrast-check";
 
 const PAIRS: ContrastPair[] = [
@@ -86,14 +87,11 @@ async function withFakeSite(fn: (base: string) => Promise<void>, options: SiteOp
     }
     res.writeHead(404).end();
   });
-  await new Promise<void>((r) => server.listen(0, "127.0.0.1", () => r()));
-  const addr = server.address();
-  const port = typeof addr === "object" && addr ? addr.port : 0;
+  const base = await listenReachable(server);
   try {
-    await fn("http://127.0.0.1:" + port);
+    await fn(base);
   } finally {
-    server.closeAllConnections?.();
-    await new Promise<void>((r) => server.close(() => r()));
+    await closeServer(server);
   }
 }
 
