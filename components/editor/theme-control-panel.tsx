@@ -104,7 +104,7 @@ const ThemeControlPanel = ({ styles, currentMode, onChange, highlight = null }: 
           className="flex min-h-0 w-full flex-1 flex-col"
         >
           <HorizontalScrollArea className="mt-2 mb-1 px-4">
-            <TabsList className="bg-background text-muted-foreground inline-flex w-fit items-center justify-center rounded-full px-0">
+            <TabsList className="bg-background text-muted-foreground inline-flex w-fit items-center justify-center rounded-[var(--radius-cta)] px-0">
               <TabsTriggerPill value="colors">颜色</TabsTriggerPill>
               <TabsTriggerPill value="typography">排版</TabsTriggerPill>
               <TabsTriggerPill value="other">其他</TabsTriggerPill>

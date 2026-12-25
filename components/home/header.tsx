@@ -117,7 +117,7 @@ export function Header({ isScrolled, mobileMenuOpen, setMobileMenuOpen }: Header
             <ThemeToggle
               variant="secondary"
               size="icon"
-              className="rounded-full transition-transform hover:scale-105"
+              className="rounded-[var(--radius-cta)] transition-transform hover:scale-105"
             />
           </motion.div>
 
@@ -127,7 +127,7 @@ export function Header({ isScrolled, mobileMenuOpen, setMobileMenuOpen }: Header
             transition={{ duration: 0.3, delay: 0.5 }}
           >
             <Link href="/editor/theme" prefetch>
-              <Button className="cursor-pointer rounded-full font-medium transition-transform hover:scale-105">
+              <Button className="cursor-pointer rounded-[var(--radius-cta)] font-medium transition-transform hover:scale-105">
                 立即体验
                 <ChevronRight className="ml-1 size-4" />
               </Button>
@@ -175,7 +175,7 @@ export function Header({ isScrolled, mobileMenuOpen, setMobileMenuOpen }: Header
               className="border-border/30 mt-2 border-t pt-2"
             >
               <Link href="/editor/theme" onClick={() => setMobileMenuOpen(false)}>
-                <Button className="w-full rounded-full">
+                <Button className="w-full rounded-[var(--radius-cta)]">
                   立即体验
                   <ChevronRight className="ml-2 size-4" />
                 </Button>

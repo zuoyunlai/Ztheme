@@ -50,13 +50,13 @@ export default function EnExtractPage() {
             to a shadcn/ui theme, and opens the result in the editor for review.
           </p>
           <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Button asChild size="lg" className="rounded-full px-8">
+            <Button asChild size="lg" className="rounded-[var(--radius-cta)] px-8">
               <Link href="/extract">
                 Open the extractor
                 <ArrowRight className="ml-2 size-4" />
               </Link>
             </Button>
-            <Button asChild size="lg" variant="outline" className="rounded-full px-8">
+            <Button asChild size="lg" variant="outline" className="rounded-[var(--radius-cta)] px-8">
               <Link href="/en/themes">Browse themes instead</Link>
             </Button>
           </div>

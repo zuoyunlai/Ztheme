@@ -38,7 +38,7 @@ export function AIGenerationCTA() {
                   <Link href="/ai">
                     <Button
                       size="lg"
-                      className="hover:shadow-primary/25 h-14 rounded-full px-8 text-lg shadow-lg transition-all hover:scale-105"
+                      className="h-14 rounded-[var(--radius-cta)] px-8 text-lg shadow-lg transition-all hover:scale-105"
                     >
                       用 AI 生成 <ArrowRight className="ml-2 size-5" />
                     </Button>
@@ -47,7 +47,7 @@ export function AIGenerationCTA() {
                     <Button
                       size="lg"
                       variant="outline"
-                      className="border-primary/20 bg-background/50 hover:bg-accent/50 h-14 rounded-full px-8 text-lg backdrop-blur-sm"
+                      className="rounded-[var(--radius-cta)] border-primary/20 bg-background/50 hover:bg-accent/50 h-14 px-8 text-lg backdrop-blur-sm"
                     >
                       查看定价
                     </Button>
@@ -65,7 +65,7 @@ export function AIGenerationCTA() {
                       key={feature}
                       className="text-muted-foreground flex items-center gap-3 text-base"
                     >
-                      <div className="bg-primary/10 flex size-6 items-center justify-center rounded-full">
+                      <div className="bg-primary/10 flex size-6 items-center justify-center rounded-md">
                         <Check className="text-primary size-3.5" />
                       </div>
                       <span>{feature}</span>
@@ -85,7 +85,7 @@ export function AIGenerationCTA() {
                 className="relative"
               >
                 {/* Glassmorphism Container */}
-                <div className="relative z-10 overflow-hidden rounded-2xl border border-white/10 bg-white/5 shadow-2xl backdrop-blur-xl dark:border-white/5 dark:bg-black/5">
+                <div className="relative z-10 overflow-hidden rounded-xl border border-white/10 bg-white/5 shadow-2xl backdrop-blur-xl dark:border-white/5 dark:bg-black/5">
                   <div className="relative h-[550px] w-full p-6">
                     <LazyAIChatDemo disabled={false} className="h-full pb-0 bg-transparent" />
                   </div>

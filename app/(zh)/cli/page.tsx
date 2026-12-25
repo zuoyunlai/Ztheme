@@ -225,7 +225,7 @@ export default function CliPage() {
             {REASONS.map((reason) => (
               <Card key={reason.title}>
                 <CardHeader className="flex flex-row items-center gap-3 space-y-0">
-                  <div className="bg-primary/10 text-primary flex size-9 items-center justify-center rounded-full">
+                  <div className="bg-primary/10 text-primary flex size-9 items-center justify-center rounded-lg">
                     <reason.icon className="size-4" />
                   </div>
                   <CardTitle className="text-base">{reason.title}</CardTitle>

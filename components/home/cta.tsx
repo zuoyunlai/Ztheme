@@ -51,7 +51,7 @@ export function CTA() {
               <Button
                 size="lg"
                 variant="secondary"
-                className="rounded-full h-12 px-8 text-base cursor-pointer shadow-md hover:shadow-lg transition-all duration-300 hover:translate-y-[-2px]"
+                className="h-12 rounded-[var(--radius-cta)] px-8 text-base cursor-pointer shadow-md hover:shadow-lg transition-all duration-300 hover:translate-y-[-2px]"
               >
                 立即体验
                 <ArrowRight className="ml-2 size-4" />
@@ -61,7 +61,7 @@ export function CTA() {
               <Button
                 size="lg"
                 variant="outline"
-                className="rounded-full bg-transparent h-12 px-8 text-base transition-all duration-300 hover:translate-y-[-2px]"
+                className="rounded-[var(--radius-cta)] bg-transparent h-12 px-8 text-base transition-all duration-300 hover:translate-y-[-2px]"
               >
                 在 GitHub 上查看
               </Button>

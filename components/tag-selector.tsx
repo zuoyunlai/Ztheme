@@ -65,7 +65,7 @@ export function TagSelector({
               {tag}
               <button
                 type="button"
-                className="ml-0.5 rounded-full p-0.5 hover:bg-foreground/10"
+                className="ml-0.5 rounded-[var(--radius-cta)] p-0.5 hover:bg-foreground/10"
                 onClick={() => handleRemove(tag)}
                 disabled={disabled}
               >

@@ -93,7 +93,7 @@ export function Features() {
                 variants={item}
                 whileHover={{ y: -5, transition: { duration: 0.2 } }}
               >
-                <div className="group h-full rounded-2xl border border-border/40 bg-card/50 p-6 transition-all hover:bg-card hover:shadow-lg">
+                <div className="group h-full rounded-xl border border-border/40 bg-card/50 p-6 transition-all hover:bg-card hover:shadow-lg">
                     <div className="mb-4 flex size-12 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
                       {feature.icon}
                     </div>

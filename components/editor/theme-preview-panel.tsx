@@ -104,7 +104,7 @@ const ThemePreviewPanel = ({
           className="flex flex-1 flex-col overflow-hidden"
         >
           <HorizontalScrollArea className="mt-2 mb-1 flex w-full items-center justify-between px-4">
-            <TabsList className="bg-background text-muted-foreground inline-flex w-fit items-center justify-center rounded-full px-0">
+            <TabsList className="bg-background text-muted-foreground inline-flex w-fit items-center justify-center rounded-[var(--radius-cta)] px-0">
               <TabsTriggerPill value="custom">自定义</TabsTriggerPill>
               {TAB_SCENES.map((scene) => (
                 <TabsTriggerPill

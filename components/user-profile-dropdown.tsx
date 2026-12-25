@@ -142,13 +142,13 @@ export function UserProfileDropdown() {
                     toggleTheme({ x, y });
                   }}
                   className={cn(
-                    "inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors",
+                    "inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-[var(--radius-cta)] border-2 border-transparent transition-colors",
                     theme === "dark" ? "bg-primary" : "bg-input"
                   )}
                 >
                   <SwitchPrimitives.Thumb
                     className={cn(
-                      "bg-background pointer-events-none flex size-4 items-center justify-center rounded-full shadow-sm ring-0 transition-transform data-[state=checked]:translate-x-4 data-[state=unchecked]:translate-x-0"
+                      "bg-background pointer-events-none flex size-4 items-center justify-center rounded-[var(--radius-cta)] shadow-sm ring-0 transition-transform data-[state=checked]:translate-x-4 data-[state=unchecked]:translate-x-0"
                     )}
                   >
                     {theme === "dark" ? <Moon className="size-2.5" /> : <Sun className="size-2.5" />}

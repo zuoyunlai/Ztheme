@@ -29,10 +29,7 @@ export function Hero() {
             定制你的{" "}
             <span className="relative inline-block">
               <span className="absolute -inset-1 rounded-lg bg-primary/10 blur-xl opacity-50"></span>
-              <span
-                className="relative text-primary inline-flex items-center gap-2 font-serif font-black italic tracking-wide"
-                style={{ fontFamily: '"Noto Serif SC", ui-serif, Georgia, serif' }}
-              >
+              <span className="relative text-primary inline-flex items-center gap-2 font-serif font-black italic tracking-wide">
                 专属风格
               </span>
             </span>
@@ -59,7 +56,7 @@ export function Hero() {
             <Link href="/editor/theme">
               <Button
                 size="lg"
-                className="h-12 min-w-[180px] rounded-full px-8 text-base shadow-lg shadow-primary/20 transition-all hover:scale-105 hover:shadow-primary/40"
+                className="h-12 min-w-[180px] rounded-[var(--radius-cta)] px-8 text-base shadow-lg transition-all hover:scale-105"
               >
                 开始定制
                 <ArrowRight className="ml-2 size-4" />
@@ -69,7 +66,7 @@ export function Hero() {
               <Button
                 size="lg"
                 variant="outline"
-                className="h-12 min-w-[180px] rounded-full border-primary/20 bg-background/50 px-8 text-base backdrop-blur-sm transition-all hover:bg-accent/50 hover:border-primary/50"
+                className="h-12 min-w-[180px] rounded-[var(--radius-cta)] border-primary/20 bg-background/50 px-8 text-base backdrop-blur-sm transition-all hover:bg-accent/50 hover:border-primary/50"
               >
                 浏览社区
               </Button>
@@ -84,25 +81,25 @@ export function Hero() {
             className="mt-12 flex flex-wrap justify-center gap-x-8 gap-y-4 text-sm text-muted-foreground"
           >
             <div className="flex items-center gap-2">
-              <div className="rounded-full bg-primary/10 p-1">
+              <div className="rounded-md bg-primary/10 p-1">
                 <Check className="size-3 text-primary" />
               </div>
               <span>实时预览</span>
             </div>
             <div className="flex items-center gap-2">
-              <div className="rounded-full bg-primary/10 p-1">
+              <div className="rounded-md bg-primary/10 p-1">
                 <Check className="size-3 text-primary" />
               </div>
               <span>{presetNames.length} 套预设</span>
             </div>
             <div className="flex items-center gap-2">
-              <div className="rounded-full bg-primary/10 p-1">
+              <div className="rounded-md bg-primary/10 p-1">
                 <Check className="size-3 text-primary" />
               </div>
               <span>对比度与 CJK 校验</span>
             </div>
             <div className="flex items-center gap-2">
-              <div className="rounded-full bg-primary/10 p-1">
+              <div className="rounded-md bg-primary/10 p-1">
                 <Check className="size-3 text-primary" />
               </div>
               <span>导出 CSS 与 registry</span>
@@ -114,7 +111,7 @@ export function Hero() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.45 }}
-            className="mt-8 inline-flex flex-wrap items-center justify-center gap-2 rounded-full border bg-card/60 px-4 py-1.5 text-xs text-muted-foreground backdrop-blur-sm"
+            className="mt-8 inline-flex flex-wrap items-center justify-center gap-2 rounded-lg border bg-card/60 px-4 py-1.5 text-xs text-muted-foreground backdrop-blur-sm"
           >
             <span className="size-2 rounded-full bg-emerald-500" />
             <span>每套预设都带对比度、规则与 CJK 判定</span>

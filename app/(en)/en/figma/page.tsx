@@ -43,7 +43,7 @@ export default function EnFigmaPage() {
             Ztheme palette, work on screens in Figma, and keep design and code aligned.
           </p>
           <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Button asChild size="lg" className="rounded-full px-8">
+            <Button asChild size="lg" className="rounded-[var(--radius-cta)] px-8">
               <a
                 href={FIGMA_CONSTANTS.shadcncraftUrl}
                 target="_blank"
@@ -53,7 +53,7 @@ export default function EnFigmaPage() {
                 <ArrowUpRight className="ml-2 size-4" />
               </a>
             </Button>
-            <Button asChild size="lg" variant="outline" className="rounded-full px-8">
+            <Button asChild size="lg" variant="outline" className="rounded-[var(--radius-cta)] px-8">
               <Link href="/en/themes">Browse themes</Link>
             </Button>
           </div>

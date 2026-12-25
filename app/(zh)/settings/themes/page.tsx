@@ -33,7 +33,7 @@ export default async function ThemesPage() {
       <SettingsHeader title="你的主题" description="查看并管理你的主题" />
       {sortedThemes.length === 0 ? (
         <Card className="flex flex-col items-center justify-center p-4 py-12 text-center">
-          <div className="bg-primary/10 mb-6 rounded-full p-4">
+              <div className="bg-primary/10 mb-6 rounded-xl p-4">
             <Palette className="text-primary size-12" />
           </div>
           <h2 className="mb-2 text-xl font-semibold md:text-2xl">还没有创建主题</h2>

@@ -31,7 +31,7 @@ export function ThemePresetSelector() {
         >
           <div className="mb-4 flex items-center justify-center gap-4">
             <Badge
-              className="rounded-full px-4 py-1.5 text-sm font-medium shadow-sm"
+              className="px-4 py-1.5 text-sm font-medium shadow-sm"
               variant="secondary"
             >
               <span className="text-primary mr-1">✦</span> 主题预设

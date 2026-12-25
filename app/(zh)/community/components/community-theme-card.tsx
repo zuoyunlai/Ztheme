@@ -101,7 +101,7 @@ export function CommunityThemeCard({ theme, onPreview }: CommunityThemeCardProps
           type="button"
           onClick={() => onPreview(theme)}
           aria-label={`预览 ${theme.name} 主题`}
-          className="bg-background/85 text-foreground hover:bg-background absolute right-2 bottom-2 rounded-full border px-2.5 py-1 text-xs font-medium shadow-sm backdrop-blur-sm"
+          className="bg-background/85 text-foreground hover:bg-background absolute right-2 bottom-2 rounded-[var(--radius-cta)] border px-2.5 py-1 text-xs font-medium shadow-sm backdrop-blur-sm"
         >
           预览
         </button>
@@ -147,7 +147,7 @@ export function CommunityThemeCard({ theme, onPreview }: CommunityThemeCardProps
         <button
           onClick={handleLike}
           className={cn(
-            "flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-colors",
+            "flex shrink-0 items-center gap-1 rounded-[var(--radius-cta)] px-2.5 py-1 text-xs font-medium transition-colors",
             theme.isLikedByMe
               ? "bg-red-500/10 text-red-500"
               : "text-muted-foreground hover:bg-accent hover:text-foreground"

@@ -13,7 +13,7 @@ export function VerifiedBadge({
   return (
     <Badge
       variant="secondary"
-      className={cn("shrink-0 gap-1 rounded-full px-1.5 text-[10px] font-normal", className)}
+      className={cn("shrink-0 gap-1 px-1.5 text-[10px] font-normal", className)}
       title={title}
     >
       <BadgeCheck className="size-3" />

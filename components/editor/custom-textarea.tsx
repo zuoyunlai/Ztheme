@@ -177,7 +177,7 @@ export default function CustomTextarea({
         <div className="absolute right-3 bottom-2 z-10 flex text-xs hover:opacity-0">
           <span
             className={cn(
-              "bg-background/10 pointer-events-none rounded-full px-0.5 backdrop-blur-xs",
+              "bg-background/10 pointer-events-none rounded-sm px-0.5 backdrop-blur-xs",
               isLimitExceeded ? "text-destructive" : "text-muted-foreground"
             )}
           >

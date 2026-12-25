@@ -62,7 +62,7 @@ export function FigmaHeader({ isScrolled, mobileMenuOpen, setMobileMenuOpen }: F
             <ThemeToggle
               variant="secondary"
               size="icon"
-              className="rounded-full transition-transform hover:scale-105"
+              className="rounded-[var(--radius-cta)] transition-transform hover:scale-105"
             />
           </motion.div>
         </div>

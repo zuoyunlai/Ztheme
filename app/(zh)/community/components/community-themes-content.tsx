@@ -224,7 +224,7 @@ export function CommunityThemesContent({
                     <SlidersHorizontal className="size-3.5" />
                     筛选
                     {hasActiveFilters && (
-                      <span className="bg-primary text-primary-foreground flex size-4 items-center justify-center rounded-full text-[10px] font-bold">
+                      <span className="bg-primary text-primary-foreground flex size-4 items-center justify-center rounded-md text-[10px] font-bold">
                         {(filter !== "all" ? 1 : 0) + tags.length}
                       </span>
                     )}
@@ -348,7 +348,7 @@ export function CommunityThemesContent({
             </div>
           ) : themes.length === 0 ? (
             <div className="py-24 text-center">
-              <div className="bg-muted mx-auto mb-4 flex size-16 items-center justify-center rounded-full">
+              <div className="bg-muted mx-auto mb-4 flex size-16 items-center justify-center rounded-xl">
                 <Flame className="text-muted-foreground size-8" />
               </div>
               <h3 className="mb-2 text-lg font-semibold">

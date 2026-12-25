@@ -299,7 +299,7 @@ const ThemePresetSelect: React.FC<ThemePresetSelectProps> = ({
                 isSavedTheme(currentPresetName) &&
                 mounted &&
                 !hasUnsavedChanges() && (
-                  <div className="bg-muted rounded-full p-1">
+                  <div className="bg-muted rounded-sm p-1">
                     <Heart
                       className="size-1"
                       stroke="var(--muted)"
@@ -395,7 +395,7 @@ const ThemePresetSelect: React.FC<ThemePresetSelectProps> = ({
                               </span>
                             )}
                             {presets[presetName] && isThemeNew(presets[presetName]) && (
-                              <Badge variant="secondary" className="rounded-full text-xs">
+                              <Badge variant="secondary" className="text-xs">
                                 新建
                               </Badge>
                             )}
@@ -448,7 +448,7 @@ const ThemePresetSelect: React.FC<ThemePresetSelectProps> = ({
                           </span>
                         )}
                         {presets[presetName] && isThemeNew(presets[presetName]) && (
-                          <Badge variant="secondary" className="rounded-full text-xs">
+                          <Badge variant="secondary" className="text-xs">
                             新建
                           </Badge>
                         )}

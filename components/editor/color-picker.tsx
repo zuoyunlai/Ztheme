@@ -143,7 +143,7 @@ const ColorPicker = ({ color, onChange, label, name }: ColorPickerProps) => {
           }}
           aria-invalid={isInvalid}
           className={cn(
-            "bg-muted/50 text-muted-foreground focus:text-foreground focus:border-ring h-7 w-full min-w-0 rounded border px-2 text-xs font-mono transition-colors outline-none",
+            "bg-muted/50 text-muted-foreground focus:text-foreground focus:border-ring h-7 w-full min-w-0 rounded-xs border px-2 text-xs font-mono transition-colors outline-none",
             isInvalid && "border-destructive text-destructive focus:border-destructive"
           )}
           placeholder="十六进制 / rgb() / oklch()"

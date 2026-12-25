@@ -49,7 +49,7 @@ export function UploadedImagePreview({
             <Button
               variant="destructive"
               size="icon"
-              className={cn("absolute top-1 right-1 size-4 rounded-full transition-all")}
+              className={cn("absolute top-1 right-1 size-4 rounded-[var(--radius-cta)] transition-all")}
               onClick={handleImageRemove}
             >
               <X className="size-3!" />

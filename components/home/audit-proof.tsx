@@ -57,7 +57,9 @@ export function AuditProof() {
       <div className="container mx-auto px-4 md:px-6">
         <div className="grid items-center gap-12 lg:grid-cols-[1fr_1.05fr] lg:gap-16">
           <div className="max-w-xl space-y-6">
-            <Badge variant="secondary">可验证</Badge>
+            <Badge variant="secondary" className="rounded-md">
+              可验证
+            </Badge>
             <h2 className="text-3xl font-bold tracking-tight md:text-4xl lg:text-5xl">
               设计系统不该只靠
               <span className="text-primary font-serif italic"> 眼睛验收</span>
@@ -100,7 +102,7 @@ export function AuditProof() {
                   内置预设 · 审计结果实时计算
                 </p>
               </div>
-              <span className="inline-flex shrink-0 items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium">
+              <span className="inline-flex shrink-0 items-center gap-2 rounded-lg border px-3 py-1 text-xs font-medium">
                 <span className={cn("size-2 rounded-full", STATE_DOT[report.badgeState])} />
                 {STATE_LABEL[report.badgeState]}
               </span>

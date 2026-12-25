@@ -64,7 +64,7 @@ export function HowItWorks() {
                  <span className="text-8xl font-bold text-muted-foreground/50 group-hover:text-primary/60 transition-colors duration-500 block select-none">
                     {step.step}
                  </span>
-                 <div className="absolute bottom-4 left-2 w-12 h-1 bg-primary rounded-full"></div>
+                 <div className="absolute bottom-4 left-2 w-12 h-1 bg-primary rounded-md"></div>
               </div>
               <h3 className="text-2xl font-bold mb-3">{step.title}</h3>
               <p className="text-muted-foreground text-lg leading-relaxed">{step.description}</p>

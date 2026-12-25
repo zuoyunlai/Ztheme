@@ -33,7 +33,7 @@ export function TooltipWrapper({
         <span className="flex items-center gap-[1ch]">
           {label}
           {command && (
-            <kbd className="bg-muted text-muted-foreground flex items-center gap-[0.5ch] rounded px-1.5 py-0.5 font-mono text-xs [&>svg]:size-3">
+        <kbd className="bg-muted text-muted-foreground flex items-center gap-[0.5ch] rounded-xs px-1.5 py-0.5 font-mono text-xs [&>svg]:size-3">
               {command}
             </kbd>
           )}

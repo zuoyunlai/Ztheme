@@ -50,13 +50,13 @@ export default function EnAiPage() {
             light and dark tokens, ready to refine and verify in the editor.
           </p>
           <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Button asChild size="lg" className="rounded-full px-8">
+            <Button asChild size="lg" className="rounded-[var(--radius-cta)] px-8">
               <Link href="/editor/theme">
                 Try it in the editor
                 <ArrowRight className="ml-2 size-4" />
               </Link>
             </Button>
-            <Button asChild size="lg" variant="outline" className="rounded-full px-8">
+            <Button asChild size="lg" variant="outline" className="rounded-[var(--radius-cta)] px-8">
               <Link href="/ai">Open the AI chat (Chinese)</Link>
             </Button>
           </div>

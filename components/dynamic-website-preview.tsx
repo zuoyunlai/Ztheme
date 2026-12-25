@@ -249,11 +249,11 @@ function NoWebsitePreviewLoaded() {
     <div className="scrollbar-thin scrollbar-gutter-both relative flex size-full flex-col overflow-y-auto p-4 py-8">
       <div className="text-muted-foreground mx-auto my-auto flex w-full max-w-xl min-w-0 flex-col items-center justify-center space-y-6">
         <div className="flex items-center gap-1">
-          <div className="bg-muted outline-border/50 flex size-16 flex-col items-center justify-center rounded-full outline">
+          <div className="bg-muted outline-border/50 flex size-16 flex-col items-center justify-center rounded-xl outline">
             <Globe className="text-foreground size-7" />
           </div>
           <X className="text-muted-foreground size-6" />
-          <div className="bg-muted outline-border/50 flex size-16 flex-col items-center justify-center rounded-full outline">
+          <div className="bg-muted outline-border/50 flex size-16 flex-col items-center justify-center rounded-xl outline">
             <Logo className="text-foreground size-7" />
           </div>
         </div>
@@ -377,7 +377,7 @@ function WebsitePreviewError({ error }: { error: string }) {
   return (
     <div className="bg-muted relative size-full overflow-hidden p-4">
       <div className="flex h-full flex-col items-center justify-center space-y-6 p-4 text-center">
-        <div className="bg-destructive/80 outline-border/50 flex size-16 flex-col items-center justify-center rounded-full outline">
+        <div className="bg-destructive/80 outline-border/50 flex size-16 flex-col items-center justify-center rounded-xl outline">
           <CloudAlert className="text-destructive-foreground size-7" />
         </div>
 

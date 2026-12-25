@@ -51,7 +51,7 @@ export default function EnCliPage() {
             regresses.
           </p>
           <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Button asChild size="lg" className="rounded-full px-8">
+            <Button asChild size="lg" className="rounded-[var(--radius-cta)] px-8">
               <a
                 href="https://www.npmjs.com/package/ztheme-cli"
                 target="_blank"
@@ -61,7 +61,7 @@ export default function EnCliPage() {
                 <ArrowRight className="ml-2 size-4" />
               </a>
             </Button>
-            <Button asChild size="lg" variant="outline" className="rounded-full px-8">
+            <Button asChild size="lg" variant="outline" className="rounded-[var(--radius-cta)] px-8">
               <a href={`${SITE_REPO}/tree/main/cli`} target="_blank" rel="noopener noreferrer">
                 Read the source
               </a>

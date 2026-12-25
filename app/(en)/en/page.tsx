@@ -85,7 +85,7 @@ export default function EnHomePage() {
               registry entry that already passes contrast and rule checks.
             </p>
             <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
-              <Button asChild size="lg" className="h-12 min-w-[190px] rounded-full px-8 text-base">
+              <Button asChild size="lg" className="h-12 min-w-[190px] rounded-[var(--radius-cta)] px-8 text-base">
                 <Link href="/editor/theme">
                   Open the editor
                   <ArrowRight className="ml-2 size-4" />
@@ -95,7 +95,7 @@ export default function EnHomePage() {
                 asChild
                 size="lg"
                 variant="outline"
-                className="h-12 min-w-[190px] rounded-full px-8 text-base"
+                className="h-12 min-w-[190px] rounded-[var(--radius-cta)] px-8 text-base"
               >
                 <Link href="/en/themes">Browse themes</Link>
               </Button>
@@ -177,7 +177,7 @@ export default function EnHomePage() {
 
         <section className="px-4 pb-20 md:px-6 md:pb-28">
           <div className="container mx-auto">
-            <div className="bg-foreground text-background rounded-2xl px-6 py-12 text-center md:px-12">
+            <div className="bg-foreground text-background rounded-xl px-6 py-12 text-center md:px-12">
               <h2 className="text-3xl font-bold tracking-tight md:text-4xl">
                 Build the theme once. Keep it honest.
               </h2>
@@ -186,14 +186,14 @@ export default function EnHomePage() {
                 keep production code from drifting.
               </p>
               <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-                <Button asChild size="lg" variant="secondary" className="rounded-full px-8">
+                <Button asChild size="lg" variant="secondary" className="rounded-[var(--radius-cta)] px-8">
                   <Link href="/editor/theme">Open the editor</Link>
                 </Button>
                 <Button
                   asChild
                   size="lg"
                   variant="outline"
-                  className="border-background/30 text-background hover:bg-background/10 rounded-full px-8"
+                  className="rounded-[var(--radius-cta)] border-background/30 text-background hover:bg-background/10 px-8"
                 >
                   <Link href="/en/cli">Explore the CLI</Link>
                 </Button>

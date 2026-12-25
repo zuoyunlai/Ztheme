@@ -295,7 +295,7 @@ export function MCPDialog({ open, onOpenChange }: MCPDialogProps) {
             {longToken ? (
               <div className="space-y-2 border-t px-4 py-3">
                 <p className="text-muted-foreground text-xs">
-                  长期令牌只放请求头（90 天）：<code className="bg-muted rounded px-1">Authorization: Bearer &lt;token&gt;</code>
+ 长期令牌只放请求头（90 天）：<code className="bg-muted rounded-xs px-1">Authorization: Bearer &lt;token&gt;</code>
                   ，不要贴进 URL。轮换 AUTH_SECRET 会让全部令牌失效。
                 </p>
                 <div className="flex items-center gap-2">
