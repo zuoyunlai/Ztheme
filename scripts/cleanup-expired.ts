@@ -6,6 +6,7 @@
  *
  * 用法：npm run db:cleanup
  */
+import { openCliDatabase } from "./lib/cli-db";
 
 async function main() {
   const url = process.env.DATABASE_URL;
@@ -14,16 +15,7 @@ async function main() {
     process.exit(1);
   }
 
-  let pgliteClient: { close: () => Promise<void> } | undefined;
-  if (url.startsWith("pglite:")) {
-    const { openPglite } = await import("../db/pglite");
-    const { migrate } = await import("drizzle-orm/pglite/migrator");
-    const opened = openPglite(url);
-    await migrate(opened.db as never, { migrationsFolder: "./drizzle" });
-    (globalThis as typeof globalThis & { __zthemeDb?: unknown }).__zthemeDb = opened.db;
-    pgliteClient = opened.client as unknown as { close: () => Promise<void> };
-  }
-
+  const handle = await openCliDatabase(url);
   try {
     const { cleanupExpiredData } = await import("../lib/cleanup-expired");
     const result = await cleanupExpiredData();
@@ -32,7 +24,7 @@ async function main() {
         `用量 ${result.aiUsage}、已吊销令牌 ${result.revokedTokens}`
     );
   } finally {
-    await pgliteClient?.close();
+    await handle.close();
   }
 }
 

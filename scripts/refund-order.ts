@@ -15,6 +15,7 @@
  */
 import { previewRefund, refundPaidOrder } from "../lib/refund-service";
 import { createArgv } from "./lib/argv.mjs";
+import { openCliDatabase } from "./lib/cli-db";
 
 const { has, valueOf } = createArgv();
 
@@ -32,56 +33,61 @@ async function main() {
     process.exit(2);
   }
 
-  if (!confirmed) {
-    const quote = await previewRefund({ outTradeNo });
-    if (!quote) {
-      console.error("订单不存在，或不是「已支付」状态，无法退款");
-      process.exit(1);
+  const handle = await openCliDatabase(process.env.DATABASE_URL);
+  try {
+    if (!confirmed) {
+      const quote = await previewRefund({ outTradeNo });
+      if (!quote) {
+        console.error("订单不存在，或不是「已支付」状态，无法退款");
+        process.exit(1);
+      }
+      console.log("订单：", outTradeNo);
+      console.log("已使用：", quote.usedDays, "天");
+      console.log("剩余：", quote.remainingDays, "天");
+      console.log("可退：", (quote.refundCents / 100).toFixed(2), "元");
+      if (!quote.eligible) {
+        console.error("不可退款：", quote.reason);
+        process.exit(1);
+      }
+      console.log("\n这是预演，未做任何事。确认后加 --confirm 执行。");
+      return;
     }
-    console.log("订单：", outTradeNo);
-    console.log("已使用：", quote.usedDays, "天");
-    console.log("剩余：", quote.remainingDays, "天");
-    console.log("可退：", (quote.refundCents / 100).toFixed(2), "元");
-    if (!quote.eligible) {
-      console.error("不可退款：", quote.reason);
-      process.exit(1);
-    }
-    console.log("\n这是预演，未做任何事。确认后加 --confirm 执行。");
-    return;
-  }
 
-  const result = await refundPaidOrder({ outTradeNo });
-  switch (result.status) {
-    case "refunded":
-      console.log(
-        `已退款 ${(result.refundCents / 100).toFixed(2)} 元（请求号 ${result.outRequestNo}）`
-      );
-      break;
-    case "already_refunded":
-      console.log(`该订单已退过款：${(result.refundCents / 100).toFixed(2)} 元`);
-      break;
-    case "not_eligible":
-      console.error("不可退款：", result.reason);
-      process.exit(1);
-      break;
-    case "not_paid":
-      console.error("订单不是「已支付」状态");
-      process.exit(1);
-      break;
-    case "not_found":
-      console.error("订单不存在");
-      process.exit(1);
-      break;
-    case "gateway_failed":
-      console.error("支付宝退款失败：", result.detail);
-      console.error("服务已尝试查询真实退款结果；如仍不确定，请人工核对后再处理。");
-      process.exit(1);
-      break;
-    case "db_conflict":
-      console.error("退款结果不确定或落库冲突：", result.detail);
-      console.error("请先人工核对支付宝退款状态，不要再次发起退款。");
-      process.exit(1);
-      break;
+    const result = await refundPaidOrder({ outTradeNo });
+    switch (result.status) {
+      case "refunded":
+        console.log(
+          `已退款 ${(result.refundCents / 100).toFixed(2)} 元（请求号 ${result.outRequestNo}）`
+        );
+        break;
+      case "already_refunded":
+        console.log(`该订单已退过款：${(result.refundCents / 100).toFixed(2)} 元`);
+        break;
+      case "not_eligible":
+        console.error("不可退款：", result.reason);
+        process.exit(1);
+        break;
+      case "not_paid":
+        console.error("订单不是「已支付」状态");
+        process.exit(1);
+        break;
+      case "not_found":
+        console.error("订单不存在");
+        process.exit(1);
+        break;
+      case "gateway_failed":
+        console.error("支付宝退款失败：", result.detail);
+        console.error("服务已尝试查询真实退款结果；如仍不确定，请人工核对后再处理。");
+        process.exit(1);
+        break;
+      case "db_conflict":
+        console.error("退款结果不确定或落库冲突：", result.detail);
+        console.error("请先人工核对支付宝退款状态，不要再次发起退款。");
+        process.exit(1);
+        break;
+    }
+  } finally {
+    await handle.close();
   }
 }
 
