@@ -4,12 +4,14 @@
 > CLI 是本仓原创代码，与 upstream tweakcn 无关。
 
 不依赖 shadcn 的主题 CLI。只走 HTTP，不需要 shadcn CLI、不需要 MCP、不需要登录。
-当前版本 **0.0.16**（`npm i -g ztheme-cli` 或 `npx ztheme-cli@0.0.16` 都行，下文统一写 `ztheme`）。
+当前版本 **0.0.17**（`npm i -g ztheme-cli` 或 `npx ztheme-cli@0.0.17` 都行，下文统一写 `ztheme`）。
 
 ## 前提：告诉它站点在哪
 
 ```bash
-export ZTHEME_BASE=https://你的站点      # 默认 http://localhost:3001
+# 默认连线上站点 https://www.ztheme.com.cn，开箱即用；
+# 自托管部署或本地开发才需要覆盖：
+export ZTHEME_BASE=http://localhost:3001
 ```
 
 CLI **自己不算**对比度：它把解析出的变量 `POST` 给站点的 `/r/check`，和仓库门禁
@@ -137,9 +139,8 @@ ztheme upgrade --pr --write    # 建分支 ztheme/upgrade-<slug>、重写 ztheme
 ## 7. CI 里最小接入
 
 ```yaml
-- run: npx ztheme-cli@0.0.16 check --file app/globals.css --rules 你的主题 --strict
-  env:
-    ZTHEME_BASE: https://你的生产站点
+- run: npx ztheme-cli@0.0.17 check --file app/globals.css --rules 你的主题 --strict
+  # 默认连线上站点；自托管部署加 env: ZTHEME_BASE=你的实例地址
 ```
 
 ## 8. 仓库级自查：`audit`
@@ -159,8 +160,8 @@ ztheme audit . --theme modern-minimal
 
 主题来源：`--theme` > `.ztheme/audit.json` 的 `theme` > lock。本地有
 `ztheme/<slug>.css` 时离线读；没有才回站点拉。拉不到只关闭建议，不阻断扫描。
-本地想看到 token 建议：先 `npm run dev`（默认 `ZTHEME_BASE` 就是 `http://localhost:3001`），
-再用 `--theme <slug>`；或先 `ztheme init <slug>` 生成 lock 与本地 CSS。
+本地想看到 token 建议：先 `npm run dev`，并用 `ZTHEME_BASE=http://localhost:3001`
+指回本地站点，再用 `--theme <slug>`；或先 `ztheme init <slug>` 生成 lock 与本地 CSS。
 
 > Windows PowerShell 5.1 的 `>` 会把输出写成 UTF-16，后续 JSON 解析会失败。写文件请用
 > `ztheme audit . --json | Out-File -Encoding utf8 audit.json`；bash、macOS 与 PowerShell 7 的 `>` 没这个问题。
@@ -301,6 +302,14 @@ error / 超过 `--max-warnings`；`2` audit 的参数、配置或扫描错误，
 - **数据面与站点同一套**：`/r/themes/<slug>` 的 `cssVars` 就是站点门禁校验过的产物
 
 ## 变更记录
+
+### 0.0.17
+
+- 默认端点切到线上站点 `https://www.ztheme.com.cn`：`npx ztheme-cli` 不再需要
+  `ZTHEME_BASE` 就能开箱即用（此前默认 `http://localhost:3001`，站点未上线时 npm
+  用户第一次跑必然连不上）。自托管部署与本地开发照旧用 `ZTHEME_BASE` 覆盖。
+- 「连不上站点」的提示同步改写：默认端点失败时提示确认网络，并给出本地开发
+  （`npm run dev` + `ZTHEME_BASE=http://localhost:3001`）与自托管两条出路。
 
 ### 0.0.16
 

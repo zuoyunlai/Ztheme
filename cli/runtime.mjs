@@ -9,11 +9,13 @@ let postcss;
 const loadPostcss = () => (postcss ??= createRequire(import.meta.url)("postcss"));
 
 /**
- * 默认端点：本机开发服务器。
+ * 默认端点：线上站点（2026-12-25 上线 https://www.ztheme.com.cn）。
  *
- * Ztheme 站点尚未上线公网，所以默认指向本地；自托管部署后用 ZTHEME_BASE 覆盖。
+ * 开箱即连线上；自托管部署或本地开发用 ZTHEME_BASE 覆盖。
+ * 0.0.16 及以前默认 http://localhost:3001（当时站点未上线公网），
+ * 已发布的旧版不受影响：环境变量覆盖行为两边一致。
  */
-export const DEFAULT_BASE = "http://localhost:3001";
+export const DEFAULT_BASE = "https://www.ztheme.com.cn";
 
 export const BASE = (process.env.ZTHEME_BASE ?? DEFAULT_BASE).replace(/\/$/, "");
 
@@ -120,8 +122,8 @@ export const die = (msg) => {
 export const unreachableHint = () =>
   "连不上 Ztheme 站点（" + BASE + "）。" +
   (BASE === DEFAULT_BASE
-    ? "站点尚未上线公网：请先在本地跑起 Ztheme（npm run dev，默认 3001 端口），" +
-      "或用 ZTHEME_BASE 指向你的自托管实例。"
+    ? "确认网络能访问线上站点；自托管或本地开发请用 ZTHEME_BASE 指向你的实例" +
+      "（本地开发：npm run dev 起在 3001 端口，ZTHEME_BASE=http://localhost:3001）。"
     : "确认该地址可访问，或用 ZTHEME_BASE 指向别的实例。");
 
 export const failWith = (msg, code = 1) => {

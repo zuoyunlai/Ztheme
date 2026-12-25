@@ -12,7 +12,7 @@
  *   node cli/ztheme.mjs check modern-minimal [--strict] [--a11y]
  *   node cli/ztheme.mjs audit [path] [--json]
  *
- * 默认站点取 ZTHEME_BASE 环境变量，否则 http://localhost:3001。
+ * 默认站点取 ZTHEME_BASE 环境变量，否则线上 https://www.ztheme.com.cn。
  */
 import { auditTheme } from "./commands/audit.mjs";
 import { checkTheme } from "./commands/check.mjs";

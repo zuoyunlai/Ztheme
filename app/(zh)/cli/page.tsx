@@ -100,12 +100,8 @@ const CI_SNIPPET = `- uses: actions/checkout@v4
   with:
     node-version: 24
 - run: npx --yes ztheme-cli@${CLI_VERSION} check --file app/globals.css --strict
-  env:
-    # 指向可访问的 Ztheme 实例（站点尚未上线公网，这里填你的部署地址）
-    ZTHEME_BASE: https://ztheme.example.com
 - run: npx --yes ztheme-cli@${CLI_VERSION} audit --json > ztheme-audit.json
-  env:
-    ZTHEME_BASE: https://ztheme.example.com`;
+  # 默认连线上站点；自托管部署在 env 里加 ZTHEME_BASE 指向你的实例`;
 
 function CodeBlock({ children, wrap = false }: { children: string; wrap?: boolean }) {
   return (
@@ -142,8 +138,8 @@ export default function CliPage() {
             判定统一在站点计算，本地和流水线得到同一个结论。
           </p>
           <p className="text-muted-foreground mx-auto max-w-2xl text-sm text-balance">
-            站点尚未上线公网：CLI 的判定由站点计算，需要一个可访问的实例——
-            本地开发用默认的 http://localhost:3001，自托管部署后用 ZTHEME_BASE 指向它。
+            CLI 的判定由站点计算。0.0.17 起默认连接线上站点 https://www.ztheme.com.cn，
+            开箱即用；自托管部署用 ZTHEME_BASE 指向你自己的实例。
           </p>
           <div className="mx-auto max-w-xl">
             <CodeBlock>{`npx ztheme-cli@${CLI_VERSION} --help`}</CodeBlock>
@@ -168,7 +164,7 @@ export default function CliPage() {
             <h2 className="text-3xl font-bold tracking-tight">三步上手</h2>
             <p className="text-muted-foreground text-sm">
               第一次接入、日常检查、提交前扫描，各一条命令。三条命令都要连上一个可访问的
-              Ztheme 实例：默认指向本机的 http://localhost:3001，用 ZTHEME_BASE 覆盖。
+              Ztheme 实例：默认连线上 https://www.ztheme.com.cn，自托管用 ZTHEME_BASE 覆盖。
             </p>
           </div>
           <div className="grid gap-6 md:grid-cols-3">
