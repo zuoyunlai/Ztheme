@@ -33,12 +33,46 @@ export const AI_FEATURE_QUOTA: Record<AiFeature, number> = {
   "derive-brand": AI_HELPER_FREE_LIMIT,
 };
 
+/**
+ * 免费额度用完后，每次调用消耗的积分（即刻收积分包，quota_unit=POINT）。
+ *
+ * 定价与核销共用这一份表：改价只改这里，页面展示、核销金额与补偿口径
+ * 不会各说各话。真正的价格与档位仍由支付宝小程序配置，代码只读不写。
+ */
+export const AI_FEATURE_POINT_COST: Record<AiFeature, number> = {
+  "generate-theme": 10,
+  "theme-extract": 5,
+  "enhance-prompt": 1,
+  "audit-explain": 1,
+  "suggest-tags": 1,
+  "derive-brand": 1,
+};
+
+/** 面向用户/账本的功能名，与 AiFeature 一一对应。 */
+export const AI_FEATURE_LABELS: Record<AiFeature, string> = {
+  "generate-theme": "生成主题",
+  "theme-extract": "从网页提取主题",
+  "enhance-prompt": "润色提示词",
+  "audit-explain": "解释审计结果",
+  "suggest-tags": "建议主题标签",
+  "derive-brand": "推导品牌配色",
+};
+
 /** 这个功能归哪一档（用于文案：生成 vs 辅助）。 */
 export function aiFeatureTier(feature: AiFeature): "generate" | "helper" {
   return feature === "generate-theme" ? "generate" : "helper";
 }
 
-/** 面向用户的额度说明。 */
+/** 面向用户的免费额度说明（不含付费积分规则）。 */
 export function describeAiQuota(feature: AiFeature): string {
   return quotaExhaustedMessage(AI_FEATURE_QUOTA[feature]);
+}
+
+/**
+ * 传给即刻收 quota.verify 的 consume_reason。
+ *
+ * 只放功能名：接口上限 256 字符，且明确不要填提示词、用户隐私或业务 JSON。
+ */
+export function aiFeatureConsumeReason(feature: AiFeature): string {
+  return `Ztheme AI：${AI_FEATURE_LABELS[feature]}`;
 }

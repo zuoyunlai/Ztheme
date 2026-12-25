@@ -1,5 +1,6 @@
 import {
   MyErrorResponseType,
+  PointsChargeError,
   RateLimitError,
   RateLimitUnavailableError,
   SubscriptionRequiredError,
@@ -29,6 +30,10 @@ export function handleError(error: unknown, context: Record<string, unknown> = {
 
   if (error instanceof SubscriptionRequiredError) {
     return jsonError("SUBSCRIPTION_REQUIRED", error.message, error.data, 402);
+  }
+
+  if (error instanceof PointsChargeError) {
+    return jsonError(error.code, error.message, error.data, 503);
   }
 
   if (error instanceof ThemeNotFoundError) {

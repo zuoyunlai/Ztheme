@@ -62,9 +62,8 @@ export function ExtractForm() {
           return;
         }
         throw new Error(
-          res.status === 402
-            ? PRO_UPSELL_HINT_SHORT
-            : (data as { message?: string } | null)?.message ?? "提取失败，请稍后再试。"
+          (data as { message?: string } | null)?.message ??
+            (res.status === 402 ? PRO_UPSELL_HINT_SHORT : "提取失败，请稍后再试。")
         );
       }
 

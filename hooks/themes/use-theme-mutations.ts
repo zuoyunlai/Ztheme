@@ -6,10 +6,7 @@ import { toast } from "@/components/ui/use-toast";
 import { useThemePresetStore } from "@/store/theme-preset-store";
 import posthog from "posthog-js";
 import { useRouter } from "next/navigation";
-import { useGetProDialogStore } from "@/store/get-pro-dialog-store";
-import { MAX_FREE_THEMES } from "@/lib/constants";
 import { summarizeThemeContrast } from "@/utils/contrast-check";
-import { ErrorCode } from "@/types/errors";
 
 /** 保存成功后按站点契约提示对比度：只提示，不阻断（与发布路径口径一致） */
 function notifyContrast(styles: ThemeStyles | undefined) {
@@ -29,20 +26,6 @@ const OPERATION_LABELS: Record<string, string> = {
   delete: "删除",
   fork: "复制",
 };
-
-/**
- * 把 ActionResult 的错误码带进 Error。
- *
- * 去重必须按错误码判断，不能按错误文案：文案一改（例如本地化），
- * `message.includes("limit")` 就会漏判并弹出重复 toast。
- */
-function withErrorCode(error: Error, code: string): Error {
-  return Object.assign(error, { code });
-}
-
-function isThemeLimitError(error: unknown): boolean {
-  return (error as { code?: string } | null)?.code === ErrorCode.THEME_LIMIT_REACHED;
-}
 
 function handleMutationError(error: Error, operation: string) {
   console.error(`Theme ${operation} error:`, error);
@@ -86,26 +69,11 @@ function handleMutationError(error: Error, operation: string) {
 export function useCreateTheme() {
   const queryClient = useQueryClient();
   const { registerPreset } = useThemePresetStore();
-  const { openGetProDialog } = useGetProDialogStore();
 
   return useMutation({
     mutationFn: async (data: { name: string; styles: ThemeStyles }) => {
       const result = await createTheme(data);
-
-      // Handle theme limit error explicitly (returns ActionResult, not thrown)
-      if (!result.success) {
-        if (result.error.code === ErrorCode.THEME_LIMIT_REACHED) {
-          toast({
-            title: "已达主题数量上限",
-            description: `已达免费版主题数量上限（${MAX_FREE_THEMES} 套）。专业版开放后会在这里说明。`,
-            variant: "destructive",
-          });
-          openGetProDialog();
-        }
-        // Throw to trigger onError for other error handling
-        throw withErrorCode(new Error(result.error.message), result.error.code);
-      }
-
+      if (!result.success) throw new Error(result.error.message);
       return result.data;
     },
     onSuccess: (data) => {
@@ -127,10 +95,6 @@ export function useCreateTheme() {
       notifyContrast(data.styles);
     },
     onError: (error) => {
-      // Theme limit errors are already handled in mutationFn, skip duplicate toast
-      if (isThemeLimitError(error)) {
-        return;
-      }
       handleMutationError(error as Error, "create");
     },
     onSettled: () => {
@@ -142,23 +106,12 @@ export function useCreateTheme() {
 export function useForkTheme() {
   const queryClient = useQueryClient();
   const { registerPreset } = useThemePresetStore();
-  const { openGetProDialog } = useGetProDialogStore();
   const router = useRouter();
 
   return useMutation({
     mutationFn: async (themeId: string) => {
       const result = await forkTheme(themeId);
-      if (!result.success) {
-        if (result.error.code === ErrorCode.THEME_LIMIT_REACHED) {
-          toast({
-            title: "已达主题数量上限",
-            description: `已达免费版主题数量上限（${MAX_FREE_THEMES} 套）。专业版开放后会在这里说明。`,
-            variant: "destructive",
-          });
-          openGetProDialog();
-        }
-        throw withErrorCode(new Error(result.error.message), result.error.code);
-      }
+      if (!result.success) throw new Error(result.error.message);
       return result.data;
     },
     onSuccess: (data) => {
@@ -176,8 +129,6 @@ export function useForkTheme() {
       router.push(`/editor/theme/${data.id}`);
     },
     onError: (error) => {
-      // 上限提示已在 mutationFn 里给出，避免重复弹两次
-      if (isThemeLimitError(error)) return;
       handleMutationError(error as Error, "fork");
     },
   });

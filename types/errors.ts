@@ -54,6 +54,24 @@ export class SubscriptionRequiredError extends Error {
   }
 }
 
+/**
+ * 积分包核销相关的「暂时不能继续」错误。
+ *
+ * POINTS_UNAVAILABLE：支付未配置、上游拒绝或服务故障，本次没有扣分；
+ * POINTS_PENDING：核销结果未知或处理中，保留原请求号待确认，不得换号重扣。
+ * 两者都是 503，与「积分不足，去买」（402 SUBSCRIPTION_REQUIRED）区分开。
+ */
+export class PointsChargeError extends Error {
+  constructor(
+    message = "积分服务暂时不可用",
+    public code: "POINTS_UNAVAILABLE" | "POINTS_PENDING" = "POINTS_UNAVAILABLE",
+    public data?: unknown
+  ) {
+    super(message);
+    this.name = "PointsChargeError";
+  }
+}
+
 /** 限流命中；路由据此返回 429 与 Retry-After。 */
 export class RateLimitError extends Error {
   constructor(public reset: number) {
@@ -84,6 +102,8 @@ export class ThemeNotFoundError extends Error {
 
 export type ApiErrorCode =
   | "SUBSCRIPTION_REQUIRED"
+  | "POINTS_UNAVAILABLE"
+  | "POINTS_PENDING"
   | "VALIDATION_ERROR"
   | "UNAUTHORIZED"
   | "UNKNOWN_ERROR";

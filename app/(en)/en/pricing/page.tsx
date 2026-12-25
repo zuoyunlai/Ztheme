@@ -5,36 +5,31 @@ import { Check } from "lucide-react";
 import { SiteFooterEn } from "@/components/en/site-footer";
 import { SiteHeaderEn } from "@/components/en/site-header";
 import { Button } from "@/components/ui/button";
-import {
-  AI_GENERATE_FREE_LIMIT,
-  MAX_FREE_THEMES,
-  PRO_PACK_DAYS,
-  PRO_PACK_PRICE_CENTS,
-} from "@/lib/constants";
+import { AI_GENERATE_FREE_LIMIT, AI_HELPER_FREE_LIMIT } from "@/lib/constants";
 import { pageMetadata } from "@/lib/seo";
-
-const price = PRO_PACK_PRICE_CENTS / 100;
 
 const freeFeatures = [
   "Visual editor with live light and dark preview",
   "All built-in theme presets",
-  `Up to ${MAX_FREE_THEMES} saved themes`,
-  `${AI_GENERATE_FREE_LIMIT} free AI theme generations`,
+  "Unlimited saved and shared themes",
   "Contrast, rule and CJK checks",
   "CSS variables, Tailwind config and shadcn registry export",
+  "Command line tool and public HTTP endpoints",
 ];
 
-const proFeatures = [
+const creditFeatures = [
   "Everything in Free",
-  "Unlimited AI theme generation",
-  "Unlimited saved and published themes",
-  "Priority support",
+  `Free AI allowance first: ${AI_GENERATE_FREE_LIMIT} theme generations, plus ${AI_HELPER_FREE_LIMIT} trial per helper AI`,
+  "Then 10 credits per theme generation and 5 per web theme extraction",
+  "1 credit for each helper AI action: prompt polish, audit explanation, tag suggestions and brand derivation",
+  "Credits stack when you buy again; no subscription and no auto-renewal",
 ];
 
 export const metadata: Metadata = pageMetadata({
   locale: "en",
   title: "Pricing",
-  description: `Ztheme is free to use, including the editor, every preset, contrast and CJK checks, and CSS or registry export. The Pro pack is a ${PRO_PACK_DAYS}-day one-time purchase of ¥${price} with no auto-renewal.`,
+  description:
+    "Ztheme is free to use, including the editor, presets, checks and exports. AI features start with a free allowance, then use Alipay AI credit packs: 10 credits per theme generation, 5 per web extraction, 1 per helper action.",
   path: "/pricing",
 });
 
@@ -46,8 +41,9 @@ export default function EnPricingPage() {
         <div className="mx-auto max-w-3xl space-y-4 text-center">
           <h1 className="text-4xl font-bold tracking-tight md:text-6xl">Simple pricing</h1>
           <p className="text-muted-foreground text-lg">
-            Core editing and export are free. The Pro pack is a one-time {PRO_PACK_DAYS}-day
-            purchase with no auto-renewal.
+            Core editing, saving, export and checks are free. AI features start with a free
+            allowance, then continue with Alipay AI credit packs — one-time purchases with no
+            auto-renewal.
           </p>
         </div>
 
@@ -72,18 +68,12 @@ export default function EnPricingPage() {
           </section>
 
           <section className="border-primary/40 bg-card ring-primary/20 flex flex-col rounded-2xl border-2 p-6 ring-2">
-            <h2 className="text-2xl font-semibold">Pro pack</h2>
+            <h2 className="text-2xl font-semibold">AI credit packs</h2>
             <p className="text-muted-foreground mt-1 text-sm">
-              One-time purchase, {PRO_PACK_DAYS} days, no auto-renewal.
-            </p>
-            <p className="mt-6 text-4xl font-bold">
-              ¥{price}{" "}
-              <span className="text-muted-foreground text-base font-normal">
-                / {PRO_PACK_DAYS} days
-              </span>
+              Alipay, one-time purchase, credits stack, no auto-renewal.
             </p>
             <ul className="mt-6 flex-1 space-y-3 text-sm">
-              {proFeatures.map((feature) => (
+              {creditFeatures.map((feature) => (
                 <li key={feature} className="flex items-start gap-2">
                   <Check className="text-primary mt-0.5 size-4 shrink-0" />
                   <span>{feature}</span>
@@ -91,11 +81,11 @@ export default function EnPricingPage() {
               ))}
             </ul>
             <Button asChild className="mt-8 h-11 w-full">
-              <Link href="/pricing">Continue on the Chinese site</Link>
+              <Link href="/pricing">View credit packs on the Chinese site</Link>
             </Button>
             <p className="text-muted-foreground mt-3 text-xs">
-              Checkout is currently handled by Alipay on the Chinese site. Your themes stay
-              accessible here.
+              Tiers, prices and checkout are shown on the Chinese pricing page and handled by
+              Alipay. Your themes stay accessible here.
             </p>
           </section>
         </div>

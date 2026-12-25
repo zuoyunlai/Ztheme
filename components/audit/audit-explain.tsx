@@ -43,9 +43,8 @@ export function AuditExplainPanel({ themeId }: { themeId: string }) {
           return;
         }
         throw new Error(
-          res.status === 402
-            ? PRO_UPSELL_HINT_SHORT
-            : data?.message ?? "暂时无法生成解释，请稍后再试。"
+          data?.message ??
+            (res.status === 402 ? PRO_UPSELL_HINT_SHORT : "暂时无法生成解释，请稍后再试。")
         );
       }
 

@@ -163,7 +163,8 @@ test("AI 入口：身份、scope、输入校验与额度", async (t) => {
   assert.equal(foreign.status, 404);
   assert.equal((await errorOf(foreign, "suggest-tags")).code, "THEME_NOT_FOUND");
 
-  // 6. 免费额度耗尽：402，且不落模型调用
+  // 6. 免费额度耗尽后进入积分核销：测试环境未配置支付凭证时为 503（不放行模型），
+  //    已配置但余额不足时返回 402 的路径由 nowpay 计费单测覆盖。
   await database.insert(user).values({
     id: "quota-user",
     name: "额度用户",
@@ -179,7 +180,11 @@ test("AI 入口：身份、scope、输入校验与额度", async (t) => {
     updatedAt: now,
   });
   const exhaustedToken = createThemeAccessToken("quota-user", { scope: "ai" });
-  const exhausted = await call(endpoints[0]!.post, "{}", exhaustedToken.token);
-  assert.equal(exhausted.status, 402);
-  assert.equal((await errorOf(exhausted, "quota")).code, "SUBSCRIPTION_REQUIRED");
+  const exhausted = await call(
+    endpoints[0]!.post,
+    JSON.stringify({ goal: "更暖的橙色", base: { light: {}, dark: {} } }),
+    exhaustedToken.token
+  );
+  assert.equal(exhausted.status, 503);
+  assert.equal((await errorOf(exhausted, "quota")).code, "POINTS_UNAVAILABLE");
 });

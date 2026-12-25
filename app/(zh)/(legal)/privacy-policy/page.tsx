@@ -60,10 +60,10 @@ export default function PrivacyPolicyPage() {
         <h3 className="text-lg font-medium">2.3 使用记录</h3>
         <ul className="text-muted-foreground list-inside list-disc space-y-2 pl-4">
           <li>
-            <strong>AI 用量：</strong>所使用的模型、消耗的输入与输出 token 数、发生日期，用于配额统计与用量展示。
+            <strong>AI 用量：</strong>所使用的模型、消耗的输入与输出 token 数、发生日期，以及 AI 积分核销流水（功能、消耗积分、核销状态与请求号），用于配额统计、扣费与对账。
           </li>
           <li>
-            <strong>订阅与支付：</strong>购买专业版时，支付由支付宝处理。我们只保存订单号、金额与支付结果，不接触银行卡号、支付密码或验证码；未接入支付时不会产生任何支付数据。
+            <strong>充值与支付：</strong>购买 AI 积分包时，支付由支付宝处理。我们只保存购买入口请求号、核销请求号、商品与档位、积分数量与支付结果，不接触银行卡号、支付密码或验证码；未接入支付时不会产生任何支付数据。
           </li>
           <li>
             <strong>匿名统计：</strong>仅当站点部署方配置了统计服务时才启用（PostHog），用于页面访问量等匿名指标。开发环境不启用。
@@ -98,7 +98,7 @@ export default function PrivacyPolicyPage() {
             <strong>Google 与 GitHub：</strong>第三方登录时返回你的账号标识、昵称与头像。
           </li>
           <li>
-            <strong>支付宝：</strong>处理专业版时长包的支付与退款，并向我们返回订单号、金额与支付结果。
+            <strong>支付宝：</strong>处理 AI 积分包的支付，并提供积分余额查询与核销能力；我们会向其发送应用内用户标识、商品 ID、请求号与消费说明。
           </li>
           <li>
             <strong>AI 模型服务商：</strong>可能是 DeepSeek、通义千问、Kimi、智谱、豆包，或站点部署方配置的其他兼容接口。你提交的提示词与图片会发送给他们，用于生成主题。

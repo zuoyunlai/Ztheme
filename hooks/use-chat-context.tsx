@@ -6,6 +6,7 @@ import { useAIChatStore } from "@/store/ai-chat-store";
 import { ChatMessage } from "@/types/ai";
 import { applyGeneratedTheme } from "@/hooks/use-apply-generated-theme";
 import { trimMessagesToRequestBudget } from "@/utils/ai/messages";
+import { useGetProDialogStore } from "@/store/get-pro-dialog-store";
 
 import { parseAiSdkTransportError } from "@/lib/ai/parse-ai-sdk-transport-error";
 import { useChat } from "@ai-sdk/react";
@@ -51,6 +52,12 @@ export function ChatProvider({
     onError: (error) => {
       const defaultMessage = "主题生成失败，请重试。";
       const normalizedError = parseAiSdkTransportError(error, defaultMessage);
+
+      if (normalizedError.code === "SUBSCRIPTION_REQUIRED") {
+        // 免费额度用尽、积分也不足：弹出购买引导，并让额度展示尽快刷新。
+        useGetProDialogStore.getState().openGetProDialog();
+        void queryClient.invalidateQueries({ queryKey: [SUBSCRIPTION_STATUS_QUERY_KEY] });
+      }
 
       toast({
         title: "发生错误",

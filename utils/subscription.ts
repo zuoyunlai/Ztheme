@@ -1,4 +1,4 @@
-import { AI_GENERATE_FREE_LIMIT, MAX_FREE_THEMES } from "@/lib/constants";
+import { AI_GENERATE_FREE_LIMIT } from "@/lib/constants";
 import type { SubscriptionStatus } from "@/types/subscription";
 
 type Feature = {
@@ -69,26 +69,26 @@ function parseByFeature(
  * 已降级到免费版。
  */
 export const FREE_SUB_FEATURES: Feature[] = [
-  { description: "完整的主题定制", status: "done" },
-  { description: `AI 生成主题 ${AI_GENERATE_FREE_LIMIT} 次`, status: "done" },
-  { description: `最多保存与分享 ${MAX_FREE_THEMES} 套主题`, status: "done" },
-  { description: "用 AI 从图片生成主题", status: "done" },
-  { description: "通过 CSS 变量导入主题", status: "done" },
-  { description: "通过 CSS 变量导出主题", status: "done" },
+  { description: "完整的主题定制与实时预览", status: "done" },
+  { description: "保存与分享主题不限量", status: "done" },
+  { description: `AI 生成主题免费 ${AI_GENERATE_FREE_LIMIT} 次（支持文字或图片）`, status: "done" },
+  { description: "润色、网页提取、审计解释、标签建议、品牌推导各 1 次免费体验", status: "done" },
+  { description: "通过 CSS 变量导入与导出主题", status: "done" },
   { description: "通过 Shadcn Registry 命令导出主题", status: "done" },
   { description: "对比度检查与 verified 徽章", status: "done" },
   { description: "命令行工具 ztheme-cli 与 CI 审计", status: "done" },
 ];
 
 /**
- * Pro 权益。
+ * 积分包说明（购买引导弹窗用）。
  *
- * 只有前两条是**已经实现且可执行**的（解除主题数与 AI 额度上限）；
- * 其余标 pending，等对应的判定真的落地再改成 done。
+ * 每条都必须对应真实可执行的判定：AI_FEATURE_POINT_COST 与免费额度表；
+ * 价格与档位本身由支付宝小程序配置，不在这里写死。
  */
-export const PRO_SUB_FEATURES: Feature[] = [
-  { description: "无限保存与分享主题", status: "done" },
-  { description: "无限次 AI 生成主题", status: "done" },
-  { description: "团队工作区与统一规则策略", status: "pending" },
-  { description: "保存自己的字体与配色", status: "pending" },
+export const AI_CREDIT_FEATURES: Feature[] = [
+  { description: "生成主题 10 积分/次", status: "done" },
+  { description: "从网页提取主题 5 积分/次", status: "done" },
+  { description: "润色提示词、解释审计、建议标签、推导品牌各 1 积分/次", status: "done" },
+  { description: "先扣免费额度，用完才扣积分；积分可加购累加", status: "done" },
+  { description: "主题编辑、保存、导出与对比度校验始终免费", status: "done" },
 ];

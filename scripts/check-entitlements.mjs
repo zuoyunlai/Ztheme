@@ -70,6 +70,8 @@ const JUDGEMENT_QUOTA_USERS = new Set([
   "lib/theme-service.ts",
   // 额度真源：按功能分档的配额表在这里
   "lib/ai/features.ts",
+  // 收费额度真源：免费额度用完后按功能扣的积分价（AI_FEATURE_POINT_COST）
+  "lib/nowpay/consume.ts",
   // 扣减与退款读同一张 ai_feature_quota 表
   "lib/ai-usage-core.ts",
 ]);
@@ -79,6 +81,7 @@ const QUOTA_CONSTANTS = [
   "AI_GENERATE_FREE_LIMIT",
   "AI_HELPER_FREE_LIMIT",
   "AI_FEATURE_QUOTA",
+  "AI_FEATURE_POINT_COST",
   "MAX_FREE_THEMES",
 ];
 

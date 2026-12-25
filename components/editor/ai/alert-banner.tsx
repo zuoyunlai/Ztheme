@@ -3,7 +3,6 @@
 import { Button } from "@/components/ui/button";
 import { useSubscription } from "@/hooks/use-subscription";
 import { authClient } from "@/lib/auth-client";
-import { PRO_UPSELL_HINT_SHORT } from "@/utils/pro-upsell";
 import { cn } from "@/lib/utils";
 import { X } from "lucide-react";
 import Link from "next/link";
@@ -43,7 +42,7 @@ export function AlertBanner() {
     }
 
     if (isLoggedIn && !isPro && freeProMessagesLeft <= 0) {
-      return <span>免费额度已用完，{PRO_UPSELL_HINT_SHORT}</span>;
+      return <span>免费额度已用完，可用积分包继续 AI 创作</span>;
     }
   };
 
@@ -58,7 +57,7 @@ export function AlertBanner() {
         <div className="ml-auto flex items-center gap-1">
           <Link href="/pricing">
             <Button variant="link" size="sm" className="h-fit @2xl/alert-banner:text-sm">
-              查看定价
+              查看积分包
             </Button>
           </Link>
 

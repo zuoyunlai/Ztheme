@@ -10,11 +10,8 @@ import { count, eq } from "drizzle-orm";
 import { defaultThemeState } from "../config/theme";
 import { theme, user, subscription } from "../db/schema";
 import { MAX_FREE_THEMES } from "../lib/constants";
-import { ErrorCode } from "../types/errors";
 
-// 为什么只用一个测试：db/index 的 Proxy 会把第一次连上的库缓存在模块作用域里，
-// 同一个文件里再换库会拿到已经 close 的实例。两条场景共用同一个 PGlite 即可。
-test("主题配额在边界上拦截免费用户，但放过订阅用户", async (t) => {
+test("主题保存与分享不设上限：免费、历史订阅与过期订阅用户都能继续创建", async (t) => {
   const client = new PGlite();
   const database = drizzle({ client });
   await migrate(database, { migrationsFolder: "drizzle" });
@@ -65,7 +62,8 @@ test("主题配额在边界上拦截免费用户，但放过订阅用户", async
       }))
     );
 
-  await seedThemes("free-user", MAX_FREE_THEMES - 1);
+  // 免费用户先占满旧的 10 套上限再多一套，验证上限确实取消
+  await seedThemes("free-user", MAX_FREE_THEMES + 1);
   await seedThemes("pro-user", MAX_FREE_THEMES);
   await seedThemes("expired-user", MAX_FREE_THEMES);
   await database.insert(subscription).values([
@@ -76,7 +74,6 @@ test("主题配额在边界上拦截免费用户，但放过订阅用户", async
       recurringInterval: "month",
       status: "active",
       currentPeriodStart: now,
-      // 周期必须在未来：判定层要求 currentPeriodEnd > now，过期的订阅按免费处理
       currentPeriodEnd: new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000),
       startedAt: now,
       customerId: "customer_1",
@@ -86,7 +83,7 @@ test("主题配额在边界上拦截免费用户，但放过订阅用户", async
       createdAt: now,
     },
     {
-      // 状态还是 active，但周期已过 → 必须按免费版拦截（到期即回收）
+      // 状态还是 active，但周期已过：历史订阅权益到期即回收，不影响主题创建
       id: "sub-expired",
       status: "active",
       currentPeriodStart: new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000),
@@ -99,40 +96,27 @@ test("主题配额在边界上拦截免费用户，但放过订阅用户", async
 
   const { createThemeForUser } = await import("../lib/theme-service");
 
-  const lastFreeSlot = await createThemeForUser("free-user", {
-    name: "最后一个免费名额",
+  const createdFree = await createThemeForUser("free-user", {
+    name: "超过旧上限仍可创建",
     styles: defaultThemeState.styles,
   });
-  assert.equal(lastFreeSlot.success, true);
+  assert.equal(createdFree.success, true);
 
-  const blocked = await createThemeForUser("free-user", {
-    name: "超出上限",
+  const createdPro = await createThemeForUser("pro-user", {
+    name: "订阅用户的新主题",
     styles: defaultThemeState.styles,
   });
-  assert.equal(blocked.success, false);
-  if (!blocked.success) {
-    assert.equal(blocked.error.code, ErrorCode.THEME_LIMIT_REACHED);
-  }
+  assert.equal(createdPro.success, true);
+
+  const createdExpired = await createThemeForUser("expired-user", {
+    name: "过期订阅用户的新主题",
+    styles: defaultThemeState.styles,
+  });
+  assert.equal(createdExpired.success, true, "过期订阅用户仍可自由保存主题");
 
   const [freeCount] = await database
     .select({ value: count() })
     .from(theme)
     .where(eq(theme.userId, "free-user"));
-  assert.equal(Number(freeCount?.value), MAX_FREE_THEMES, "被拦截的创建不能写进库里");
-
-  const proCreated = await createThemeForUser("pro-user", {
-    name: "订阅用户的新主题",
-    styles: defaultThemeState.styles,
-  });
-  assert.equal(proCreated.success, true);
-
-  // 订阅已过期（status 仍是 active）→ 必须按免费版拦截
-  const expiredCreated = await createThemeForUser("expired-user", {
-    name: "过期订阅用户的新主题",
-    styles: defaultThemeState.styles,
-  });
-  assert.equal(expiredCreated.success, false, "过期的订阅不得继续放开主题数上限");
-  if (!expiredCreated.success) {
-    assert.equal(expiredCreated.error.code, ErrorCode.THEME_LIMIT_REACHED);
-  }
+  assert.equal(Number(freeCount?.value), MAX_FREE_THEMES + 2);
 });

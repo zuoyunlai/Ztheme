@@ -47,21 +47,14 @@ export function useSubscriptionGuard() {
   const { subscriptionStatus, isPending } = useSubscription();
   const { openGetProDialog } = useGetProDialogStore();
 
+  /**
+   * 积分包模式下「免费额度用完」不等于不能用：可能还有付费积分。
+   * 客户端拿不到可信余额，这里只等状态加载完成后放行请求，
+   * 真正的扣费裁决在服务端；积分不足时服务端返回 402，调用方再弹出购买引导。
+   */
   const checkValidSubscription = () => {
     if (isPending) return false;
-
-    if (!subscriptionStatus) return false;
-
-    const { isSubscribed, requestsRemaining } = subscriptionStatus;
-
-    if (isSubscribed) return true;
-
-    if (requestsRemaining <= 0) {
-      openGetProDialog();
-      return false;
-    }
-
-    return true; // Allow if not subscribed but still has requests left
+    return subscriptionStatus != null;
   };
 
   // Use this guard for features that are Pro only, not including free pro usage
@@ -85,23 +78,9 @@ export function useSubscriptionGuard() {
    * 用生成档的剩余次数去管润色/审计/提取，会把「还有润色额度」的用户误拦，
    * 反之也会把「润色已用完」的按钮显示出来。
    */
-  const checkValidAiFeature = (feature: AiFeature) => {
+  const checkValidAiFeature = (_feature: AiFeature) => {
     if (isPending) return false;
-
-    if (!subscriptionStatus) return false;
-
-    if (subscriptionStatus.isSubscribed) return true;
-
-    const quota = subscriptionStatus.byFeature?.[feature];
-    // 明细缺失（老接口/解析失败）时不猜：以服务端的扣费判定为准
-    if (!quota) return true;
-
-    if (quota.remaining <= 0) {
-      openGetProDialog();
-      return false;
-    }
-
-    return true;
+    return subscriptionStatus != null;
   };
 
   return {

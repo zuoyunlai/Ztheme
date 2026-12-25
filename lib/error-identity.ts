@@ -1,4 +1,5 @@
 import {
+  PointsChargeError,
   RateLimitError,
   RateLimitUnavailableError,
   SubscriptionRequiredError,
@@ -40,6 +41,10 @@ export function isValidationError(error: unknown): error is ValidationError {
 
 export function isSubscriptionRequired(error: unknown): error is SubscriptionRequiredError {
   return named(error, SubscriptionRequiredError, "SubscriptionRequiredError");
+}
+
+export function isPointsChargeError(error: unknown): error is PointsChargeError {
+  return named(error, PointsChargeError, "PointsChargeError");
 }
 
 export function isRateLimit(error: unknown): error is RateLimitError {

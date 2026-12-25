@@ -3,8 +3,8 @@
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useGetProDialogStore } from "@/store/get-pro-dialog-store";
-import { PRO_SUB_FEATURES } from "@/utils/subscription";
-import { Calendar, Check } from "lucide-react";
+import { AI_CREDIT_FEATURES } from "@/utils/subscription";
+import { Check, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { NoiseEffect } from "./effects/noise-effect";
 import { LazyAIChatDemo } from "./examples/lazy-ai-chat-demo";
@@ -28,6 +28,12 @@ interface GetProDialogProps {
   onClose: () => void;
 }
 
+/**
+ * 额度不足时的购买引导。
+ *
+ * 文件名与 store 名是历史名（最初卖专业版）；现在卖的是即刻收 AI 积分包，
+ * 对话框只负责引导去定价页，不在客户端自行判断余额。
+ */
 export function GetProDialog({ isOpen, onClose }: GetProDialogProps) {
   return (
     <ResponsiveDialog open={isOpen} onOpenChange={onClose}>
@@ -39,42 +45,36 @@ export function GetProDialog({ isOpen, onClose }: GetProDialogProps) {
           {/* Left section: content */}
           <section className="w-full space-y-8 border-r md:w-1/2">
             <ResponsiveDialogHeader className="sm:p-6 sm:pb-0">
-              <ResponsiveDialogTitle>专业版正在筹备</ResponsiveDialogTitle>
-              <ResponsiveDialogDescription>在线支付暂未开放</ResponsiveDialogDescription>
+              <ResponsiveDialogTitle className="flex items-center gap-2">
+                <Sparkles className="text-primary size-5" />
+                积分不足，继续创作
+              </ResponsiveDialogTitle>
+              <ResponsiveDialogDescription>
+                免费额度用完后，AI 功能按积分计费；购买积分包即可继续。
+              </ResponsiveDialogDescription>
             </ResponsiveDialogHeader>
 
             <div className="space-y-6 px-6">
               <ul className="space-y-3">
-                {PRO_SUB_FEATURES.map((feature, index) => (
+                {AI_CREDIT_FEATURES.map((feature, index) => (
                   <li key={index} className="flex items-start gap-3">
-                    <div
-                      className={cn(
-                        "flex items-center justify-center rounded-full p-1",
-                        feature.status === "done" ? "bg-primary/15" : "bg-muted"
-                      )}
-                    >
-                      {feature.status === "done" ? (
-                        <Check className="text-primary size-3 stroke-2" />
-                      ) : (
-                        <Calendar className="text-muted-foreground size-3 stroke-2" />
-                      )}
+                    <div className="bg-primary/15 flex items-center justify-center rounded-md p-1">
+                      <Check className="text-primary size-3 stroke-2" />
                     </div>
-                    <span className={cn("text-sm", feature.status === "done" ? "" : "opacity-60")}>
-                      {feature.description}
-                    </span>
+                    <span className="text-sm">{feature.description}</span>
                   </li>
                 ))}
               </ul>
 
               <p className="text-muted-foreground text-sm">
-                免费的编辑、导出与 AI 额度仍在；升级专业版可继续使用，权益与购买方式见定价页。
+                积分到账后按次扣减，可随时加购。主题编辑、保存、导出与对比度校验始终免费。
               </p>
             </div>
 
             <ResponsiveDialogFooter className="bg-muted/30 relative flex-col border-t p-6">
               <Button asChild className="grow">
                 <Link href="/pricing" onNavigate={onClose}>
-                  查看定价
+                  查看积分包
                 </Link>
               </Button>
               <Button variant="ghost" onClick={onClose}>

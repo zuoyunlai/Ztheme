@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { FREE_SUB_FEATURES, PRO_SUB_FEATURES, parseSubscriptionStatus } from "../utils/subscription";
+import {
+  AI_CREDIT_FEATURES,
+  FREE_SUB_FEATURES,
+  parseSubscriptionStatus,
+} from "../utils/subscription";
 
 test("合法响应收窄为订阅状态", () => {
   const parsed = parseSubscriptionStatus({
@@ -64,10 +68,11 @@ test("byFeature 只保留完整条目，整份无效时丢弃", () => {
   assert.equal(empty.byFeature, undefined);
 });
 
-test("权益清单与实现约定一致：图片生成在免费版，Pro 只保留两条已实现项", () => {
-  assert.ok(FREE_SUB_FEATURES.some((feature) => feature.description.includes("从图片生成主题")));
-  assert.equal(PRO_SUB_FEATURES.filter((feature) => feature.status === "done").length, 2);
-  for (const feature of [...FREE_SUB_FEATURES, ...PRO_SUB_FEATURES]) {
+test("权益清单与实现约定一致：主题不限量、积分包说明完整", () => {
+  assert.ok(FREE_SUB_FEATURES.some((feature) => feature.description.includes("保存与分享主题不限量")));
+  assert.ok(FREE_SUB_FEATURES.some((feature) => feature.description.includes("AI 生成主题免费")));
+  assert.equal(AI_CREDIT_FEATURES.length, 5);
+  for (const feature of [...FREE_SUB_FEATURES, ...AI_CREDIT_FEATURES]) {
     assert.ok(feature.description.trim().length > 0);
   }
 });

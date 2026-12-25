@@ -3,7 +3,7 @@ import { and, count, eq, gte, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/db";
-import { aiFeatureQuota, aiUsage } from "@/db/schema";
+import { aiFeatureQuota, aiUsage, nowpayConsumption } from "@/db/schema";
 import { AI_FEATURE_QUOTA, type AiFeature } from "@/lib/ai/features";
 import { aiUsageTimeframeDays, type AiUsageTimeframe } from "@/lib/ai-usage-timeframes";
 import { ValidationError } from "@/types/errors";
@@ -49,12 +49,13 @@ export function usageWindowFilter(timeframe: AiUsageTimeframe) {
  * 用量行在表里可能出现的档位。
  *
  * - `free`：占用了某档免费额度（对应 ai_feature_quota 的一行）
- * - `pro` ：订阅期用量，只记流水，不占额度
+ * - `pro` ：历史订阅期用量（专业版已停售，只保留既有权益的记账），只记流水，不占额度
+ * - `points`：免费额度用完后用即刻收积分支付的一次调用
  * - `refunded`：这次调用占过额度但**没有成功**，额度已原样退回。
  *   保留这一行而不是删掉：它证明「确实发起过一次调用」，
  *   将来排查「用户说他扣了额度」时能对上账。
  */
-export type UsageTier = "free" | "pro";
+export type UsageTier = "free" | "pro" | "points";
 export type UsageRowTier = UsageTier | "refunded";
 
 /**
@@ -202,8 +203,10 @@ export async function tryConsumeFeatureQuota(input: {
  * 这种白扣会直接劝退付费转化。
  *
  * 语义：
- * - 只回退**按功能分档**的那一份额度（ai_feature_quota）；
- *   订阅期用量本来就没占额度，只把行标成 refunded 以便统计排除；
+ * - free 档：回退按功能分档的那一份免费额度（ai_feature_quota）；
+ * - points 档：即刻收核销成功后没有退还接口，所以退的是**同功能一次免费额度**
+ *   （等价于把这次积分折算成下一次免费调用），并标记核销流水已补偿；
+ * - pro 档：订阅期用量本来就没占额度，只把行标成 refunded 以便统计排除；
  * - 幂等：行已是 refunded 时不再命中，额度不会被减第二次；
  * - 计数器的下限是 0，重复退额不会把它减成负数。
  */
@@ -212,20 +215,29 @@ export async function refundAiUsage(userId: string, usageId: string): Promise<bo
   // 「行已标 refunded、额度还没减」之间退出，这次失败额度就永久丢失，
   // 而幂等条件又让重试无法命中——用户白扣一次。
   return db.transaction(async (tx) => {
+    // 先读原始档位：UPDATE ... SET tier='refunded' RETURNING tier 拿到的是新值，
+    // 用它判断 points 补偿会永远不成立。
+    const [existing] = await tx
+      .select({ feature: aiUsage.feature, tier: aiUsage.tier })
+      .from(aiUsage)
+      .where(and(eq(aiUsage.id, usageId), eq(aiUsage.userId, userId)))
+      .limit(1);
+    if (!existing || existing.tier === "refunded") return false;
+
     const [marked] = await tx
       .update(aiUsage)
       .set({ tier: "refunded" })
       .where(
         and(eq(aiUsage.id, usageId), eq(aiUsage.userId, userId), ne(aiUsage.tier, "refunded"))
       )
-      .returning({ feature: aiUsage.feature });
+      .returning({ id: aiUsage.id });
 
     // 并发退额时，后到的一条会等行锁；拿到锁后条件中的
     // tier <> 'refunded' 已不成立，UPDATE 命中 0 行，额度不会被减第二次。
     if (!marked) return false;
 
-    // 订阅期用量的 feature 为 null，本来就没占过额度，不该减。
-    if (marked.feature) {
+    // 订阅期用量本来就没占过额度，不该减；free 与 points 都退同功能的一次额度。
+    if (existing.feature && existing.tier !== "pro") {
       await tx
         .update(aiFeatureQuota)
         .set({
@@ -233,8 +245,15 @@ export async function refundAiUsage(userId: string, usageId: string): Promise<bo
           updatedAt: new Date(),
         })
         .where(
-          and(eq(aiFeatureQuota.userId, userId), eq(aiFeatureQuota.feature, marked.feature))
+          and(eq(aiFeatureQuota.userId, userId), eq(aiFeatureQuota.feature, existing.feature))
         );
+    }
+
+    if (existing.tier === "points") {
+      await tx
+        .update(nowpayConsumption)
+        .set({ compensatedAt: new Date(), updatedAt: new Date() })
+        .where(eq(nowpayConsumption.aiUsageId, usageId));
     }
 
     return true;

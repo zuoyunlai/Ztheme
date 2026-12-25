@@ -15,6 +15,8 @@ export type ParsedAiSdkTransportError = {
 
 const KNOWN_CODES: ReadonlyArray<ApiErrorCode> = [
   "SUBSCRIPTION_REQUIRED",
+  "POINTS_UNAVAILABLE",
+  "POINTS_PENDING",
   "VALIDATION_ERROR",
   "UNAUTHORIZED",
   "UNKNOWN_ERROR",

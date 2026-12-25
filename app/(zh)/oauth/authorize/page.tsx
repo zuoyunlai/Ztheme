@@ -12,7 +12,7 @@ const SCOPE_LABELS: Record<string, string> = {
   "themes:read": "读取你保存的主题",
   "themes:write": "创建与修改你账号下的主题（写入前会做对比度校验）",
   "profile:read": "读取你的资料（名称、邮箱）",
-  "ai:use": "消耗你的 AI 额度生成主题（会计入你的免费次数）",
+  "ai:use": "使用你的 AI 额度生成主题（先扣免费次数，用完后扣积分）",
 };
 
 const HIDDEN_PARAM_KEYS = [

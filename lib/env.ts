@@ -85,7 +85,7 @@ export function inspectEnv(env: EnvLike): EnvInspection {
     add(
       "warn",
       alipayKeys.find((key) => !env[key]) ?? "ALIPAY_APP_ID",
-      "支付宝配置不完整：缺少应用 ID / 私钥 / 支付宝公钥时，专业版购买入口保持关闭"
+      "支付宝配置不完整：缺少应用 ID / 私钥 / 支付宝公钥时，积分包购买与核销保持关闭"
     );
   }
 

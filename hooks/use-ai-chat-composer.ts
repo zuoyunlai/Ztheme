@@ -49,9 +49,8 @@ export function useAIChatComposer({
 
   const { checkValidSession, checkValidSubscription, checkValidAiFeature } = useGuards();
   const { subscriptionStatus } = useSubscription();
-  const isPro = subscriptionStatus?.isSubscribed ?? false;
-  // 润色有自己的一档额度（辅助功能各 1 次），不能用「生成还剩几次」判断
-  const canEnhance = isPro || (subscriptionStatus?.byFeature?.["enhance-prompt"]?.remaining ?? 0) > 0;
+  // 免费额度用完后仍可用积分继续，按钮是否可用交给服务端裁决；这里只在登录后显示。
+  const canEnhance = subscriptionStatus != null;
 
   const { startEnhance, stopEnhance, enhancedPromptAsJsonContent, isEnhancingPrompt } =
     useAIEnhancePrompt();

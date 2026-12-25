@@ -7,15 +7,16 @@ import {
   tryConsumeFeatureQuota,
   updateAIUsageTokensForUser,
 } from "@/lib/ai-usage-core";
-import { describeAiQuota, type AiFeature } from "@/lib/ai/features";
+import type { AiFeature } from "@/lib/ai/features";
+import { getEntitlementSnapshot } from "@/lib/entitlements";
 import { parseBearer } from "@/lib/bearer";
 import { resolvePrivateAccess } from "@/lib/private-access";
 import { oauthScopesToCapabilities, resolveUserFromBearerToken } from "@/lib/oauth";
 import { looksLikeThemeAccessToken, themeTokenHasScope } from "@/lib/theme-access-token";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { getCurrentUserId, logError } from "@/lib/shared";
-import { validateSubscriptionAndUsage } from "@/lib/subscription";
-import { RateLimitError, SubscriptionRequiredError, UnauthorizedError } from "@/types/errors";
+import { chargeAiFeatureWithPoints } from "@/lib/nowpay/consume";
+import { RateLimitError, UnauthorizedError } from "@/types/errors";
 
 /**
  * AI 端点的统一入口：会话或 PAT 身份、按用户限流、额度校验。
@@ -111,22 +112,28 @@ export async function startAiRequest(
     }
   }
 
-  const subscriptionCheck = await validateSubscriptionAndUsage(userId, options.feature);
-  if (!subscriptionCheck.canProceed) {
-    throw new SubscriptionRequiredError(subscriptionCheck.error, {
-      requestsRemaining: subscriptionCheck.requestsRemaining,
-    });
-  }
-
+  // 不在这里拦截「免费额度用完」：积分包模式下免费额度用完后会尝试用积分支付，
+  // 真正的扣减（免费额度原子占用 / 积分核销）统一交由下面的 chargeAiRequest 完成。
+  // 这样无效请求会在进入扣费前被 400 拦下，也不会多打一次远程余额查询。
+  const snapshot = await getEntitlementSnapshot(userId);
+  const featureQuota = snapshot.freeAiByFeature[options.feature];
+  const subscriptionCheck = {
+    canProceed: true,
+    isSubscribed: snapshot.tier === "pro",
+    requestsUsed: featureQuota.used,
+    requestsRemaining: snapshot.tier === "pro" ? Infinity : featureQuota.remaining,
+    byFeature: snapshot.freeAiByFeature,
+  };
   return { userId, subscriptionCheck };
 }
 
 /**
- * 占用一次 AI 额度。
+ * 为一次 AI 调用扣费。
  *
- * 免费额度**按功能分档**：生成主题给 AI_GENERATE_FREE_LIMIT 次，
- * 其余辅助功能各给 AI_HELPER_FREE_LIMIT 次。订阅用户不占额度，
- * 只记用量流水。
+ * 顺序固定：历史专业版权益（不扣）→ 按功能分档的免费额度（原子占用）→
+ * 即刻收积分核销（按功能积分价，amount 来自 AI_FEATURE_POINT_COST）。
+ * 免费额度用完且积分不足时抛 SubscriptionRequiredError（402），
+ * 积分核销结果未知时抛 PointsChargeError（503，待确认），都不会放行模型调用。
  *
  * `feature` 必须由调用方显式传入——不传就无法分档。
  */
@@ -136,17 +143,14 @@ export async function chargeAiRequest(
   modelId: string,
   feature: AiFeature
 ) {
-  const usage = isSubscribed
-    ? await recordAIUsageForUser(userId, { modelId })
-    : await tryConsumeFeatureQuota({ userId, feature, modelId });
-
-  if (!usage) {
-    throw new SubscriptionRequiredError(describeAiQuota(feature), {
-      requestsRemaining: 0,
-    });
+  if (isSubscribed) {
+    return recordAIUsageForUser(userId, { modelId });
   }
 
-  return usage;
+  const freeUsage = await tryConsumeFeatureQuota({ userId, feature, modelId });
+  if (freeUsage) return freeUsage;
+
+  return chargeAiFeatureWithPoints({ userId, feature, modelId });
 }
 
 /**

@@ -1,26 +1,23 @@
 /**
- * 升级专业版的统一文案。
+ * AI 免费额度用完 / 积分不足时的统一文案。
  *
- * 为什么要集中：同一件事（额度用完 / 主题数用满）过去有 4 种说法，
- * 其中 3 种还停留在「专业版尚未开放」的年代——可定价页早就能支付宝买了，
- * 用户看完横幅却以为买不了，转化直接断掉。
- *
- * 这里的文案只说**能做什么**，不承诺上线时间；支付是否可用由部署环境决定，
- * 定价页会自己按支付配置切换。
+ * 文件名为历史名（付费墙最初卖专业版）；现在卖的是 AI 积分包，
+ * 这里保留导出名是为了不改满站的调用点。文案只说去哪里买，
+ * 不承诺积分到账时间，支付是否可用由服务端与定价页按实际配置判定。
  */
 
-/** 短提示：额度或上限用完时用。 */
-export const PRO_UPSELL_HINT = "升级专业版可继续使用，权益与购买方式见定价页。";
+/** 额度用完时用。 */
+export const PRO_UPSELL_HINT = "免费额度用完后可用积分继续，积分包见定价页。";
 
 /** 更短的提示：对话框、toast 等空间有限的地方。 */
-export const PRO_UPSELL_HINT_SHORT = "升级专业版可继续使用，见定价页。";
+export const PRO_UPSELL_HINT_SHORT = "积分不足，购买见定价页。";
 
-/** 额度用完（含次数）。 */
+/** 免费额度用完（含次数）。 */
 export function quotaExhaustedMessage(limit: number): string {
   return `免费额度已用完（${limit} 次）。${PRO_UPSELL_HINT}`;
 }
 
-/** 主题数量上限用满。 */
-export function themeLimitMessage(limit: number): string {
-  return `已达免费版主题数量上限（${limit} 套）。${PRO_UPSELL_HINT}`;
+/** 积分不足（核销被拒时的提示）。 */
+export function pointsInsufficientMessage(requiredPoints: number, label: string): string {
+  return `积分不足：本次「${label}」需要 ${requiredPoints} 积分，请前往定价页购买积分包。`;
 }

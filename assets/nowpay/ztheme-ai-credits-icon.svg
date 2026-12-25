@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1024" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#141122" />
+      <stop offset="0.52" stop-color="#0A0A12" />
+      <stop offset="1" stop-color="#07090D" />
+    </linearGradient>
+    <radialGradient id="glowA" cx="235" cy="180" r="560" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#7C5CFF" stop-opacity="0.55" />
+      <stop offset="0.55" stop-color="#6D4DF2" stop-opacity="0.16" />
+      <stop offset="1" stop-color="#6D4DF2" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="glowB" cx="880" cy="900" r="520" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2DD4BF" stop-opacity="0.34" />
+      <stop offset="0.55" stop-color="#2DD4BF" stop-opacity="0.08" />
+      <stop offset="1" stop-color="#2DD4BF" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="mark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" />
+      <stop offset="1" stop-color="#E4DEFF" />
+    </linearGradient>
+    <linearGradient id="spark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFF1B8" />
+      <stop offset="0.55" stop-color="#FFD166" />
+      <stop offset="1" stop-color="#FFA51F" />
+    </linearGradient>
+    <radialGradient id="halo" cx="512" cy="520" r="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8B7BFF" stop-opacity="0.22" />
+      <stop offset="0.6" stop-color="#8B7BFF" stop-opacity="0.06" />
+      <stop offset="1" stop-color="#8B7BFF" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="dotsFade" cx="512" cy="512" r="520" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="1" />
+      <stop offset="0.55" stop-color="#FFFFFF" stop-opacity="0.55" />
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0" />
+    </radialGradient>
+    <pattern id="dots" width="56" height="56" patternUnits="userSpaceOnUse">
+      <circle cx="28" cy="28" r="2.2" fill="#FFFFFF" fill-opacity="0.075" />
+    </pattern>
+    <mask id="dotsMask">
+      <rect width="1024" height="1024" fill="url(#dotsFade)" />
+    </mask>
+  </defs>
+
+  <rect width="1024" height="1024" fill="url(#bg)" />
+  <rect width="1024" height="1024" fill="url(#halo)" />
+  <rect width="1024" height="1024" fill="url(#glowA)" />
+  <rect width="1024" height="1024" fill="url(#glowB)" />
+  <rect width="1024" height="1024" fill="url(#dots)" mask="url(#dotsMask)" />
+  <circle cx="512" cy="512" r="396" fill="none" stroke="#FFFFFF" stroke-opacity="0.07" stroke-width="2" />
+
+  <g transform="translate(227 233.7) scale(1.8755)">
+    <path fill="url(#mark)" d="M148.78 305.26l-32.28 -32.28 -1.45 -131.57c-0.19,-21.64 0.01,-37.19 0.56,-46.91 -5.06,5.66 -11.89,12.9 -20.51,21.71l-61.02 61.62 -34.08 -34.08 143.75 -143.75 29 29 1.85 134.66 -0.78 46.01c12.14,-13.33 19.77,-21.56 22.84,-24.63l71.09 -71.09 36.17 36.17 -155.14 155.14z" />
+  </g>
+
+  <g transform="translate(806 250)">
+    <path fill="url(#spark)" d="M0 -66 C7 -24 24 -7 66 0 C24 7 7 24 0 66 C-7 24 -24 7 -66 0 C-24 -7 -7 -24 0 -66 Z" />
+  </g>
+  <g transform="translate(876 352) scale(0.42)">
+    <path fill="url(#spark)" opacity="0.92" d="M0 -66 C7 -24 24 -7 66 0 C24 7 7 24 0 66 C-7 24 -24 7 -66 0 C-24 -7 -7 -24 0 -66 Z" />
+  </g>
+  <circle cx="742" cy="186" r="7" fill="#FFE7A6" opacity="0.85" />
+</svg>

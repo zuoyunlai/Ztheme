@@ -1,5 +1,7 @@
 import { NoiseEffect } from "@/components/effects/noise-effect";
-import { BuyProButton } from "@/components/buy-pro-button";
+import { CreditPlans } from "@/components/nowpay/credit-plans";
+import { NowpayReturnSync } from "@/components/nowpay/nowpay-return-sync";
+import { PageViewBeacon } from "@/components/page-view-beacon";
 import {
   Accordion,
   AccordionContent,
@@ -7,39 +9,67 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { PageViewBeacon } from "@/components/page-view-beacon";
-import { isAlipayConfigured } from "@/lib/alipay";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { getEntitlementSnapshot } from "@/lib/entitlements";
 import {
-  AI_GENERATE_FREE_LIMIT,
-  MAX_FREE_THEMES,
-  PRO_PACK_DAYS,
-  PRO_PACK_PRICE_CENTS,
-} from "@/lib/constants";
-import { FULL_REFUND_GRACE_DAYS, REFUND_WINDOW_DAYS } from "@/lib/refund-policy";
+  AI_FEATURE_LABELS,
+  AI_FEATURE_POINT_COST,
+  AI_FEATURE_QUOTA,
+  type AiFeature,
+} from "@/lib/ai/features";
+import { AI_GENERATE_FREE_LIMIT, AI_HELPER_FREE_LIMIT } from "@/lib/constants";
+import { getNowpayProductState, getNowpayQuota } from "@/lib/nowpay/service";
+import { describeProductUnavailable } from "@/lib/nowpay/types";
 import { SITE_CONTACT_EMAIL } from "@/lib/site";
-import { cn } from "@/lib/utils";
-import { FREE_SUB_FEATURES, PRO_SUB_FEATURES } from "@/utils/subscription";
-import { Calendar, Check, Circle, Mail } from "lucide-react";
-import Link from "next/link";
-import { Metadata } from "next";
-import { pageMetadata } from "@/lib/seo";
+import { getCurrentSession } from "@/lib/shared";
+import { formatDate } from "@/utils/format-date";
+import { FREE_SUB_FEATURES } from "@/utils/subscription";
 import { faqJsonLd, serializeJsonLd } from "@/lib/json-ld";
+import { pageMetadata } from "@/lib/seo";
+import { Check, Mail, Sparkles } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
 
 export const metadata: Metadata = pageMetadata({
   title: "定价",
-  description: `Ztheme 定价：核心编辑、全部内置预设、对比度与 CJK 校验、CSS 与 registry 导出免费；专业版为 ${PRO_PACK_DAYS} 天时长包，一次购买不自动续费。`,
+  description:
+    "Ztheme 的主题编辑、保存、导出、对比度与规则校验、CLI 与公开 HTTP 入口免费。AI 功能先用免费额度，用完后可用支付宝购买积分包继续：生成主题 10 积分/次、网页提取主题 5 积分/次、其余辅助 AI 各 1 积分/次。",
   path: "/pricing",
   locale: "zh-CN",
 });
 
-// 购买入口是否开放取决于运行时是否配置好支付宝密钥；不能在构建期固化
+// 档位、价格与余额都取决于运行时接口，不能在构建期固化
 export const dynamic = "force-dynamic";
 
-export default function PricingPage() {
-  const paymentConfigured = isAlipayConfigured();
-  const faqs = pricingFaqs(paymentConfigured);
-  const price = PRO_PACK_PRICE_CENTS / 100;
+// 表格展示顺序：核心生成 → 网页提取 → 4 个辅助功能
+const FEATURE_ORDER: AiFeature[] = [
+  "generate-theme",
+  "theme-extract",
+  "enhance-prompt",
+  "audit-explain",
+  "suggest-tags",
+  "derive-brand",
+];
+
+export default async function PricingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ nowpay?: string }>;
+}) {
+  const { nowpay } = await searchParams;
+  const [product, session] = await Promise.all([getNowpayProductState(), getCurrentSession()]);
+  const userId = session?.user.id ?? null;
+
+  const [quota, snapshot] = userId
+    ? await Promise.all([getNowpayQuota(userId), getEntitlementSnapshot(userId)])
+    : [null, null];
+
+  const purchasable = product.enabled;
+  const unavailableMessage = purchasable ? null : describeProductUnavailable(product);
+  const returnFromPurchase = nowpay === "return";
+  const faqs = pricingFaqs(purchasable);
+  const lowestOption = product.chargingOptions[0];
+  const legacyProUntil = snapshot?.tier === "pro" ? snapshot.currentPeriodEnd : null;
 
   return (
     <div className="from-background via-background to-muted/20 relative isolate min-h-screen bg-gradient-to-br">
@@ -50,16 +80,18 @@ export default function PricingPage() {
         <div className="bg-secondary/10 absolute bottom-0 left-0 size-80 -translate-x-1/2 translate-y-1/2 rounded-full blur-3xl" />
       </div>
 
-      <div className="relative container mx-auto space-y-28 px-4 py-20 md:px-6">
+      <div className="relative container mx-auto space-y-24 px-4 py-20 md:px-6">
         {/* Header Section */}
-        <section className="space-y-2 text-center">
+        <section className="space-y-3 text-center">
           <h1 className="from-foreground to-foreground/50 bg-gradient-to-r bg-clip-text text-5xl font-bold tracking-tight text-pretty text-transparent md:text-6xl">
-            选择适合你的套餐
+            选择适合你的 AI 积分包
           </h1>
           <p className="text-muted-foreground mx-auto max-w-3xl text-base text-balance md:text-lg">
-            免费版覆盖全部核心能力；专业版为 {PRO_PACK_DAYS} 天时长包，一次购买，不自动续费。
+            主题编辑、保存、分享、导出与校验始终免费；AI 功能先用免费体验额度，用完后用支付宝购买积分包继续。
           </p>
         </section>
+
+        {returnFromPurchase ? <NowpayReturnSync /> : null}
 
         {/* Pricing Cards */}
         <section className="mx-auto grid max-w-5xl gap-8 md:grid-cols-2 lg:gap-12">
@@ -71,27 +103,25 @@ export default function PricingPage() {
               </div>
               <div className="flex items-baseline">
                 <span className="text-4xl font-bold tracking-tight lg:text-5xl">¥0</span>
-                <span className="text-muted-foreground text-lg">/月</span>
+                <span className="text-muted-foreground text-lg">/永久</span>
               </div>
-              <p className="text-muted-foreground text-sm">无需信用卡</p>
+              <p className="text-muted-foreground text-sm">
+                无需订阅，免费额度按功能分别计算
+              </p>
             </CardHeader>
             <CardContent className="flex-1 pt-6">
               <ul className="space-y-3">
                 {FREE_SUB_FEATURES.map((feature, index) => (
                   <li key={index} className="flex items-start gap-3">
-                    <div className="bg-primary/15 flex items-center justify-center rounded-full p-1">
-                      {feature.status === "done" ? (
-                        <Check className="text-primary size-3 stroke-2" />
-                      ) : (
-                        <Circle className="text-muted-foreground size-3 stroke-2" />
-                      )}
+                    <div className="bg-primary/15 flex items-center justify-center rounded-md p-1">
+                      <Check className="text-primary size-3 stroke-2" />
                     </div>
                     <span className="text-sm">{feature.description}</span>
                   </li>
                 ))}
               </ul>
             </CardContent>
-            <CardFooter>
+            <CardContent className="pt-0">
               <Button
                 asChild
                 variant="outline"
@@ -100,81 +130,113 @@ export default function PricingPage() {
               >
                 <Link href="/editor/theme">免费开始使用</Link>
               </Button>
-            </CardFooter>
+            </CardContent>
           </Card>
 
-          {/* Pro Plan */}
+          {/* Credits Plan */}
           <Card className="group ring-primary/50 from-card to-primary/5 relative border-2 bg-gradient-to-b ring-2 transition-all duration-300">
             <div className="relative flex h-full flex-col">
               <CardHeader className="relative space-y-2 border-b">
                 <NoiseEffect />
-
                 <div className="flex items-center gap-3">
-                  <CardTitle className="text-4xl font-medium">专业版</CardTitle>
+                  <CardTitle className="text-4xl font-medium">AI 积分包</CardTitle>
                 </div>
-                <div className="flex items-baseline">
-                  <span className="text-4xl font-bold tracking-tight lg:text-5xl">¥{price}</span>
-                  <span className="text-muted-foreground text-lg">/{PRO_PACK_DAYS} 天</span>
+                <div className="flex items-baseline gap-2">
+                  <span className="text-4xl font-bold tracking-tight lg:text-5xl">
+                    {purchasable && lowestOption ? `¥${lowestOption.price}` : "即将开放"}
+                  </span>
+                  {purchasable && lowestOption ? (
+                    <span className="text-muted-foreground text-lg">
+                      起 · {lowestOption.quotaAmount} 积分起
+                    </span>
+                  ) : null}
                 </div>
                 <p className="text-muted-foreground text-sm">
-                  {paymentConfigured
-                    ? `支付宝支付 · 一次购买，${PRO_PACK_DAYS} 天有效，不自动续费`
-                    : "支付宝独立开发者接入审核中，暂不可购买"}
+                  {purchasable
+                    ? "支付宝支付 · 一次购买，不自动续费 · 积分可加购累加"
+                    : (unavailableMessage ?? "积分包正在准备中")}
                 </p>
               </CardHeader>
-              <CardContent className="flex-1 pt-6">
-                <p className="text-muted-foreground mb-4 text-sm font-medium">
-                  包含免费版全部功能，另加：
-                </p>
-                <ul className="space-y-3">
-                  {PRO_SUB_FEATURES.map((feature, index) => (
-                    <li key={index} className="flex items-start gap-3">
-                      <div
-                        className={cn(
-                          "flex items-center justify-center rounded-full p-1",
-                          feature.status === "done" ? "bg-primary/15" : "bg-muted-foreground/25"
-                        )}
-                      >
-                        {feature.status === "done" ? (
-                          <Check className="text-primary size-3 stroke-2" />
-                        ) : (
-                          <Calendar className="text-muted-foreground size-3 stroke-2" />
-                        )}
-                      </div>
-                      <span
-                        className={cn(
-                          "text-sm font-medium",
-                          feature.status === "done" ? "text-foreground" : "text-muted-foreground"
-                        )}
-                      >
-                        {feature.description}
+              <CardContent className="flex-1 space-y-5 pt-6">
+                {userId && quota && snapshot ? (
+                  <div className="bg-muted/30 space-y-1 rounded-lg border p-3 text-sm">
+                    <div className="flex items-center justify-between">
+                      <span className="text-muted-foreground">我的付费积分</span>
+                      <span className="font-semibold">
+                        {quota.ok ? `${quota.quota.remaining} 积分` : "暂时无法读取"}
                       </span>
-                    </li>
-                  ))}
-                </ul>
+                    </div>
+                    {!quota.ok ? (
+                      <p className="text-muted-foreground text-xs">{quota.error}</p>
+                    ) : null}
+                    <p className="text-muted-foreground text-xs">
+                      {legacyProUntil
+                        ? `历史专业版权益生效中（${formatDate(legacyProUntil)} 到期），期间 AI 不扣积分。`
+                        : `生成主题免费还剩 ${snapshot.freeAiRequestsRemaining} 次。`}
+                      {" · "}
+                      <Link href="/settings/portal" className="underline underline-offset-4">
+                        查看积分与用量
+                      </Link>
+                    </p>
+                  </div>
+                ) : null}
+
+                <CreditPlans
+                  enabled={purchasable}
+                  options={product.chargingOptions}
+                  loggedIn={Boolean(userId)}
+                  unavailableMessage={unavailableMessage}
+                />
               </CardContent>
-              <CardFooter className="flex-col gap-2">
-                {paymentConfigured ? (
-                  <BuyProButton className="h-12 w-full text-base font-medium" />
-                ) : (
-                  <Button size="lg" className="h-12 w-full text-base font-medium" disabled>
-                    支付接入中
-                  </Button>
-                )}
-                <p className="text-muted-foreground text-xs">
-                  {paymentConfigured
-                    ? "购买后立即生效；可在账号设置里查看到期时间"
-                    : "当前免费额度用完后无法继续 AI 生成，已保存的主题不受影响"}
-                </p>
-              </CardFooter>
             </div>
           </Card>
+        </section>
+
+        {/* Consumption table */}
+        <section className="mx-auto max-w-4xl space-y-4">
+          <div className="space-y-2 text-center">
+            <h2 className="text-3xl font-bold tracking-tight">积分怎么用</h2>
+            <p className="text-muted-foreground mx-auto max-w-2xl text-sm text-balance md:text-base">
+              每个 AI 功能先扣各自的免费额度（生成主题 {AI_GENERATE_FREE_LIMIT} 次，其余辅助 AI 各{" "}
+              {AI_HELPER_FREE_LIMIT} 次）；免费额度用完后，再按下面的价格扣付费积分。
+            </p>
+          </div>
+          <div className="bg-card/60 overflow-x-auto rounded-2xl border">
+            <table className="w-full min-w-[520px] text-sm">
+              <thead>
+                <tr className="text-muted-foreground border-b text-left">
+                  <th className="px-4 py-3 font-medium">AI 功能</th>
+                  <th className="px-4 py-3 text-right font-medium">免费体验</th>
+                  <th className="px-4 py-3 text-right font-medium">用完后</th>
+                </tr>
+              </thead>
+              <tbody>
+                {FEATURE_ORDER.map((feature) => (
+                  <tr key={feature} className="border-b last:border-0">
+                    <td className="px-4 py-3">{AI_FEATURE_LABELS[feature]}</td>
+                    <td className="text-muted-foreground px-4 py-3 text-right">
+                      {AI_FEATURE_QUOTA[feature]} 次
+                    </td>
+                    <td className="px-4 py-3 text-right font-medium">
+                      {AI_FEATURE_POINT_COST[feature]} 积分/次
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-muted-foreground text-center text-xs">
+            图片生成主题按“生成主题”计费；历史专业版权益生效期间不扣免费额度与积分。
+          </p>
         </section>
 
         <section className="mx-auto max-w-4xl">
           <div className="bg-card/50 flex flex-col gap-6 rounded-2xl border p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
             <div className="space-y-2">
-              <h2 className="text-xl font-semibold">免费版也带完整校验</h2>
+              <h2 className="flex items-center gap-2 text-xl font-semibold">
+                <Sparkles className="text-primary size-5" />
+                免费版也带完整校验
+              </h2>
               <p className="text-muted-foreground text-sm">
                 对比度、规则与 CJK 三项判定随主题一起生成；公开主题可以打开审计报告、嵌入徽章，命令行与 CI 同样可用。
               </p>
@@ -224,12 +286,11 @@ export default function PricingPage() {
             ))}
           </Accordion>
         </section>
+
         {/* Bottom Section */}
         <div className="text-center">
           <div className="mx-auto max-w-2xl space-y-2">
-            <p className="text-muted-foreground text-pretty">
-              需要定制或有疑问？
-            </p>
+            <p className="text-muted-foreground text-pretty">需要定制或有疑问？</p>
             <Link href={`mailto:${SITE_CONTACT_EMAIL}`}>
               <Button variant="link">
                 <Mail className="size-4" />
@@ -243,36 +304,38 @@ export default function PricingPage() {
   );
 }
 
-function pricingFaqs(paymentConfigured: boolean) {
+function pricingFaqs(purchasable: boolean) {
   return [
     {
-      question: "现在可以购买专业版吗？",
-      answer: paymentConfigured
-        ? `可以。支付宝支付，一次购买 ${PRO_PACK_DAYS} 天专业版（¥${PRO_PACK_PRICE_CENTS / 100}），不自动续费。`
-        : "暂时不能。支付宝独立开发者接入还在审核，开放后会在本页说明。当前可以直接使用免费版：主题定制、保存与导出不限次数，AI 生成有免费额度上限。",
+      question: "现在可以买积分包吗？",
+      answer: purchasable
+        ? "可以。点击上方档位后用支付宝付款；档位与价格以支付宝“即刻收”页面展示为准，支付完成后回到本站刷新余额即可。"
+        : "积分包正在准备中，暂时不能购买；支付宝支付开放后本页会展示可购档位，免费额度仍可正常使用。",
     },
     {
-      question: "我还能免费使用 Ztheme 吗？",
-      answer: `可以。免费版覆盖全部核心能力：主题定制与导出不限次数，最多保存 ${MAX_FREE_THEMES} 套主题，AI 生成最多 ${AI_GENERATE_FREE_LIMIT} 次。不付费也能做出主题并导出。`,
-    },
-    {
-      question: "专业版提供免费试用吗？",
-      answer: `没有单独的专业版试用。但免费版本身就能用 AI 生成最多 ${AI_GENERATE_FREE_LIMIT} 次，手动调主题则不限次数。`,
-    },
-    {
-      question: "买了之后能退吗？",
-      answer: `可以。付款后 ${REFUND_WINDOW_DAYS} 天内可申请退款：前 ${FULL_REFUND_GRACE_DAYS} 天全额退款，之后按未使用的天数比例退还。`,
-    },
-    {
-      question: "专业版到期后，已保存的主题会怎样？",
+      question: "哪些功能收费？",
       answer:
-        "你创建的所有主题永远归你所有。到期后只是回到免费版额度，已保存的主题仍然可以完整访问。",
+        "主题编辑、保存、分享、导出、对比度与规则校验、CLI 与公开 HTTP 入口都免费。只有 AI 功能会消耗额度：生成主题免费 3 次，其余辅助 AI 各 1 次；用完后按积分计费。",
+    },
+    {
+      question: "积分怎么扣？",
+      answer:
+        "生成主题 10 积分/次，从网页提取主题 5 积分/次，润色提示词、解释审计结果、建议主题标签、推导品牌配色各 1 积分/次。服务端先扣免费额度，用完后才核销积分；积分不足时不会放行 AI 调用。",
+    },
+    {
+      question: "积分可以加购吗？会过期吗？",
+      answer:
+        "积分包为一次购买、不自动续费，可多次购买，新增积分自动累加。有效期与退款规则以支付宝购买页及本页说明为准；虚拟积分核销后不支持退回。",
+    },
+    {
+      question: "AI 调用失败会扣积分吗？",
+      answer:
+        "服务端在调用模型前完成核销。若已扣积分但 AI 服务失败，本站会按同一功能的一次免费额度自动补偿，可在“积分与用量”页查看记录。客户端主动中断不予补偿。",
     },
     {
       question: "支付安全吗？",
-      answer: paymentConfigured
-        ? "支付由支付宝处理，我们不接触银行卡号、支付密码或验证码，只保存订单号、金额与支付结果。"
-        : "目前暂不收取任何费用，也没有接入在线支付。开放时会通过支付宝处理，并在隐私政策里说明数据处理方式。",
+      answer:
+        "支付由支付宝处理，我们不接触银行卡号、支付密码或验证码，只保存购买入口请求号、核销请求号、功能与积分数量用于对账。",
     },
   ];
 }

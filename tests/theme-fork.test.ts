@@ -32,7 +32,7 @@ const moduleWithHooks = nodeModule as typeof nodeModule & {
   }): { deregister(): void };
 };
 
-test("fork 只看可见性：公开可复制、他人草稿按不存在处理、匿名拒绝、超限拦截", async (t) => {
+test("fork 只看可见性：公开可复制、他人草稿按不存在处理、匿名拒绝、取消旧上限", async (t) => {
   const hooks = moduleWithHooks.registerHooks({
     resolve(specifier, context, nextResolve) {
       if (specifier === "next/headers") {
@@ -150,7 +150,7 @@ test("fork 只看可见性：公开可复制、他人草稿按不存在处理、
     (error) => (error as Error).name === "UnauthorizedError"
   );
 
-  // 免费额度：达到上限且无订阅时拦截
+  // 主题保存与分享不设上限：达到旧的 10 套上限后仍可复制
   await database.insert(theme).values(
     Array.from({ length: MAX_FREE_THEMES }, (_, index) => ({
       id: `limited-${index}`,
@@ -163,9 +163,10 @@ test("fork 只看可见性：公开可复制、他人草稿按不存在处理、
   );
 
   globalRef.__testHeaders = new Headers({ cookie: limited.cookie });
-  const limitResult = await forkTheme("fork-public-source");
-  assert.equal(limitResult.success, false);
-  if (!limitResult.success) {
-    assert.equal(limitResult.error.code, "THEME_LIMIT_REACHED");
+  const beyondOldLimit = await forkTheme("fork-public-source");
+  assert.equal(beyondOldLimit.success, true);
+  if (beyondOldLimit.success) {
+    assert.equal(beyondOldLimit.data.userId, limited.userId);
+    assert.equal(beyondOldLimit.data.name, "公开源主题 副本");
   }
 });

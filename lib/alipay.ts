@@ -76,6 +76,8 @@ export function getAlipaySdk(): AlipaySdk {
       gateway: config.gateway ?? "https://openapi.alipay.com/gateway.do",
       signType: "RSA2",
       keyType: detectKeyType(config.privateKey),
+      // 即刻收直连接口按 camelCase 读业务字段；显式固定，避免 SDK 默认值变化
+      camelcase: true,
     });
     cachedFingerprint = fingerprint;
   }

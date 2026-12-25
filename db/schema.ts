@@ -262,6 +262,77 @@ export const paymentOrder = pgTable(
   ]
 );
 
+/**
+ * 即刻收（NowPay）直连模式：购买入口请求流水。
+ *
+ * `id` 是 purchase.create 的 out_request_no，不是支付宝交易号。请求号在调用前
+ * 落库，超时重试沿用原值与原参数（sku、callback_url 必须一致）。
+ * 用户删除后置空 userId、保留 buyerId 与流水，便于对账。
+ */
+export const nowpayPurchase = pgTable(
+  "nowpay_purchase",
+  {
+    id: text("id").primaryKey(),
+    userId: text("userId").references(() => user.id, { onDelete: "set null" }),
+    /** 调接口时的 external_buyer_id 快照。 */
+    buyerId: text("buyerId").notNull(),
+    productId: text("productId").notNull(),
+    skuId: text("skuId"),
+    /** created | ready | failed | unknown */
+    status: text("status").notNull().default("created"),
+    purchaseUrl: text("purchaseUrl"),
+    purchaseQrCode: text("purchaseQrCode"),
+    expireAt: timestamp("expireAt"),
+    callbackUrl: text("callbackUrl"),
+    lastErrorCode: text("lastErrorCode"),
+    createdAt: timestamp("createdAt").notNull(),
+    updatedAt: timestamp("updatedAt").notNull(),
+  },
+  (table) => [
+    index("nowpay_purchase_user_idx").on(table.userId),
+    index("nowpay_purchase_status_idx").on(table.status),
+  ]
+);
+
+/**
+ * 即刻收积分核销流水。
+ *
+ * `id` 是 quota.verify / quota.refresh 的 out_request_no。一次 AI 调用对应一行：
+ * 先写 pending，再核销；只有拿回 `SUCCEEDED` 才记 succeeded 并写 ai_usage。
+ * 超时或 PROCESSING 保留 pending，后续只用原请求号 refresh，绝不换号重扣。
+ * `compensatedAt` 非空表示「钱已扣、服务失败，已按同功能一次免费额度补偿」。
+ */
+export const nowpayConsumption = pgTable(
+  "nowpay_consumption",
+  {
+    id: text("id").primaryKey(),
+    userId: text("userId").references(() => user.id, { onDelete: "set null" }),
+    /** 调接口时的 external_buyer_id 快照；用户删号后仍可用它复查原核销。 */
+    buyerId: text("buyerId").notNull(),
+    productId: text("productId").notNull(),
+    feature: text("feature").notNull(),
+    modelId: text("modelId").notNull(),
+    amount: integer("amount").notNull(),
+    reason: text("reason").notNull(),
+    /** pending（含待确认）| succeeded | failed */
+    status: text("status").notNull().default("pending"),
+    consumed: integer("consumed"),
+    remainingAfter: integer("remainingAfter"),
+    lastErrorCode: text("lastErrorCode"),
+    attempts: integer("attempts").notNull().default(0),
+    /** 核销成功后写入的 ai_usage 行，供补偿与对账定位。 */
+    aiUsageId: text("aiUsageId"),
+    compensatedAt: timestamp("compensatedAt"),
+    confirmedAt: timestamp("confirmedAt"),
+    createdAt: timestamp("createdAt").notNull(),
+    updatedAt: timestamp("updatedAt").notNull(),
+  },
+  (table) => [
+    index("nowpay_consumption_user_idx").on(table.userId, table.status),
+    index("nowpay_consumption_created_idx").on(table.createdAt),
+  ]
+);
+
 /** 签名有效但处理失败的 webhook；只死信已验证事件，避免公开端点被用来灌库。 */
 export const webhookDeadLetter = pgTable("webhook_dead_letter", {
   id: text("id").primaryKey(),

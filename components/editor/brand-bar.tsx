@@ -151,9 +151,8 @@ export function BrandBar() {
         throw new Error(
           res.status === 401
             ? "请先登录后再使用 AI 推导。"
-            : res.status === 402
-              ? PRO_UPSELL_HINT_SHORT
-              : data?.message ?? "推导失败，请稍后再试。"
+            : (data?.message ??
+              (res.status === 402 ? PRO_UPSELL_HINT_SHORT : "推导失败，请稍后再试。"))
         );
       }
 

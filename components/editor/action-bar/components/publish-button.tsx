@@ -101,9 +101,8 @@ export function PublishButton({
         throw new Error(
           res.status === 401
             ? "请先登录后再使用 AI 建议。"
-            : res.status === 402
-              ? PRO_UPSELL_HINT_SHORT
-              : data?.message ?? "建议失败，请稍后再试。"
+            : (data?.message ??
+              (res.status === 402 ? PRO_UPSELL_HINT_SHORT : "建议失败，请稍后再试。"))
         );
       }
 
