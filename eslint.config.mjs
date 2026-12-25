@@ -159,6 +159,9 @@ const eslintConfig = [
       "node_modules/**",
       // 临时脚本目录（.gitignore 已忽略），不应参与源码 lint
       ".tmp/**",
+      // 本地部署包与临时 worktree（可重新生成，不属于源码）
+      "release/**",
+      ".worktrees/**",
       // 站点静态产物与 Next 生成文件不属于手写源码
       "public/**",
       "next-env.d.ts",

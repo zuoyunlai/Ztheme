@@ -83,3 +83,7 @@ cli/*.tgz
 
 # 本地验收截图（可重新截，不入库；报告里按路径引用）
 /.screenshots/
+
+# 本地部署包与临时 worktree（可重新生成，不入库）
+/release/
+/.worktrees/
