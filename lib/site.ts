@@ -28,13 +28,18 @@ function toOrigin(value: string | undefined): string | null {
 }
 
 // 开发期把本机常见入口都放行，避免换端口/换 localhost 与 127.0.0.1 就登录失败。
+// 3100 是 package.json 里 `npm run dev` 的默认端口；不放进来的话，本地按默认命令
+// 启动后访问 http://localhost:3100 会被 better-auth 判为不受信任的来源而无法登录。
 const DEV_ORIGINS = [
   "http://localhost:3000",
   "http://localhost:3001",
+  "http://localhost:3100",
   "http://127.0.0.1:3000",
   "http://127.0.0.1:3001",
+  "http://127.0.0.1:3100",
   "http://[::1]:3000",
   "http://[::1]:3001",
+  "http://[::1]:3100",
 ];
 
 /**

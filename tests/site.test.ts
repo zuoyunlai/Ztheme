@@ -79,6 +79,9 @@ test("resolveTrustedOrigins 开发期放行本机入口，生产期不放行", (
   });
   assert.ok(dev.includes("http://localhost:3001"));
   assert.ok(dev.includes("http://127.0.0.1:3001"));
+  // `npm run dev` 默认端口是 3100，也必须被信任，否则本地无法登录
+  assert.ok(dev.includes("http://localhost:3100"));
+  assert.ok(dev.includes("http://127.0.0.1:3100"));
 
   assert.deepEqual(
     resolveTrustedOrigins({
