@@ -85,7 +85,7 @@
       "preview": {
         "placement": "menu",
         "container": true,
-        "frameClassName": "size-full min-w-[1300px] rounded-lg border",
+        "frameClassName": "size-full min-w-[1300px] rounded-lg border-[length:var(--border-width)]",
         "showScrollbar": true
       }
     },

@@ -418,6 +418,13 @@
 - **浏览器复验**（重启后 3100，隔离临时库）：主审计 6 主题 × 3 页面 17 次 0 mismatch（editor 加入 examples 后 base=179）；方向边框审计 6 组 0 mismatch；examples 六个预览场景（cards / dashboard / application / marketing / mail / typography）在粗野宣言 3px 下 tokens 191 / 169 / 127 / 131 / 128 / 113 共 859 项 0 mismatch；`/themes/modern-minimal/audit` 审计条 2px、divide-y 1px（末项 0）；`/themes/neo-brutalism/audit` 审计条 3px、divide-y 3px；`/figma` divide-x 3px；editor 六场景复跑 console errors 0。截图 `.tmp/editor-neo-examples.png`（粗野宣言编辑器预览：卡片、表单、头像、分割线全部 3px）。
 - **仍属刻意保留**：`typography/blog-post.tsx` 的 `border-l-4` 引用条；5 处固定 `border-2`（头像白边、开关透明占位 2、loader 环 2）；`border-0` 5 处；图表 `border-[1.5px]`；4 处 `border-transparent` 占位；可选 `utils/preset-rules.ts` border-width 断言未加；`--border-width-strong` 仅站点派生变量。
 
+### 6.10 追加（2026-12-26 12:45）：邮件预览框与部署文档源补漏
+
+- **邮件预览框**：`data/scenes.json:88` 的 mail 场景 `frameClassName` 仍是固定 `rounded-lg border`（上一轮只扫 `.tsx/.ts` 漏掉了 data JSON）→ 改为 `border-[length:var(--border-width)]`，重跑 `npm run gen:scenes`（`components/examples/scenes.generated.ts` 同步）；Playwright 实测 `/editor/theme?p=mail` 外框：默认主题 1px、粗野宣言 3px（圆角 10px / 0px 同步跟随），console error 0，截图 `.tmp/editor-neo-mail.png`。
+- **部署文档源**：`docs/deploy/宝塔生产部署指引.md:188-189` 的 PEM 头尾标记示例改为中文说明，与上次改的（被 `.gitignore:88` 忽略的）release 副本同步；避免下次 `make-release` 复制源文档时 `check:publish-readiness` 再现「私钥」告警；`check:publish-readiness` exit 0。
+- **按用户要求刻意保留不改**：`inspector-class-item.tsx:87` 的 `border-1` 色块、`typography/blog-post.tsx` 的 `border-l-4` 引用条、5 处固定 `border-2`、`border-0`×5、图表 `border-[1.5px]`、4 处 `border-transparent` 占位、各处 `border-none`/`border-b-0`；可选 `utils/preset-rules.ts` border-width 断言未加；`--border-width-strong` 仍仅站点派生；`ring-*`/`outline-*` 不跟随。
+- **验证**：`A11Y_BASE_URL=http://127.0.0.1:3100 npm run verify` exit 0（单测 1013、a11y-smoke 4、a11y-themes 42 全过）；`check:scenes` / `check:publish-readiness` / `check:catalog` / `check:text` exit 0。
+
 ---
 
 ## 7. 修订记录
@@ -430,3 +437,4 @@
 | v1.3 | 2026-12-26 11:15 | 追加 §6.7：AI 风格库 20/20 套 prompt 显式写入 border-width（15 套 1px + bauhaus 2px + 4 套硬边 3px）；补充断言；AI 评测基线重新批准（fingerprint 4796c36b3008）；全量单测 1013 pass、check:ai-eval exit 0 |
 | v1.4 | 2026-12-26 11:20 | 追加 §6.8 未收口清单：重生成 catalog-summary（修复 check:catalog）；verify 停在 check:cjk-font（缺 5 字形）；publish-readiness 因 release 文档「私钥」红灯；a11y 指向预览时通过；examples 24 文件 34 个固定边框、divide 5 处、audit 2 处 border-l-2 属未覆盖面 |
 | v1.5 | 2026-12-26 11:43 | 追加 §6.9：剩余项全部收口——examples 25 文件 37 处迁移（仅留 border-l-4 装饰条）、divide 5 处、审计条 2 处、CJK 字体重建（1553 字形）、发布文档 PEM 示例改写、catalog 再生成；`A11Y_BASE_URL=… npm run verify` exit 0；6 场景 859 项 + 17 次页面审计 0 mismatch |
+| v1.6 | 2026-12-26 12:45 | 追加 §6.10：补漏 `data/scenes.json` mail 预览框（改 border-width 并重生成 scenes）与 `docs/deploy` 源文档 PEM 示例；刻意保留项按用户要求不改；verify exit 0 |
