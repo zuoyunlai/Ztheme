@@ -82,9 +82,17 @@ export function SiteFooterEn() {
         </div>
 
         <div className="border-border/40 flex flex-col items-center justify-between gap-3 border-t-[length:var(--border-width)] pt-6 sm:flex-row">
-          <p className="text-muted-foreground text-xs">
-            &copy; {new Date().getFullYear()} Ztheme. All rights reserved.
-          </p>
+          <div className="text-muted-foreground flex flex-col items-center gap-1 text-xs sm:items-start">
+            <p>&copy; {new Date().getFullYear()} 派歌创意设计（东莞）有限公司 · All rights reserved.</p>
+            <a
+              href="https://beian.miit.gov.cn/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-foreground transition-colors"
+            >
+              粤ICP备2026215933号-3
+            </a>
+          </div>
           <p className="text-muted-foreground flex items-center gap-2 text-xs">
             <Link href="/privacy-policy">Privacy (Chinese)</Link>
             <span aria-hidden>·</span>
