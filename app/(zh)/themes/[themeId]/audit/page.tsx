@@ -5,12 +5,15 @@ import { cache } from "react";
 import { AuditView } from "@/components/audit/audit-view";
 import { AuditExplainPanel } from "@/components/audit/audit-explain";
 import { PageViewBeacon } from "@/components/page-view-beacon";
+import { COMMON_STYLES, defaultDarkThemeStyles, defaultLightThemeStyles } from "@/config/theme";
 import { absoluteUrl } from "@/lib/site";
 import { pageMetadata } from "@/lib/seo";
 import { loadThemeDetail } from "@/lib/theme-detail";
 import type { ThemeStyles } from "@/types/theme";
 import { assembleAudit, type AuditReport } from "@/utils/theme-audit";
 import { a11yForTheme } from "@/utils/a11y-baseline";
+import { collectThemeCssVars } from "@/utils/theme-apply-core.mjs";
+import { themeValueIssue } from "@/utils/theme-value-guard";
 
 /**
  * 公开审计页：/themes/<id>/audit
@@ -26,6 +29,47 @@ type PageProps = {
 };
 
 type Loaded = { audit: AuditReport; styles: ThemeStyles; isPreset: boolean; isPublic: boolean };
+
+/**
+ * 把一套令牌翻译成带 `!important` 的 CSS 声明串（值域校验与运行时写入口径一致）。
+ *
+ * 为什么必须 `!important`：首屏 ThemeScript 与 ThemeProvider 都会把当前主题（往往是
+ * 用户上次的草稿或站点默认）以**内联样式**写到 `<html>` 上，inline 优先级高于普通
+ * 样式表规则。不压过它的话，要等客户端 useEffect 跑完才换肤，首屏/无 JS 会先闪一下
+ * 默认主题。离页时本 `<style>` 随页面卸载，ThemeProvider 的内联变量重新接管。
+ */
+function declarationsOf(vars: Record<string, string>): string {
+  const out: string[] = [];
+  for (const [key, value] of Object.entries(vars)) {
+    if (!/^[a-z0-9-]+$/.test(key) || typeof value !== "string" || !value) continue;
+    if (themeValueIssue(key, value) !== null) continue;
+    out.push(`--${key}: ${value} !important`);
+  }
+  return out.join(";");
+}
+
+/** 审计页的亮/暗两套主题变量；服务端直出，首屏即跟随被审计主题。 */
+function auditThemeCss(styles: ThemeStyles): string {
+  const light = declarationsOf(
+    collectThemeCssVars(
+      styles,
+      "light",
+      COMMON_STYLES,
+      defaultLightThemeStyles,
+      defaultDarkThemeStyles
+    ) as Record<string, string>
+  );
+  const dark = declarationsOf(
+    collectThemeCssVars(
+      styles,
+      "dark",
+      COMMON_STYLES,
+      defaultLightThemeStyles,
+      defaultDarkThemeStyles
+    ) as Record<string, string>
+  );
+  return `:root{${light}}html.dark{${dark}}`;
+}
 
 const loadAudit = cache(async function loadAudit(themeId: string): Promise<Loaded | null> {
   // 徽章端点只做公开读取：已发布主题可嵌入，私有草稿嵌出去一定是 404。
@@ -95,6 +139,7 @@ export default async function ThemeAuditPage({ params }: PageProps) {
 
   return (
     <div className="flex flex-1 flex-col">
+      <style data-audit-theme dangerouslySetInnerHTML={{ __html: auditThemeCss(loaded.styles) }} />
       <PageViewBeacon event="AUDIT_VIEWED" properties={{ slug: loaded.audit.slug }} />
       <div className="container mx-auto px-4 py-8">
         <AuditView
