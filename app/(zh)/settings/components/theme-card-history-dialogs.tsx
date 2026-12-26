@@ -81,7 +81,7 @@ export function ThemeCardHistoryDialogs({
               还没有历史版本——先保存一次就会产生快照。
             </p>
           ) : (
-            <ul className="divide-border divide-y">
+            <ul className="divide-border divide-y-[length:var(--border-width)]">
               {versionsResult.map((v: ThemeVersionSummary) => (
                 <li key={v.version} className="flex items-center justify-between gap-3 py-2.5">
                   <div className="min-w-0">
@@ -158,7 +158,7 @@ export function ThemeCardHistoryDialogs({
               {changesByScope.map(({ scope, items }) => (
                 <div key={scope} className="space-y-1.5">
                   <p className="text-muted-foreground text-xs font-medium">{formatDiffScope(scope)}</p>
-                  <ul className="divide-border divide-y rounded-md border">
+                  <ul className="divide-border divide-y-[length:var(--border-width)] rounded-md border-[length:var(--border-width)]">
                     {items.map((change) => (
                       <li
                         key={`${change.scope}:${change.token}`}

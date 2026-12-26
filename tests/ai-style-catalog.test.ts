@@ -47,3 +47,18 @@ test("快捷风格仍是 3 个，且 PROMPTS 保持原有 key", () => {
   }
   assert.equal(VARIANT_PROMPTS.length, 3);
 });
+
+test("风格库：每套都显式约束 border-width（0–4px），硬边风格用 2–3px", () => {
+  const BOLD = new Set(["bauhaus", "brutalist", "comic", "pop-art", "pixel-art"]);
+  for (const style of AI_STYLES) {
+    const match = style.prompt.match(/border-width['"]?\s*(?:设为|to)\s*['"]?([\d.]+)px/i);
+    assert.ok(match, style.id + " prompt 未写 border-width");
+    const px = Number(match[1]);
+    assert.ok(px >= 0 && px <= 4, style.id + " border-width 超出 0–4px：" + px);
+    if (BOLD.has(style.id)) {
+      assert.ok(px >= 2 && px <= 4, style.id + " 是硬边风格，border-width 应 ≥2px：" + px);
+    } else {
+      assert.equal(px, 1, style.id + " 非硬边风格应保持 1px 细线：" + px);
+    }
+  }
+});

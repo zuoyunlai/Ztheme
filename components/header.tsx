@@ -12,7 +12,7 @@ export function Header() {
   const { stargazersCount } = useGithubStars();
 
   return (
-    <header className="border-b">
+    <header className="border-b-[length:var(--border-width)]">
       <div className="flex items-center justify-between gap-2 p-4">
         <div className="flex items-center gap-1">
           <Link href="/" className="flex items-center gap-2">

@@ -40,7 +40,7 @@ interface ColorBoxProps {
 }
 
 const ColorBox: React.FC<ColorBoxProps> = ({ color }) => (
-  <div className="border-muted h-3 w-3 rounded-sm border" style={{ backgroundColor: color }} />
+  <div className="border-muted h-3 w-3 rounded-sm border-[length:var(--border-width)]" style={{ backgroundColor: color }} />
 );
 
 interface ThemeColorsProps {
@@ -330,7 +330,7 @@ const ThemePresetSelect: React.FC<ThemePresetSelectProps> = ({
         <PopoverContent className="w-[400px] p-0" align="center">
           <Command className="w-full">
             <div className="flex w-full items-center">
-              <div className="flex w-full items-center border-b px-3 py-1">
+              <div className="flex w-full items-center border-b-[length:var(--border-width)] px-3 py-1">
                 <Search className="size-4 shrink-0 opacity-50" />
                 <Input
                   placeholder="搜索主题…"
@@ -414,7 +414,7 @@ const ThemePresetSelect: React.FC<ThemePresetSelectProps> = ({
               {filteredSavedThemes.length === 0 && search.trim() === "" && (
                 <>
                   <div className="text-muted-foreground flex items-center gap-1.5 px-3 py-2 text-xs font-medium">
-                    <div className="bg-muted flex items-center gap-1 rounded-md border px-2 py-0.5">
+                    <div className="bg-muted flex items-center gap-1 rounded-md border-[length:var(--border-width)] px-2 py-0.5">
                       <Heart className="fill-muted-foreground size-3" />
                       <span>保存主题</span>
                     </div>

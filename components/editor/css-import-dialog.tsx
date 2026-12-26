@@ -108,7 +108,7 @@ const CssImportDialog: React.FC<CssImportDialogProps> = ({ open, onOpenChange, o
           </div>
         </ScrollArea>
 
-        <ResponsiveDialogFooter className="bg-muted/30 mt-4 border-t px-6 py-4 sm:mt-0">
+        <ResponsiveDialogFooter className="bg-muted/30 mt-4 border-t-[length:var(--border-width)] px-6 py-4 sm:mt-0">
           <Button variant="ghost" onClick={handleClose} size="sm" className="max-sm:w-full">
             取消
           </Button>

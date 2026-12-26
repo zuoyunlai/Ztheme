@@ -55,7 +55,7 @@ export function ProfileSection({ initialName, initialImage, initialEmail }: Prof
   };
 
   return (
-    <div className="rounded-lg border p-6">
+    <div className="rounded-lg border-[length:var(--border-width)] p-6">
       <h3 className="text-lg font-semibold">个人资料</h3>
       <p className="text-muted-foreground mt-1 text-sm">头像与昵称会显示在社区主题的作者信息里。</p>
 

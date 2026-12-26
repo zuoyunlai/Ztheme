@@ -59,7 +59,7 @@ export default function EnFigmaPage() {
           </div>
         </div>
 
-        <figure className="mx-auto mt-12 max-w-3xl overflow-hidden rounded-2xl border">
+        <figure className="mx-auto mt-12 max-w-3xl overflow-hidden rounded-2xl border-[length:var(--border-width)]">
           <Image
             src={FIGMA_PREVIEW.src}
             alt={FIGMA_PREVIEW.alt}
@@ -77,7 +77,7 @@ export default function EnFigmaPage() {
             { title: "Light and dark", body: "Both modes are part of the kit, matching your tokens." },
             { title: "shadcn/ui language", body: "Components follow the same primitives developers use." },
           ].map((item) => (
-            <div key={item.title} className="bg-card rounded-xl border p-5">
+            <div key={item.title} className="bg-card rounded-xl border-[length:var(--border-width)] p-5">
               <h2 className="font-semibold">{item.title}</h2>
               <p className="text-muted-foreground mt-2 text-sm leading-relaxed">{item.body}</p>
             </div>

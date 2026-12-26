@@ -61,7 +61,7 @@ export function AuditExplainPanel({ themeId }: { themeId: string }) {
   };
 
   return (
-    <section className="mt-8 rounded-xl border bg-muted/20 p-5">
+    <section className="mt-8 rounded-xl border-[length:var(--border-width)] bg-muted/20 p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
           <h2 className="flex items-center gap-2 text-sm font-semibold">
@@ -90,7 +90,7 @@ export function AuditExplainPanel({ themeId }: { themeId: string }) {
           {result.priorities.length > 0 ? (
             <ol className="space-y-3">
               {result.priorities.map((item, index) => (
-                <li key={`${item.token}-${index}`} className="rounded-lg border bg-background p-3">
+                <li key={`${item.token}-${index}`} className="rounded-lg border-[length:var(--border-width)] bg-background p-3">
                   <p className="font-medium">
                     {index + 1}. <code className="font-mono text-xs">{item.token}</code>
                   </p>

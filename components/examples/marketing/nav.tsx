@@ -5,7 +5,7 @@ const links = ["产品", "解决方案", "定价", "公司"];
 
 export function Nav() {
   return (
-    <header className="bg-background sticky top-0 z-50 border-b">
+    <header className="bg-background sticky top-0 z-50 border-b-[length:var(--border-width)]">
       <div className="mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-4 px-5 lg:px-8">
         <a href="#" className="flex shrink-0 items-center gap-1">
           <ZapIcon className="text-primary size-5" />

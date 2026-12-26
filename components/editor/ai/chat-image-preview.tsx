@@ -18,7 +18,7 @@ export function ChatImagePreview({ name, src, className, alt, ...props }: ChatIm
   return (
     <ResponsiveDialog onlyDialog>
       <ResponsiveDialogTrigger asChild>
-        <div className="group/preview relative isolate size-full cursor-pointer overflow-hidden rounded-lg border">
+        <div className="group/preview relative isolate size-full cursor-pointer overflow-hidden rounded-lg border-[length:var(--border-width)]">
           <Image
             width={250}
             height={250}
@@ -32,7 +32,7 @@ export function ChatImagePreview({ name, src, className, alt, ...props }: ChatIm
             {...props}
           />
 
-          <div className="bg-accent/75 text-accent-foreground border-border/50! absolute right-2 bottom-2 z-1 flex items-center justify-end rounded-lg border p-1 opacity-0 backdrop-blur transition-opacity group-hover/preview:opacity-100">
+          <div className="bg-accent/75 text-accent-foreground border-border/50! absolute right-2 bottom-2 z-1 flex items-center justify-end rounded-lg border-[length:var(--border-width)] p-1 opacity-0 backdrop-blur transition-opacity group-hover/preview:opacity-100">
             <ImageIcon className="size-3.5" />
           </div>
         </div>

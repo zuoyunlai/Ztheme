@@ -89,7 +89,7 @@ function AuthorizeContent() {
     return (
       <div className="bg-background flex min-h-svh items-center justify-center px-4">
         <div className="w-full max-w-sm">
-          <div className="border-destructive/20 bg-destructive/5 text-destructive rounded-md border px-4 py-3 text-sm">
+          <div className="border-destructive/20 bg-destructive/5 text-destructive rounded-md border-[length:var(--border-width)] px-4 py-3 text-sm">
             {error}
           </div>
         </div>
@@ -106,7 +106,7 @@ function AuthorizeContent() {
   }
 
   const scopeList = scopes.length > 0 && (
-    <div className="mt-6 border-t pt-4">
+    <div className="mt-6 border-t-[length:var(--border-width)] pt-4">
       <p className="text-muted-foreground mb-2 text-xs font-medium tracking-wide uppercase">
         请求的权限
       </p>
@@ -188,7 +188,7 @@ function AuthorizeContent() {
             type="submit"
             name="decision"
             value="deny"
-            className="border-input bg-background text-foreground hover:bg-accent inline-flex h-10 w-full items-center justify-center rounded-md border text-sm font-medium transition-colors"
+            className="border-input bg-background text-foreground hover:bg-accent inline-flex h-10 w-full items-center justify-center rounded-md border-[length:var(--border-width)] text-sm font-medium transition-colors"
           >
             拒绝
           </button>

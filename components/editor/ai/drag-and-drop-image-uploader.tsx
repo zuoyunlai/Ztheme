@@ -28,7 +28,7 @@ export function DragAndDropImageUploader({
 
       <div
         className={cn(
-          "relative flex size-full cursor-pointer items-center justify-center rounded-lg border-2 border-dashed transition-colors",
+          "relative flex size-full cursor-pointer items-center justify-center rounded-lg border-[length:var(--border-width)] border-dashed transition-colors",
           isDragActive ? "border-primary! bg-muted" : "bg-muted/40",
           className
         )}

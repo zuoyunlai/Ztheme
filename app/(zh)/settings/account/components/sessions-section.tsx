@@ -122,7 +122,7 @@ export function SessionsSection({
   };
 
   return (
-    <div className="rounded-lg border p-6">
+    <div className="rounded-lg border-[length:var(--border-width)] p-6">
       <h3 className="text-lg font-semibold">登录设备</h3>
       <p className="text-muted-foreground mt-1 text-sm">
         退出不认识的设备可以立刻让它失去登录状态。
@@ -137,7 +137,7 @@ export function SessionsSection({
             return (
               <div
                 key={row.id}
-                className="flex items-center justify-between gap-3 rounded-md border px-3 py-2"
+                className="flex items-center justify-between gap-3 rounded-md border-[length:var(--border-width)] px-3 py-2"
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <MonitorSmartphone className="text-muted-foreground size-4 shrink-0" />

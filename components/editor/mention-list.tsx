@@ -93,7 +93,7 @@ export const MentionList = forwardRef<MentionListRef, MentionListProps>((props, 
     <div
       ref={containerRef}
       className={cn(
-        "bg-popover text-popover-foreground animate-in fade-in-0 zoom-in-95 z-50 min-w-[8rem] overflow-hidden rounded-md border p-1 shadow-md",
+        "bg-popover text-popover-foreground animate-in fade-in-0 zoom-in-95 z-50 min-w-[8rem] overflow-hidden rounded-md border-[length:var(--border-width)] p-1 shadow-md",
         "scrollbar-thin max-h-[180px] overflow-y-auto"
       )}
     >

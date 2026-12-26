@@ -17,7 +17,7 @@ export function SecuritySection({ hasCredentialPassword, linkedProviders }: Secu
   const socialProviders = linkedProviders.filter((provider) => provider !== "credential");
 
   return (
-    <div className="rounded-lg border p-6">
+    <div className="rounded-lg border-[length:var(--border-width)] p-6">
       <h3 className="text-lg font-semibold">安全</h3>
 
       {hasCredentialPassword ? (

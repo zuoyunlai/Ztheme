@@ -64,7 +64,7 @@ export function MailDisplay({ mail }: MailDisplayProps) {
               </Button>
             </PopoverTrigger>
             <PopoverContent className="flex w-auto p-0">
-              <div className="flex flex-col gap-2 border-r px-2 py-4">
+              <div className="flex flex-col gap-2 border-r-[length:var(--border-width)] px-2 py-4">
                 <div className="px-4 text-sm font-medium">提醒时间</div>
                 <div className="grid min-w-[250px] gap-1">
                   <Button variant="ghost" className="justify-start font-normal">

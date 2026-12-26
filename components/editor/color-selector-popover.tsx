@@ -62,7 +62,7 @@ export function ColorSelectorPopover({ currentColor, onChange }: ColorSelectorPo
           <Button
             variant="ghost"
             size="sm"
-                  className="group bg-input/25 size-7 rounded-xs border shadow-none"
+                  className="group bg-input/25 size-7 rounded-xs border-[length:var(--border-width)] shadow-none"
           >
             <TailwindCSS className="text-foreground group-hover:text-accent-foreground size-4 transition-colors" />
           </Button>
@@ -192,7 +192,7 @@ function ColorSwatch({
       aria-label={`Select color ${name}`}
       title={name}
       className={cn(
-        "group relative cursor-pointer rounded-md border transition-all hover:z-10 hover:scale-110 hover:shadow-lg",
+        "group relative cursor-pointer rounded-md border-[length:var(--border-width)] transition-all hover:z-10 hover:scale-110 hover:shadow-lg",
         isTransparent
           ? "[background-image:linear-gradient(45deg,#ccc_25%,transparent_25%),linear-gradient(-45deg,#ccc_25%,transparent_25%),linear-gradient(45deg,transparent_75%,#ccc_75%),linear-gradient(-45deg,transparent_75%,#ccc_75%)] [background-size:8px_8px] [background-position:0_0,0_4px,4px_-4px,-4px_0px]"
           : "bg-(--color)",

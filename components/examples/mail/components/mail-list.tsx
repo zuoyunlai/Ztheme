@@ -22,7 +22,7 @@ export function MailList({ items }: MailListProps) {
           <button
             key={item.id}
             className={cn(
-              "hover:bg-accent hover:text-accent-foreground flex flex-col items-start gap-2 rounded-lg border p-3 text-left text-sm transition-all",
+              "hover:bg-accent hover:text-accent-foreground flex flex-col items-start gap-2 rounded-lg border-[length:var(--border-width)] p-3 text-left text-sm transition-all",
               mail.selected === item.id && "bg-muted"
             )}
             onClick={() =>

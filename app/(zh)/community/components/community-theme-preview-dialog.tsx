@@ -136,7 +136,7 @@ export function CommunityThemePreviewDialog({
         {hasPrev && (
           <button
             onClick={goToPrev}
-            className="absolute -left-14 top-1/2 -translate-y-1/2 rounded-[var(--radius-cta)] border bg-background/80 p-2 text-foreground shadow-lg backdrop-blur-sm transition-all hover:bg-background hover:scale-110"
+            className="absolute -left-14 top-1/2 -translate-y-1/2 rounded-[var(--radius-cta)] border-[length:var(--border-width)] bg-background/80 p-2 text-foreground shadow-lg backdrop-blur-sm transition-all hover:bg-background hover:scale-110"
             aria-label="上一个主题"
           >
             <ChevronLeft className="size-5" />
@@ -145,7 +145,7 @@ export function CommunityThemePreviewDialog({
         {hasNext && (
           <button
             onClick={goToNext}
-            className="absolute -right-14 top-1/2 -translate-y-1/2 rounded-[var(--radius-cta)] border bg-background/80 p-2 text-foreground shadow-lg backdrop-blur-sm transition-all hover:bg-background hover:scale-110"
+            className="absolute -right-14 top-1/2 -translate-y-1/2 rounded-[var(--radius-cta)] border-[length:var(--border-width)] bg-background/80 p-2 text-foreground shadow-lg backdrop-blur-sm transition-all hover:bg-background hover:scale-110"
             aria-label="下一个主题"
           >
             <ChevronRight className="size-5" />

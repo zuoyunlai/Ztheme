@@ -96,8 +96,8 @@ export default async function PricingPage({
         {/* Pricing Cards */}
         <section className="mx-auto grid max-w-5xl gap-8 md:grid-cols-2 lg:gap-12">
           {/* Free Plan */}
-          <Card className="group relative flex flex-col overflow-hidden border-2 transition-all duration-300">
-            <CardHeader className="space-y-2 border-b">
+          <Card className="group relative flex flex-col overflow-hidden border-[length:var(--border-width-strong)] transition-all duration-300">
+            <CardHeader className="space-y-2 border-b-[length:var(--border-width)] pb-6">
               <div className="flex items-center gap-3">
                 <CardTitle className="text-4xl font-medium">免费版</CardTitle>
               </div>
@@ -134,9 +134,9 @@ export default async function PricingPage({
           </Card>
 
           {/* Credits Plan */}
-          <Card className="group ring-primary/50 from-card to-primary/5 relative border-2 bg-gradient-to-b ring-2 transition-all duration-300">
+          <Card className="group ring-primary/50 from-card to-primary/5 relative border-[length:var(--border-width-strong)] bg-gradient-to-b ring-2 transition-all duration-300">
             <div className="relative flex h-full flex-col">
-              <CardHeader className="relative space-y-2 border-b">
+              <CardHeader className="relative space-y-2 border-b-[length:var(--border-width)] pb-6">
                 <NoiseEffect />
                 <div className="flex items-center gap-3">
                   <CardTitle className="text-4xl font-medium">AI 积分包</CardTitle>
@@ -159,7 +159,7 @@ export default async function PricingPage({
               </CardHeader>
               <CardContent className="flex-1 space-y-5 pt-6">
                 {userId && quota && snapshot ? (
-                  <div className="bg-muted/30 space-y-1 rounded-lg border p-3 text-sm">
+                  <div className="bg-muted/30 space-y-1 rounded-lg border-[length:var(--border-width)] p-3 text-sm">
                     <div className="flex items-center justify-between">
                       <span className="text-muted-foreground">我的付费积分</span>
                       <span className="font-semibold">
@@ -201,10 +201,10 @@ export default async function PricingPage({
               {AI_HELPER_FREE_LIMIT} 次）；免费额度用完后，再按下面的价格扣付费积分。
             </p>
           </div>
-          <div className="bg-card/60 overflow-x-auto rounded-2xl border">
+          <div className="bg-card/60 overflow-x-auto rounded-2xl border-[length:var(--border-width)]">
             <table className="w-full min-w-[520px] text-sm">
               <thead>
-                <tr className="text-muted-foreground border-b text-left">
+                <tr className="text-muted-foreground border-b-[length:var(--border-width)] text-left">
                   <th className="px-4 py-3 font-medium">AI 功能</th>
                   <th className="px-4 py-3 text-right font-medium">免费体验</th>
                   <th className="px-4 py-3 text-right font-medium">用完后</th>
@@ -212,7 +212,7 @@ export default async function PricingPage({
               </thead>
               <tbody>
                 {FEATURE_ORDER.map((feature) => (
-                  <tr key={feature} className="border-b last:border-0">
+                  <tr key={feature} className="border-b-[length:var(--border-width)] last:border-0">
                     <td className="px-4 py-3">{AI_FEATURE_LABELS[feature]}</td>
                     <td className="text-muted-foreground px-4 py-3 text-right">
                       {AI_FEATURE_QUOTA[feature]} 次
@@ -231,7 +231,7 @@ export default async function PricingPage({
         </section>
 
         <section className="mx-auto max-w-4xl">
-          <div className="bg-card/50 flex flex-col gap-6 rounded-2xl border p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+          <div className="bg-card/50 flex flex-col gap-6 rounded-2xl border-[length:var(--border-width)] p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
             <div className="space-y-2">
               <h2 className="flex items-center gap-2 text-xl font-semibold">
                 <Sparkles className="text-primary size-5" />
@@ -276,7 +276,7 @@ export default async function PricingPage({
               <AccordionItem
                 key={i}
                 value={`item-${i}`}
-                className="border-border/40 group border-b py-2"
+                className="border-border/40 group border-b-[length:var(--border-width)] py-2"
               >
                 <AccordionTrigger className="group-hover:text-primary text-left font-medium transition-colors hover:no-underline">
                   {faq.question}

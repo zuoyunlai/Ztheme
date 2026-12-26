@@ -94,7 +94,7 @@ export default async function CreditsAndUsagePage({
       </div>
 
       {order ? (
-        <div className="bg-muted/30 text-muted-foreground rounded-lg border px-4 py-3 text-sm">
+        <div className="bg-muted/30 text-muted-foreground rounded-lg border-[length:var(--border-width)] px-4 py-3 text-sm">
           历史订单 {order}：支付结果以支付宝异步通知为准，到账后刷新本页即可看到专业版。
         </div>
       ) : null}
@@ -114,15 +114,15 @@ export default async function CreditsAndUsagePage({
         <CardContent className="space-y-2 text-sm">
           {quotaResult.ok ? (
             <>
-              <div className="flex justify-between border-b py-2">
+              <div className="flex justify-between border-b-[length:var(--border-width)] py-2">
                 <span className="text-muted-foreground">可用余额</span>
                 <span className="font-semibold">{quotaResult.quota.remaining} 积分</span>
               </div>
-              <div className="flex justify-between border-b py-2">
+              <div className="flex justify-between border-b-[length:var(--border-width)] py-2">
                 <span className="text-muted-foreground">已发放总额</span>
                 <span>{quotaResult.quota.total} 积分</span>
               </div>
-              <div className="flex justify-between border-b py-2">
+              <div className="flex justify-between border-b-[length:var(--border-width)] py-2">
                 <span className="text-muted-foreground">已使用</span>
                 <span>{quotaResult.quota.used} 积分</span>
               </div>
@@ -162,7 +162,7 @@ export default async function CreditsAndUsagePage({
             return (
               <div
                 key={feature}
-                className="flex justify-between gap-3 border-b py-2 text-sm last:border-b-0"
+                className="flex justify-between gap-3 border-b-[length:var(--border-width)] py-2 text-sm last:border-b-0"
               >
                 <span>
                   {AI_FEATURE_LABELS[feature]}
@@ -193,7 +193,7 @@ export default async function CreditsAndUsagePage({
             <div className="overflow-x-auto">
               <table className="w-full min-w-[520px] text-sm">
                 <thead>
-                  <tr className="text-muted-foreground border-b text-left">
+                  <tr className="text-muted-foreground border-b-[length:var(--border-width)] text-left">
                     <th className="py-2 pr-4 font-medium">时间</th>
                     <th className="px-4 py-2 font-medium">功能</th>
                     <th className="px-4 py-2 font-medium">状态</th>
@@ -202,7 +202,7 @@ export default async function CreditsAndUsagePage({
                 </thead>
                 <tbody>
                   {recentConsumptions.map((row) => (
-                    <tr key={row.id} className="border-b last:border-0">
+                    <tr key={row.id} className="border-b-[length:var(--border-width)] last:border-0">
                       <td className="py-2 pr-4 whitespace-nowrap">
                         {formatDate(row.createdAt)}
                       </td>
@@ -236,7 +236,7 @@ export default async function CreditsAndUsagePage({
             <div className="overflow-x-auto">
               <table className="w-full min-w-[560px] text-sm">
                 <thead>
-                  <tr className="text-muted-foreground border-b text-left">
+                  <tr className="text-muted-foreground border-b-[length:var(--border-width)] text-left">
                     <th className="py-2 pr-4 font-medium">模型</th>
                     <th className="px-4 py-2 text-right font-medium">请求</th>
                     <th className="px-4 py-2 text-right font-medium">输入词元</th>
@@ -249,7 +249,7 @@ export default async function CreditsAndUsagePage({
                     const promptTokens = Number(row.promptTokens);
                     const completionTokens = Number(row.completionTokens);
                     return (
-                      <tr key={row.modelId} className="border-b last:border-0">
+                      <tr key={row.modelId} className="border-b-[length:var(--border-width)] last:border-0">
                         <td className="py-2 pr-4">
                           <code className="break-all text-xs">{row.modelId}</code>
                         </td>

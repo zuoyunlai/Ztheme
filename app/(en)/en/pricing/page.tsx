@@ -48,7 +48,7 @@ export default function EnPricingPage() {
         </div>
 
         <div className="mx-auto mt-12 grid max-w-5xl gap-6 md:grid-cols-2">
-          <section className="bg-card flex flex-col rounded-2xl border p-6">
+          <section className="bg-card flex flex-col rounded-2xl border-[length:var(--border-width)] p-6">
             <h2 className="text-2xl font-semibold">Free</h2>
             <p className="text-muted-foreground mt-1 text-sm">No credit card required.</p>
             <p className="mt-6 text-4xl font-bold">
@@ -67,7 +67,7 @@ export default function EnPricingPage() {
             </Button>
           </section>
 
-          <section className="border-primary/40 bg-card ring-primary/20 flex flex-col rounded-2xl border-2 p-6 ring-2">
+          <section className="border-primary/40 bg-card ring-primary/20 flex flex-col rounded-2xl border-[length:var(--border-width-strong)] p-6 ring-2">
             <h2 className="text-2xl font-semibold">AI credit packs</h2>
             <p className="text-muted-foreground mt-1 text-sm">
               Alipay, one-time purchase, credits stack, no auto-renewal.

@@ -68,7 +68,7 @@ export default function EnExtractPage() {
 
         <div className="mx-auto mt-14 grid max-w-5xl gap-4 md:grid-cols-3">
           {points.map((point) => (
-            <div key={point.title} className="bg-card rounded-xl border p-5">
+            <div key={point.title} className="bg-card rounded-xl border-[length:var(--border-width)] p-5">
               <point.icon className="text-primary size-5" />
               <h2 className="mt-4 font-semibold">{point.title}</h2>
               <p className="text-muted-foreground mt-2 text-sm leading-relaxed">{point.body}</p>

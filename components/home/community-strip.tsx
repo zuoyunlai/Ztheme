@@ -44,7 +44,7 @@ export function CommunityStrip() {
               </div>
             ))
           ) : themes.length === 0 ? (
-            <div className="col-span-full space-y-4 rounded-xl border border-dashed p-10 text-center">
+            <div className="col-span-full space-y-4 rounded-xl border-[length:var(--border-width)] border-dashed p-10 text-center">
               <p className="text-muted-foreground text-sm">
                 社区还没有公开主题。发布你的第一套，或者先在编辑器里用内置预设。
               </p>
@@ -64,7 +64,7 @@ export function CommunityStrip() {
                   href={`/themes/${theme.themeId}`}
                   className="group space-y-2"
                 >
-                  <div className="relative h-40 w-full overflow-hidden rounded-xl border shadow-sm transition-all duration-200 group-hover:border-foreground/20 group-hover:shadow-md">
+                  <div className="relative h-40 w-full overflow-hidden rounded-xl border-[length:var(--border-width)] shadow-sm transition-all duration-200 group-hover:border-foreground/20 group-hover:shadow-md">
                     <ThemePreview
                       styles={theme.styles[mode]}
                       name={theme.name}

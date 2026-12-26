@@ -131,7 +131,7 @@ export function ThemeSaveDialog({
             </form>
           </Form>
         </div>
-        <ResponsiveDialogFooter className="bg-muted/30 border-t px-6 py-4">
+        <ResponsiveDialogFooter className="bg-muted/30 border-t-[length:var(--border-width)] px-6 py-4">
           <Button
             size="sm"
             disabled={isSaving || isUpdating}

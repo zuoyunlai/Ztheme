@@ -41,7 +41,7 @@ export default function ThemesDirectoryPage() {
         <div className="mt-10 grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-5 gap-y-8">
           {presetEntries.map(({ slug, name, styles }) => (
             <Link key={slug} href={`/themes/${slug}`} className="group space-y-2">
-              <div className="relative h-40 w-full overflow-hidden rounded-xl border shadow-sm transition-all duration-200 group-hover:border-foreground/20 group-hover:shadow-md">
+              <div className="relative h-40 w-full overflow-hidden rounded-xl border-[length:var(--border-width)] shadow-sm transition-all duration-200 group-hover:border-foreground/20 group-hover:shadow-md">
                 <ThemePreview
                   styles={styles}
                   name={name}

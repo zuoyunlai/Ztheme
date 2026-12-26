@@ -53,7 +53,7 @@ export function AIChatComposer({
     <div className={cn("@container/form relative transition-all contain-layout", className)}>
       {banner}
       <AlertBanner />
-      <div className="bg-background relative isolate z-10 flex size-full min-h-[100px] flex-1 flex-col gap-2 overflow-hidden rounded-lg border p-2 shadow-xs">
+      <div className="bg-background relative isolate z-10 flex size-full min-h-[100px] flex-1 flex-col gap-2 overflow-hidden rounded-lg border-[length:var(--border-width)] p-2 shadow-xs">
         <AIChatFormBody
           isUserDragging={isUserDragging}
           disabled={isEnhancingPrompt}

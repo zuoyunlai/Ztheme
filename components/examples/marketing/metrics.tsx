@@ -23,7 +23,7 @@ export function Metrics() {
 
           <div className="grid gap-5 md:grid-cols-2 lg:gap-x-9 lg:gap-y-8">
             {metrics.map((metric) => (
-              <div key={metric.label} className="flex flex-col items-start gap-y-0.5 border-l pl-6">
+              <div key={metric.label} className="flex flex-col items-start gap-y-0.5 border-l-[length:var(--border-width)] pl-6">
                 <span className="text-3xl font-medium tracking-tight">{metric.label}</span>
                 <span className="text-muted-foreground text-base text-pretty">
                   {metric.subLabel}

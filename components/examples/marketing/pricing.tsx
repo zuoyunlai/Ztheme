@@ -107,9 +107,9 @@ export function Pricing() {
 
 function PricingCard({ plan, billingPeriod }: { plan: Plan; billingPeriod: BillingPeriod }) {
   return (
-    <Card className={cn("w-full", plan.mostPopular && "border-primary border-2")}>
+    <Card className={cn("w-full", plan.mostPopular && "border-primary border-[length:var(--border-width-strong)]")}>
       <CardHeader>
-        <div className="bg-muted flex size-12 shrink-0 items-center justify-center rounded-md border">
+        <div className="bg-muted flex size-12 shrink-0 items-center justify-center rounded-md border-[length:var(--border-width)]">
           <plan.icon className="text-primary size-4" />
         </div>
         {plan.mostPopular && (

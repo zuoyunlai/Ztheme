@@ -281,7 +281,7 @@ function NoWebsitePreviewLoaded() {
             defaultValue="script"
             className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden"
           >
-            <div className="scrollbar-thin flex items-center justify-between overflow-x-auto rounded-lg border p-1">
+            <div className="scrollbar-thin flex items-center justify-between overflow-x-auto rounded-lg border-[length:var(--border-width)] p-1">
               <TabsList className="m-0 h-fit bg-transparent p-0">
                 <TabsTrigger value="script" className="h-7 px-3 text-xs font-medium">
                   脚本标签
@@ -301,7 +301,7 @@ function NoWebsitePreviewLoaded() {
               </TabsList>
             </div>
 
-            <div className="bg-background scrollbar-thin max-h-76 overflow-y-auto rounded-lg border">
+            <div className="bg-background scrollbar-thin max-h-76 overflow-y-auto rounded-lg border-[length:var(--border-width)]">
               <TabsContent value="script" className="m-0">
                 <CodeBlock
                   code={PREVIEW_SNIPPETS.html}

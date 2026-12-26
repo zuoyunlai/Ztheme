@@ -71,7 +71,7 @@ export default function EnCliPage() {
 
         <div className="mx-auto mt-14 grid max-w-5xl gap-4 md:grid-cols-3">
           {commands.map((item) => (
-            <div key={item.title} className="bg-card flex flex-col rounded-xl border p-5">
+            <div key={item.title} className="bg-card flex flex-col rounded-xl border-[length:var(--border-width)] p-5">
               <h2 className="font-semibold">{item.title}</h2>
               <p className="text-muted-foreground mt-2 flex-1 text-sm leading-relaxed">
                 {item.body}

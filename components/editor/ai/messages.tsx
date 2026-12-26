@@ -137,7 +137,7 @@ export function Messages({
               <div className="flex w-[90%] items-start gap-1.5">
                 <div
                   className={cn(
-                    "border-border/50! bg-destructive relative flex size-6 shrink-0 items-center justify-center rounded-full border select-none"
+                    "border-border/50! bg-destructive relative flex size-6 shrink-0 items-center justify-center rounded-full border-[length:var(--border-width)] select-none"
                   )}
                 >
                   <Logo className={cn("text-destructive-foreground size-full p-0.5")} />

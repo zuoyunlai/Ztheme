@@ -111,7 +111,7 @@ export function Hero() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.45 }}
-            className="mt-8 inline-flex flex-wrap items-center justify-center gap-2 rounded-lg border bg-card/60 px-4 py-1.5 text-xs text-muted-foreground backdrop-blur-sm"
+            className="mt-8 inline-flex flex-wrap items-center justify-center gap-2 rounded-lg border-[length:var(--border-width)] bg-card/60 px-4 py-1.5 text-xs text-muted-foreground backdrop-blur-sm"
           >
             <span className="size-2 rounded-full bg-emerald-500" />
             <span>每套预设都带对比度、规则与 CJK 判定</span>

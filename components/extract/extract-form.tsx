@@ -111,7 +111,7 @@ export function ExtractForm() {
       </form>
 
       {result && (
-        <div className="space-y-5 rounded-xl border p-5">
+        <div className="space-y-5 rounded-xl border-[length:var(--border-width)] p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="font-medium">提取结果</p>
@@ -130,7 +130,7 @@ export function ExtractForm() {
               <span
                 key={color}
                 title={color}
-                className="size-8 rounded-md border"
+                className="size-8 rounded-md border-[length:var(--border-width)]"
                 style={{ backgroundColor: color }}
               />
             ))}

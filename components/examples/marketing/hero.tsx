@@ -6,7 +6,7 @@ export function Hero() {
     <section className="py-12 lg:py-20">
       <div className="mx-auto flex max-w-7xl flex-col gap-12 px-5 lg:gap-16 lg:px-8">
         <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-4 text-center">
-          <span className="border-border bg-background rounded-4xl border px-2 py-0.5 text-xs font-medium">
+          <span className="border-border bg-background rounded-4xl border-[length:var(--border-width)] px-2 py-0.5 text-xs font-medium">
             新功能上线
           </span>
           <h1 className="text-4xl font-medium tracking-tight text-balance lg:text-6xl">

@@ -59,7 +59,7 @@ const InspectorOverlay = ({ inspector, enabled, rootRef }: InspectorOverlayProps
         side="top"
         align="start"
         className={cn(
-          "bg-popover/85 text-popover-foreground pointer-events-auto relative w-auto max-w-[50vw] rounded-lg border p-0 shadow-xl backdrop-blur-lg"
+          "bg-popover/85 text-popover-foreground pointer-events-auto relative w-auto max-w-[50vw] rounded-lg border-[length:var(--border-width)] p-0 shadow-xl backdrop-blur-lg"
         )}
         sideOffset={8}
       >

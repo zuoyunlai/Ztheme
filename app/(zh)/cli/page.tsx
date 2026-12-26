@@ -107,7 +107,7 @@ function CodeBlock({ children, wrap = false }: { children: string; wrap?: boolea
   return (
     <pre
       className={cn(
-        "bg-muted/40 rounded-lg border p-4 text-xs leading-relaxed",
+        "bg-muted/40 rounded-lg border-[length:var(--border-width)] p-4 text-xs leading-relaxed",
         wrap ? "whitespace-pre-wrap break-words" : "overflow-x-auto"
       )}
     >
@@ -192,7 +192,7 @@ export default function CliPage() {
               详细参数与边界以仓库里的 cli/README.md 为准。
             </p>
           </div>
-          <div className="overflow-x-auto rounded-lg border">
+          <div className="overflow-x-auto rounded-lg border-[length:var(--border-width)]">
             <table className="w-full text-left text-sm">
               <thead className="bg-muted/40 text-muted-foreground">
                 <tr>
@@ -202,7 +202,7 @@ export default function CliPage() {
               </thead>
               <tbody>
                 {COMMANDS.map((item) => (
-                  <tr key={item.command} className="border-t">
+                  <tr key={item.command} className="border-t-[length:var(--border-width)]">
                     <td className="px-4 py-3 whitespace-nowrap">
                       <code className="font-mono text-xs">{item.command}</code>
                     </td>

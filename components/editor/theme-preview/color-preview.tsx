@@ -26,7 +26,7 @@ function ColorPreviewItem({
   return (
     <div className="group/color-preview hover:bg-muted/60 relative flex items-center gap-2 rounded-md p-1 transition-colors">
       <div
-        className="size-14 shrink-0 rounded-md border @max-3xl:size-12"
+        className="size-14 shrink-0 rounded-md border-[length:var(--border-width)] @max-3xl:size-12"
         style={{ backgroundColor: color }}
       />
       <div className="flex-1 space-y-1 overflow-hidden">

@@ -60,7 +60,12 @@ function formatColor(color: string): string {
 /** v0 的变量块：颜色令牌共用导出顺序，`--radius` 位于 chart-5 之后。 */
 function renderV0ColorVariables(styles: ThemeStyleProps): string {
   return colorVariableLines(styles, formatColor, {
-    after: { "chart-5": [{ name: "radius", value: styles.radius }] },
+    after: {
+      "chart-5": [
+        { name: "radius", value: styles.radius },
+        { name: "border-width", value: styles["border-width"] ?? "1px" },
+      ],
+    },
   }).join("\n");
 }
 
@@ -123,6 +128,7 @@ export function generateV0GlobalsCss(themeStyles: ThemeStyles): string {
   --font-mono: ${fontMono};
   --font-serif: ${fontSerif};
 ${colorThemeInlineLines().join("\n")}
+  --radius-xs: calc(var(--radius) - 6px);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);

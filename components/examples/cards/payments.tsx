@@ -201,7 +201,7 @@ export function CardsPayments() {
         <CardDescription>管理你的支付。</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <div className="rounded-md border">
+        <div className="rounded-md border-[length:var(--border-width)]">
           <Table>
             <TableHeader>
               {table.getHeaderGroups().map((headerGroup) => (

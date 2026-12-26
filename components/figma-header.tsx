@@ -24,7 +24,7 @@ export function FigmaHeader({ isScrolled, mobileMenuOpen, setMobileMenuOpen }: F
     <header
       className={cn(
         "sticky top-0 z-50 w-full backdrop-blur-lg",
-        isScrolled ? "bg-background/90 border-border/20 border-b shadow-xs" : "bg-transparent"
+        isScrolled ? "bg-background/90 border-border/20 border-b-[length:var(--border-width)] shadow-xs" : "bg-transparent"
       )}
     >
       <div className="container mx-auto flex h-16 items-center justify-between px-4 md:px-6">
@@ -82,14 +82,14 @@ export function FigmaHeader({ isScrolled, mobileMenuOpen, setMobileMenuOpen }: F
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -20 }}
-          className="bg-background/95 absolute inset-x-0 top-16 border-b backdrop-blur-lg md:hidden"
+          className="bg-background/95 absolute inset-x-0 top-16 border-b-[length:var(--border-width)] backdrop-blur-lg md:hidden"
         >
           <div className="container mx-auto flex flex-col gap-4 px-4 py-4">
             <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3, delay: 0.1 }}
-              className="border-border/30 border-t pt-2"
+              className="border-border/30 border-t-[length:var(--border-width)] pt-2"
             >
               <Button variant="ghost" asChild className="w-full justify-start">
                 <a

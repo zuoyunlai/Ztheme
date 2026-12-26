@@ -180,7 +180,7 @@ export function ThemeCard({
   return (
     <Card
       className={cn(
-        "group overflow-hidden border shadow-sm transition-all duration-300 hover:shadow-md",
+        "group overflow-hidden border-[length:var(--border-width)] shadow-sm transition-all duration-300 hover:shadow-md",
         className
       )}
     >

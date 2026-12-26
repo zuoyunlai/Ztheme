@@ -22,7 +22,7 @@ export function UploadedImagePreview({
 }: ImagePreviewProps) {
   if (isImageLoading) {
     return (
-      <div className="bg-muted flex size-14 items-center justify-center rounded-md border">
+      <div className="bg-muted flex size-14 items-center justify-center rounded-md border-[length:var(--border-width)]">
         <Loader className="text-muted-foreground size-4 animate-spin" />
       </div>
     );
@@ -33,7 +33,7 @@ export function UploadedImagePreview({
       <HoverCardTrigger asChild>
         <div
           className={cn(
-            "group/preview animate-in fade-in-0 relative size-14 shrink-0 rounded-md border p-0.5 transition-all",
+            "group/preview animate-in fade-in-0 relative size-14 shrink-0 rounded-md border-[length:var(--border-width)] p-0.5 transition-all",
             "hover:bg-accent"
           )}
         >

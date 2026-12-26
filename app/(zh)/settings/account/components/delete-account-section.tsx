@@ -52,7 +52,7 @@ export function DeleteAccountSection() {
 
   return (
     <>
-      <div className="border-destructive/50 rounded-lg border p-6">
+      <div className="border-destructive/50 rounded-lg border-[length:var(--border-width)] p-6">
         <h3 className="text-lg font-semibold text-destructive">危险操作区</h3>
         <p className="text-muted-foreground mt-1 text-sm">
           永久删除你的账号及所有关联数据，此操作不可撤销。

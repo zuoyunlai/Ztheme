@@ -86,7 +86,7 @@ export function CardsChat() {
       <Card>
         <CardHeader className="flex flex-row items-center">
           <div className="flex items-center gap-4">
-            <Avatar className="border">
+            <Avatar className="border-[length:var(--border-width)]">
               <AvatarImage src="/avatars/01.png" alt="图片" />
               <AvatarFallback>S</AvatarFallback>
             </Avatar>
@@ -174,7 +174,7 @@ export function CardsChat() {
             </ResponsiveDialogDescription>
           </ResponsiveDialogHeader>
 
-          <Command className="overflow-hidden rounded-t-none border-t bg-transparent">
+          <Command className="overflow-hidden rounded-t-none border-t-[length:var(--border-width)] bg-transparent">
             <CommandInput placeholder="搜索用户…" />
             <CommandList>
               <CommandEmpty>未找到用户。</CommandEmpty>
@@ -195,7 +195,7 @@ export function CardsChat() {
                       );
                     }}
                   >
-                    <Avatar className="size-7.5 border">
+                    <Avatar className="size-7.5 border-[length:var(--border-width)]">
                       <AvatarImage src={user.avatar} alt="图片" />
                       <AvatarFallback>{user.name[0]}</AvatarFallback>
                     </Avatar>
@@ -212,11 +212,11 @@ export function CardsChat() {
             </CommandList>
           </Command>
 
-          <ResponsiveDialogFooter className="items-center border-t p-4 sm:justify-between">
+          <ResponsiveDialogFooter className="items-center border-t-[length:var(--border-width)] p-4 sm:justify-between">
             {selectedUsers.length > 0 ? (
               <div className="flex -space-x-2 overflow-hidden">
                 {selectedUsers.map((user) => (
-                  <Avatar key={user.email} className="inline-block size-7.5 border">
+                  <Avatar key={user.email} className="inline-block size-7.5 border-[length:var(--border-width)]">
                     <AvatarImage src={user.avatar} />
                     <AvatarFallback>{user.name[0]}</AvatarFallback>
                   </Avatar>

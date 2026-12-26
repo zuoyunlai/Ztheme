@@ -90,7 +90,7 @@ export function ChatThemePreview({
         <div
           className={cn(
             "group/control hover:bg-background/50 flex h-10 w-full shrink-0 cursor-pointer items-center gap-2 p-1.5 pr-2 transition-colors duration-300 ease-in-out",
-            isExpanded ? "border-b" : "border-transparent"
+            isExpanded ? "border-b-[length:var(--border-width)]" : "border-transparent"
           )}
           onClick={() => setIsExpanded(!isExpanded)}
         >

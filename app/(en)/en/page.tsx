@@ -115,7 +115,7 @@ export default function EnHomePage() {
           </div>
         </section>
 
-        <section className="border-y bg-muted/30 px-4 py-16 md:px-6 md:py-20">
+        <section className="border-y-[length:var(--border-width)] bg-muted/30 px-4 py-16 md:px-6 md:py-20">
           <div className="container mx-auto">
             <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
               <div className="max-w-2xl space-y-3">
@@ -130,7 +130,7 @@ export default function EnHomePage() {
             </div>
             <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {features.map((feature) => (
-                <div key={feature.title} className="bg-background rounded-xl border p-5">
+                <div key={feature.title} className="bg-background rounded-xl border-[length:var(--border-width)] p-5">
                   <feature.icon className="text-primary size-5" />
                   <h3 className="mt-4 font-semibold">{feature.title}</h3>
                   <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
@@ -162,7 +162,7 @@ export default function EnHomePage() {
             <div className="mt-8 grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-5">
               {featuredThemes.map((theme) => (
                 <Link key={theme.slug} href={`/en/themes/${theme.slug}`} className="group space-y-2">
-                  <div className="relative h-36 overflow-hidden rounded-xl border shadow-sm transition-all group-hover:border-foreground/20 group-hover:shadow-md">
+                  <div className="relative h-36 overflow-hidden rounded-xl border-[length:var(--border-width)] shadow-sm transition-all group-hover:border-foreground/20 group-hover:shadow-md">
                     <ThemePreview styles={theme.styles} name={theme.name} />
                   </div>
                   <div className="flex items-center justify-between gap-2 px-1 text-sm">

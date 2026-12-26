@@ -66,7 +66,7 @@ export function CardsTeamMembers() {
         {teamMembers.map((member) => (
           <div key={member.name} className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-4">
-              <Avatar className="border">
+              <Avatar className="border-[length:var(--border-width)]">
                 <AvatarImage src={member.avatar} alt="图片" />
                 <AvatarFallback>{member.name.charAt(0)}</AvatarFallback>
               </Avatar>

@@ -71,7 +71,7 @@ export function CardsForms() {
             <RadioGroup defaultValue="starter" className="grid gap-3 @3xl:grid-cols-2">
               {plans.map((plan) => (
                 <Label
-                  className="has-[[data-state=checked]]:border-ring has-[[data-state=checked]]:bg-input/20 flex items-start gap-3 rounded-lg border p-3"
+                  className="has-[[data-state=checked]]:border-ring has-[[data-state=checked]]:bg-input/20 flex items-start gap-3 rounded-lg border-[length:var(--border-width)] p-3"
                   key={plan.id}
                 >
                   <RadioGroupItem

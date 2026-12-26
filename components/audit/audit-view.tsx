@@ -60,7 +60,7 @@ function StateIcon({ state }: { state: AuditBadgeState }) {
 
 function SectionTitle({ index, title, note }: { index: string; title: string; note?: string }) {
   return (
-    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b pb-2">
+    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b-[length:var(--border-width)] pb-2">
       <span className="text-muted-foreground font-mono text-xs">{index}</span>
       <h2 className="text-base font-semibold tracking-tight">{title}</h2>
       {note && <span className="text-muted-foreground ml-auto text-xs">{note}</span>}
@@ -159,7 +159,7 @@ export function AuditView({
 
   return (
     <div className="space-y-10">
-      <header className="space-y-6 border-b pb-6">
+      <header className="space-y-6 border-b-[length:var(--border-width)] pb-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="space-y-2">
             <p className="text-muted-foreground font-mono text-xs tracking-wide">
@@ -222,7 +222,7 @@ export function AuditView({
         </div>
       </header>
 
-      <section className="bg-border grid gap-px overflow-hidden rounded-lg border sm:grid-cols-2 lg:grid-cols-4">
+      <section className="bg-border grid gap-px overflow-hidden rounded-lg border-[length:var(--border-width)] sm:grid-cols-2 lg:grid-cols-4">
         {metrics.map((metric) => (
           <div key={metric.label} className="bg-background p-5">
             <div className="flex items-center justify-between gap-2">
@@ -249,10 +249,10 @@ export function AuditView({
             skipped > 0 ? ` · ${skipped} 项未声明已折叠` : ""
           }`}
         />
-        <div className="overflow-x-auto rounded-lg border">
+        <div className="overflow-x-auto rounded-lg border-[length:var(--border-width)]">
           <table className="w-full border-collapse text-sm">
             <thead>
-              <tr className="text-muted-foreground border-b text-left text-xs tracking-wide">
+              <tr className="text-muted-foreground border-b-[length:var(--border-width)] text-left text-xs tracking-wide">
                 <th className="px-3 py-2.5 font-medium">范围</th>
                 <th className="px-3 py-2.5 font-medium">前景</th>
                 <th className="px-3 py-2.5 font-medium">背景</th>
@@ -265,7 +265,7 @@ export function AuditView({
               {visibleItems.map((item) => (
                 <tr
                   key={`${item.scope}-${item.fg}-${item.bg}`}
-                  className="hover:bg-muted/40 border-b transition-colors last:border-0"
+                  className="hover:bg-muted/40 border-b-[length:var(--border-width)] transition-colors last:border-0"
                 >
                   <td className="px-3 py-2.5 font-mono text-xs">{item.scope}</td>
                   <td className="px-3 py-2.5 font-mono text-xs">{item.fg}</td>
@@ -333,7 +333,7 @@ export function AuditView({
             {report.rules.results.map((result) => (
               <li
                 key={result.about}
-                className={`border-l-2 pl-3 ${result.ok ? "border-emerald-500/40" : "border-destructive"}`}
+                className={`border-l-[length:var(--border-width-strong)] pl-3 ${result.ok ? "border-emerald-500/40" : "border-destructive"}`}
               >
                 <div className="flex items-baseline justify-between gap-2">
                   <p className="text-sm font-medium">{result.about}</p>
@@ -350,12 +350,12 @@ export function AuditView({
             ))}
           </ul>
           {report.rules.basis === "derived" && (
-            <p className="text-muted-foreground border-t pt-3 text-xs">
+            <p className="text-muted-foreground border-t-[length:var(--border-width)] pt-3 text-xs">
               该主题没有人工断言，规则由令牌派生，只能证明与自身令牌一致，不等于独立质量门。
             </p>
           )}
           {advisory.length > 0 && (
-            <div className="space-y-1.5 border-t pt-3">
+            <div className="space-y-1.5 border-t-[length:var(--border-width)] pt-3">
               <p className="text-xs font-medium">建议（不是硬约束）</p>
               <ul className="text-muted-foreground list-disc space-y-1 pl-4 text-xs">
                 {advisory.map((item) => (
@@ -373,7 +373,7 @@ export function AuditView({
             {report.cjk.checks.map((check) => (
               <li
                 key={check.name}
-                className={`border-l-2 pl-3 ${check.ok ? "border-emerald-500/40" : "border-destructive"}`}
+                className={`border-l-[length:var(--border-width-strong)] pl-3 ${check.ok ? "border-emerald-500/40" : "border-destructive"}`}
               >
                 <div className="flex items-baseline justify-between gap-2">
                   <p className="text-sm font-medium">{check.name}</p>
@@ -394,14 +394,14 @@ export function AuditView({
         <section className="space-y-3">
           <SectionTitle index="04" title="APCA 补充检查" note="只告警，不参与自检结论" />
         {report.apca.findings.length === 0 ? (
-          <p className="text-muted-foreground rounded-lg border border-dashed px-4 py-6 text-sm">
+          <p className="text-muted-foreground rounded-lg border-[length:var(--border-width)] border-dashed px-4 py-6 text-sm">
             没有「WCAG 放行但 APCA 不达标」的配对。
           </p>
         ) : (
-          <div className="overflow-x-auto rounded-lg border">
+          <div className="overflow-x-auto rounded-lg border-[length:var(--border-width)]">
             <table className="w-full border-collapse text-sm">
               <thead>
-                <tr className="text-muted-foreground border-b text-left text-xs tracking-wide">
+                <tr className="text-muted-foreground border-b-[length:var(--border-width)] text-left text-xs tracking-wide">
                   <th className="px-3 py-2.5 font-medium">模式</th>
                   <th className="px-3 py-2.5 font-medium">配对</th>
                   <th className="px-3 py-2.5 text-right font-medium">{"WCAG"}</th>
@@ -412,7 +412,7 @@ export function AuditView({
                 {report.apca.findings.map((finding) => (
                   <tr
                     key={`${finding.mode}-${finding.pair}`}
-                    className="hover:bg-muted/40 border-b transition-colors last:border-0"
+                    className="hover:bg-muted/40 border-b-[length:var(--border-width)] transition-colors last:border-0"
                   >
                     <td className="px-3 py-2.5 font-mono text-xs">{finding.mode}</td>
                     <td className="px-3 py-2.5 font-mono text-xs">{finding.pair}</td>
@@ -430,7 +430,7 @@ export function AuditView({
       <div className="grid gap-10 lg:grid-cols-2 lg:gap-x-16">
         <section className="min-w-0 space-y-3">
           <SectionTitle index="05" title="复现" note="同一份判定可以本地跑出相同数字" />
-          <dl className="divide-y rounded-lg border text-sm">
+          <dl className="divide-y-[length:var(--border-width)] rounded-lg border-[length:var(--border-width)] text-sm">
             <div className="grid gap-1 px-4 py-3 sm:grid-cols-[7rem_1fr] sm:items-baseline">
               <dt className="text-muted-foreground text-xs">契约来源</dt>
               <dd className="font-mono text-xs break-all">{"data/preset-checks.json"}</dd>
@@ -465,7 +465,7 @@ export function AuditView({
             note={a11y.audited ? "axe-core · WCAG 2.2 AA" : "还没跑过"}
           />
           {a11y.audited ? (
-            <div className="space-y-3 rounded-lg border p-4">
+            <div className="space-y-3 rounded-lg border-[length:var(--border-width)] p-4">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                 <span
                   className={
@@ -487,7 +487,7 @@ export function AuditView({
               </p>
             </div>
           ) : (
-            <p className="text-muted-foreground rounded-lg border border-dashed px-4 py-6 text-sm">
+            <p className="text-muted-foreground rounded-lg border-[length:var(--border-width)] border-dashed px-4 py-6 text-sm">
               这套主题还没有真机审计结果。跑 npm run a11y:themes 后再跑 npm run a11y:baseline 会写进基线。
             </p>
           )}
@@ -496,13 +496,13 @@ export function AuditView({
         <section id="embed" className="min-w-0 scroll-mt-20 space-y-3">
           <SectionTitle index="07" title="嵌入徽章" note="贴进 README，链接回到本页" />
           {isPublic ? (
-            <div className="space-y-3 rounded-lg border p-4">
+            <div className="space-y-3 rounded-lg border-[length:var(--border-width)] p-4">
               {/* 徽章是外部 SVG，不走 next/image 的优化管线 */}
               <img src={badgeUrl} alt={`Ztheme 契约自检：${state.label}`} height={20} />
               <CopyBadge value={badgeMarkdown} />
             </div>
           ) : (
-            <p className="rounded-lg border border-dashed p-4 text-muted-foreground text-sm">
+            <p className="rounded-lg border-[length:var(--border-width)] border-dashed p-4 text-muted-foreground text-sm">
               当前是私有草稿：徽章只对内置预设与已发布主题开放，此时嵌入会得到 404。发布主题后即可复制徽章。
             </p>
           )}

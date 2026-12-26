@@ -13,7 +13,7 @@ import { useEffect, useMemo, useRef } from "react";
 const ColorBox = ({ color, radius }: { color: string; radius: string }) => {
   return (
     <div
-      className="w-3 h-3 border"
+      className="w-3 h-3 border-[length:var(--border-width)]"
       style={{ backgroundColor: color, borderRadius: `calc(${radius} * 0.35)` }}
     />
   );

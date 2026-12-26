@@ -50,7 +50,7 @@ export default async function EnCommunityPage() {
         </div>
 
         {themes.length === 0 ? (
-          <div className="mt-16 rounded-xl border border-dashed p-12 text-center">
+          <div className="mt-16 rounded-xl border-[length:var(--border-width)] border-dashed p-12 text-center">
             <h2 className="text-lg font-semibold">No published themes yet</h2>
             <p className="text-muted-foreground mx-auto mt-2 max-w-md text-sm">
               Be the first: save a theme in the editor and publish it from the settings page.
@@ -66,7 +66,7 @@ export default async function EnCommunityPage() {
           <div className="mt-10 grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-6">
             {themes.map((theme) => (
               <Link key={theme.id} href={`/en/themes/${theme.themeId}`} className="group space-y-2">
-                <div className="relative h-40 overflow-hidden rounded-xl border shadow-sm transition-all group-hover:border-foreground/20 group-hover:shadow-md">
+                <div className="relative h-40 overflow-hidden rounded-xl border-[length:var(--border-width)] shadow-sm transition-all group-hover:border-foreground/20 group-hover:shadow-md">
                   <ThemePreview styles={theme.styles.light} name={theme.name} />
                 </div>
                 <div className="space-y-1 px-1">

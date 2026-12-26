@@ -20,6 +20,7 @@ const FONT_KEYS = new Set<string>(FONT_TOKEN_KEYS);
 
 const LENGTH_KEYS = new Set([
   "radius",
+  "border-width",
   "spacing",
   "letter-spacing",
   "shadow-blur",
@@ -79,6 +80,7 @@ export function themeValueIssue(key: string, value: unknown): string | null {
 
   if (LENGTH_KEYS.has(key)) {
     if (key === "letter-spacing" && raw === "normal") return null;
+    if (key === "border-width" && raw.startsWith("-")) return "边框粗细不能为负数";
     if (LENGTH_VALUE_RE.test(raw) || LENGTH_FUNCTION_RE.test(raw)) return null;
     return "长度值格式不合法";
   }

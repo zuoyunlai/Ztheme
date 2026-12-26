@@ -70,6 +70,29 @@ CLI 默认连接 `http://localhost:3001`，用 `ZTHEME_BASE` 指向自托管实�
 | `/r/themes/<slug>/verified` | 已发布的验证结论（schema `ztheme.verified/1`） |
 | `/r/check` | 对任意 light/dark 令牌做即时对比度判定 |
 
+## 主题令牌：边框粗细（Tailwind v4 消费方）
+
+主题除了颜色、圆角、字体、间距与阴影，还带一个公共令牌 **`--border-width`**（默认 `1px`，范围建议 `0–4px`）。它按套写入主题：
+
+- 粗野宣言（neo-brutalism）、焰芯像素（pixel-hellfire）：`3px`
+- 泡泡糖（bubblegum）、街机复古（retro-arcade）：`2px`
+- 其余预设缺省 `1px`；旧主题 / 旧导出没有这个键时回退 `1px`
+
+它会随 CSS 导出（`:root` 的 `--border-width`）、registry（`cssVars.theme`）、v0 globals 与 DTCG（`dimension`）一起输出。**但 Tailwind v4 没有 `--border-width-*` 主题命名空间**：原生 `border` / `border-2` 是固定像素，不会自动读这个变量，必须在消费方组件里显式引用：
+
+```html
+<!-- 跟随主题的基础边框（0.5rem 等主题档位同理；方向边框用 border-t-/border-b-…） -->
+<div class="border-[length:var(--border-width)]">…</div>
+<div class="border-t-[length:var(--border-width)]">…</div>
+<!-- 更粗的强调边框（≥2px）：仅站点提供该派生变量，导出主题可自行定义 -->
+<div class="border-[length:var(--border-width-strong)]">…</div>
+```
+
+- v4 简写 `border-(length:--border-width)` 等价可用；`border-[var(--border-width)]` 会被编译成 **border-color**，不要这样写。
+- `tailwind-merge` 能正确合并任意值写法，`cn()` 里可以直接覆盖 `border` / `border-2`；自定义的 `@utility border-theme` 不被它识别，若用作覆盖请改用任意值写法。
+- 生成的 Tailwind v4 主题 CSS 在 `@theme inline` 之后附带了一个便捷 utility：`@utility border-theme { border-width: var(--border-width); }`。
+- 站点自身的 `--radius-cta`、`--border-width-strong` 是站点语义扩展（`app/globals.css`），不属于主题必需令牌；你的项目按需定义。
+
 ## 仓库结构
 
 ```text

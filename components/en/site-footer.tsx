@@ -6,7 +6,7 @@ import { SITE_CONTACT_EMAIL, SITE_REPO } from "@/lib/site";
 
 export function SiteFooterEn() {
   return (
-    <footer className="bg-background/95 w-full border-t">
+    <footer className="bg-background/95 w-full border-t-[length:var(--border-width)]">
       <div className="container mx-auto flex flex-col gap-8 px-4 py-10 md:px-6 lg:py-14">
         <div className="grid gap-8 sm:grid-cols-2 md:grid-cols-4">
           <div className="col-span-2 max-w-md space-y-4">
@@ -81,7 +81,7 @@ export function SiteFooterEn() {
           </div>
         </div>
 
-        <div className="border-border/40 flex flex-col items-center justify-between gap-3 border-t pt-6 sm:flex-row">
+        <div className="border-border/40 flex flex-col items-center justify-between gap-3 border-t-[length:var(--border-width)] pt-6 sm:flex-row">
           <p className="text-muted-foreground text-xs">
             &copy; {new Date().getFullYear()} Ztheme. All rights reserved.
           </p>

@@ -287,7 +287,8 @@
 
 ## 5. 执行台账（随做随记，不事后补写）
 
-> 本节只记已经真实发生的事。本轮（2026-12-26）只做只读核实与落盘，**没有触发 P0–P3 的任何代码改动**；开工后在此续写每批的时间、命令、真实 exit code 与输出摘要。
+> 本节只记已经真实发生的事。2026-12-26 02:40–03:05 只做只读核实与落盘，**没有触发 P0–P3 的任何代码改动**；03:22 起按用户指示续写 P0–P3 的实施记录。
+> **行号说明**：§1–§4 的 `file:line` 是 v1 落盘时的快照行号；P0–P3 给若干文件新增了行（如 `config/theme.ts`、`types/theme.ts`、`utils/theme-style-generator.ts`、`components/editor/theme-control-panel.tsx`），现行行号以符号名 / grep 为准；P0–P3 之后的状态以 §5 第二段与 §6.5 为准。
 
 ### 2026-12-26 02:40–03:05（Asia/Shanghai）· 只读核实 + 成文
 
@@ -300,6 +301,50 @@
 - 本轮未改任何产品代码；新增文件仅：本报告 + `docs/assets/style-atlas-home-20261226.png` + `docs/assets/style-atlas-neo-tokens-20261226.png`。
 - 落盘自检（`node .tmp/check-report-refs.cjs`）：报告内 **45 条**去重 `file:line` 引用全部可在活仓库解析、行号落在文件范围内（0 bad）；**33 条**关键词抽检（关键令牌 / 组件行内容）0 mismatch。
 - 开工记录：P0 / P1 / P2 / P3 **均未开始**。
+
+### 2026-12-26 03:22–03:35（Asia/Shanghai）· P0–P3 实施（用户指示：从 P0 起依次全部修订完）
+
+> 以下按执行顺序追加；未回改上面已经核实过的条目。
+
+**P0 令牌全链路（零外观变化阶段）**
+- `config/theme.ts`：`COMMON_STYLES` 增 `border-width`；`defaultLightThemeStyles` / `defaultDarkThemeStyles` 增 `"border-width": "1px"`。
+- `types/theme.ts`：`themeStylePropsSchema` 增可选 `"border-width": z.string().optional()`（旧主题缺键由默认值合并兜底）。
+- `utils/theme-value-guard.ts`：`LENGTH_KEYS` 增 `border-width`，并拒绝负值；`utils/token-kinds.mjs`：`NON_COLOR_TOKEN` 增 `border-width`。
+- `utils/theme-style-generator.ts`：CSS 变量区输出 `--border-width`（公共令牌只取 light、只在 `:root` 写一次）；`utils/registry/themes.ts` 的 `cssVars.theme`、`utils/registry/v0.ts` 的变量块、`utils/export/token-view.ts` 的 `SCALAR_TOKEN_KEYS` 同步；`utils/dtcg-export.ts` 把 `border-width` 导出为顶层 `dimension`（非 strict 字符串，strict `{value, unit}`）。
+- `components/editor/theme-control-panel.tsx`：「其他」Tab 增「边框」区 + `SliderWithInput`（min 0 / max 4 / step 0.25 / unit px / label 粗细）。
+- 新增 `tests/border-width-token.test.ts`（5 项契约测试）。
+- 验证：`npx tsc --noEmit` exit 0；`npx eslint`（P0 改动文件）exit 0；`node --import tsx --test`（相关既有 11 个测试文件 + 新测试）62 项全部通过。
+- **执行中的一次失败**：首次实现遗漏了 `themeToDtcg` 顶层汇总（原函数只拼 radius / fontFamily），新增测试立即失败；补上 `...(merged["border-width"] ? { "border-width": ... } : {})` 后重新通过（不掩盖）。
+
+**P1 Tailwind 写法 + 组件迁移**
+- `app/globals.css` 的 `:root` 增 `--border-width-strong: max(2px, var(--border-width));`（强调档为站点语义扩展，位于 `--radius-cta` 之后）。
+- 迁移范围 app + components（排除 `components/examples`）字符串字面量中的类 token：`border` **144 处**、方向边框 `border-t/b/l/r/x/y` **76 处**改为 `border-[length:var(--border-width)]` / `border-<side>-[length:var(--border-width)]`；另补 **11 处带变体前缀**的边框 token（`drawer.tsx` 4、`sidebar.tsx` 3、`table.tsx` 1、`input-otp.tsx` 1、`navigation-menu.tsx` 1、`toggle-group.tsx` 1）改为同款任意值写法。
+- 分类结果：3 处定价强调卡 `border-2` → `border-[length:var(--border-width-strong)]`（zh pricing ×2、en pricing ×1）；拖放上传区 `border-2` → `border-[length:var(--border-width)]`；保留 **5 处固定 `border-2`**（头像白边 1、开关透明占位 2、loader 动画环 2）、`border-0` 5 处、图表 `border-[1.5px]` 1 处；`border-transparent` 占位（Badge 基类 / ControlSection / Revola 弹窗 / Switch 轨道）保留原固定写法（4 处 `border`）。
+- **执行中的两次失败（如实追加）**：
+  1. 首次脚本误把 `components/editor/colors-tab-content.tsx:45` 的 token-key 映射 `"sidebar-border": "border"` 改成了工具类 → `tsc` 报 TS2322；改回 `"border"` 后通过。
+  2. 第一版只替换空白分隔的 token：（a）误改了 `card.tsx` 的任意变体选择器 `[.border-b]:pb-6` / `[.border-t]:pt-6`（变成非法嵌套选择器，CardHeader pb-6 失效，实测 padding-bottom 从 24px 变 0）；（b）漏了带变体前缀的 `[&_tr]:border-b`、`data-[…]:border-b` 等（thead 仍被 1px 固定宽度覆盖）。修复：`card.tsx` 两个变体选择器还原为原样；给 3 个调用处（zh pricing 两处、`components/home/audit-proof.tsx` 一处）显式补 `pb-6`；11 个带变体前缀的宽度 token 补迁；重新核对 CardHeader padding-bottom = 24px、thead 行 computed 宽度 = 主题值（默认 1px / 粗野 3px）。
+- 验证：`npx tsc --noEmit` exit 0、eslint 改动文件 exit 0、`git diff --check` exit 0；Playwright（重启后 3100，隔离临时库）对 默认 / 陶土软糖 / 粗野宣言 / 焰芯像素 / 泡泡糖云 / 街机旧梦 6 个主题 × `/` `/pricing` `/editor/theme` 共 **17 次页面审计 0 mismatch**，console/page errors 0；方向边框独立对账（默认 & 粗野 × `/` `/cli` `/editor/theme`，tokens 5/10/10 + 5/10/10 = 30 个）**0 mismatch**；编辑器「其他 → 边框 → 粗细」实测存在 input#input-粗细，值随主题为 1 / 3 / 3 / 2 / 2。
+- 一次 dev 环境假阳性：dev server 未重启时 `/editor/theme` 出现 React hydration warning（SSR HTML 还是旧类名）；重启后 0 console error，确认为编译缓存陈旧而非代码缺陷。
+
+**P2 预设标定 + AI 提示 + 产物再生成**
+- `data/theme-presets.json`：`neo-brutalism` 3px、`pixel-hellfire` 3px、`bubblegum` 2px、`retro-arcade` 2px（light 与 dark 都写入）；其余 38 套缺省不写（回退 1px）。diff 仅 9 行插入 / 1 行尾逗号调整。
+- `lib/ai/prompts.ts`：Radius Commitment 段增 border-width 风格建议；Design Coherence 的 brutalist / soft 例子补 3px–4px / 1px。`utils/ai/styles.ts`：bauhaus、brutalist、comic、pop-art、pixel-art 五条 prompt 补对应 border-width。
+- 产物再生成：`npm run generate-theme-registry` exit 0（`public/r/registry.json` 改动 +126 行：每主题 `cssVars.theme` 增加 `border-width`；per-theme JSON 在 `.gitignore:59` 中被忽略）；`npm run gen:live-preview` exit 0（`public/live-preview.js` 的 COMMON_KEYS / DEFAULT_LIGHT / DEFAULT_DARK 增加 border-width）；`npm run gen:scenes`（P1 后 `check:scenes` 曾失败：`data/scene-blocks.generated.json` 与场景源码不一致 → 重新生成后通过，diff 3 行）。
+- 门禁：`npm run check:presets` exit 0（阻断 0；提示 1 条既有 C1 tracking-normal）、`npm run check:rules` exit 0、`npm run check:parity` exit 0、`npm run check:scenes` exit 0。
+- 未做可选项：`utils/preset-rules.ts` 的规则断言未新增 border-width 维度（报告 §4.4 标为可选；本轮只落预设值 + AI prompt，避免引入新的断言 schema 影响 42 套既有断言）。
+
+**P3 导出对齐 + 读我文档**
+- `utils/theme-style-generator.ts` 的 `generateTailwindV4ThemeInline` 补 `--radius-xs` 与 `--radius-2xl/-3xl/-4xl`（与 `app/globals.css` 和 v0 同公式）；在 `@theme inline` 之后追加 `@utility border-theme { border-width: var(--border-width); }` 及说明注释（Tailwind v4 无 `--border-width-*` 命名空间）。
+- `utils/registry/v0.ts` 补 `--radius-xs: calc(var(--radius) - 6px);`。
+- `README.md` 新增「主题令牌：边框粗细（Tailwind v4 消费方）」一节：预设取值、导出面、`border-[length:var(--border-width)]` / 方向边框 / `border-[length:var(--border-width-strong)]` 用法、`border-[var(--border-width)]` 会被当 color 的坑、tailwind-merge 行为、`@utility border-theme`、站点语义扩展的归属。
+- 契约测试 `tests/border-width-token.test.ts` 补 P3 断言（`--radius-xs/-2xl/-3xl/-4xl`、`@utility border-theme`、v0 的 `--radius-xs`、`:root` 只写一次 `--border-width`）。
+
+**收口验证（最终状态，2026-12-26 03:34）**
+- `npx tsc --noEmit` exit 0；`npx eslint`（全部本轮改动文件 + 101 个使用新工具类的 tsx 等）exit 0；`git diff --check` exit 0。
+- `npm test`：**1012 pass / 0 fail**（node:test，18.6s）；`npm run check:scenes` exit 0。
+- Playwright 最终复验：17 次页面审计 0 mismatch；方向边框 6 组 30 个 token 0 mismatch；console errors 0。
+- 视觉证据：`.tmp/bw-neo-pricing.png`（粗野宣言定价页：3px 描边 + 45° 硬阴影 + 0 圆角同框），`.tmp/bw-*.png` 各主题首页截图；编辑器「其他 → 边框 → 粗细」滑杆/输入框存在且值随主题。
+- 遗留：`components/examples/*` 的边框宽度未迁移（沿用之前「示例预览组件除外」的口径，不在 148/76 统计内）；`--border-width-strong` 是站点 `globals.css` 的派生变量，不在主题必需导出中（README 已写明外部项目可按需定义）；未运行完整 `npm run verify`（其中 a11y 浏览器矩阵等重型门禁不在本轮范围），已运行的 tsc / eslint / 全量单测 / 主题与预设相关 check 均为绿。
 
 ---
 
@@ -329,6 +374,50 @@
 - **Style Atlas 的值不是规范**：详情块与站内 chrome 已实测有漂移（V7），P2 的数值是本地判断，最终以视觉验收为准。
 - **未做的实证**：P0/P1 的浏览器实测尚未发生（本轮只做了 Tailwind 编译与 twMerge 探针、Style Atlas 抓取与代码统计）；开工时补真实 exit code 与截图。
 
+### 6.5 追加（2026-12-26 03:35）：P0–P3 已全部落地
+
+- 用户确认「从 P0 开始依次全部修订完」后，按 §4 推荐方案（单值 `--border-width` + 派生 `--border-width-strong`、§2.4 的 border-2 分类、§4.4 的 3/3/2/2 px 预设值）依次完成 P0 → P1 → P2 → P3。详细命令、失败与修复见 §5 的第二段台账。
+- 最终结果：42 套预设中 4 套带边框宽度（粗野宣言 3px、焰芯像素 3px、泡泡糖云 2px、街机旧梦 2px），其余缺省 1px；站点 app + components 的实线边框（含方向、变体前缀）已全部改为读 `--border-width`，3 处定价强调卡读 `--border-width-strong`；`components/examples` 未迁移；`border-width` 已进入 CSS、registry、v0、DTCG、token-view、编辑面板与 AI 提示。
+- 最终验证：tsc / eslint / diff-check 0；`npm test` 1012 pass；`check:presets`、`check:rules`、`check:parity`、`check:scenes` exit 0；Playwright 17 次页面审计 + 30 个方向边框 token 对账 0 mismatch、0 console error。
+- §6.3 的三问已按推荐默认值落定：① 单值主令牌；② border-2 按 §2.4（5 固定 / 3 strong / 1 跟随）；③ 四套都落 3/3/2/2 px。§6.4「未做的实证」已由 §5 的最终验证补齐；其余风险（外部消费方需改类名、旧主题回退 1px、Atlas 数值非规范）保持有效。
+
+### 6.6 追加（2026-12-26 11:04）：`--radius-cta` 胶囊阈值收紧为 `--radius ≥ 1.25rem`
+
+- **触发**：用户选「橘光」（tangerine，`--radius: 0.75rem`）后指出首屏按钮不该是胶囊。根因：v1 的 `--radius-cta` 把 `--radius > 0.5rem` 都映射成 9999px（当时对齐的是 `radiusTiers()` 的 control=lg 档），0.625rem / 0.75rem / 1rem 这些中等圆角主题被误判为「超圆」。
+- **修订**（`app/globals.css` 的 `:root --radius-cta`，注释同步）：阈值改为 **`--radius ≥ 1.25rem`（20px）** 才取胶囊；低于 1.25rem 直接取 `var(--radius)`（圆角矩形）。理由：默认按钮高 36px，`rounded-md = --radius - 2px`；只有 `--radius ≥ 1.25rem` 时常规按钮圆角 ≥ 18px = 半高、本身就是胶囊，48/56px 的大 CTA 同步钳成胶囊才与控件一致；0.625rem→10px、0.75rem→12px、1rem→16px 的圆角矩形才是这些主题原本的比例。公式：`max(var(--radius), min(9999px, calc((var(--radius) - 1.25rem) * 999999 + 9999px)))`（恰为 1.25rem 时也命中胶囊）。
+- **浏览器实测**（Playwright，`http://127.0.0.1:3100`，`.tmp/verify-cta-threshold.mjs`）：默认 0.625rem → 10px；橘光 0.75rem → 12px；柔彩波普 1rem → 16px；陶土软糖 1.25rem → 9999px；晴空 1.3rem → 9999px；紫雾生花 1.4rem → 9999px；柔彩浮梦 1.5rem → 9999px（首屏按钮与顶栏切换钮一致，console error 0；截图 `.tmp/tangerine-buttons.png`）。
+- **影响**：仅 CSS 变量阈值变化，`--radius-cta` 的消费方（首页/各营销 CTA、顶栏切换钮、Tab、开关、滑块等原本为胶囊的控件）自动跟随；默认主题与低/中圆角主题的按钮恢复圆角矩形，1.25rem+ 的四个超圆主题保持胶囊。
+
+### 6.7 追加（2026-12-26 11:15）：内置 AI 风格库补齐 border-width 约束（20/20）
+
+- **核实**：内置 AI 风格库 `AI_STYLES` 共 20 套；此前只有 5 套硬边风格（bauhaus 2px、brutalist / comic / pop-art / pixel-art 3px）的 prompt 显式写了 border-width，其余 15 套未写（模型只能自由发挥或留空走默认 1px）。内置 42 套预设侧则是 4 套非默认值 + 其余缺省 1px。
+- **修订**：`utils/ai/styles.ts` 为剩余 15 套补上显式 `border-width`（均为 1px：minimal / editorial / japanese-fresh / scandinavian / wabi-sabi / flat / glassmorphism / neumorphism / swiss / apple / cyberpunk / ghibli / terminal / vaporwave / art-deco），5 套硬边保持 2–3px；实际分布：15 套 1px、bauhaus 2px、brutalist / comic / pop-art / pixel-art 3px。`tests/ai-style-catalog.test.ts` 新增断言：20 套全部含 border-width（解析正则支持中英文写法）、范围 0–4px、硬边风格 ≥2px、非硬边严格 1px。`lib/ai/prompts.ts` 继续保留通用 border-width 风格指导。
+- **AI 评测指纹**：改过 `lib/ai/prompts.ts`（属于 AI 评测指纹覆盖文件）后 `npm run check:ai-eval` 报基线 `1ab4a51d7853` ≠ 当前 `4796c36b3008`（用例 6/6 通过，失败 0）。按门禁规定走了一次临时提交 → `--approve` 写基线 → amend → `reset --soft` 恢复工作区（HEAD 仍为 `3d058e93`，未留下临时提交），`data/ai-eval-baseline.json` 更新为 `approvedAt: 2026-12-26`、`fingerprint: 4796c36b3008…`；`npm run check:ai-eval` 现 exit 0。**提交提醒：`data/ai-eval-baseline.json` 与 `lib/ai/prompts.ts` 必须放进同一个提交。**
+- **验证**：全量 `npm test` 1013 pass / 0 fail；`check:ai-eval` exit 0；`npx tsc --noEmit` exit 0；`npx eslint utils/ai/styles.ts lib/ai/prompts.ts tests/ai-style-catalog.test.ts` exit 0。
+
+### 6.8 追加（2026-12-26 11:20）：未收口清单（用户问「还有哪些没有修订完」时盘点）
+
+- **本次补做的**：`npm run verify` 在 `check:catalog` 处红灯（`data/catalog-summary.json` 的 verifiedAt 与 lib/ai/prompts.ts 哈希过期）→ 跑 `npm run gen:catalog` 重新生成（verifiedAt 2026-12-26、prompts 哈希更新），`check:catalog` 现通过。
+- **`npm run verify` 现状**：一路通过 tsc / lint / test(1013) / check:text / i18n / presets / verified / error-contract / surface / scenes / parity / aesthetics（5 条既有告警）/ rules / ai-eval / catalog / licenses / provenance / lifecycle / entitlements / ai-endpoints / cli-version / fonts，**停在 `check:cjk-font`**：源码新增 5 个字形 `偿卖京尝隧` 不在子集内（来自既有业务文案：定价页补偿、nowpay 北京时间、注释等，非 border-width 改动），需 `python scripts/build-cjk-font.py` 重建（本机 Python 3.14.7 + fontTools 4.68 + brotli 可用）。
+- **单独跑未到/之后的门**：`check:publish-readiness` 失败——`release/ztheme-20261225/宝塔生产部署指引.md` 被报「密钥不得进仓：私钥」；`check:verify-parity`、`check:eol` 通过；`check:a11y-smoke`（4/4）与 `check:a11y-themes`（42/42）在 `A11Y_BASE_URL=http://127.0.0.1:3100` 指向运行中的预览时通过；默认方式起不来是因原 `.pglite` 损坏且 Next 16 同目录只允许一个 dev server（预览在 3100 占用），不是 a11y 违规。`verify:full` / `verify:real-pg` 未跑。
+- **边框范围内仍未覆盖（按「全部线框都跟随主题」的严格口径）**：
+  1. `components/examples/*` **24 个文件 34 个固定边框 token**（`border` 22、`border-t` 4、`border-b` 4、`border-l` / `border-r` / `border-2` / `border-l-4` 各 1）→ 被编辑器主题预览面板、社区主题预览弹窗、首页预设选择器（DemoMail）与 proof-strip（SCENES）使用，粗野/泡泡糖主题下示例仍 1px（最明显的遗留）。
+  2. `divide-x` / `divide-y` **5 处**（`app/(zh)/figma/page.tsx:162`、`app/(zh)/settings/components/theme-card-history-dialogs.tsx:84,161`、`components/audit/audit-view.tsx:433`、`components/editor/action-bar/components/mcp-dialog.tsx:262`）仍是默认 1px 分割线（`divide-*` 是独立宽度工具，原报告未纳入）。
+  3. `components/audit/audit-view.tsx:336,376` 的 `border-l-2` 通过/失败状态条仍固定 2px（原报告只统计精确 `border-2`，方向 `border-l-2` 未计）。
+- **设计上刻意保留**：5 处 `border-2`（头像白边、开关透明占位 2、loader 环 2）、`border-0` 5 处、图表 `border-[1.5px]` 1 处、4 处 `border-transparent` 占位普通 `border`；38/42 套预设不显式存 border-width（走默认 1px）；`--border-width-strong` 仅站点 `globals.css` 派生，不在主题导出内（README 已写明）。
+- **可选项未做**：`utils/preset-rules.ts` 的规则断言无 border-width 维度（报告 §4.4 标可选）。
+
+### 6.9 追加（2026-12-26 11:43）：剩余项全部收口（用户：「依次全部修订」）
+
+- **examples 迁移**（`components/examples/*`，25 个文件）：37 处固定边框改为主题写法——22 处 `border` → `border-[length:var(--border-width)]`、方向边框 10 处、1 处 `border-2`（`marketing/pricing.tsx` 的热门套餐卡）→ `border-[length:var(--border-width-strong)]`、4 处带变体前缀（`focus-visible:border` ×2、`md:border-b`、`lg:border-l`）→ 同款任意值写法。仅保留 1 处固定 `border-l-4`（`typography/blog-post.tsx:89` 的 blockquote 装饰引用条）。
+- **divide / 审计条**：5 处 `divide-x` / `divide-y` → `divide-[xy]-[length:var(--border-width)]`（`figma/page.tsx:162`、`theme-card-history-dialogs.tsx:84,161`、`audit-view.tsx:433`、`mcp-dialog.tsx:262`）；`audit-view.tsx:336,376` 的 `border-l-2` → `border-l-[length:var(--border-width-strong)]`。Tailwind 4.3.5 探针确认 `divide-*` 任意值生成 `border-*-width: calc(var(--border-width) * ...)`；重扫 app+components 已无残留的裸 `border` / 方向 / `divide-*` / `border-l-2`（除刻意保留项）。
+- **CJK 字体子集重建**：`python scripts/build-cjk-font.py`（Python 3.14.7 / fontTools 4.68 / brotli）→ 1553 字形（补上 `偿卖京尝隧`），Ztheme Han 400=225KB / 700=230KB、Ztheme Han Serif 400=290KB / 700=299KB；`public/fonts/local/zh-{sans,serif}/{400,700}.woff2` 与 `data/cjk-glyph-coverage.json` 更新；`npm run check:cjk-font` exit 0。coverage 哈希变化使 `data/catalog-summary.json` 再次过期 → 重跑 `npm run gen:catalog`（verifiedAt 2026-12-26、coverage 与 prompts 哈希更新）。
+- **发布文档**：`release/ztheme-20261225/宝塔生产部署指引.md:188-189` 的 PEM 头尾标记示例改为中文说明（`<支付宝开放平台导出的 PEM 私钥文本，整段压成一行，换行写成 \n>` / 公钥同理）；`npm run check:publish-readiness` exit 0。
+- **产物**：`npm run gen:scenes` 重跑（`data/scene-blocks.generated.json` 17 行 diff；`components/examples/scenes.generated.ts` 无 diff）；`npm run check:scenes` exit 0。
+- **全量门禁**：`A11Y_BASE_URL=http://127.0.0.1:3100 npm run verify` → **exit 0**（tsc、lint、test 1013、check:text、i18n、presets、verified、error-contract、surface、scenes、parity、aesthetics 5 条既有 WARN、rules、ai-eval、catalog、licenses、provenance、lifecycle、entitlements、ai-endpoints、cli-version、fonts、cjk-font、publish-readiness、verify-parity、eol、a11y-smoke 4 passed、a11y-themes 42 passed）。不带 `A11Y_BASE_URL` 时 a11y 门仍会因原 `.pglite` 损坏 / 3100 预览占用而同目录起不了第二个 dev server，属环境问题。
+- **浏览器复验**（重启后 3100，隔离临时库）：主审计 6 主题 × 3 页面 17 次 0 mismatch（editor 加入 examples 后 base=179）；方向边框审计 6 组 0 mismatch；examples 六个预览场景（cards / dashboard / application / marketing / mail / typography）在粗野宣言 3px 下 tokens 191 / 169 / 127 / 131 / 128 / 113 共 859 项 0 mismatch；`/themes/modern-minimal/audit` 审计条 2px、divide-y 1px（末项 0）；`/themes/neo-brutalism/audit` 审计条 3px、divide-y 3px；`/figma` divide-x 3px；editor 六场景复跑 console errors 0。截图 `.tmp/editor-neo-examples.png`（粗野宣言编辑器预览：卡片、表单、头像、分割线全部 3px）。
+- **仍属刻意保留**：`typography/blog-post.tsx` 的 `border-l-4` 引用条；5 处固定 `border-2`（头像白边、开关透明占位 2、loader 环 2）；`border-0` 5 处；图表 `border-[1.5px]`；4 处 `border-transparent` 占位；可选 `utils/preset-rules.ts` border-width 断言未加；`--border-width-strong` 仅站点派生变量。
+
 ---
 
 ## 7. 修订记录
@@ -336,3 +425,8 @@
 | 版本 | 日期 | 变更 |
 |---|---|---|
 | v1 | 2026-12-26 | 初版落盘：Style Atlas 30 套实测 + ztheme 全链路核实 + Tailwind 4.3.5 编译 / twMerge 探针 + 148/76/9/5/1 组件统计 + P0–P3 批次计划 |
+| v1.1 | 2026-12-26 03:35 | 追加 §5 实施台账、§6.5 收口：P0–P3 全部落地（令牌全链路、组件迁移含 11 个变体前缀 token、4 套预设标定、AI 提示、registry/live-preview/scenes 再生成、Tailwind v4 导出对齐与 README 文档）；记录两次实施失败与修复 |
+| v1.2 | 2026-12-26 11:04 | 追加 §6.6：`--radius-cta` 胶囊阈值从 `> 0.5rem` 收紧为 `≥ 1.25rem`（橘光 0.75rem 回归 12px 圆角矩形，默认 10px、柔彩波普 16px，四个 ≥1.25rem 主题仍为 9999px 胶囊） |
+| v1.3 | 2026-12-26 11:15 | 追加 §6.7：AI 风格库 20/20 套 prompt 显式写入 border-width（15 套 1px + bauhaus 2px + 4 套硬边 3px）；补充断言；AI 评测基线重新批准（fingerprint 4796c36b3008）；全量单测 1013 pass、check:ai-eval exit 0 |
+| v1.4 | 2026-12-26 11:20 | 追加 §6.8 未收口清单：重生成 catalog-summary（修复 check:catalog）；verify 停在 check:cjk-font（缺 5 字形）；publish-readiness 因 release 文档「私钥」红灯；a11y 指向预览时通过；examples 24 文件 34 个固定边框、divide 5 处、audit 2 处 border-l-2 属未覆盖面 |
+| v1.5 | 2026-12-26 11:43 | 追加 §6.9：剩余项全部收口——examples 25 文件 37 处迁移（仅留 border-l-4 装饰条）、divide 5 处、审计条 2 处、CJK 字体重建（1553 字形）、发布文档 PEM 示例改写、catalog 再生成；`A11Y_BASE_URL=… npm run verify` exit 0；6 场景 859 项 + 17 次页面审计 0 mismatch |

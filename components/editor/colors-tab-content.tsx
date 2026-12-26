@@ -144,7 +144,7 @@ export function ColorsTabContent({
   return (
     <div className="flex min-h-0 h-full flex-col">
       <div className="px-4 pb-3">
-        <div className="bg-muted/50 flex items-center gap-2.5 rounded-lg border px-3">
+        <div className="bg-muted/50 flex items-center gap-2.5 rounded-lg border-[length:var(--border-width)] px-3">
           <Search className="text-muted-foreground size-4 shrink-0" />
           <input
             type="text"

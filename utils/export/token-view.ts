@@ -22,6 +22,7 @@ export const SCALAR_TOKEN_KEYS = [
   "font-serif",
   "font-mono",
   "radius",
+  "border-width",
   "shadow-color",
   "shadow-opacity",
   "shadow-blur",

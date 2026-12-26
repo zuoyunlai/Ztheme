@@ -318,7 +318,7 @@ const ContrastChecker = ({ currentStyles, open, onOpenChange }: ContrastCheckerP
                                   style={{
                                     backgroundColor: pair.background ?? "#000000",
                                   }}
-                                  className="h-12 w-12 flex-shrink-0 rounded-md border shadow-sm"
+                                  className="h-12 w-12 flex-shrink-0 rounded-md border-[length:var(--border-width)] shadow-sm"
                                 ></div>
                                 <div className="flex flex-col">
                                   <span className="text-xs font-medium">背景</span>
@@ -332,7 +332,7 @@ const ContrastChecker = ({ currentStyles, open, onOpenChange }: ContrastCheckerP
                                   style={{
                                     backgroundColor: pair.foreground ?? "#ffffff",
                                   }}
-                                  className="h-12 w-12 flex-shrink-0 rounded-md border shadow-sm"
+                                  className="h-12 w-12 flex-shrink-0 rounded-md border-[length:var(--border-width)] shadow-sm"
                                 ></div>
                                 <div className="flex flex-col">
                                   <span className="text-xs font-medium">前景</span>
@@ -346,7 +346,7 @@ const ContrastChecker = ({ currentStyles, open, onOpenChange }: ContrastCheckerP
                               style={{
                                 backgroundColor: pair.background ?? "transparent",
                               }}
-                              className="flex h-full min-h-[120px] flex-1 items-center justify-center overflow-hidden rounded-lg border shadow-sm"
+                              className="flex h-full min-h-[120px] flex-1 items-center justify-center overflow-hidden rounded-lg border-[length:var(--border-width)] shadow-sm"
                             >
                               {/* 按真实用法渲染：36px 的「Aa」属于大文本，3:1 就够，
                                   反而会让人以为没问题；真正会翻车的是 12–14px 的按钮/徽章标签。 */}

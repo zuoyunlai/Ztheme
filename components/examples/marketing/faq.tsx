@@ -65,7 +65,7 @@ export function FAQ() {
         <div className="grid gap-y-12 md:grid-cols-2 md:gap-9 lg:grid-cols-3">
           {faqs.map((faq) => (
             <div key={faq.title} className="flex max-w-xl flex-col items-start gap-4 text-left">
-              <div className="bg-muted flex size-16 shrink-0 items-center justify-center rounded-lg border">
+              <div className="bg-muted flex size-16 shrink-0 items-center justify-center rounded-lg border-[length:var(--border-width)]">
                 <faq.icon className="text-primary size-6" />
               </div>
               <div className="flex flex-col gap-1">
@@ -77,7 +77,7 @@ export function FAQ() {
         </div>
 
         {/* Contact banner */}
-        <div className="bg-background flex flex-col items-center gap-9 rounded-xl border px-5 py-9 lg:px-9">
+        <div className="bg-background flex flex-col items-center gap-9 rounded-xl border-[length:var(--border-width)] px-5 py-9 lg:px-9">
           <div className="flex -space-x-2">
             {contactAvatars.map((avatar) => (
               <Avatar key={avatar.fallback} className="ring-background ring-2 grayscale">

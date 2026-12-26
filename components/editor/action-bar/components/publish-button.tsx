@@ -175,7 +175,7 @@ export function PublishButton({
             </Button>
           </div>
           {suggestion && (
-            <div className="bg-muted/50 flex items-start justify-between gap-3 rounded-md border px-3 py-2 text-sm">
+            <div className="bg-muted/50 flex items-start justify-between gap-3 rounded-md border-[length:var(--border-width)] px-3 py-2 text-sm">
               <p className="text-muted-foreground">{suggestion}</p>
               <Button
                 type="button"

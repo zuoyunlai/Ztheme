@@ -36,7 +36,7 @@ export function OauthGrantsCard({ grants }: { grants: OauthGrant[] }) {
   };
 
   return (
-    <div className="rounded-lg border p-6">
+    <div className="rounded-lg border-[length:var(--border-width)] p-6">
       <h3 className="text-lg font-semibold">已授权的应用</h3>
       <p className="text-muted-foreground mt-1 text-sm">
         第三方应用经你同意后可以访问下列数据。撤销后，它持有的访问令牌与刷新令牌会立即失效。
@@ -49,7 +49,7 @@ export function OauthGrantsCard({ grants }: { grants: OauthGrant[] }) {
           {grants.map((grant) => (
             <li
               key={grant.appId}
-              className="flex flex-col gap-2 rounded-md border p-3 sm:flex-row sm:items-center sm:justify-between"
+              className="flex flex-col gap-2 rounded-md border-[length:var(--border-width)] p-3 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="space-y-1">
                 <p className="text-sm font-medium">{grant.name}</p>

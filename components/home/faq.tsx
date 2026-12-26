@@ -97,7 +97,7 @@ export function FAQ() {
                   viewport={{ once: true }}
                   transition={{ duration: 0.3, delay: i * 0.05 }}
                 >
-                  <AccordionItem value={`item-${i}`} className="border rounded-lg px-4 bg-muted/20">
+                  <AccordionItem value={`item-${i}`} className="border-[length:var(--border-width)] rounded-lg px-4 bg-muted/20">
                     <AccordionTrigger className="hover:no-underline text-lg font-medium py-6">
                       {faq.question}
                     </AccordionTrigger>

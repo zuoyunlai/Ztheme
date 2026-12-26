@@ -7,6 +7,7 @@ export const COMMON_STYLES = [
   "font-serif",
   "font-mono",
   "radius",
+  "border-width",
   "shadow-opacity",
   "shadow-blur",
   "shadow-spread",
@@ -53,6 +54,7 @@ export const defaultLightThemeStyles = {
   "chart-4": "oklch(0.49 0.22 264)",
   "chart-5": "oklch(0.42 0.18 266)",
   radius: "0.625rem",
+  "border-width": "1px",
   sidebar: "oklch(0.985 0 0)",
   "sidebar-foreground": "oklch(0.145 0 0)",
   "sidebar-primary": "oklch(0.205 0 0)",
@@ -106,6 +108,7 @@ export const defaultDarkThemeStyles = {
   "chart-5": "oklch(0.42 0.18 266)",
   // Actual has radius but not in Expected, keeping it as is
   radius: "0.625rem",
+  "border-width": "1px",
   // Converting sidebar-related variables to match Actual format
   sidebar: "oklch(0.205 0 0)",
   "sidebar-foreground": "oklch(0.985 0 0)",

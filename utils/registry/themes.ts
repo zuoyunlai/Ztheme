@@ -96,6 +96,7 @@ export const generateThemeRegistryItemFromStyles = (
         "font-mono": getThemeValue(dark, light, "font-mono") || "monospace",
         "font-serif": getThemeValue(dark, light, "font-serif") || "serif",
         radius: getThemeValue(dark, light, "radius") || "0.5rem",
+        "border-width": light["border-width"] || dark["border-width"] || "1px",
         "tracking-tighter": "calc(var(--tracking-normal) - 0.05em)",
         "tracking-tight": "calc(var(--tracking-normal) - 0.025em)",
         "tracking-wide": "calc(var(--tracking-normal) + 0.025em)",

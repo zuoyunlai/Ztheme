@@ -176,7 +176,7 @@ export function BrandBar() {
   };
 
   return (
-    <div className="flex items-center gap-2 border-b px-4 py-2">
+    <div className="flex items-center gap-2 border-b-[length:var(--border-width)] px-4 py-2">
       <span className="text-muted-foreground text-xs">品牌</span>
       <Select
         value={activeBrand ?? BASE}
@@ -258,7 +258,7 @@ export function BrandBar() {
               ))
             )}
           </div>
-          <div className="space-y-2 rounded-md border p-3">
+          <div className="space-y-2 rounded-md border-[length:var(--border-width)] p-3">
             <div>
               <p className="flex items-center gap-1.5 text-sm font-medium">
                 <Sparkles className="size-3.5" />

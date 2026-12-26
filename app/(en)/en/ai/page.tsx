@@ -68,7 +68,7 @@ export default function EnAiPage() {
 
         <div className="mx-auto mt-14 grid max-w-5xl gap-4 md:grid-cols-3">
           {steps.map((step, index) => (
-            <div key={step.title} className="bg-card rounded-xl border p-5">
+            <div key={step.title} className="bg-card rounded-xl border-[length:var(--border-width)] p-5">
               <div className="flex items-center gap-2">
                 <step.icon className="text-primary size-5" />
                 <span className="text-muted-foreground text-xs font-medium">

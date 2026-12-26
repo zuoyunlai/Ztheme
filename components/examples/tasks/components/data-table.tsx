@@ -71,7 +71,7 @@ export function DataTable<TData extends RowData>({
   return (
     <div className="space-y-4">
       <DataTableToolbar table={table} />
-      <div className="rounded-md border">
+      <div className="rounded-md border-[length:var(--border-width)]">
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (

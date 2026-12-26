@@ -69,7 +69,7 @@ export function ThemeCardVerifyDialog({
             </div>
             <ul className="space-y-3">
               {verification.checks.map((check) => (
-                <li key={check.id} className="rounded-md border p-3">
+                <li key={check.id} className="rounded-md border-[length:var(--border-width)] p-3">
                   <div className="flex items-center gap-2 text-sm font-medium">
                     {check.ok ? (
                       <CheckCircle2 className="size-4 text-emerald-600" />

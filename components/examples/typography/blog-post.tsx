@@ -9,7 +9,7 @@ import Image from "next/image";
 export function BlogPost() {
   return (
     <Card className="bg-background flex min-h-screen flex-col overflow-hidden">
-      <div className="bg-card flex items-center justify-between border-b px-4 py-2">
+      <div className="bg-card flex items-center justify-between border-b-[length:var(--border-width)] px-4 py-2">
         <div className="flex items-center gap-3">
           <div className="flex gap-2">
             <div className="size-3 rounded-full bg-red-500"></div>

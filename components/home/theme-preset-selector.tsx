@@ -57,7 +57,7 @@ export function ThemePresetSelector() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.5, delay: 0.2 }}
-          className="from-card/50 to-card/30 @container relative max-h-[60vh] overflow-hidden rounded-lg border bg-gradient-to-b shadow-lg backdrop-blur-sm md:max-h-[70vh]"
+          className="from-card/50 to-card/30 @container relative max-h-[60vh] overflow-hidden rounded-lg border-[length:var(--border-width)] bg-gradient-to-b shadow-lg backdrop-blur-sm md:max-h-[70vh]"
         >
           <div
             className="pointer-events-none absolute right-0 bottom-0 left-0 z-10 h-16"

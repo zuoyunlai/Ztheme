@@ -158,8 +158,8 @@ export default function FigmaPage() {
             {/* How it works */}
             <section className="space-y-4">
               <h2 className="text-center text-2xl font-semibold">工作原理</h2>
-              <div className="border-border rounded-2xl border px-6">
-                <div className="divide-border grid grid-cols-3 divide-x">
+              <div className="border-border rounded-2xl border-[length:var(--border-width)] px-6">
+                <div className="divide-border grid grid-cols-3 divide-x-[length:var(--border-width)]">
                   {steps.map((step, index) => (
                     <article
                       key={index}
@@ -189,7 +189,7 @@ export default function FigmaPage() {
               </div>
 
               {/* Demo UI Preview */}
-              <figure className="border-border relative overflow-hidden rounded-2xl border">
+              <figure className="border-border relative overflow-hidden rounded-2xl border-[length:var(--border-width)]">
                 <Image
                   src={FIGMA_PREVIEW.src}
                   alt={FIGMA_PREVIEW.alt}

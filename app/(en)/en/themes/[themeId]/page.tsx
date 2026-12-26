@@ -118,7 +118,7 @@ export default async function EnThemePage({ params }: EnThemePageProps) {
           language-neutral.
         </p>
 
-        <div className="relative mt-8 h-56 overflow-hidden rounded-2xl border sm:h-64">
+        <div className="relative mt-8 h-56 overflow-hidden rounded-2xl border-[length:var(--border-width)] sm:h-64">
           <ThemePreview styles={styles.light} name={theme.name} />
         </div>
 

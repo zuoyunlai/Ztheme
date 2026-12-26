@@ -86,19 +86,27 @@
 :root {
   color-scheme: light;
   /*
-   * CTA 按钮的圆角策略（只给首页等营销 CTA 的 rounded-[var(--radius-cta)] 用）。
+   * 胶囊圆角策略（给原本是胶囊的 rounded-[var(--radius-cta)] 控件：CTA、Tab、开关等）。
    *
-   * 阈值与 utils/preset-rules.ts 的 radiusTiers() 对齐：控件档为 lg（--radius > 0.5rem）
-   * 的主题按胶囊渲染（大圆角主题本来追求的观感）；0.5rem 及以下直接取 --radius
-   * （0 → 直角，0.25rem → 4px，0.5rem → 8px）。
+   * 只有「超圆」主题才按胶囊渲染：--radius ≥ 1.25rem（20px）。这个门槛来自本仓控件刻度：
+   * 默认按钮高 36px，rounded-md = --radius - 2px；当 --radius ≥ 1.25rem 时控件圆角 ≥ 18px
+   * = 按钮半高，常规按钮本身就已经是胶囊，此时把 48/56px 的大 CTA 也钳成胶囊才与控件一致。
+   * 低于 1.25rem 的主题（如默认 0.625rem → 10px、橘光 0.75rem → 12px、柔彩浮梦 1rem → 16px）
+   * 直接取 --radius，保持圆角矩形，不再一律变胶囊。
    *
-   * 超过 0.5rem 后第二项迅速放大并封顶 9999px：border-radius 一旦不小于按钮半高，
-   * 浏览器就把它钳成半圆端，因此 48px/56px 等不同高度的 CTA 都会是真正的胶囊。
+   * 达到 1.25rem 后第二项一次跳到封顶 9999px（border-radius 不小于按钮半高 → 浏览器钳成
+   * 半圆端），因此 48px/56px 等不同高度的 CTA 都会是真正的胶囊。
    */
   --radius-cta: max(
     var(--radius),
-    min(9999px, calc((var(--radius) - 0.5rem) * 9999))
+    min(9999px, calc((var(--radius) - 1.25rem) * 999999 + 9999px))
   );
+  /*
+   * 强调边框（定价主推卡等）：至少 2px；硬边主题跟随更粗的基础档，
+   * 普通主题不会被撑到 2×。基础档 --border-width 由 ThemeScript / applyThemeToElement
+   * 按主题写入根元素（默认 1px）。
+   */
+  --border-width-strong: max(2px, var(--border-width));
 }
 
 .dark {

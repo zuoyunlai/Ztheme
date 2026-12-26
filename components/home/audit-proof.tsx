@@ -95,14 +95,14 @@ export function AuditProof() {
           </div>
 
           <Card className="bg-card/60 shadow-sm">
-            <CardHeader className="flex flex-row items-start justify-between gap-4 border-b">
+            <CardHeader className="flex flex-row items-start justify-between gap-4 border-b-[length:var(--border-width)] pb-6">
               <div className="space-y-1">
                 <CardTitle className="text-lg">{preset.label ?? SLUG}</CardTitle>
                 <p className="text-muted-foreground text-xs">
                   内置预设 · 审计结果实时计算
                 </p>
               </div>
-              <span className="inline-flex shrink-0 items-center gap-2 rounded-lg border px-3 py-1 text-xs font-medium">
+              <span className="inline-flex shrink-0 items-center gap-2 rounded-lg border-[length:var(--border-width)] px-3 py-1 text-xs font-medium">
                 <span className={cn("size-2 rounded-full", STATE_DOT[report.badgeState])} />
                 {STATE_LABEL[report.badgeState]}
               </span>
@@ -124,13 +124,13 @@ export function AuditProof() {
                 ))}
               </ul>
 
-              <div className="bg-muted/40 overflow-x-auto rounded-lg border p-3">
+              <div className="bg-muted/40 overflow-x-auto rounded-lg border-[length:var(--border-width)] p-3">
                 <code className="font-mono text-xs">
                   {`![Ztheme audit](${SITE_URL}/r/themes/${SLUG}/badge)`}
                 </code>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t-[length:var(--border-width)] pt-4 text-sm">
                 <Link
                   href={`/themes/${SLUG}/audit`}
                   className="text-primary hover:underline"

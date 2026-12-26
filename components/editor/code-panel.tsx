@@ -121,7 +121,7 @@ const CodePanel: React.FC<CodePanelProps> = ({ themeEditorState, themeId }) => {
   }, [themeId, preset, hasUnsavedChanges]);
 
   const PackageManagerHeader = ({ actionButton }: { actionButton: React.ReactNode }) => (
-    <div className="flex border-b">
+    <div className="flex border-b-[length:var(--border-width)]">
       {(["pnpm", "npm", "yarn", "bun"] as const).map((pm) => (
         <button
           key={pm}
@@ -185,7 +185,7 @@ const CodePanel: React.FC<CodePanelProps> = ({ themeEditorState, themeId }) => {
             </Button>
           </div>
         </div>
-        <div className="mt-4 overflow-hidden rounded-md border">
+        <div className="mt-4 overflow-hidden rounded-md border-[length:var(--border-width)]">
           <PackageManagerHeader
             actionButton={
               showRegistryCommand ? (
@@ -266,9 +266,9 @@ const CodePanel: React.FC<CodePanelProps> = ({ themeEditorState, themeId }) => {
         value={activeTab}
         onValueChange={setActiveTab}
         defaultValue="index.css"
-        className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border"
+        className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border-[length:var(--border-width)]"
       >
-        <div className="bg-muted/50 flex flex-none items-center justify-between border-b px-4 py-2">
+        <div className="bg-muted/50 flex flex-none items-center justify-between border-b-[length:var(--border-width)] px-4 py-2">
           <TabsList className="h-8 bg-transparent p-0">
             {visibleFormats.map((format) => (
               <TabsTrigger

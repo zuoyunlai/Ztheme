@@ -10,7 +10,7 @@ const STATS = [
 
 export function ProofStrip() {
   return (
-    <section className="border-y border-border/40 bg-muted/20">
+    <section className="border-y-[length:var(--border-width)] border-border/40 bg-muted/20">
       <div className="container mx-auto grid gap-6 px-4 py-8 sm:grid-cols-2 md:px-6 lg:grid-cols-4">
         {STATS.map((stat) => (
           <div key={stat.label} className="flex items-baseline gap-2">

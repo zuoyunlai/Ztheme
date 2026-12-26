@@ -9,7 +9,7 @@ export function ActionBar() {
     useDialogActions();
 
   return (
-    <div className="border-b">
+    <div className="border-b-[length:var(--border-width)]">
       <HorizontalScrollArea className="flex h-14 w-full items-center justify-end gap-4 px-4">
         <ActionBarButtons
           onImportClick={() => setCssImportOpen(true)}

@@ -66,7 +66,7 @@ export function CommunityThemeCard({ theme, onPreview }: CommunityThemeCardProps
         <Link
           href={`/themes/${theme.themeId}`}
           aria-label={`查看 ${theme.name} 主题`}
-          className="block h-full w-full overflow-hidden rounded-xl border shadow-sm transition-all duration-200 group-hover:border-foreground/20 group-hover:shadow-md"
+          className="block h-full w-full overflow-hidden rounded-xl border-[length:var(--border-width)] shadow-sm transition-all duration-200 group-hover:border-foreground/20 group-hover:shadow-md"
         >
         <ThemePreview
           styles={theme.styles[currentTheme]}
@@ -101,7 +101,7 @@ export function CommunityThemeCard({ theme, onPreview }: CommunityThemeCardProps
           type="button"
           onClick={() => onPreview(theme)}
           aria-label={`预览 ${theme.name} 主题`}
-          className="bg-background/85 text-foreground hover:bg-background absolute right-2 bottom-2 rounded-[var(--radius-cta)] border px-2.5 py-1 text-xs font-medium shadow-sm backdrop-blur-sm"
+          className="bg-background/85 text-foreground hover:bg-background absolute right-2 bottom-2 rounded-[var(--radius-cta)] border-[length:var(--border-width)] px-2.5 py-1 text-xs font-medium shadow-sm backdrop-blur-sm"
         >
           预览
         </button>

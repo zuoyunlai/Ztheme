@@ -105,7 +105,7 @@ function AssistantMessage({ message, isLastMessageStreaming }: AssistantMessageP
       ) : (
         <div
           className={cn(
-            "border-border/40 bg-background shadow-sm relative flex size-8 shrink-0 items-center justify-center rounded-full border select-none"
+            "border-border/40 bg-background shadow-sm relative flex size-8 shrink-0 items-center justify-center rounded-full border-[length:var(--border-width)] select-none"
           )}
         >
           <Logo className={cn("text-foreground size-5")} />
@@ -274,7 +274,7 @@ function UserMessage({
       if (image) {
         return (
           <div className="self-end mb-2">
-            <ChatImagePreview src={image.url} alt="图片预览" className="rounded-xl border border-border/20 shadow-sm" />
+            <ChatImagePreview src={image.url} alt="图片预览" className="rounded-xl border-[length:var(--border-width)] border-border/20 shadow-sm" />
           </div>
         );
       }
@@ -284,7 +284,7 @@ function UserMessage({
           {images.map((image, idx) => (
             <div key={idx} className="aspect-square size-full max-w-32 flex-1">
               <ChatImagePreview
-                className="size-full object-cover rounded-xl border border-border/20 shadow-sm"
+                className="size-full object-cover rounded-xl border-[length:var(--border-width)] border-border/20 shadow-sm"
                 src={image.url}
                 alt="图片预览"
               />

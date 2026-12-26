@@ -17,7 +17,7 @@ import {
 
 export function Menu() {
   return (
-    <Menubar className="rounded-none border-b border-none px-2 lg:px-4">
+    <Menubar className="rounded-none border-b-[length:var(--border-width)] border-none px-2 lg:px-4">
       <MenubarMenu>
         <MenubarTrigger className="font-bold">音乐</MenubarTrigger>
         <MenubarContent>

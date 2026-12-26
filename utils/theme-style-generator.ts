@@ -82,6 +82,10 @@ const generateThemeVariables = (
   const colorVars = generateColorVariables(themeStyles, mode, formatColor);
   const fontVars = generateFontVariables(themeStyles, mode);
   const radiusVar = `\n  --radius: ${themeStyles[mode].radius};`;
+  // border-width 是公共令牌（与 spacing / letter-spacing 一样只取 light，只在 :root 写一次）
+  const borderWidth =
+    themeStyles["light"]["border-width"] ?? defaultLightThemeStyles["border-width"] ?? "1px";
+  const borderVar = mode === "light" ? `\n  --border-width: ${borderWidth};` : "";
   const shadowVars = generateShadowVariables(
     getShadowMap({ styles: themeStyles, currentMode: mode })
   );
@@ -102,6 +106,7 @@ const generateThemeVariables = (
     colorVars +
     fontVars +
     radiusVar +
+    borderVar +
     rawShadowVars +
     shadowVars +
     trackingVars +
@@ -118,10 +123,14 @@ ${colorThemeInlineLines().join("\n")}
   --font-mono: var(--font-mono);
   --font-serif: var(--font-serif);
 
+  --radius-xs: calc(var(--radius) - 6px);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
 
   --shadow-2xs: var(--shadow-2xs);
   --shadow-xs: var(--shadow-xs);
@@ -131,6 +140,13 @@ ${colorThemeInlineLines().join("\n")}
   --shadow-lg: var(--shadow-lg);
   --shadow-xl: var(--shadow-xl);
   --shadow-2xl: var(--shadow-2xl);${generateTrackingVariables(themeStyles)}
+}
+
+/* Tailwind v4 has no --border-width-* theme namespace: native border / border-2 are fixed px.
+ * Use border-[length:var(--border-width)] (or border-(length:--border-width)) in components.
+ * This utility is a convenience for consumers that prefer a named class. */
+@utility border-theme {
+  border-width: var(--border-width);
 }`;
 };
 

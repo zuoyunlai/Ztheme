@@ -42,7 +42,7 @@ export function CardsCreateAccount() {
         </div>
         <div className="relative">
           <div className="absolute inset-0 flex items-center">
-            <span className="w-full border-t" />
+            <span className="w-full border-t-[length:var(--border-width)]" />
           </div>
           <div className="relative flex justify-center text-xs uppercase">
             <span className="bg-card text-muted-foreground px-2">或使用以下方式继续</span>

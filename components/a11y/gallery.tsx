@@ -108,7 +108,7 @@ export function A11yGallery({ scope }: { scope: "light" | "dark" }) {
         <h3 id={`gallery-${scope}-table`} className="text-base font-semibold">
           表格
         </h3>
-        <div className="overflow-x-auto rounded-md border">
+        <div className="overflow-x-auto rounded-md border-[length:var(--border-width)]">
           <table className="w-full text-sm">
             <caption className="text-muted-foreground px-3 py-2 text-left text-xs">
               最近三次发布
@@ -127,12 +127,12 @@ export function A11yGallery({ scope }: { scope: "light" | "dark" }) {
               </tr>
             </thead>
             <tbody>
-              <tr className="border-t">
+              <tr className="border-t-[length:var(--border-width)]">
                 <td className="px-3 py-2">modern-minimal</td>
                 <td className="px-3 py-2">已发布</td>
                 <td className="px-3 py-2 text-right tabular-nums">2026-12-01</td>
               </tr>
-              <tr className="border-t">
+              <tr className="border-t-[length:var(--border-width)]">
                 <td className="px-3 py-2">twitter</td>
                 <td className="px-3 py-2">草稿</td>
                 <td className="px-3 py-2 text-right tabular-nums">2026-11-28</td>

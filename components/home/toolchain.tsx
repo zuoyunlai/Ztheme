@@ -61,7 +61,7 @@ export function Toolchain() {
                   {channel.description}
                 </p>
                 {channel.snippet ? (
-                  <pre className="bg-muted/40 mt-auto rounded-lg border p-3 text-xs leading-relaxed whitespace-pre-wrap">
+                  <pre className="bg-muted/40 mt-auto rounded-lg border-[length:var(--border-width)] p-3 text-xs leading-relaxed whitespace-pre-wrap">
                     <code className="font-mono">{channel.snippet}</code>
                   </pre>
                 ) : (

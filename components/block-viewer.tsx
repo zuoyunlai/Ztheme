@@ -77,7 +77,7 @@ export function BlockViewerToolbar({
   const { resizablePanelRef, toggleValue, setToggleValue } = useBlockViewer();
 
   return (
-    <div data-slot="block-viewer-toolbar" className={cn("h-12 w-full border-b p-2", className)}>
+    <div data-slot="block-viewer-toolbar" className={cn("h-12 w-full border-b-[length:var(--border-width)] p-2", className)}>
       <div className="flex size-full items-center justify-between gap-4">
         <div className="flex-1">
           {!!toolbarControls ? (
@@ -89,7 +89,7 @@ export function BlockViewerToolbar({
 
         <div className="hidden items-center justify-between lg:group-has-data-[slot=block-viewer-display]/block-viewer:flex">
           <ToggleGroup
-            className="bg-background flex gap-0.5 rounded-lg border p-0.5"
+            className="bg-background flex gap-0.5 rounded-lg border-[length:var(--border-width)] p-0.5"
             type="single"
             value={toggleValue}
             onValueChange={(value) => {
@@ -163,7 +163,7 @@ export function BlockViewerDisplay({
             {children}
           </ResizablePanel>
 
-          <ResizableHandle className="after:bg-border relative inset-x-0 mx-auto hidden w-3 border-l bg-transparent after:absolute after:top-1/2 after:h-8 after:w-[4px] after:-translate-y-1/2 after:rounded-[var(--radius-cta)] after:transition-all hover:after:h-12 active:after:h-12 lg:block" />
+          <ResizableHandle className="after:bg-border relative inset-x-0 mx-auto hidden w-3 border-l-[length:var(--border-width)] bg-transparent after:absolute after:top-1/2 after:h-8 after:w-[4px] after:-translate-y-1/2 after:rounded-[var(--radius-cta)] after:transition-all hover:after:h-12 active:after:h-12 lg:block" />
           <ResizablePanel defaultSize="0%" minSize="0%" />
         </ResizablePanelGroup>
       </div>

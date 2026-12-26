@@ -188,7 +188,7 @@ export function CommunityThemesContent({
   return (
     <div className="flex flex-1">
       {/* Desktop sidebar */}
-      <aside className="hidden w-56 shrink-0 border-r lg:block">
+      <aside className="hidden w-56 shrink-0 border-r-[length:var(--border-width)] lg:block">
         <div className="p-4">
           <Link href="/community" className="block">
             <h1 className="text-lg font-semibold tracking-tight">
@@ -231,7 +231,7 @@ export function CommunityThemesContent({
                   </Button>
                 </SheetTrigger>
                 <SheetContent side="left" className="w-72 p-0">
-                  <SheetHeader className="border-b px-6 py-4">
+                  <SheetHeader className="border-b-[length:var(--border-width)] px-6 py-4">
                     <SheetTitle>社区主题</SheetTitle>
                   </SheetHeader>
                   <div className="p-4">
@@ -336,7 +336,7 @@ export function CommunityThemesContent({
               {Array.from({ length: 8 }).map((_, i) => (
                 <div
                   key={i}
-                  className="space-y-0 overflow-hidden rounded-xl border"
+                  className="space-y-0 overflow-hidden rounded-xl border-[length:var(--border-width)]"
                 >
                   <Skeleton className="h-36 rounded-none" />
                   <div className="space-y-2 p-3">

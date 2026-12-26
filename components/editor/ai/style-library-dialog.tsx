@@ -51,7 +51,7 @@ export function StyleLibraryDialog({
                         onSelect(style.prompt);
                         onOpenChange(false);
                       }}
-                      className="bg-card hover:bg-accent focus-visible:ring-ring rounded-lg border p-3 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                      className="bg-card hover:bg-accent focus-visible:ring-ring rounded-lg border-[length:var(--border-width)] p-3 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none"
                     >
                       <span className="block text-sm font-medium">{style.label}</span>
                       <span className="text-muted-foreground mt-1 block text-xs leading-relaxed">

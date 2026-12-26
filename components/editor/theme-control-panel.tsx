@@ -90,10 +90,11 @@ const ThemeControlPanel = ({ styles, currentMode, onChange, highlight = null }: 
   }
 
   const radius = parseFloat(currentStyles.radius.replace("rem", ""));
+  const borderWidth = parseFloat(currentStyles["border-width"]?.replace("px", "") ?? "1");
 
   return (
     <>
-      <div className="border-b">
+      <div className="border-b-[length:var(--border-width)]">
         <ThemePresetSelect className="h-14 rounded-none" disabled={isGeneratingTheme} />
       </div>
       <BrandBar />
@@ -253,6 +254,18 @@ const ThemeControlPanel = ({ styles, currentMode, onChange, highlight = null }: 
                   step={0.025}
                   unit="rem"
                   label="圆角"
+                />
+              </ControlSection>
+
+              <ControlSection title="边框" expanded>
+                <SliderWithInput
+                  value={Number.isFinite(borderWidth) ? borderWidth : 1}
+                  onChange={(value) => updateStyle("border-width", `${value}px`)}
+                  min={0}
+                  max={4}
+                  step={0.25}
+                  unit="px"
+                  label="粗细"
                 />
               </ControlSection>
 

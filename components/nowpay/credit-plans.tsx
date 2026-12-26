@@ -127,7 +127,7 @@ export function CreditPlans({ enabled, options, loggedIn, unavailableMessage }: 
         {options.map((option) => (
           <li
             key={option.skuId}
-            className="flex items-center justify-between gap-3 rounded-lg border p-3"
+            className="flex items-center justify-between gap-3 rounded-lg border-[length:var(--border-width)] p-3"
           >
             <div>
               <p className="text-sm font-medium">{option.displayName}</p>
@@ -188,7 +188,7 @@ export function CreditPlans({ enabled, options, loggedIn, unavailableMessage }: 
                 <img
                   src={purchase.purchaseQrCode}
                   alt="支付宝购买二维码"
-                  className="size-52 rounded-lg border bg-white object-contain p-2"
+                  className="size-52 rounded-lg border-[length:var(--border-width)] bg-white object-contain p-2"
                 />
               </div>
               <p className="text-muted-foreground text-center text-xs">
@@ -199,7 +199,7 @@ export function CreditPlans({ enabled, options, loggedIn, unavailableMessage }: 
                   <a href={purchase.purchaseUrl}>打开支付宝购买页</a>
                 </Button>
               ) : (
-                <p className="bg-muted/40 text-muted-foreground rounded-md border px-3 py-2 text-center text-xs">
+                <p className="bg-muted/40 text-muted-foreground rounded-md border-[length:var(--border-width)] px-3 py-2 text-center text-xs">
                   电脑浏览器无法直接打开支付宝手机端链接，请用手机支付宝扫描上方二维码付款。
                 </p>
               )}

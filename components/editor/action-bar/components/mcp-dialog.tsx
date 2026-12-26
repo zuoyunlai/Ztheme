@@ -205,8 +205,8 @@ export function MCPDialog({ open, onOpenChange }: MCPDialogProps) {
 
           <div className="space-y-3">
             {rows.map((row) => (
-              <div key={row.key} className="rounded-lg border">
-                <div className="bg-muted/50 flex items-center justify-between gap-3 border-b px-4 py-2">
+              <div key={row.key} className="rounded-lg border-[length:var(--border-width)]">
+                <div className="bg-muted/50 flex items-center justify-between gap-3 border-b-[length:var(--border-width)] px-4 py-2">
                   <div className="min-w-0">
                     <p className="text-foreground text-sm font-medium">{row.label}</p>
                     <p className="text-muted-foreground truncate text-xs">{row.hint}</p>
@@ -236,7 +236,7 @@ export function MCPDialog({ open, onOpenChange }: MCPDialogProps) {
             ))}
           </div>
 
-          <div className="rounded-lg border border-dashed">
+          <div className="rounded-lg border-[length:var(--border-width)] border-dashed">
             <div className="flex items-center justify-between gap-3 px-4 py-3">
               <div className="min-w-0">
                 <p className="text-foreground text-sm font-medium">私有主题（仅本人）</p>
@@ -255,11 +255,11 @@ export function MCPDialog({ open, onOpenChange }: MCPDialogProps) {
             </div>
 
             {tokens.length ? (
-              <div className="space-y-2 border-t px-4 py-3">
+              <div className="space-y-2 border-t-[length:var(--border-width)] px-4 py-3">
                 <p className="text-muted-foreground text-xs">
                   已签发的长期令牌（{tokens.length} 条）——撤销后立即失效，无法恢复：
                 </p>
-                <ul className="divide-border divide-y">
+                <ul className="divide-border divide-y-[length:var(--border-width)]">
                   {tokens.map((t) => (
                     <li key={t.id} className="flex items-center justify-between gap-2 py-1.5">
                       <div className="min-w-0">
@@ -293,7 +293,7 @@ export function MCPDialog({ open, onOpenChange }: MCPDialogProps) {
             ) : null}
 
             {longToken ? (
-              <div className="space-y-2 border-t px-4 py-3">
+              <div className="space-y-2 border-t-[length:var(--border-width)] px-4 py-3">
                 <p className="text-muted-foreground text-xs">
  长期令牌只放请求头（90 天）：<code className="bg-muted rounded-xs px-1">Authorization: Bearer &lt;token&gt;</code>
                   ，不要贴进 URL。轮换 AUTH_SECRET 会让全部令牌失效。

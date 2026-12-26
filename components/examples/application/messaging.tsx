@@ -182,7 +182,7 @@ function ChatMessage({
             {reactions.map((reaction, index) => (
               <span
                 key={index}
-                className="bg-muted inline-flex items-center gap-1 rounded-md border px-2 py-1 text-sm font-medium"
+                className="bg-muted inline-flex items-center gap-1 rounded-md border-[length:var(--border-width)] px-2 py-1 text-sm font-medium"
               >
                 <span className="leading-none">{reaction.emoji}</span>
                 <span className="leading-none tabular-nums">{reaction.count}</span>

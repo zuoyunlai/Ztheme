@@ -55,6 +55,10 @@ export const themeStylePropsSchema = z.object({
   radius: z
     .string()
     .describe("The global border-radius for components. Use 0rem for sharp corners."),
+  "border-width": z
+    .string()
+    .optional()
+    .describe("Base border width for controls and surfaces (e.g. 1px, 3px). Defaults to 1px."),
   "shadow-color": z.string(),
   "shadow-opacity": z.string(),
   "shadow-blur": z.string(),

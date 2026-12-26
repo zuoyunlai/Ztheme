@@ -17,7 +17,7 @@ const NAV = [
 
 export function SiteHeaderEn() {
   return (
-    <header className="bg-background/90 sticky top-0 z-50 w-full border-b backdrop-blur-lg">
+    <header className="bg-background/90 sticky top-0 z-50 w-full border-b-[length:var(--border-width)] backdrop-blur-lg">
       <div className="container mx-auto flex h-16 items-center justify-between gap-4 px-4 md:px-6">
         <Link href="/en" className="flex shrink-0 items-center gap-2 font-bold">
           <Logo className="size-6" title="Ztheme" />
@@ -57,7 +57,7 @@ export function SiteHeaderEn() {
         </div>
       </div>
 
-      <div className="border-t md:hidden">
+      <div className="border-t-[length:var(--border-width)] md:hidden">
         <nav
           aria-label="Primary"
           className="container mx-auto flex gap-5 overflow-x-auto px-4 py-2 text-sm"

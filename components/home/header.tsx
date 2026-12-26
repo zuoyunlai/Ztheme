@@ -44,8 +44,11 @@ export function Header({ isScrolled, mobileMenuOpen, setMobileMenuOpen }: Header
   const { stargazersCount } = useGithubStars();
 
   const handleScrollToSection = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    const href = e.currentTarget.getAttribute("href") ?? "";
+    // 只有站内锚点才拦截；/ai、/pricing、/community 等路由链接必须放行给浏览器导航
+    if (!href.startsWith("#")) return;
     e.preventDefault();
-    const targetId = e.currentTarget.getAttribute("href")?.slice(1);
+    const targetId = href.slice(1);
     if (!targetId) return;
 
     const element = document.getElementById(targetId);
@@ -58,7 +61,7 @@ export function Header({ isScrolled, mobileMenuOpen, setMobileMenuOpen }: Header
     <header
       className={cn(
         "sticky top-0 z-50 w-full backdrop-blur-lg",
-        isScrolled ? "bg-background/90 border-border/20 border-b shadow-xs" : "bg-transparent"
+        isScrolled ? "bg-background/90 border-border/20 border-b-[length:var(--border-width)] shadow-xs" : "bg-transparent"
       )}
     >
       <div className="container mx-auto relative flex h-16 items-center justify-between px-4 md:px-6">
@@ -148,7 +151,7 @@ export function Header({ isScrolled, mobileMenuOpen, setMobileMenuOpen }: Header
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -20 }}
-          className="bg-background/95 absolute inset-x-0 top-16 border-b backdrop-blur-lg md:hidden"
+          className="bg-background/95 absolute inset-x-0 top-16 border-b-[length:var(--border-width)] backdrop-blur-lg md:hidden"
         >
           <div className="container mx-auto flex flex-col gap-4 px-4 py-4">
             {navbarItems.map((item, i) => (
@@ -172,7 +175,7 @@ export function Header({ isScrolled, mobileMenuOpen, setMobileMenuOpen }: Header
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3, delay: 0.3 }}
-              className="border-border/30 mt-2 border-t pt-2"
+              className="border-border/30 mt-2 border-t-[length:var(--border-width)] pt-2"
             >
               <Link href="/editor/theme" onClick={() => setMobileMenuOpen(false)}>
                 <Button className="w-full rounded-[var(--radius-cta)]">

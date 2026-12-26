@@ -34,9 +34,10 @@ These principles are what separate great themes from generic ones. Apply them to
 - Modern/clean themes: use slightly negative letter-spacing (-0.01em to -0.025em) for a tighter, polished feel
 - Brutalist/technical themes: use slightly positive letter-spacing (+0.02em or more) for a spaced-out, utilitarian feel
 - Commit fully to a radius style: soft/rounded themes use 0.75rem-1.4rem, sharp/minimal themes use 0rem-0.25rem, balanced themes use 0.5rem. Do not always default to 0.5rem
+- Commit to a border width as part of the style: brutalist, pixel, comic and bold pop themes use 2px-4px borders paired with hard shadows and sharp or zero radius; minimal, soft and elegant themes stay at 1px. Keep border-width between 0px and 4px, and never thicken soft themes just for emphasis
 
 ## Design Coherence
-- Every choice should reinforce the theme's mood. A brutalist theme commits fully: 0px radius + hard shadows (0 blur, large offset like 4px) + monospace-leaning fonts + positive letter-spacing. A soft organic theme commits fully: large radius + diffuse shadows + humanist fonts + negative letter-spacing
+- Every choice should reinforce the theme's mood. A brutalist theme commits fully: 0px radius + 3px-4px borders + hard shadows (0 blur, large offset like 4px) + monospace-leaning fonts + positive letter-spacing. A soft organic theme commits fully: large radius + 1px low-contrast borders + diffuse shadows + humanist fonts + negative letter-spacing
 - When creating from a vague prompt, pick a clear design direction and commit to it rather than producing a bland middle-ground theme
 
 # Tokens Change Logic (Critical)

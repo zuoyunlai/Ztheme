@@ -107,7 +107,7 @@ function toDtcgColor(value: string): DtcgColor | null {
 
 type GroupResult = { node: DtcgNode; unsupported: string[] };
 
-/** 令牌名 → 分组：color / radius / fontFamily，保证输出可预测。 */
+/** 令牌名 → 分组：color / radius / border-width / fontFamily，保证输出可预测。 */
 function groupTokens(map: TokenMap, strict: boolean): GroupResult {
   const color: DtcgNode = {};
   const out: DtcgNode = {};
@@ -129,6 +129,13 @@ function groupTokens(map: TokenMap, strict: boolean): GroupResult {
         out.radius = { $type: "dimension", $value: { value: Number(amount), unit } };
       } else {
         out.radius = { $type: "dimension", $value: value.trim() };
+      }
+    } else if (key === "border-width" && isLength(value)) {
+      if (strict) {
+        const [, amount, unit] = value.trim().match(/^(-?[\d.]+)(rem|px|em)$/) ?? [];
+        out["border-width"] = { $type: "dimension", $value: { value: Number(amount), unit } };
+      } else {
+        out["border-width"] = { $type: "dimension", $value: value.trim() };
       }
     } else {
       unsupported.push(key);
@@ -203,6 +210,7 @@ export function themeToDtcg(input: DtcgInput, options: DtcgOptions = {}): DtcgNo
     },
     color,
     ...(merged.radius ? { radius: merged.radius } : {}),
+    ...(merged["border-width"] ? { "border-width": merged["border-width"] } : {}),
     ...(merged.fontFamily ? { fontFamily: merged.fontFamily } : {}),
   };
 }

@@ -45,7 +45,7 @@ export function Testimonials() {
                 className="absolute inset-0 z-0 size-full object-cover object-top"
               />
 
-              <div className="bg-background/80 z-10 w-full rounded-xl border p-4 backdrop-blur-sm">
+              <div className="bg-background/80 z-10 w-full rounded-xl border-[length:var(--border-width)] p-4 backdrop-blur-sm">
                 <div className="flex flex-col items-start gap-1">
                   <div className="flex items-center gap-0.5" aria-label="5 分（满分 5 分）">
                     {Array.from({ length: 5 }).map((_, index) => (

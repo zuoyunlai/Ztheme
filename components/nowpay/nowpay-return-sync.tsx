@@ -58,7 +58,7 @@ export function NowpayReturnSync() {
   return (
     <div
       role="status"
-      className="bg-muted/40 text-muted-foreground mx-auto max-w-3xl rounded-lg border px-4 py-3 text-center text-sm"
+      className="bg-muted/40 text-muted-foreground mx-auto max-w-3xl rounded-lg border-[length:var(--border-width)] px-4 py-3 text-center text-sm"
     >
       {state === "syncing"
         ? "支付完成，正在同步积分余额…"

@@ -85,7 +85,7 @@ export function AIGenerationCTA() {
                 className="relative"
               >
                 {/* Glassmorphism Container */}
-                <div className="relative z-10 overflow-hidden rounded-xl border border-white/10 bg-white/5 shadow-2xl backdrop-blur-xl dark:border-white/5 dark:bg-black/5">
+                <div className="relative z-10 overflow-hidden rounded-xl border-[length:var(--border-width)] border-white/10 bg-white/5 shadow-2xl backdrop-blur-xl dark:border-white/5 dark:bg-black/5">
                   <div className="relative h-[550px] w-full p-6">
                     <LazyAIChatDemo disabled={false} className="h-full pb-0 bg-transparent" />
                   </div>

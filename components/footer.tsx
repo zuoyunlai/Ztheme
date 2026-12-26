@@ -6,7 +6,7 @@ import GitHubIcon from "@/assets/github.svg";
 
 export function Footer() {
   return (
-    <footer className="bg-background/95 w-full border-t backdrop-blur-sm">
+    <footer className="bg-background/95 w-full border-t-[length:var(--border-width)] backdrop-blur-sm">
       <div className="container mx-auto flex flex-col gap-8 px-4 py-10 md:px-6 lg:py-16">
         <div className="grid gap-8 sm:grid-cols-2 md:grid-cols-4">
           <div className="col-span-2 max-w-md space-y-4">
@@ -103,7 +103,7 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="border-border/40 flex flex-col items-center justify-between gap-4 border-t pt-8 sm:flex-row">
+        <div className="border-border/40 flex flex-col items-center justify-between gap-4 border-t-[length:var(--border-width)] pt-8 sm:flex-row">
           <p className="text-muted-foreground text-xs">
             &copy; {new Date().getFullYear()} Ztheme 保留所有权利。
           </p>

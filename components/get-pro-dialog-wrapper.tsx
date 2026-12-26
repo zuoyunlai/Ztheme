@@ -43,7 +43,7 @@ export function GetProDialog({ isOpen, onClose }: GetProDialogProps) {
       >
         <div className="flex flex-col md:flex-row">
           {/* Left section: content */}
-          <section className="w-full space-y-8 border-r md:w-1/2">
+          <section className="w-full space-y-8 border-r-[length:var(--border-width)] md:w-1/2">
             <ResponsiveDialogHeader className="sm:p-6 sm:pb-0">
               <ResponsiveDialogTitle className="flex items-center gap-2">
                 <Sparkles className="text-primary size-5" />
@@ -71,7 +71,7 @@ export function GetProDialog({ isOpen, onClose }: GetProDialogProps) {
               </p>
             </div>
 
-            <ResponsiveDialogFooter className="bg-muted/30 relative flex-col border-t p-6">
+            <ResponsiveDialogFooter className="bg-muted/30 relative flex-col border-t-[length:var(--border-width)] p-6">
               <Button asChild className="grow">
                 <Link href="/pricing" onNavigate={onClose}>
                   查看积分包
@@ -103,7 +103,7 @@ export function GetProDialog({ isOpen, onClose }: GetProDialogProps) {
             <div className="bg-primary/15 absolute right-0 bottom-0 -z-10 size-70 translate-x-1/2 translate-y-1/2 rounded-full blur-3xl" />
             {/* ----Background effects---- */}
 
-            <div className="absolute inset-4 top-4 z-10 flex items-center justify-center overflow-hidden rounded-lg border lg:inset-6">
+            <div className="absolute inset-4 top-4 z-10 flex items-center justify-center overflow-hidden rounded-lg border-[length:var(--border-width)] lg:inset-6">
               <LazyAIChatDemo />
             </div>
           </section>

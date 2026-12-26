@@ -80,7 +80,7 @@ export function ThemeDetails({
   const themeHref = (slug: string) => (locale === "en" ? `/en/themes/${slug}` : `/themes/${slug}`);
 
   return (
-    <div className="mt-12 space-y-10 border-t pt-10">
+    <div className="mt-12 space-y-10 border-t-[length:var(--border-width)] pt-10">
       <nav aria-label={locale === "en" ? "Breadcrumb" : "面包屑"}>
         <ol className="text-muted-foreground flex flex-wrap items-center gap-1.5 text-sm">
           <li>
@@ -131,15 +131,15 @@ export function ThemeDetails({
         </h2>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {colors.map((color) => (
-            <div key={color.token} className="rounded-lg border p-3">
+            <div key={color.token} className="rounded-lg border-[length:var(--border-width)] p-3">
               <div className="flex items-center gap-2">
                 <span
-                  className="size-7 rounded-md border"
+                  className="size-7 rounded-md border-[length:var(--border-width)]"
                   style={{ backgroundColor: color.light }}
                   title={`${copy.lightTitle} ${color.token}`}
                 />
                 <span
-                  className="size-7 rounded-md border"
+                  className="size-7 rounded-md border-[length:var(--border-width)]"
                   style={{ backgroundColor: color.dark }}
                   title={`${copy.darkTitle} ${color.token}`}
                 />
@@ -171,9 +171,9 @@ export function ThemeDetails({
               <li key={slug}>
                 <Link
                   href={themeHref(slug)}
-                  className="hover:border-foreground/30 flex items-center gap-3 rounded-lg border p-3 transition-colors"
+                  className="hover:border-foreground/30 flex items-center gap-3 rounded-lg border-[length:var(--border-width)] p-3 transition-colors"
                 >
-                  <span className="flex size-10 shrink-0 overflow-hidden rounded-md border">
+                  <span className="flex size-10 shrink-0 overflow-hidden rounded-md border-[length:var(--border-width)]">
                     <span className="h-full w-1/2" style={{ backgroundColor: background }} />
                     <span className="h-full w-1/2" style={{ backgroundColor: primary }} />
                   </span>

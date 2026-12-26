@@ -57,7 +57,7 @@ export const HslPresetButton: React.FC<HslPresetButtonProps> = ({
             className={cn(
               "relative h-8 w-full overflow-hidden rounded-md p-0 shadow-sm transition-all duration-200",
               "hover:scale-105 hover:shadow-md",
-              selected ? "ring-primary ring-1 ring-offset-1" : "border-border border"
+              selected ? "ring-primary ring-1 ring-offset-1" : "border-border border-[length:var(--border-width)]"
             )}
             style={{ background: previewBg }}
           >

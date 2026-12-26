@@ -39,7 +39,7 @@ export function Benefits() {
         />
 
         {/* Benefits */}
-        <div className="grid w-full gap-5 md:grid-cols-[1fr_auto_1fr] md:border-b lg:gap-9">
+        <div className="grid w-full gap-5 md:grid-cols-[1fr_auto_1fr] md:border-b-[length:var(--border-width)] lg:gap-9">
           <BenefitCard
             title="智能排优先级"
             body="用理解你目标与上下文的 AI，清楚知道下一步该做什么，让星海集团帮你更聪明地排优先级。"
