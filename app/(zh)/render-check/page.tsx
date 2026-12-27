@@ -26,7 +26,7 @@ const RENDERER_VERSION = "0.1.0";
 
 function CodeBlock({ children }: { children: string }) {
   return (
-    <pre className="bg-muted/40 overflow-x-auto rounded-lg border-[length:var(--border-width)] p-4 text-xs leading-relaxed">
+    <pre className="bg-muted/40 w-full max-w-full min-w-0 overflow-x-auto rounded-lg border-[length:var(--border-width)] p-4 text-xs leading-relaxed">
       <code className="font-mono">{children}</code>
     </pre>
   );
@@ -149,7 +149,7 @@ export default function RenderCheckPage() {
             </div>
             <div className="mt-10 grid gap-5 md:grid-cols-3">
               {STEPS.map((step, index) => (
-                <div key={step.title} className="bg-background flex flex-col gap-3 rounded-xl border-[length:var(--border-width)] p-5">
+                <div key={step.title} className="bg-background flex min-w-0 flex-col gap-3 rounded-xl border-[length:var(--border-width)] p-5">
                   <div className="flex items-center gap-2">
                     <span className="bg-primary/10 text-primary inline-flex size-6 items-center justify-center rounded-full text-xs font-semibold">
                       {index + 1}
