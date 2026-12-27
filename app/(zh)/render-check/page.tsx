@@ -81,10 +81,14 @@ export default function RenderCheckPage() {
               <Terminal className="size-3" aria-hidden="true" />
               渲染验收 · alpha
             </Badge>
-            <h1 className="mt-6 text-4xl font-bold tracking-tight text-balance sm:text-5xl md:text-6xl">
+            <h1 className="mt-6 text-4xl leading-[1.3] font-bold tracking-[0.01em] text-balance sm:text-5xl sm:leading-[1.26] md:text-6xl md:leading-[1.22]">
               别只看令牌绿不绿，
               <br className="hidden sm:block" />
-              看<span className="text-primary font-serif italic">真实页面</span>读不读得清。
+              看
+              <span className="text-primary mx-0.5 font-serif italic tracking-wide sm:mx-1">
+                真实页面
+              </span>
+              读不读得清。
             </h1>
             <p className="text-muted-foreground mx-auto mt-6 max-w-2xl text-base leading-relaxed md:text-lg">
               <span className="text-foreground font-medium">ztheme render</span>{" "}
