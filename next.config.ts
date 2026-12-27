@@ -9,7 +9,7 @@ import { withSentryConfig } from "@sentry/nextjs/config";
  * 但按钮、链接、主题切换全都没反应。生产构建不使用这些允许列表。
  */
 const devAllowedOrigins = (process.env.NEXT_DEV_ALLOWED_ORIGINS ??
-  "localhost,127.0.0.1,[::1],192.168.0.176")
+  "localhost,127.0.0.1,[::1]")
   .split(",")
   .map((origin) => origin.trim())
   .filter(Boolean);
@@ -59,7 +59,7 @@ const nextConfig: NextConfig = {
           },
           {
             key: "Content-Security-Policy",
-            value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+            value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'",
           },
         ],
       },

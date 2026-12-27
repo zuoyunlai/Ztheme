@@ -69,6 +69,18 @@ export function resolveTrustedOrigins(env: SiteEnv = process.env): string[] {
   return [...origins];
 }
 
+/**
+ * 写操作的同源校验：要求浏览器带上 Origin，且命中本站 origin 或受信任来源。
+ *
+ * 缺 Origin 直接拒绝（非浏览器请求不能绕过）；用于 /api/theme-access 签发与撤销。
+ */
+export function isSameOriginRequest(request: Request): boolean {
+  const origin = request.headers.get("origin");
+  if (!origin) return false;
+  const allowed = new Set<string>([new URL(request.url).origin, ...resolveTrustedOrigins()]);
+  return allowed.has(origin);
+}
+
 export const SITE_URL = resolveSiteUrl();
 
 export const SITE_REPO = "https://github.com/zuoyunlai/Ztheme";

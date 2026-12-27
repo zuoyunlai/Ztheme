@@ -1,7 +1,7 @@
 import { getCurrentUserId, logError } from "@/lib/shared";
 import { getEntitlementSnapshot } from "@/lib/entitlements";
+import { isUnauthorized } from "@/lib/error-identity";
 import { SubscriptionStatus } from "@/types/subscription";
-import { UnauthorizedError } from "@/types/errors";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {
@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(response);
   } catch (error) {
-    if (error instanceof UnauthorizedError) {
+    if (isUnauthorized(error)) {
       return NextResponse.json({ error: "unauthorized" }, { status: 401 });
     }
     logError(error as Error);

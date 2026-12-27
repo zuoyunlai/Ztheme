@@ -178,7 +178,6 @@ export const useIframeThemeInjector = ({
 
       switch (message.type) {
         case MESSAGE.EMBED_LOADED:
-          console.log("Ztheme Embed: Embed loaded");
           setThemeInjectionError(null);
           break;
 

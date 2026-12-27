@@ -1,5 +1,4 @@
 import { CopyButton } from "@/components/copy-button";
-import { DebugButton } from "@/components/debug-button";
 import { TooltipWrapper } from "@/components/tooltip-wrapper";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -78,14 +77,6 @@ export function MessageActions({
       )}
 
       <CopyButton textToCopy={getCopyContent()} className="size-7 [&>svg]:size-3.5" />
-
-      <DebugButton
-        className="size-7 [&>svg]:size-3.5"
-        onClick={() => {
-          console.log("----- 🐛 Debugging Message -----");
-          console.dir(message, { depth: null });
-        }}
-      />
     </div>
   );
 }

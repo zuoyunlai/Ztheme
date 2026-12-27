@@ -101,7 +101,6 @@ export function ChatProvider({
 
     // Only update the stored messages when the chat is not currently processing a request
     if (chat.status === "ready" || chat.status === "error") {
-      console.log("----- ✅ Updating Stored Messages -----");
       setStoredMessages(chat.messages);
     }
   }, [chat.status, chat.messages, setStoredMessages]);
@@ -110,7 +109,6 @@ export function ChatProvider({
     if (!hasStoreHydrated || hasInitializedRef.current) return;
 
     if (storedMessages.length > 0) {
-      console.log("----- ☑️ Populating Chat with Stored Messages -----");
       chat.setMessages(storedMessages);
     }
 

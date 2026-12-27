@@ -30,10 +30,10 @@ export function RootShell({ lang, children }: RootShellProps) {
     // suppressHydrationWarning：ThemeScript 在 hydration 前就把主题变量写到 <html>，
     // React 会把它判成属性不匹配；该属性只豁免这个元素自身的属性对比，不影响子节点。
     <html lang={lang} suppressHydrationWarning>
+      {/* eslint-disable-next-line @next/next/no-head-element -- App Router 根布局需在首屏顺序注入 ThemeScript；next/head 仅适用于 Pages Router */}
       <head>
         <ThemeScript />
         <DynamicFontLoader />
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <link rel="icon" href="/favicon.ico" sizes="any" />
         <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
         <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />

@@ -86,8 +86,53 @@ export async function cleanupExpiredData(
   };
 }
 
+/** 进程内定时清理的默认间隔：6 小时。 */
+export const DEFAULT_CLEANUP_INTERVAL_MS = 6 * 60 * 60 * 1000;
+
 /**
- * 启动时跑一次清理。
+ * 解析清理间隔（分钟，环境变量 ZTHEME_CLEANUP_INTERVAL_MINUTES）。
+ * 非法/缺省回落到默认 6 小时；下限 1 分钟，避免配置成 0 变成忙循环。
+ */
+export function resolveCleanupIntervalMs(
+  env: Record<string, string | undefined> = process.env
+): number {
+  const raw = env.ZTHEME_CLEANUP_INTERVAL_MINUTES?.trim();
+  if (!raw) return DEFAULT_CLEANUP_INTERVAL_MS;
+  const minutes = Number(raw);
+  if (!Number.isFinite(minutes) || minutes <= 0) return DEFAULT_CLEANUP_INTERVAL_MS;
+  return Math.max(1, Math.floor(minutes)) * 60_000;
+}
+
+type CleanupGlobal = typeof globalThis & {
+  __zthemeCleanupTimer?: ReturnType<typeof setInterval>;
+};
+
+/**
+ * 定时清理：进程启动后按间隔重复执行，避免过期行只在重启时被清一次。
+ *
+ * 删除语句都带条件且幂等，多实例并发清理不会互相破坏；timer 调用 unref，
+ * 不阻止进程退出。重复调用返回空操作，防止热重载/重复 register 叠加定时器。
+ */
+export function schedulePeriodicCleanup(
+  intervalMs: number = resolveCleanupIntervalMs()
+): () => void {
+  const globalRef = globalThis as CleanupGlobal;
+  if (globalRef.__zthemeCleanupTimer) return () => {};
+
+  const timer = setInterval(() => {
+    void runStartupCleanup();
+  }, intervalMs);
+  (timer as { unref?: () => void }).unref?.();
+  globalRef.__zthemeCleanupTimer = timer;
+
+  return () => {
+    clearInterval(timer);
+    if (globalRef.__zthemeCleanupTimer === timer) delete globalRef.__zthemeCleanupTimer;
+  };
+}
+
+/**
+ * 启动时跑一次清理（也供定时器复用）。
  *
  * 不阻塞启动：失败只记日志，不让应用起不来。
  */
@@ -103,6 +148,6 @@ export async function runStartupCleanup(): Promise<void> {
       );
     }
   } catch (error) {
-    console.warn("[cleanup] 启动清理失败（不影响启动）：", error);
+    console.warn("[cleanup] 清理失败（不影响服务）：", error);
   }
 }

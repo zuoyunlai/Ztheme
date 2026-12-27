@@ -35,7 +35,6 @@ const LEGACY_BARE_ERRORS = new Map([
   ["app/api/payments/alipay/create/route.ts", 5],
   ["app/api/subscription/route.ts", 2],
   ["app/api/theme-access/route.ts", 4],
-  ["app/api/theme-access/tokens/route.ts", 4],
   ["app/api/v1/themes/route.ts", 6],
   ["app/api/v1/themes/[themeId]/route.ts", 2],
   // v1 写入面的裸 error 契约已收敛到这一处（POST / PATCH 共用）。

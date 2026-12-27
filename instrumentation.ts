@@ -28,7 +28,17 @@ export async function register() {
 
   // 构建阶段不跑体检：build 环境的变量与运行时不同，日志会误导
   if (process.env.NEXT_PHASE !== "phase-production-build") {
-    reportEnv();
+    const envResult = reportEnv();
+    // 生产必需项缺失（数据库、签名密钥、支付宝缺对外地址等）直接退出：
+    // 带着缺失配置继续跑，表现是「每个请求 500」或权益永远到不了账，
+    // 编排器却因为进程还活着而不重启，问题更难发现。
+    if (process.env.NODE_ENV === "production" && envResult.errors.length > 0) {
+      exitWithFatal(
+        "生产环境配置不完整：" +
+          envResult.errors.map((issue) => `${issue.key}（${issue.message}）`).join("；")
+      );
+      return;
+    }
   }
 
   // 构建阶段不连库。
@@ -83,8 +93,9 @@ export async function register() {
   // 动态 import：instrumentation 会被编进 Edge 变体，静态引入清理逻辑会把它
   // 拖进 Edge 依赖图。清理失败不影响启动——过期数据只是体积问题，不是功能问题。
   try {
-    const { runStartupCleanup } = await import("./lib/cleanup-expired");
+    const { runStartupCleanup, schedulePeriodicCleanup } = await import("./lib/cleanup-expired");
     await runStartupCleanup();
+    schedulePeriodicCleanup();
   } catch (error) {
     console.warn("[cleanup] 启动清理未执行（不影响启动）：", error);
   }

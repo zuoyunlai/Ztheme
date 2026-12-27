@@ -211,23 +211,23 @@ test("theme-access handler：跨站/登录校验、短时与长期令牌、配�
   assert.equal(items.length, 2);
   assert.ok(items.every((item) => typeof item.id === "string"));
 
-  // 8) 撤销：未登录 401，缺 id 400，他人的 404，自己的成功且幂等
+  // 8) 撤销：必须同源（缺 Origin / 外站 403），未登录 401，缺 id 400，他人的 404，自己的成功且幂等
+  const deleteRequest = (id?: string, origin: string | null = ORIGIN) =>
+    new NextRequest(ORIGIN + "/api/theme-access/tokens" + (id ? "?id=" + id : ""), {
+      method: "DELETE",
+      headers: origin ? { origin } : {},
+    });
+
   as(null);
-  assert.equal(
-    (await tokens.DELETE(new NextRequest(ORIGIN + "/api/theme-access/tokens?id=x", { method: "DELETE" }))).status,
-    401
-  );
+  assert.equal((await tokens.DELETE(deleteRequest("x"))).status, 401);
 
   as(main.cookie);
-  assert.equal(
-    (await tokens.DELETE(new NextRequest(ORIGIN + "/api/theme-access/tokens", { method: "DELETE" }))).status,
-    400
-  );
+  assert.equal((await tokens.DELETE(deleteRequest("x", null))).status, 403);
+  assert.equal((await tokens.DELETE(deleteRequest("x", "https://evil.example"))).status, 403);
+  assert.equal((await tokens.DELETE(deleteRequest())).status, 400);
 
   const otherId = "capped-1";
-  const otherRes = await tokens.DELETE(
-    new NextRequest(ORIGIN + "/api/theme-access/tokens?id=" + otherId, { method: "DELETE" })
-  );
+  const otherRes = await tokens.DELETE(deleteRequest(otherId));
   assert.equal(otherRes.status, 404);
   const [otherRow] = await database
     .select()
@@ -237,9 +237,7 @@ test("theme-access handler：跨站/登录校验、短时与长期令牌、配�
   assert.equal(otherRow.revokedAt, null, "不能撤销他人的令牌");
 
   const ownId = items[0]!.id;
-  const ownRes = await tokens.DELETE(
-    new NextRequest(ORIGIN + "/api/theme-access/tokens?id=" + ownId, { method: "DELETE" })
-  );
+  const ownRes = await tokens.DELETE(deleteRequest(ownId));
   assert.equal(ownRes.status, 200);
   assert.deepEqual(await ownRes.json(), { ok: true });
   const [ownRow] = await database
@@ -248,8 +246,6 @@ test("theme-access handler：跨站/登录校验、短时与长期令牌、配�
     .where(eq(themeAccessToken.id, ownId));
   assert.ok(ownRow?.revokedAt, "撤销必须落库");
 
-  const againRes = await tokens.DELETE(
-    new NextRequest(ORIGIN + "/api/theme-access/tokens?id=" + ownId, { method: "DELETE" })
-  );
+  const againRes = await tokens.DELETE(deleteRequest(ownId));
   assert.equal(againRes.status, 404, "重复撤销按不存在处理");
 });

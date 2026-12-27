@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { NO_STORE_HEADERS } from "@/lib/http-cache";
 import { rateLimit } from "@/lib/rate-limit";
 import { getCurrentSession } from "@/lib/shared";
-import { absoluteUrl, resolveTrustedOrigins } from "@/lib/site";
+import { absoluteUrl, isSameOriginRequest } from "@/lib/site";
 import {
   DEFAULT_DB_TOKEN_SCOPE,
   DEFAULT_TTL_SECONDS,
@@ -20,13 +20,6 @@ import { createDbToken, listDbTokens, MAX_DB_TOKENS_PER_USER } from "@/lib/theme
  * 用 GET 时第三方页面一次顶层导航就能触发（SameSite=Lax 会带上会话），
  * 反复触发可塞满长期令牌配额，也把「生成凭据」暴露成可被链接触发的动作。
  */
-function isSameOriginRequest(request: Request): boolean {
-  const origin = request.headers.get("origin");
-  if (!origin) return false;
-  const allowed = new Set<string>([new URL(request.url).origin, ...resolveTrustedOrigins()]);
-  return allowed.has(origin);
-}
-
 export async function POST(request: Request) {
   if (!isSameOriginRequest(request)) {
     return NextResponse.json({ error: "跨站请求不允许" }, { status: 403 });

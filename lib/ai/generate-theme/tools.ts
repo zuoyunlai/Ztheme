@@ -1,29 +1,10 @@
 import { themeStylesOutputSchema } from "@/lib/ai/generate-theme";
-import { defaultThemeState } from "@/config/theme";
+import { sanitizeModelStyles, sanitizeStreamingStyles } from "@/lib/ai/generated-styles";
 import { repairThemeContrast } from "@/utils/ai/contrast-repair";
-import { sanitizeThemeStyles } from "@/utils/theme-sanitize";
-import { sanitizeThemeValues } from "@/utils/theme-value-guard";
-import type { ThemeStyles, ThemeStylesWithoutSpacing } from "@/types/theme";
 import { baseProviderOptions, myProvider, needsJsonHint } from "@/lib/ai/providers";
 import { AdditionalAIContext } from "@/types/ai";
 import { parsePartialJson, streamObject, streamText, tool } from "ai";
 import z from "zod";
-
-/**
- * 模型输出只保证「是字符串」，不保证是安全颜色/CSS 值。
- * 求解器会原样搬运它不认识的键，所以必须在求值前归一：非法色回退默认集，
- * 声明逃逸（url()/expression 之类）在这里被清掉，之后 stream 与落盘拿到的
- * 是同一份安全结果。
- */
-function sanitizeModelStyles(styles: ThemeStylesWithoutSpacing): ThemeStylesWithoutSpacing {
-  const candidate = {
-    light: { ...defaultThemeState.styles.light, ...styles.light },
-    dark: { ...defaultThemeState.styles.dark, ...styles.dark },
-  } as ThemeStyles;
-  const normalized = sanitizeThemeStyles(candidate, defaultThemeState.styles).styles;
-  const guarded = sanitizeThemeValues(normalized, defaultThemeState.styles).styles;
-  return { light: guarded.light, dark: guarded.dark };
-}
 
 /** 从模型输出里抠出 JSON 主体：去掉 ```json 围栏与前后多余文字 */
 function extractJsonCandidate(text: string): string {
@@ -75,13 +56,14 @@ export const THEME_GENERATION_TOOLS = {
         for await (const delta of result.textStream) {
           acc += delta;
           const { value } = await parsePartialJson(extractJsonCandidate(acc));
-          if (value) {
+          const streamingStyles = sanitizeStreamingStyles(value);
+          if (streamingStyles) {
             writer.write({
               id: toolCallId,
               type: "data-generated-theme-styles",
               data: {
                 status: "streaming",
-                themeStyles: value as unknown as z.infer<typeof themeStylesOutputSchema>,
+                themeStyles: streamingStyles as unknown as z.infer<typeof themeStylesOutputSchema>,
               },
               transient: true,
             });
@@ -130,10 +112,15 @@ export const THEME_GENERATION_TOOLS = {
       });
 
       for await (const chunk of partialObjectStream) {
+        const streamingStyles = sanitizeStreamingStyles(chunk);
+        if (!streamingStyles) continue;
         writer.write({
           id: toolCallId,
           type: "data-generated-theme-styles",
-          data: { status: "streaming", themeStyles: chunk },
+          data: {
+            status: "streaming",
+            themeStyles: streamingStyles as unknown as z.infer<typeof themeStylesOutputSchema>,
+          },
           transient: true,
         });
       }

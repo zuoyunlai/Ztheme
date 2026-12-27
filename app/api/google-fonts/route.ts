@@ -16,8 +16,11 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const query = searchParams.get("q")?.toLowerCase() || "";
     const category = searchParams.get("category")?.toLowerCase();
-    const limit = Math.min(Number(searchParams.get("limit")) || 50, 100);
-    const offset = Number(searchParams.get("offset")) || 0;
+    // 分页参数只接受正整数：负数/小数/NaN 回落到默认值，避免 slice 按「倒数」切片
+    const rawLimit = Math.floor(Number(searchParams.get("limit")));
+    const rawOffset = Math.floor(Number(searchParams.get("offset")));
+    const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 100) : 50;
+    const offset = Number.isFinite(rawOffset) && rawOffset > 0 ? rawOffset : 0;
 
     let googleFonts = FALLBACK_FONTS;
 
@@ -25,7 +28,6 @@ export async function GET(request: NextRequest) {
       googleFonts = await cachedFetchGoogleFonts(process.env.GOOGLE_FONTS_API_KEY);
     } catch (error) {
       console.error("Error fetching Google Fonts:", error);
-      console.log("Using fallback fonts");
     }
 
     // Filter fonts based on search query and category

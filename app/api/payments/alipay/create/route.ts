@@ -2,11 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { buildPagePayUrl, isAlipayConfigured } from "@/lib/alipay";
 import { PRO_PACK_DAYS, PRO_PACK_PRICE_CENTS } from "@/lib/constants";
+import { isUnauthorized } from "@/lib/error-identity";
 import { createProOrder } from "@/lib/payment-service";
 import { rateLimit } from "@/lib/rate-limit";
 import { getCurrentUserId, logError } from "@/lib/shared";
 import { SITE_URL, isLocalSiteUrl } from "@/lib/site";
-import { UnauthorizedError } from "@/types/errors";
 
 /**
  * POST /api/payments/alipay/create
@@ -51,7 +51,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ url, outTradeNo: order.id });
   } catch (error) {
-    if (error instanceof UnauthorizedError) {
+    if (isUnauthorized(error)) {
       return NextResponse.json({ error: "unauthorized" }, { status: 401 });
     }
     logError(error as Error, { action: "alipay-create-order" });

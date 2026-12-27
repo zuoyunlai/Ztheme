@@ -89,12 +89,15 @@ const inviteHook = inviteRequired
 // 只有声明了可信代理网段，才允许从请求头取客户端 IP。
 // better-auth 在未配置 trustedProxies 时会把单值 x-real-ip 当成真实地址，
 // 攻击者每次伪造一个新值就能绕开登录/注册限流（每桶 3 次 → 不限次数）。
-// 没有可信代理时宁可关掉 IP 追踪：限流键退化为共享桶（最多误伤，不能绕过）。
+// 没有可信代理时关掉 IP 追踪：当前 better-auth 在 disableIpTracking 且取不到
+// IP 时会**整体跳过内置限流**（不是退化为共享桶），因此敏感认证端点的限流由
+// app/api/auth/[...all]/route.ts 经 lib/auth-rate-limit.ts 按邮箱/会话标识兜底。
 const trustProxyHeaders = trustedProxies.length > 0;
 if (process.env.NODE_ENV === "production" && !trustProxyHeaders) {
   console.warn(
-    "[auth] 未配置 TRUSTED_PROXY_CIDRS：已禁用 IP 追踪以防伪造 X-Real-IP 绕过登录限流；" +
-      "生产环境请在可信反代后设置该变量（逗号分隔的 CIDR）。"
+    "[auth] 未配置 TRUSTED_PROXY_CIDRS：已禁用 better-auth 内置 IP 限流以防伪造 X-Real-IP 绕过；" +
+      "认证端点由应用级限流按邮箱/会话标识兜底（lib/auth-rate-limit.ts）。" +
+      "生产环境请在可信反代后设置该变量（逗号分隔的 CIDR）以启用 IP 维度。"
   );
 }
 

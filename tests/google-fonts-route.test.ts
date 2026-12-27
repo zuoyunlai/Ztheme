@@ -51,6 +51,19 @@ test("字体代理：回退、分页上限与中文不过滤", async () => {
   assert.equal(beyond.hasMore, false);
   assert.equal(beyond.total, all.total);
 
+  // 3.1 非法分页参数（负数 / 非数字 / 小数）回落默认值或向下取整，不按倒数切片
+  const negative = await fetchFonts("?limit=-5&offset=-3");
+  assert.equal(negative.limit, 50);
+  assert.equal(negative.offset, 0);
+  assert.equal(negative.fonts.length, Math.min(50, all.total));
+  const nonNumeric = await fetchFonts("?limit=abc&offset=xyz");
+  assert.equal(nonNumeric.limit, 50);
+  assert.equal(nonNumeric.offset, 0);
+  const fractional = await fetchFonts("?limit=2.9&offset=1.9");
+  assert.equal(fractional.limit, 2);
+  assert.equal(fractional.offset, 1);
+  assert.equal(fractional.fonts.length, 2);
+
   // 4. 搜索词同时匹配 family 与 label
   const inter = await fetchFonts("?q=inter");
   assert.ok(inter.total > 0);

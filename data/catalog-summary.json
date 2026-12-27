@@ -30,7 +30,7 @@
     "data/preset-lifecycle.json": "9731b87f9442cbc09b4b3b68fb5add47e2df5378e192b1d8864855177cf9e5eb",
     "lib/ai/prompts.ts": "7b2777c09908f8be913c1a647fbcc87eac52966a1a1b1ca8b3b4d95e08b3b894",
     "lib/ai/shortlist.ts": "d713d5c5268953c901de508c54092b4f2a3741547491ea6f68214ba959a29ff4",
-    "lib/ai/generate-theme/tools.ts": "7cf4d5085a2580e56a9879ed28f9cbfc1442edf738881e8e93aa17d85ef91dd6",
+    "lib/ai/generate-theme/tools.ts": "1f59bdb549e93368f6620668b08204b46f6eae58958ba1974d4f45f8e63034d0",
     "data/ai-eval-cases.json": "7bc948b799e129dd9b51208c96acf4d3e3ea590e407a6c7f09954318b82c87fc"
   },
   "promotionPolicy": {

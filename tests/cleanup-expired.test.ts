@@ -210,3 +210,45 @@ test("过期数据清理只删已失效的行，有效的留下", async () => {
   assert.equal(second.aiUsage, 0);
   assert.equal(second.revokedTokens, 0);
 });
+
+test("清理间隔解析与进程内定时器注册/停止", async () => {
+  const {
+    DEFAULT_CLEANUP_INTERVAL_MS,
+    resolveCleanupIntervalMs,
+    schedulePeriodicCleanup,
+  } = await import("../lib/cleanup-expired");
+
+  assert.equal(resolveCleanupIntervalMs({}), DEFAULT_CLEANUP_INTERVAL_MS);
+  assert.equal(
+    resolveCleanupIntervalMs({ ZTHEME_CLEANUP_INTERVAL_MINUTES: "15" }),
+    15 * 60_000
+  );
+  // 非法值 / 0 / 负数回落到默认值，不会变成忙循环
+  assert.equal(
+    resolveCleanupIntervalMs({ ZTHEME_CLEANUP_INTERVAL_MINUTES: "0" }),
+    DEFAULT_CLEANUP_INTERVAL_MS
+  );
+  assert.equal(
+    resolveCleanupIntervalMs({ ZTHEME_CLEANUP_INTERVAL_MINUTES: "-3" }),
+    DEFAULT_CLEANUP_INTERVAL_MS
+  );
+  assert.equal(
+    resolveCleanupIntervalMs({ ZTHEME_CLEANUP_INTERVAL_MINUTES: "abc" }),
+    DEFAULT_CLEANUP_INTERVAL_MS
+  );
+
+  const globalRef = globalThis as typeof globalThis & {
+    __zthemeCleanupTimer?: ReturnType<typeof setInterval>;
+  };
+  const stop = schedulePeriodicCleanup(60_000);
+  const timer = globalRef.__zthemeCleanupTimer;
+  assert.ok(timer, "应注册定时器");
+  // 重复注册不叠加
+  const stopAgain = schedulePeriodicCleanup(60_000);
+  assert.equal(globalRef.__zthemeCleanupTimer, timer);
+  stopAgain();
+  assert.equal(globalRef.__zthemeCleanupTimer, timer, "重复注册的 stop 不应停掉已注册的定时器");
+  stop();
+  assert.equal(globalRef.__zthemeCleanupTimer, undefined);
+  stop(); // 可重复调用
+});

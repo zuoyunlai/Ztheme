@@ -148,3 +148,61 @@ test("连续错误 secret 触发失败限流 429", async () => {
   assert.equal(statuses[0], 401);
   assert.ok(statuses.includes(429), `期望出现 429，实际序列: ${statuses.join(",")}`);
 });
+
+test("限流后端（KV）故障且 failClosed 时返回 503 而不是裸 500", async () => {
+  const savedUrl = process.env.KV_REST_API_URL;
+  const savedToken = process.env.KV_REST_API_TOKEN;
+  // 非法 URL 让 Upstash 客户端构造立即失败，走 rateLimit 的 failClosed 分支
+  process.env.KV_REST_API_URL = "not-a-url";
+  process.env.KV_REST_API_TOKEN = "x";
+
+  try {
+    const { oauthRateLimit, oauthAuthFailureLimit } = await import("../lib/oauth");
+
+    const limited = await oauthRateLimit(
+      new Request("http://localhost/api/oauth/token"),
+      "kv-down-bucket",
+      10,
+      { clientId: "kv-down-client" }
+    );
+    assert.equal(limited?.status, 503);
+    assert.equal(limited?.headers.get("retry-after"), "5");
+    const body = (await limited!.json()) as { error?: string };
+    assert.equal(body.error, "temporarily_unavailable");
+
+    const failureLimited = await oauthAuthFailureLimit("kv-down-client", "198.51.100.1");
+    assert.equal(failureLimited?.status, 503);
+    assert.equal(failureLimited?.headers.get("retry-after"), "5");
+  } finally {
+    if (savedUrl === undefined) delete process.env.KV_REST_API_URL;
+    else process.env.KV_REST_API_URL = savedUrl;
+    if (savedToken === undefined) delete process.env.KV_REST_API_TOKEN;
+    else process.env.KV_REST_API_TOKEN = savedToken;
+  }
+});
+
+test("app-info 端点按可信 IP 限流", async () => {
+  const previousHops = process.env.TRUSTED_PROXY_HOPS;
+  process.env.TRUSTED_PROXY_HOPS = "1";
+
+  try {
+    const { GET } = await import("../app/api/oauth/app-info/route");
+    const ip = "198.51.100.120";
+    let lastStatus = 0;
+    let lastRetryAfter: string | null = null;
+    for (let i = 0; i < 121; i += 1) {
+      const response = await GET(
+        new NextRequest("http://localhost/api/oauth/app-info?client_id=unknown", {
+          headers: { "x-forwarded-for": ip },
+        })
+      );
+      lastStatus = response.status;
+      lastRetryAfter = response.headers.get("retry-after");
+    }
+    assert.equal(lastStatus, 429);
+    assert.ok(Number(lastRetryAfter) > 0);
+  } finally {
+    if (previousHops === undefined) delete process.env.TRUSTED_PROXY_HOPS;
+    else process.env.TRUSTED_PROXY_HOPS = previousHops;
+  }
+});

@@ -9,6 +9,7 @@ import { eq, and, isNull, or } from "drizzle-orm";
 import { randomBytes, createHash, timingSafeEqual } from "crypto";
 import { NextRequest } from "next/server";
 import { parseBearer } from "@/lib/bearer";
+import { isRateLimitUnavailable } from "@/lib/error-identity";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { RequestBodyTooLargeError, readTextWithLimit } from "@/lib/read-json-with-limit";
 import { hashToken } from "@/lib/token-hash";
@@ -454,6 +455,19 @@ export const OAUTH_NO_STORE_HEADERS = {
   Pragma: "no-cache",
 } as const;
 
+/**
+ * 限流后端（Upstash KV）故障且 failClosed 时的统一响应。
+ *
+ * 不能把 RateLimitUnavailableError 直接抛给路由层：OAuth 路由没有走
+ * lib/error-response 的 handleError，未被接住会变成裸 500。这里按 RFC 6749
+ * 的 temporarily_unavailable 返回 503 + Retry-After，与无维度时的失败关闭同口径。
+ */
+function oauthRateLimitUnavailable() {
+  const response = oauthError("temporarily_unavailable", "限流服务暂不可用，请稍后重试", 503);
+  response.headers.set("Retry-After", "5");
+  return response;
+}
+
 export function oauthError(error: string, description: string, status: number = 400) {
   // RFC 6749 §5.1：令牌响应不得被缓存
   return Response.json(
@@ -502,11 +516,17 @@ export async function oauthRateLimit(
   }
 
   for (const dimension of dimensions) {
-    const result = await rateLimit(
-      dimension.key,
-      { limit: dimension.limit, windowSeconds: 60 },
-      { failClosed: true }
-    );
+    let result: Awaited<ReturnType<typeof rateLimit>>;
+    try {
+      result = await rateLimit(
+        dimension.key,
+        { limit: dimension.limit, windowSeconds: 60 },
+        { failClosed: true }
+      );
+    } catch (error) {
+      if (isRateLimitUnavailable(error)) return oauthRateLimitUnavailable();
+      throw error;
+    }
     if (!result.success) {
       return Response.json(
         { error: "rate_limited", error_description: "Too many requests" },
@@ -545,7 +565,13 @@ export async function oauthAuthFailureLimit(
   if (ip) keys.push(`oauth-auth-fail:ip:${ip}`);
 
   for (const key of keys) {
-    const result = await rateLimit(key, { limit: max, windowSeconds }, { failClosed: true });
+    let result: Awaited<ReturnType<typeof rateLimit>>;
+    try {
+      result = await rateLimit(key, { limit: max, windowSeconds }, { failClosed: true });
+    } catch (error) {
+      if (isRateLimitUnavailable(error)) return oauthRateLimitUnavailable();
+      throw error;
+    }
     if (!result.success) {
       return Response.json(
         {
