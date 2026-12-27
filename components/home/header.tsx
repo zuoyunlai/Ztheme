@@ -44,6 +44,9 @@ const navbarItems = [
   },
 ] as const;
 
+/** 中等屏（md）下桌面导航只保留前五项；「常见问题」在 lg 宽度才出现，避免与右侧按钮相碰。移动端菜单仍展示全部。 */
+const DESKTOP_NAV_HIDE_UNTIL_LG = new Set(["常见问题"]);
+
 export function Header({ isScrolled, mobileMenuOpen, setMobileMenuOpen }: HeaderProps) {
   const { stargazersCount } = useGithubStars();
 
@@ -84,7 +87,10 @@ export function Header({ isScrolled, mobileMenuOpen, setMobileMenuOpen }: Header
               transition={{ duration: 0.3, delay: 0.1 + i * 0.05 }}
               href={item.href}
               onClick={item.href.startsWith("#") ? handleScrollToSection : undefined}
-              className="text-muted-foreground hover:text-foreground group relative text-xs font-medium transition-colors lg:text-sm"
+              className={cn(
+                "text-muted-foreground hover:text-foreground group relative text-xs font-medium transition-colors lg:text-sm",
+                DESKTOP_NAV_HIDE_UNTIL_LG.has(item.label) && "hidden lg:inline-block"
+              )}
             >
               {item.label}
               <span className="bg-primary absolute -bottom-1 left-0 h-0.5 w-0 transition-all duration-300 group-hover:w-full"></span>

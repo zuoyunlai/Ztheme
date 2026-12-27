@@ -32,7 +32,7 @@ const features = [
   {
     title: "校验与审计",
     description:
-      "对比度、规则与 CJK 三项一起判定；公开主题还能生成审计报告与可嵌入徽章。",
+      "对比度、规则与 CJK 三项一起判定，渲染验收再看真实页面的三态结果；公开主题有审计报告与徽章。",
     icon: <Contrast className="size-6" />,
   },
   {

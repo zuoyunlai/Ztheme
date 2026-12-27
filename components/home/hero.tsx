@@ -25,7 +25,7 @@ export function Hero() {
         <div className="flex flex-col items-center text-center">
 
           {/* Headline：首屏 LCP 元素不做透明度入场，SSR 即可见 */}
-          <h1 className="max-w-4xl bg-gradient-to-br from-foreground via-foreground/90 to-foreground/70 bg-clip-text text-5xl font-bold tracking-normal text-transparent sm:text-6xl md:text-7xl lg:text-8xl">
+          <h1 className="max-w-4xl bg-gradient-to-br from-foreground via-foreground/90 to-foreground/70 bg-clip-text text-5xl leading-[1.16] font-bold tracking-normal text-transparent sm:text-6xl sm:leading-[1.08] md:text-7xl lg:text-8xl lg:leading-none">
             定制你的{" "}
             <span className="relative inline-block">
               <span className="absolute -inset-1 rounded-lg bg-primary/10 blur-xl opacity-50"></span>
@@ -40,10 +40,9 @@ export function Hero() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.2 }}
-            className="mt-6 max-w-2xl text-lg text-muted-foreground md:text-xl leading-relaxed"
+            className="mt-6 max-w-2xl text-lg text-muted-foreground md:text-xl leading-relaxed text-balance"
           >
-            可视化定制配色、排版与细节，为任何 Tailwind 项目生成可直接落地的主题，
-            并给出可验证的对比度与 CJK 结果——设计时生成，提交前验收，升级时不跑偏。无需注册，上手即用。
+            为任何 Tailwind 项目生成可落地、可验证的主题——设计时生成，提交前验收，升级时不跑偏。无需注册，上手即用。
           </motion.p>
 
           {/* Buttons */}
