@@ -1,7 +1,10 @@
 import * as Sentry from "@sentry/nextjs";
 
 import { reportEnv } from "@/lib/env";
+import { createLogger } from "@/lib/logger";
 import { SITE_URL, siteUrlError } from "@/lib/site";
+
+const logger = createLogger("instrumentation");
 
 export const onRequestError = Sentry.captureRequestError;
 
@@ -97,7 +100,9 @@ export async function register() {
     await runStartupCleanup();
     schedulePeriodicCleanup();
   } catch (error) {
-    console.warn("[cleanup] 启动清理未执行（不影响启动）：", error);
+    logger.warn("启动清理未执行（不影响启动）", {
+      error: error instanceof Error ? error.message : String(error),
+    });
   }
 }
 
