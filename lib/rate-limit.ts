@@ -1,7 +1,10 @@
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 
+import { createLogger } from "@/lib/logger";
 import { RateLimitUnavailableError } from "@/types/errors";
+
+const logger = createLogger("rate-limit");
 
 export type RateLimitConfig = {
   limit: number;
@@ -176,9 +179,7 @@ export async function rateLimit(
   if (!hasUpstashConfig()) {
     if (!warnedAboutFallback) {
       warnedAboutFallback = true;
-      console.warn(
-        "[rate-limit] 未配置 KV_REST_API_URL/KV_REST_API_TOKEN，使用进程内固定窗口（多实例不共享）"
-      );
+      logger.warn("未配置 KV_REST_API_URL/KV_REST_API_TOKEN，使用进程内固定窗口（多实例不共享）");
     }
     return memoryLimiterFor(config).consume(key);
   }
@@ -194,7 +195,7 @@ export async function rateLimit(
   } catch (error) {
     if (!warnedAboutFallback) {
       warnedAboutFallback = true;
-      console.warn("[rate-limit] KV 不可用，降级为进程内固定窗口：", error);
+      logger.warn("KV 不可用，降级为进程内固定窗口", { error: error instanceof Error ? error.message : String(error) });
     }
     // R-05：高成本端点（AI 生成 / OAuth 兑换）在 KV 故障时**拒绝**而不是放行。
     // 降级放行等于「KV 一挂，限流全失效」——正好在故障窗口里放开滥用。

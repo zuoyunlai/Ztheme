@@ -42,3 +42,42 @@ test("开发环境不因缺少生产密钥而报 error", () => {
 
   assert.equal(result.errors.length, 0);
 });
+
+test("生产环境缺少对外地址时报 error", () => {
+  const result = inspectEnv({
+    NODE_ENV: "production",
+    DATABASE_URL: "postgres://user:pass@db:5432/ztheme",
+    BETTER_AUTH_SECRET: "a".repeat(40),
+  });
+
+  assert.ok(result.errors.some((issue) => issue.key === "NEXT_PUBLIC_SITE_URL"));
+});
+
+test("声明了反代层数却没有可信代理网段时报 error", () => {
+  const base = {
+    NODE_ENV: "production",
+    DATABASE_URL: "postgres://user:pass@db:5432/ztheme",
+    BETTER_AUTH_SECRET: "a".repeat(40),
+    NEXT_PUBLIC_SITE_URL: "https://ztheme.example.com",
+  };
+
+  const missing = inspectEnv({ ...base, TRUSTED_PROXY_HOPS: "1" });
+  assert.ok(missing.errors.some((issue) => issue.key === "TRUSTED_PROXY_CIDRS"));
+
+  const configured = inspectEnv({
+    ...base,
+    TRUSTED_PROXY_HOPS: "1",
+    TRUSTED_PROXY_CIDRS: "127.0.0.1/32",
+  });
+  assert.equal(
+    configured.errors.some((issue) => issue.key === "TRUSTED_PROXY_CIDRS"),
+    false
+  );
+
+  // 直连部署（hops=0）不要求 CIDRS
+  const direct = inspectEnv({ ...base, TRUSTED_PROXY_HOPS: "0" });
+  assert.equal(
+    direct.errors.some((issue) => issue.key === "TRUSTED_PROXY_CIDRS"),
+    false
+  );
+});

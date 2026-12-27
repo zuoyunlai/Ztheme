@@ -1,4 +1,8 @@
 import { NextResponse } from "next/server";
+
+import { createLogger } from "@/lib/logger";
+
+const logger = createLogger("v0");
 import { generateV0RegistryPayload } from "@/utils/registry/v0";
 import { isThemeNotFound } from "@/lib/error-identity";
 import { resolveRouteTheme } from "@/lib/route-theme";
@@ -24,7 +28,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       },
     });
   } catch (error) {
-    console.error("Error generating v0 registry payload:", error);
+    logger.error("生成 v0 registry payload 失败", { error: error instanceof Error ? error.message : String(error) });
 
     const isNotFound =
       isThemeNotFound(error) ||

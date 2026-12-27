@@ -9,7 +9,10 @@ import { getPasswordSignupPolicy } from "@/lib/auth-signup";
 import { captchaConfigFromEnv } from "@/lib/captcha";
 import { isEmailConfigured, sendEmail } from "@/lib/email";
 import { isInviteCodeValid, isInviteRequired } from "@/lib/invite";
+import { createLogger } from "@/lib/logger";
 import { resolveAuthBaseUrl, resolveTrustedOrigins } from "@/lib/site";
+
+const logger = createLogger("auth");
 
 // better-auth 需要知道自己的对外地址，否则会退回 http://localhost:3000 去校验
 // 请求的 Origin，浏览器端口一变就报 "Invalid origin"。解析统一在 lib/site。
@@ -43,14 +46,14 @@ if (
   process.env.AUTH_ALLOW_PASSWORD_SIGNUP === "1" &&
   !emailConfigured
 ) {
-  console.warn(
-    "[auth] AUTH_ALLOW_PASSWORD_SIGNUP=1 但未配置 AUTH_EMAIL_WEBHOOK_URL：已关闭邮箱密码注册（已有账号仍可登录）"
+  logger.warn(
+    "AUTH_ALLOW_PASSWORD_SIGNUP=1 但未配置 AUTH_EMAIL_WEBHOOK_URL：已关闭邮箱密码注册（已有账号仍可登录）"
   );
 }
 
 const captchaConfig = captchaConfigFromEnv();
 if (process.env.AUTH_CAPTCHA_PROVIDER && !captchaConfig) {
-  console.warn("[auth] AUTH_CAPTCHA_PROVIDER 已设置但缺少 secret，CAPTCHA 未启用");
+  logger.warn("AUTH_CAPTCHA_PROVIDER 已设置但缺少 secret，CAPTCHA 未启用");
 }
 const captchaPlugin = captchaConfig
   ? captchaConfig.provider === "turnstile"
@@ -94,8 +97,8 @@ const inviteHook = inviteRequired
 // app/api/auth/[...all]/route.ts 经 lib/auth-rate-limit.ts 按邮箱/会话标识兜底。
 const trustProxyHeaders = trustedProxies.length > 0;
 if (process.env.NODE_ENV === "production" && !trustProxyHeaders) {
-  console.warn(
-    "[auth] 未配置 TRUSTED_PROXY_CIDRS：已禁用 better-auth 内置 IP 限流以防伪造 X-Real-IP 绕过；" +
+  logger.warn(
+    "未配置 TRUSTED_PROXY_CIDRS：已禁用 better-auth 内置 IP 限流以防伪造 X-Real-IP 绕过；" +
       "认证端点由应用级限流按邮箱/会话标识兜底（lib/auth-rate-limit.ts）。" +
       "生产环境请在可信反代后设置该变量（逗号分隔的 CIDR）以启用 IP 维度。"
   );

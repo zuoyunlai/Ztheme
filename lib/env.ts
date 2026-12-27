@@ -1,4 +1,7 @@
+import { createLogger } from "@/lib/logger";
 import { resolveSigningSecret } from "@/lib/signing-secret";
+
+const logger = createLogger("env");
 
 type EnvLike = Record<string, string | undefined>;
 
@@ -58,11 +61,22 @@ export function inspectEnv(env: EnvLike): EnvInspection {
         env.ALIPAY_APP_ID && env.ALIPAY_PRIVATE_KEY && env.ALIPAY_PUBLIC_KEY
       );
       add(
-        alipayReady ? "error" : "warn",
+        "error",
         "NEXT_PUBLIC_SITE_URL",
         alipayReady
           ? "支付宝已配置但缺少对外地址：异步通知会被写成 localhost，用户付款后权益不会到账"
-          : "未配置对外地址，sitemap/OG/OAuth 的绝对链接会回落到 localhost"
+          : "未配置对外地址：sitemap/OG/OAuth 的绝对链接会回落到 localhost"
+      );
+    }
+
+    // 声明了反代层数却没有可信代理网段：自研限流会采信代理头，但 better-auth
+    // 侧缺少 trustedProxies 会跳过内置限流（见 lib/auth.ts），两者必须配套。
+    const hops = Number(env.TRUSTED_PROXY_HOPS ?? "0");
+    if (Number.isFinite(hops) && hops > 0 && !env.TRUSTED_PROXY_CIDRS?.trim()) {
+      add(
+        "error",
+        "TRUSTED_PROXY_CIDRS",
+        "已设置 TRUSTED_PROXY_HOPS 但缺少 TRUSTED_PROXY_CIDRS：better-auth 内置限流不会启用 IP 维度，请填写可信反代网段（逗号分隔 CIDR）"
       );
     }
   }
@@ -71,7 +85,7 @@ export function inspectEnv(env: EnvLike): EnvInspection {
     add(
       "warn",
       "KV_REST_API_URL",
-      "未配置 Upstash KV：限流退化为进程内固定窗口（多实例不共享）"
+      "未配置 Upstash KV：限流退化为进程内固定窗口（单实例可用，多实例不共享；多实例生产必须配置）"
     );
   }
 
@@ -104,10 +118,10 @@ export function reportEnv(env: EnvLike = process.env): EnvInspection {
   const result = inspectEnv(env);
 
   for (const issue of result.warnings) {
-    console.warn(`[env] ${issue.key}：${issue.message}`);
+    logger.warn(`${issue.key}：${issue.message}`);
   }
   for (const issue of result.errors) {
-    console.error(`[env] ${issue.key}：${issue.message}`);
+    logger.error(`${issue.key}：${issue.message}`);
   }
 
   return result;

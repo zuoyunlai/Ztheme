@@ -1,8 +1,11 @@
 import { SITE_URL } from "@/lib/site";
+import { createLogger } from "@/lib/logger";
 import { sitemapPair, staticSitemapRoutes } from "@/lib/sitemap-routes";
 import { listPublishedThemeSummaries } from "@/lib/theme-service";
 import { defaultPresets } from "@/utils/theme-presets";
 import type { MetadataRoute } from "next";
+
+const logger = createLogger("sitemap");
 
 // 公开主题随发布/取消发布变化，不能在构建期固化；构建也不应依赖业务数据库。
 export const dynamic = "force-dynamic";
@@ -33,7 +36,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ];
   } catch (error) {
     // 数据库短暂不可用不能连静态页面入口也一起拿掉。
-    console.error("[sitemap] 公开主题查询失败，退回静态路由：", error);
+    logger.error("公开主题查询失败，退回静态路由", { error: error instanceof Error ? error.message : String(error) });
     return staticRoutes;
   }
 }

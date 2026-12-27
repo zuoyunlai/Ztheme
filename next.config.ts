@@ -14,6 +14,28 @@ const devAllowedOrigins = (process.env.NEXT_DEV_ALLOWED_ORIGINS ??
   .map((origin) => origin.trim())
   .filter(Boolean);
 
+/**
+ * 报告模式 CSP（Report-Only）：先观察违规来源，再决定是否切强制。
+ *
+ * 现有强制 CSP 只含 frame-ancestors/object-src/base-uri/form-action；script-src
+ * 若直接上线会与 Next 内联引导脚本、PostHog、Sentry 冲突。这里用 'unsafe-inline'
+ * 作为基线先收集外链脚本/连接/字体来源的违规，不阻断线上功能。
+ */
+const REPORT_ONLY_CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://*.posthog.com",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data: https://fonts.gstatic.com https://fonts.googleapis.cn",
+  "connect-src 'self' https://*.posthog.com https://*.sentry.io",
+  "frame-src 'self' https:",
+  "worker-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
 const nextConfig: NextConfig = {
   allowedDevOrigins: process.env.NODE_ENV === "production" ? undefined : devAllowedOrigins,
   // next dev 默认会在仓库根生成 AGENTS.md；本仓已有自己的 agent 文档，关掉避免每次启动多一个未跟踪文件。
@@ -61,6 +83,10 @@ const nextConfig: NextConfig = {
             key: "Content-Security-Policy",
             value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'",
           },
+          // 报告模式 CSP 只在生产输出，避免开发期 HMR/websocket 噪声
+          ...(process.env.NODE_ENV === "production"
+            ? [{ key: "Content-Security-Policy-Report-Only", value: REPORT_ONLY_CSP }]
+            : []),
         ],
       },
     ];

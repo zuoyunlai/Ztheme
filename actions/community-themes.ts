@@ -91,21 +91,21 @@ async function fetchCommunityThemesCore(
   limit: number,
   filter: string,
   tags: string[],
-  userId: string | null,
+  scopeUserId: string | null,
   timeRange: string = "all"
 ): Promise<CommunityThemesResponse> {
   const fetchLimit = limit + 1;
   const conditions = [];
 
   if (filter === "mine") {
-    if (!userId) throw new UnauthorizedError();
-    conditions.push(eq(communityTheme.userId, userId));
+    if (!scopeUserId) throw new UnauthorizedError();
+    conditions.push(eq(communityTheme.userId, scopeUserId));
   }
 
   if (filter === "liked") {
-    if (!userId) throw new UnauthorizedError();
+    if (!scopeUserId) throw new UnauthorizedError();
     conditions.push(
-      sql`exists(select 1 from theme_like where theme_like.theme_id = ${communityTheme.id} and theme_like.user_id = ${userId})`
+      sql`exists(select 1 from theme_like where theme_like.theme_id = ${communityTheme.id} and theme_like.user_id = ${scopeUserId})`
     );
   }
 
@@ -141,15 +141,6 @@ async function fetchCommunityThemesCore(
     likeCount: communityTheme.likeCount,
     license: communityTheme.license,
     sourceUrl: communityTheme.sourceUrl,
-    ...(userId
-      ? {
-          isLikedByMe: sql<boolean>`exists(
-            select 1 from theme_like
-            where theme_like.theme_id = ${communityTheme.id}
-            and theme_like.user_id = ${userId}
-          )`.as("is_liked_by_me"),
-        }
-      : {}),
   };
 
   const baseQuery = db
@@ -230,7 +221,8 @@ async function fetchCommunityThemesCore(
       image: row.authorImage,
     },
     likeCount: Number(row.likeCount),
-    isLikedByMe: "isLikedByMe" in row ? Boolean(row.isLikedByMe) : false,
+    // 点赞态不参与公共列表缓存，由 getCommunityThemes 在缓存外按当前用户叠加
+    isLikedByMe: false,
     publishedAt: row.publishedAt.toISOString(),
     tags: tagsMap.get(row.id) ?? [],
     license: row.license ?? UNKNOWN_LICENSE,
@@ -245,6 +237,23 @@ const getCachedCommunityThemes = unstable_cache(
   [CACHE_TAGS.communityThemes],
   { revalidate: 60, tags: [CACHE_TAGS.communityThemes] }
 );
+
+async function likedCommunityThemeIds(
+  userId: string,
+  communityThemeIds: string[]
+): Promise<Set<string>> {
+  if (communityThemeIds.length === 0) return new Set();
+  const rows = await db
+    .select({ themeId: themeLike.themeId })
+    .from(themeLike)
+    .where(
+      and(
+        eq(themeLike.userId, userId),
+        inArray(themeLike.themeId, communityThemeIds)
+      )
+    );
+  return new Set(rows.map((row) => row.themeId));
+}
 
 export async function getCommunityThemes(
   sort: CommunitySortOption = "popular",
@@ -268,15 +277,31 @@ export async function getCommunityThemes(
     }
 
     const userId = await getOptionalUserId();
-    return getCachedCommunityThemes(
+    // filter=all 的公共列表不把 userId 放进缓存键：所有用户共享同一份缓存，
+    // 点赞态在缓存外按当前用户单独叠加（mine/liked 天然按用户过滤，才带 scopeUserId）。
+    const scopeUserId = filter === "all" ? null : userId;
+    const result = await getCachedCommunityThemes(
       sort,
       cursor ?? null,
       limit,
       filter,
       tags,
-      userId,
+      scopeUserId,
       timeRange
     );
+
+    if (!userId || result.themes.length === 0) return result;
+    const liked = await likedCommunityThemeIds(
+      userId,
+      result.themes.map((theme) => theme.id)
+    );
+    if (liked.size === 0) return result;
+    return {
+      ...result,
+      themes: result.themes.map((theme) =>
+        liked.has(theme.id) ? { ...theme, isLikedByMe: true } : theme
+      ),
+    };
   } catch (error) {
     logError(error as Error, { action: "getCommunityThemes", sort, cursor });
     throw error;
@@ -523,8 +548,7 @@ export async function toggleLikeTheme(
 }
 
 async function fetchCommunityDataForThemeCore(
-  themeId: string,
-  userId: string | null
+  themeId: string
 ): Promise<{
   communityThemeId: string;
   author: { id: string; name: string; image: string | null };
@@ -548,15 +572,6 @@ async function fetchCommunityDataForThemeCore(
       sourceUrl: communityTheme.sourceUrl,
       license: communityTheme.license,
       attribution: communityTheme.attribution,
-      ...(userId
-        ? {
-            isLikedByMe: sql<boolean>`exists(
-              select 1 from theme_like
-              where theme_like.theme_id = ${communityTheme.id}
-              and theme_like.user_id = ${userId}
-            )`.as("is_liked_by_me"),
-          }
-        : {}),
     })
     .from(communityTheme)
     .innerJoin(userTable, eq(communityTheme.userId, userTable.id))
@@ -578,8 +593,8 @@ async function fetchCommunityDataForThemeCore(
       image: result.authorImage,
     },
     likeCount: Number(result.likeCount),
-    isLikedByMe:
-      "isLikedByMe" in result ? Boolean(result.isLikedByMe) : false,
+    // 点赞态不参与缓存（按主题共享），由 getCommunityDataForTheme 在缓存外叠加
+    isLikedByMe: false,
     publishedAt: result.publishedAt.toISOString(),
     tags: tagRows.map((r) => r.tag),
     // 历史行三列为空：许可证按 unknown 兜底，来源/归属保持 null
@@ -611,7 +626,20 @@ export async function getCommunityDataForTheme(
 } | null> {
   try {
     const userId = await getOptionalUserId();
-    return getCachedCommunityDataForTheme(themeId, userId);
+    const data = await getCachedCommunityDataForTheme(themeId);
+    if (!data || !userId) return data;
+
+    const [liked] = await db
+      .select({ userId: themeLike.userId })
+      .from(themeLike)
+      .where(
+        and(
+          eq(themeLike.userId, userId),
+          eq(themeLike.themeId, data.communityThemeId)
+        )
+      )
+      .limit(1);
+    return liked ? { ...data, isLikedByMe: true } : data;
   } catch (error) {
     logError(error as Error, {
       action: "getCommunityDataForTheme",

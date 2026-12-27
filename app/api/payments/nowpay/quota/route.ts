@@ -2,9 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { handleError, jsonError } from "@/lib/error-response";
 import { getNowpayQuota } from "@/lib/nowpay/service";
-import { rateLimit } from "@/lib/rate-limit";
+import { enforceUserRateLimit } from "@/lib/route-rate-limit";
 import { getCurrentUserId } from "@/lib/shared";
-import { RateLimitError } from "@/types/errors";
 
 /**
  * GET /api/payments/nowpay/quota
@@ -52,12 +51,13 @@ export async function GET(req: NextRequest) {
   try {
     const userId = await getCurrentUserId(req);
 
-    const limited = await rateLimit(
-      `payments:nowpay:quota:${userId}`,
-      { limit: 30, windowSeconds: 60 },
-      { failClosed: true }
-    );
-    if (!limited.success) throw new RateLimitError(limited.reset);
+    const limited = await enforceUserRateLimit(userId, {
+      bucket: "payments:nowpay:quota",
+      limit: 30,
+      windowSeconds: 60,
+      failClosed: true,
+    });
+    if (limited) return limited;
 
     const cached = readCachedQuota(userId);
     const result = cached ?? (await getNowpayQuota(userId));

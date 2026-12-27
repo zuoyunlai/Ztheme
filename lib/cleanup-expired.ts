@@ -1,7 +1,10 @@
 import { and, isNotNull, isNull, lt, or } from "drizzle-orm";
 
 import { db } from "@/db";
+import { createLogger } from "@/lib/logger";
 import { aiUsage, oauthAuthorizationCode, oauthToken, themeAccessToken } from "@/db/schema";
+
+const logger = createLogger("cleanup");
 
 /**
  * 过期数据清理。
@@ -142,12 +145,16 @@ export async function runStartupCleanup(): Promise<void> {
     const total =
       result.authorizationCodes + result.oauthTokens + result.aiUsage + result.revokedTokens;
     if (total > 0) {
-      console.log(
-        `[cleanup] 已清理：授权码 ${result.authorizationCodes}、令牌 ${result.oauthTokens}、` +
-          `用量 ${result.aiUsage}、已吊销令牌 ${result.revokedTokens}`
-      );
+      logger.info("已清理过期数据", {
+        authorizationCodes: result.authorizationCodes,
+        oauthTokens: result.oauthTokens,
+        aiUsage: result.aiUsage,
+        revokedTokens: result.revokedTokens,
+      });
     }
   } catch (error) {
-    console.warn("[cleanup] 清理失败（不影响服务）：", error);
+    logger.warn("清理失败（不影响服务）", {
+      error: error instanceof Error ? error.message : String(error),
+    });
   }
 }

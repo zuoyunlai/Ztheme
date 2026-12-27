@@ -3,6 +3,9 @@ import "server-only";
 import { createGoogleGenerativeAI, GoogleGenerativeAIProviderOptions } from "@ai-sdk/google";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { customProvider, type JSONValue } from "ai";
+import { createLogger } from "@/lib/logger";
+
+const logger = createLogger("ai");
 
 /**
  * AI 服务商选择（env 驱动）：
@@ -107,7 +110,7 @@ function buildDomesticModels() {
   }
   if (!apiKey) {
     // 不在模块加载期抛错：保留原有「请求时才失败」的行为，避免构建被阻断
-    console.warn(`[ai] AI_PROVIDER="${RAW_PROVIDER}" 未配置 AI_API_KEY，AI 请求将失败`);
+    logger.warn("未配置 AI_API_KEY，AI 请求将失败", { provider: RAW_PROVIDER });
   }
 
   const provider = createOpenAICompatible({

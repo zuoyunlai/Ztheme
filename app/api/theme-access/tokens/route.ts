@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 import { jsonError } from "@/lib/error-response";
 import { NO_STORE_HEADERS } from "@/lib/http-cache";
-import { rateLimit } from "@/lib/rate-limit";
+import { enforceUserRateLimit } from "@/lib/route-rate-limit";
 import { getCurrentSession } from "@/lib/shared";
 import { isSameOriginRequest } from "@/lib/site";
 import { listDbTokens, revokeDbToken } from "@/lib/theme-access-db-token";
@@ -34,18 +34,12 @@ export async function DELETE(request: Request) {
     return jsonError("UNAUTHORIZED", "请先登录", undefined, 401);
   }
 
-  const limited = await rateLimit(`theme-access-tokens:delete:${session.user.id}`, {
+  const limited = await enforceUserRateLimit(session.user.id, {
+    bucket: "theme-access-tokens:delete",
     limit: 30,
     windowSeconds: 60,
   });
-  if (!limited.success) {
-    const response = jsonError("RATE_LIMITED", "请求过于频繁，请稍后再试", undefined, 429);
-    response.headers.set(
-      "Retry-After",
-      String(Math.max(1, Math.ceil((limited.reset - Date.now()) / 1000)))
-    );
-    return response;
-  }
+  if (limited) return limited;
 
   const id = new URL(request.url).searchParams.get("id");
   if (!id) {

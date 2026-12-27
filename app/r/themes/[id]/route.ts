@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
 
+import { createLogger } from "@/lib/logger";
+
+const logger = createLogger("registry");
+
 import { isThemeNotFound } from "@/lib/error-identity";
 import { normalizeThemeId } from "@/lib/theme-path";
 import { resolveRouteTheme, themeNotFoundResponse } from "@/lib/route-theme";
@@ -34,10 +38,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     // （原先用 shadcn 官方 schema，为避免为它引入整个 CLI 包，已改为本地实现）
     const parsedRegistryItem = registryItemSchema.safeParse(generatedRegistryItem);
     if (!parsedRegistryItem.success) {
-      console.error(
-        "Could not parse the registry item from the database:",
-        parsedRegistryItem.error.format()
-      );
+      logger.error("registry item 校验失败", {
+        issues: parsedRegistryItem.error.format(),
+      });
 
       return NextResponse.json({ error: "invalid_registry_item" }, { status: 500 });
     }
@@ -58,7 +61,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       return themeNotFoundResponse(slug);
     }
 
-    console.error("Error fetching the theme registry item:", e);
+    logger.error("获取 registry item 失败", { error: e instanceof Error ? e.message : String(e) });
 
     return NextResponse.json({ error: "registry_fetch_failed" }, { status: 500 });
   }

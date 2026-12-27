@@ -1,5 +1,8 @@
 import { getAlipaySdk } from "@/lib/alipay";
+import { createLogger } from "@/lib/logger";
 import type { NowpayRaw } from "./types";
+
+const logger = createLogger("nowpay");
 
 /**
  * 即刻收 OpenAPI 的服务器网关。
@@ -62,7 +65,7 @@ const alipayGateway: NowpayGateway = {
       return result as NowpayRaw;
     } catch (error) {
       const detail = describeGatewayError(error);
-      console.error(`[nowpay] ${method} 调用失败：${detail}`);
+      logger.error("网关调用失败", { method, detail });
       return {
         transportError: error instanceof Error ? error.name : "UnknownError",
         transportErrorDetail: detail,

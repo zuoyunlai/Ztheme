@@ -47,6 +47,14 @@ jobs:
         if: always()
         run: npm run test
 
+      - name: 覆盖率基线
+        if: always()
+        run: npm run check:coverage
+
+      - name: 依赖漏洞审计
+        if: always()
+        run: npm audit --omit=dev --audit-level=high --registry=https://registry.npmjs.org
+
       - name: 中文文案与 i18n
         if: always()
         run: npm run check:text && npm run i18n:scan:strict

@@ -7,11 +7,14 @@ import {
 } from "@/lib/avatar-storage";
 import { auth } from "@/lib/auth";
 import { jsonError } from "@/lib/error-response";
+import { createLogger } from "@/lib/logger";
 import { getCurrentSession } from "@/lib/shared";
 import { getUserImage } from "@/lib/user-service";
 import { rateLimit } from "@/lib/rate-limit";
 import { AVATAR_MAX_BYTES } from "@/utils/avatar-constants";
 import { NextResponse } from "next/server";
+
+const logger = createLogger("avatar");
 
 export const runtime = "nodejs";
 
@@ -77,11 +80,11 @@ async function applyAvatarChange(
   const setCookie = await updateUserImage(request, nextImage);
 
   await deleteAvatarByUrl(previous, userId).catch((error) => {
-    console.warn("[avatar] 旧头像清理失败", error);
+    logger.warn("旧头像清理失败", { error: error instanceof Error ? error.message : String(error) });
   });
   // 并发上传/失败回滚可能留下孤儿；按用户保留最近 3 个，其余清掉。
   await pruneAvatarsForUser(userId).catch((error) => {
-    console.warn("[avatar] 孤儿头像清理失败", error);
+    logger.warn("孤儿头像清理失败", { error: error instanceof Error ? error.message : String(error) });
   });
 
   return setCookie;

@@ -18,9 +18,12 @@ import {
   type ActionResult,
 } from "@/types/errors";
 import { deleteAvatarByUrl } from "@/lib/avatar-storage";
+import { createLogger } from "@/lib/logger";
 import { getUserImage, getUserLoginMethods } from "@/lib/user-service";
 import { revalidateTag } from "next/cache";
 import { CACHE_TAGS } from "@/utils/cache-tags";
+
+const logger = createLogger("avatar");
 
 /**
  * 当前账号是否设置了邮箱密码。
@@ -80,7 +83,7 @@ export async function deleteAccount(): Promise<ActionResult<boolean>> {
 
     // 本地头像文件不在库里，需要单独清；第三方 URL 不碰
     await deleteAvatarByUrl(image, userId).catch((error) => {
-      console.warn("[avatar] 删除账号时清理头像失败", error);
+      logger.warn("删除账号时清理头像失败", { error: error instanceof Error ? error.message : String(error) });
     });
 
     // 删号会 CASCADE 掉该用户的公开主题，社区列表与徽章缓存必须立即失效。

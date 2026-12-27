@@ -32,10 +32,22 @@ npm run dev                  # http://localhost:3001
 
 默认使用本地嵌入式数据库 PGlite，无需额外启动 Postgres。生产环境请把 `DATABASE_URL` 指向真实 PostgreSQL；生产环境禁止使用 PGlite（启动时会明确拒绝）。
 
+### 生产部署必读
+
+生产环境启动时会执行配置体检，缺少必需项会直接退出（日志出现 `[fatal]`），避免带病上线：
+
+| 变量 | 要求 | 说明 |
+|---|---|---|
+| `DATABASE_URL` | 必须 | 真实 PostgreSQL（`postgres://…`）；生产禁止 PGlite |
+| `AUTH_SECRET` / `BETTER_AUTH_SECRET` | 必须 | ≥ 32 字符且不能是示例占位值；用于会话、私有主题令牌与短时链接 |
+| `NEXT_PUBLIC_SITE_URL`（或 `BASE_URL`） | 必须 | 对外 HTTPS 地址；sitemap、OG、OAuth 绝对链接与支付宝异步通知都用它 |
+| `TRUSTED_PROXY_HOPS` + `TRUSTED_PROXY_CIDRS` | 反代部署必须 | 前面有反代时按层数设置 `Hops`，并用 `CIDRS` 声明可信反代网段；直连部署保持 `0` |
+| `KV_REST_API_URL` + `KV_REST_API_TOKEN` | 多实例必须 | Upstash Redis；未配置时限流退化为进程内固定窗口，多实例各自计数 |
+
 ### 常用命令
 
 ```bash
-npm run verify          # 类型、lint、测试、契约、许可、AI 端点、a11y 冒烟等 27 道门禁
+npm run verify          # 类型、lint、测试、覆盖率、契约、许可、AI 端点、a11y 冒烟等 29 道门禁
 npm run build           # 生产构建
 npm run test            # node:test 单元/集成/组件测试
 npm run check:a11y-smoke # Playwright + axe 冒烟（首次需 npx playwright install chromium）

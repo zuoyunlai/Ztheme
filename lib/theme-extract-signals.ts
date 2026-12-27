@@ -7,6 +7,8 @@ const FONT_FAMILY = /font-family\s*:\s*([^;}]+)/gi;
 
 const MAX_VARIABLES = 120;
 const MAX_COLORS = 60;
+/** 计数 Map 的上限：极端页面可有上万种不同颜色，只保留先出现的前 N 种参与排序。 */
+export const MAX_TRACKED_COLORS = 300;
 const MAX_FONTS = 10;
 const MAX_VALUE_CHARS = 120;
 
@@ -21,6 +23,15 @@ export function extractThemeSignals(cssTexts: string[]): ThemeSignals {
   const colorCounts = new Map<string, number>();
   const fonts = new Set<string>();
 
+  const countColor = (color: string) => {
+    const current = colorCounts.get(color);
+    if (current !== undefined) {
+      colorCounts.set(color, current + 1);
+    } else if (colorCounts.size < MAX_TRACKED_COLORS) {
+      colorCounts.set(color, 1);
+    }
+  };
+
   for (const text of cssTexts) {
     for (const match of text.matchAll(VARIABLE)) {
       const name = match[1];
@@ -32,12 +43,10 @@ export function extractThemeSignals(cssTexts: string[]): ThemeSignals {
     }
 
     for (const match of text.matchAll(HEX)) {
-      const color = match[0].toLowerCase();
-      colorCounts.set(color, (colorCounts.get(color) ?? 0) + 1);
+      countColor(match[0].toLowerCase());
     }
     for (const match of text.matchAll(FUNC_COLOR)) {
-      const color = match[0].toLowerCase().replace(/\s+/g, " ").slice(0, MAX_VALUE_CHARS);
-      colorCounts.set(color, (colorCounts.get(color) ?? 0) + 1);
+      countColor(match[0].toLowerCase().replace(/\s+/g, " ").slice(0, MAX_VALUE_CHARS));
     }
 
     for (const match of text.matchAll(FONT_FAMILY)) {

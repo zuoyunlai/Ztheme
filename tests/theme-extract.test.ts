@@ -159,3 +159,21 @@ test("只收集内联样式与同源样式表链接", () => {
     "https://site.test/other.css",
   ]);
 });
+
+test("颜色计数 Map 有上限：极端页面不放大排序成本", async () => {
+  const { MAX_TRACKED_COLORS } = await import("../lib/theme-extract-signals");
+
+  // 1000 种互不相同的颜色：只跟踪前 MAX_TRACKED_COLORS 种，结果仍按上限截断
+  const distinct = Array.from({ length: 1000 }, (_, i) => "#" + i.toString(16).padStart(6, "0"));
+  const signals = extractThemeSignals([distinct.join(" ")]);
+  assert.ok(signals.colors.length <= 60);
+  assert.ok(signals.colors.length > 0);
+
+  // 超过跟踪上限后出现的新颜色不再入账
+  const beyond = "#" + (MAX_TRACKED_COLORS + 50).toString(16).padStart(6, "0");
+  assert.equal(signals.colors.includes(beyond), false);
+
+  // 已入账的颜色仍会继续累加：重复出现后排到首位
+  const repeated = extractThemeSignals([distinct.join(" ") + " " + Array(10).fill("#000000").join(" ")]);
+  assert.equal(repeated.colors[0], "#000000");
+});

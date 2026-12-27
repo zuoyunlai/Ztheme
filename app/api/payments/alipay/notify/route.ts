@@ -15,7 +15,10 @@ import {
   grantSubscriptionForPaidOrder,
 } from "@/lib/payment-service";
 import { readTextWithLimit, RequestBodyTooLargeError } from "@/lib/read-json-with-limit";
+import { createLogger } from "@/lib/logger";
 import { logError } from "@/lib/shared";
+
+const logger = createLogger("alipay");
 
 /**
  * POST /api/payments/alipay/notify
@@ -58,31 +61,31 @@ export async function POST(req: NextRequest) {
 
   try {
     if (!verifyNotifySignature(params)) {
-      console.warn("[alipay] 通知验签失败：", params.out_trade_no);
+      logger.warn("通知验签失败", { outTradeNo: params.out_trade_no });
       return text(FAILURE, 400);
     }
 
     if (params.app_id !== getAlipayAppId()) {
-      console.warn("[alipay] app_id 不匹配：", params.out_trade_no);
+      logger.warn("app_id 不匹配", { outTradeNo: params.out_trade_no });
       return text(FAILURE, 400);
     }
 
     const sellerId = getAlipaySellerId();
     if (sellerId && params.seller_id !== sellerId) {
-      console.warn("[alipay] seller_id 不匹配：", params.out_trade_no);
+      logger.warn("seller_id 不匹配", { outTradeNo: params.out_trade_no });
       return text(FAILURE, 400);
     }
 
     const order = await getOrderByOutTradeNo(params.out_trade_no);
     if (!order) {
-      console.warn("[alipay] 未知订单：", params.out_trade_no);
+      logger.warn("未知订单", { outTradeNo: params.out_trade_no });
       return text(FAILURE, 400);
     }
 
     const amount = Number(params.total_amount);
     const amountCents = Number.isFinite(amount) ? Math.round(amount * 100) : NaN;
     if (!Number.isFinite(amountCents) || amountCents !== order.amountCents) {
-      console.warn("[alipay] 金额不匹配：", params.out_trade_no);
+      logger.warn("金额不匹配", { outTradeNo: params.out_trade_no });
       return text(FAILURE, 400);
     }
 
@@ -116,7 +119,7 @@ export async function POST(req: NextRequest) {
     return text(SUCCESS);
   } catch (error) {
     if (error instanceof PaymentAmountMismatchError || error instanceof PaymentConflictError) {
-      console.warn("[alipay] 通知被拒绝：", params.out_trade_no, error.name);
+      logger.warn("通知被拒绝", { outTradeNo: params.out_trade_no, error: error.name });
       return text(FAILURE, 400);
     }
     logError(error as Error, { action: "alipay-notify", outTradeNo: params.out_trade_no });

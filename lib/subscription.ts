@@ -1,6 +1,9 @@
 import { getEntitlementSnapshot } from "@/lib/entitlements";
 import { describeAiQuota, type AiFeature } from "@/lib/ai/features";
 import { SubscriptionCheck } from "@/types/subscription";
+import { createLogger } from "@/lib/logger";
+
+const logger = createLogger("subscription");
 
 /**
  * AI 额度的准入判定。
@@ -53,7 +56,7 @@ export async function validateSubscriptionAndUsage(
       requestsRemaining: featureQuota.remaining,
     };
   } catch (error) {
-    console.error("校验订阅失败：", error);
+    logger.error("校验订阅失败", { error: error instanceof Error ? error.message : String(error) });
     throw error;
   }
 }

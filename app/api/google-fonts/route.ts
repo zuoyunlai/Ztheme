@@ -2,16 +2,28 @@ import { PaginatedFontsResponse } from "@/types/fonts";
 import { FALLBACK_FONTS } from "@/utils/fonts";
 import { CJK_FONTS, SYSTEM_CJK_FONTS } from "@/lib/cjk-fonts";
 import { jsonError } from "@/lib/error-response";
+import { createLogger } from "@/lib/logger";
+import { enforceIpRateLimit } from "@/lib/route-rate-limit";
 import { logError } from "@/lib/shared";
 import { fetchGoogleFonts } from "@/utils/fonts/google-fonts";
 import { unstable_cache } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
+
+const logger = createLogger("google-fonts");
 
 const cachedFetchGoogleFonts = unstable_cache(fetchGoogleFonts, ["google-fonts-catalogue"], {
   tags: ["google-fonts-catalogue"],
 });
 
 export async function GET(request: NextRequest) {
+  const limited = await enforceIpRateLimit(request, {
+    bucket: "google-fonts",
+    limit: 120,
+    globalLimit: 600,
+    windowSeconds: 60,
+  });
+  if (limited) return limited;
+
   try {
     const { searchParams } = new URL(request.url);
     const query = searchParams.get("q")?.toLowerCase() || "";
@@ -27,7 +39,7 @@ export async function GET(request: NextRequest) {
     try {
       googleFonts = await cachedFetchGoogleFonts(process.env.GOOGLE_FONTS_API_KEY);
     } catch (error) {
-      console.error("Error fetching Google Fonts:", error);
+      logger.error("获取 Google Fonts 失败", { error: error instanceof Error ? error.message : String(error) });
     }
 
     // Filter fonts based on search query and category

@@ -1,5 +1,5 @@
 import { getActiveOAuthApp, oauthError } from "@/lib/oauth";
-import { clientIp, rateLimit } from "@/lib/rate-limit";
+import { enforceIpRateLimit } from "@/lib/route-rate-limit";
 import { NextRequest } from "next/server";
 
 /**
@@ -9,19 +9,18 @@ import { NextRequest } from "next/server";
  * 避免被当成低成本的数据库放大面；正常用户远低于阈值。
  */
 export async function GET(req: NextRequest) {
-  const ip = clientIp(req.headers);
-  const limited = await rateLimit(ip ? `oauth-app-info:${ip}` : "oauth-app-info:global", {
-    limit: ip ? 120 : 600,
+  const limited = await enforceIpRateLimit(req, {
+    bucket: "oauth-app-info",
+    limit: 120,
+    globalLimit: 600,
     windowSeconds: 60,
+    onLimited: (retryAfter) => {
+      const response = oauthError("rate_limited", "Too many requests", 429);
+      response.headers.set("Retry-After", String(retryAfter));
+      return response;
+    },
   });
-  if (!limited.success) {
-    const response = oauthError("rate_limited", "Too many requests", 429);
-    response.headers.set(
-      "Retry-After",
-      String(Math.max(1, Math.ceil((limited.reset - Date.now()) / 1000)))
-    );
-    return response;
-  }
+  if (limited) return limited;
 
   const clientId = req.nextUrl.searchParams.get("client_id");
 

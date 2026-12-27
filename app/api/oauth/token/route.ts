@@ -14,7 +14,10 @@ import {
   validateRequestedScopes,
   verifyCodeChallenge,
 } from "@/lib/oauth";
+import { createLogger } from "@/lib/logger";
 import { NextRequest } from "next/server";
+
+const logger = createLogger("oauth");
 
 const MAX_BODY_BYTES = 16 * 1024;
 
@@ -155,7 +158,7 @@ async function handleRefreshToken(body: FormData, req: Request) {
     // 只回错误不撤令牌的话，攻击者已拿到的新令牌（30 天）会一直有效，
     // 合法用户只会看到偶发登录异常。
     await revokeTokenFamily(app.id, tokenRecord.userId);
-    console.warn("[oauth] 刷新令牌重放，已撤销该应用下的令牌家族", {
+    logger.warn("刷新令牌重放，已撤销该应用下的令牌家族", {
       appId: app.id,
       userId: tokenRecord.userId,
     });

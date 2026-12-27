@@ -5,6 +5,9 @@ import { baseProviderOptions, myProvider, needsJsonHint } from "@/lib/ai/provide
 import { AdditionalAIContext } from "@/types/ai";
 import { parsePartialJson, streamObject, streamText, tool } from "ai";
 import z from "zod";
+import { createLogger } from "@/lib/logger";
+
+const logger = createLogger("theme-generation");
 
 /** 从模型输出里抠出 JSON 主体：去掉 ```json 围栏与前后多余文字 */
 function extractJsonCandidate(text: string): string {
@@ -74,13 +77,10 @@ export const THEME_GENERATION_TOOLS = {
         const parsed = themeStylesOutputSchema.safeParse(value);
         if (!parsed.success) {
           // 把原始输出打出来，方便在 dev 日志里定位是「没吐 JSON」还是「字段缺失」
-          console.error(
-            "[theme-generation] JSON 校验失败",
-            JSON.stringify({
-              issues: parsed.error.issues.slice(0, 3).map((i) => ({ path: i.path.join("."), message: i.message })),
-              raw: acc.slice(0, 600),
-            })
-          );
+          logger.error("JSON 校验失败", {
+            issues: parsed.error.issues.slice(0, 3).map((i) => ({ path: i.path.join("."), message: i.message })),
+            raw: acc.slice(0, 600),
+          });
           throw new Error(
             `模型返回的主题 JSON 不符合 Schema：${parsed.error.issues[0]?.message ?? "未知错误"}`
           );
