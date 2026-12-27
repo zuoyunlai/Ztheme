@@ -8,4 +8,4 @@
  * CLI 一发版，硬写的版本号就会漂——照抄页面 CI 片段的用户会被钉在旧版本上，
  * 而旧版本可能正带着已修的缺陷（例如 0.0.12 的 CSS 导出会漏掉 chart、sidebar、shadow 等令牌）。
  */
-export const CLI_VERSION = "0.0.17";
+export const CLI_VERSION = "0.0.18";

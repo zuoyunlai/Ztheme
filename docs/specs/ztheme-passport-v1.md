@@ -29,7 +29,7 @@ ztheme passport [slug] [--json] [--out FILE] [--lock FILE]
 | `verification` | lock.result（fails/unknown/assertionFails）、lock.verifiedOk/verifiedAt、lock.lockedAt | `source: "theme-lock-snapshot"`；**不是实时结论**；要最新请重跑 `ztheme verify <slug>` / `check --lock` |
 | `digest` | `sha256(JSON.stringify(body))`（body 不含 digest 自身） | 只是内容摘要，**不是签名**；任何人都可重算 |
 | `signed` | 固定 `false` | Q6 拍板 |
-| `reproduce` | `npx ztheme-cli@0.0.17 verify <slug>` | 公开复算入口 |
+| `reproduce` | `npx ztheme-cli@0.0.18 verify <slug>` | 公开复算入口（取 CLI 包版本） |
 
 ## 3. 样例（字段）
 
@@ -50,7 +50,7 @@ ztheme passport [slug] [--json] [--out FILE] [--lock FILE]
     "note": "快照来自 .ztheme/theme-lock.json；要最新可复算结论请重新运行 ztheme verify <slug> / ztheme check --lock"
   },
   "signed": false,
-  "reproduce": "npx ztheme-cli@0.0.17 verify modern-minimal",
+  "reproduce": "npx ztheme-cli@0.0.18 verify modern-minimal",
   "digest": "sha256:2409a0d0…"
 }
 ```

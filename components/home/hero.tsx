@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight, Check, ShieldCheck } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useEditorStore } from "@/store/editor-store";
@@ -71,6 +71,16 @@ export function Hero() {
                 浏览社区
               </Button>
             </a>
+            <Link href="/render-check">
+              <Button
+                size="lg"
+                variant="outline"
+                className="h-12 min-w-[180px] rounded-[var(--radius-cta)] border-primary/20 bg-background/50 px-8 text-base backdrop-blur-sm transition-all hover:bg-accent/50 hover:border-primary/50"
+              >
+                <ShieldCheck className="mr-1.5 size-4" aria-hidden="true" />
+                渲染验收
+              </Button>
+            </Link>
           </motion.div>
 
           {/* Features List */}

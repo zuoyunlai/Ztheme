@@ -9,7 +9,7 @@
 ## 正例：`modern-minimal.css`
 
 ```bash
-npx ztheme-cli@0.0.17 check --file docs/samples/modern-minimal.css --strict
+npx ztheme-cli@0.0.18 check --file docs/samples/modern-minimal.css --strict
 echo "exit=$?"
 ```
 
@@ -25,7 +25,7 @@ exit=0
 ## 负例：`modern-minimal-broken-contrast.css`
 
 ```bash
-npx ztheme-cli@0.0.17 check --file docs/samples/modern-minimal-broken-contrast.css --strict
+npx ztheme-cli@0.0.18 check --file docs/samples/modern-minimal-broken-contrast.css --strict
 echo "exit=$?"
 ```
 

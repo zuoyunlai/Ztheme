@@ -1,0 +1,1033 @@
+{
+  "schema": "ztheme.render-report/1",
+  "runId": "2026-12-27T07-24-16-646Z-03512c",
+  "generatedAt": "2026-12-27T07:24:17.588Z",
+  "engine": {
+    "name": "ztheme-render",
+    "version": "0.1.0",
+    "contract": "ztheme.render-contract/1",
+    "ruleset": "ztheme.render-rules.cjk/1",
+    "thresholds": {
+      "textContrast": 4.5,
+      "largeTextContrast": 3
+    }
+  },
+  "target": {
+    "baseUrl": "http://127.0.0.1:3210",
+    "profile": "cjk",
+    "locale": "zh-CN",
+    "timezone": "Asia/Shanghai",
+    "viewports": [
+      {
+        "name": "mobile",
+        "width": 390,
+        "height": 844
+      }
+    ],
+    "colorSchemes": [
+      "light",
+      "dark"
+    ]
+  },
+  "ok": false,
+  "summary": {
+    "pass": 23,
+    "fail": 6,
+    "unknown": 2,
+    "total": 31,
+    "truncatedPages": 0,
+    "errorPages": 0,
+    "newRegressions": 0,
+    "fixed": 0,
+    "persisting": 6,
+    "newUnknown": 0,
+    "newFindings": 0,
+    "resolved": 0
+  },
+  "coverage": {
+    "glyphs": "unchecked",
+    "truncated": false,
+    "pages": [
+      {
+        "routeId": "home",
+        "path": "/",
+        "state": "default",
+        "viewport": "mobile",
+        "colorScheme": "light",
+        "status": "ok",
+        "totalTextNodes": 5,
+        "collectedFacts": 5,
+        "truncated": false
+      },
+      {
+        "routeId": "home",
+        "path": "/",
+        "state": "default",
+        "viewport": "mobile",
+        "colorScheme": "dark",
+        "status": "ok",
+        "totalTextNodes": 5,
+        "collectedFacts": 5,
+        "truncated": false
+      }
+    ]
+  },
+  "modeCoverage": {
+    "required": [
+      "light",
+      "dark"
+    ],
+    "ran": [
+      "light",
+      "dark"
+    ],
+    "missing": []
+  },
+  "findings": [
+    {
+      "ruleId": "CJK-R2.contrast.cjk",
+      "severity": "error",
+      "routeId": "home",
+      "path": "/",
+      "state": "default",
+      "viewport": "mobile",
+      "colorScheme": "light",
+      "locator": {
+        "selector": "#ok",
+        "textSample": "设置",
+        "bbox": {
+          "x": 24,
+          "y": 40,
+          "width": 32,
+          "height": 21
+        }
+      },
+      "signature": "sha256:55fd82378d4a0c11a40e0822d5a0b7c4f8a67928ca8ab2adb9e81aba2b528845",
+      "status": "pass",
+      "measured": {
+        "contrast": 9.74,
+        "fontSizePx": 16,
+        "fontWeight": 400,
+        "large": false
+      },
+      "threshold": {
+        "type": "wcag-text",
+        "min": 4.5,
+        "large": false
+      }
+    },
+    {
+      "ruleId": "CJK-R3.overflow.clip",
+      "severity": "error",
+      "routeId": "home",
+      "path": "/",
+      "state": "default",
+      "viewport": "mobile",
+      "colorScheme": "light",
+      "locator": {
+        "selector": "#ok",
+        "textSample": "设置",
+        "bbox": {
+          "x": 24,
+          "y": 40,
+          "width": 32,
+          "height": 21
+        }
+      },
+      "signature": "sha256:ebb3c2765257e009a82b8ead7584552984ba13b788777890c65233bb5da862a3",
+      "status": "pass",
+      "measured": {
+        "horizontal": false,
+        "clipped": false,
+        "scrollWidth": 342,
+        "clientWidth": 342
+      },
+      "threshold": {
+        "type": "overflow",
+        "tolerancePx": 1
+      }
+    },
+    {
+      "ruleId": "CJK-R1.font.resolved",
+      "severity": "error",
+      "routeId": "home",
+      "path": "/",
+      "state": "default",
+      "viewport": "mobile",
+      "colorScheme": "light",
+      "locator": {
+        "selector": "#ok",
+        "textSample": "设置",
+        "bbox": {
+          "x": 24,
+          "y": 40,
+          "width": 32,
+          "height": 21
+        }
+      },
+      "signature": "sha256:dd0229e73f3630410707ca78b1245c336f765605da6ad97fa435e6d6fa4bdf9f",
+      "status": "pass",
+      "measured": {
+        "fontFamily": "\"Noto Sans CJK SC\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+      },
+      "threshold": {
+        "type": "cjk-fallback-and-loaded"
+      }
+    },
+    {
+      "ruleId": "CJK-R2.contrast.cjk",
+      "severity": "error",
+      "routeId": "home",
+      "path": "/",
+      "state": "default",
+      "viewport": "mobile",
+      "colorScheme": "light",
+      "locator": {
+        "selector": "#bad",
+        "textSample": "保存更改",
+        "bbox": {
+          "x": 24,
+          "y": 77,
+          "width": 64,
+          "height": 21
+        }
+      },
+      "signature": "sha256:2f0b11998ad93613f35bb6295724b51e90c943fd034c19e80173ded656fc515a",
+      "status": "fail",
+      "measured": {
+        "contrast": 1.23,
+        "fontSizePx": 16,
+        "fontWeight": 400,
+        "large": false
+      },
+      "threshold": {
+        "type": "wcag-text",
+        "min": 4.5,
+        "large": false
+      },
+      "evidence": {
+        "screenshot": "artifacts\\2026-12-27T07-24-16-646Z-03512c\\home-mobile-light.png"
+      }
+    },
+    {
+      "ruleId": "CJK-R3.overflow.clip",
+      "severity": "error",
+      "routeId": "home",
+      "path": "/",
+      "state": "default",
+      "viewport": "mobile",
+      "colorScheme": "light",
+      "locator": {
+        "selector": "#bad",
+        "textSample": "保存更改",
+        "bbox": {
+          "x": 24,
+          "y": 77,
+          "width": 64,
+          "height": 21
+        }
+      },
+      "signature": "sha256:ec551eba8adf742389de4b30de980419e8de16698b1635835e4cda4411c7b1e3",
+      "status": "pass",
+      "measured": {
+        "horizontal": false,
+        "clipped": false,
+        "scrollWidth": 342,
+        "clientWidth": 342
+      },
+      "threshold": {
+        "type": "overflow",
+        "tolerancePx": 1
+      }
+    },
+    {
+      "ruleId": "CJK-R1.font.resolved",
+      "severity": "error",
+      "routeId": "home",
+      "path": "/",
+      "state": "default",
+      "viewport": "mobile",
+      "colorScheme": "light",
+      "locator": {
+        "selector": "#bad",
+        "textSample": "保存更改",
+        "bbox": {
+          "x": 24,
+          "y": 77,
+          "width": 64,
+          "height": 21
+        }
+      },
+      "signature": "sha256:efebe1d34fef3c0330184012156e0ff0914ccc6a34c39bc93cc096157228ef63",
+      "status": "pass",
+      "measured": {
+        "fontFamily": "\"Noto Sans CJK SC\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+      },
+      "threshold": {
+        "type": "cjk-fallback-and-loaded"
+      }
+    },
+    {
+      "ruleId": "CJK-R2.contrast.cjk",
+      "severity": "error",
+      "routeId": "home",
+      "path": "/",
+      "state": "default",
+      "viewport": "mobile",
+      "colorScheme": "light",
+      "locator": {
+        "selector": "#gradient > span:nth-of-type(1)",
+        "textSample": "渐变背景上的中文说明",
+        "bbox": {
+          "x": 32,
+          "y": 122,
+          "width": 160,
+          "height": 21
+        }
+      },
+      "signature": "sha256:2ae13a5b3cb74766df5968a49ef6dae1a903167f41c41c0446bf126963de1e19",
+      "status": "unknown",
+      "reason": "background-unresolvable:background-image",
+      "threshold": {
+        "type": "wcag-text",
+        "min": 4.5,
+        "large": false
+      }
+    },
+    {
+      "ruleId": "CJK-R3.overflow.clip",
+      "severity": "error",
+      "routeId": "home",
+      "path": "/",
+      "state": "default",
+      "viewport": "mobile",
+      "colorScheme": "light",
+      "locator": {
+        "selector": "#gradient > span:nth-of-type(1)",
+        "textSample": "渐变背景上的中文说明",
+        "bbox": {
+          "x": 32,
+          "y": 122,
+          "width": 160,
+          "height": 21
+        }
+      },
+      "signature": "sha256:0a6a93fd708c392bed2cd42ce2770dd213612e5e95d7ae15a039ccd274e35c3f",
+      "status": "pass",
+      "measured": {
+        "horizontal": false,
+        "clipped": false,
+        "scrollWidth": 0,
+        "clientWidth": 0
+      },
+      "threshold": {
+        "type": "overflow",
+        "tolerancePx": 1
+      }
+    },
+    {
+      "ruleId": "CJK-R1.font.resolved",
+      "severity": "error",
+      "routeId": "home",
+      "path": "/",
+      "state": "default",
+      "viewport": "mobile",
+      "colorScheme": "light",
+      "locator": {
+        "selector": "#gradient > span:nth-of-type(1)",
+        "textSample": "渐变背景上的中文说明",
+        "bbox": {
+          "x": 32,
+          "y": 122,
+          "width": 160,
+          "height": 21
+        }
+      },
+      "signature": "sha256:d037171dbd9e7faff12270c2c0a0b3dfe3fa054ef928bffc692d3e8d1c0948aa",
+      "status": "pass",
+      "measured": {
+        "fontFamily": "\"Noto Sans CJK SC\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+      },
+      "threshold": {
+        "type": "cjk-fallback-and-loaded"
+      }
+    },
+    {
+      "ruleId": "CJK-R2.contrast.cjk",
+      "severity": "error",
+      "routeId": "home",
+      "path": "/",
+      "state": "default",
+      "viewport": "mobile",
+      "colorScheme": "light",
+      "locator": {
+        "selector": "#clip",
+        "textSample": "这是一段会被裁切的中文按钮文字",
+        "bbox": {
+          "x": 28,
+          "y": 171,
+          "width": 240,
+          "height": 21
+        }
+      },
+      "signature": "sha256:38bdd383100a0317fc9a1c5e3580c1f3c7dd37015c34b8f1c221e068ebb9cc9e",
+      "status": "pass",
+      "measured": {
+        "contrast": 12.63,
+        "fontSizePx": 16,
+        "fontWeight": 400,
+        "large": false
+      },
+      "threshold": {
+        "type": "wcag-text",
+        "min": 4.5,
+        "large": false
+      }
+    },
+    {
+      "ruleId": "CJK-R3.overflow.clip",
+      "severity": "error",
+      "routeId": "home",
+      "path": "/",
+      "state": "default",
+      "viewport": "mobile",
+      "colorScheme": "light",
+      "locator": {
+        "selector": "#clip",
+        "textSample": "这是一段会被裁切的中文按钮文字",
+        "bbox": {
+          "x": 28,
+          "y": 171,
+          "width": 240,
+          "height": 21
+        }
+      },
+      "signature": "sha256:3c939f83bdd2bbf81d67980ddb0c356edd0cfc261c55dfd6dcc23184990e73cb",
+      "status": "fail",
+      "measured": {
+        "horizontal": true,
+        "clipped": true,
+        "scrollWidth": 248,
+        "clientWidth": 80
+      },
+      "threshold": {
+        "type": "overflow",
+        "tolerancePx": 1
+      },
+      "evidence": {
+        "screenshot": "artifacts\\2026-12-27T07-24-16-646Z-03512c\\home-mobile-light.png"
+      }
+    },
+    {
+      "ruleId": "CJK-R1.font.resolved",
+      "severity": "error",
+      "routeId": "home",
+      "path": "/",
+      "state": "default",
+      "viewport": "mobile",
+      "colorScheme": "light",
+      "locator": {
+        "selector": "#clip",
+        "textSample": "这是一段会被裁切的中文按钮文字",
+        "bbox": {
+          "x": 28,
+          "y": 171,
+          "width": 240,
+          "height": 21
+        }
+      },
+      "signature": "sha256:03ec0c68e42c7e3b4255ce378e9d83ebe31fd02190faa4175843e4300e18f9f5",
+      "status": "pass",
+      "measured": {
+        "fontFamily": "\"Noto Sans CJK SC\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+      },
+      "threshold": {
+        "type": "cjk-fallback-and-loaded"
+      }
+    },
+    {
+      "ruleId": "CJK-R2.contrast.cjk",
+      "severity": "error",
+      "routeId": "home",
+      "path": "/",
+      "state": "default",
+      "viewport": "mobile",
+      "colorScheme": "light",
+      "locator": {
+        "selector": "#latin",
+        "textSample": "缺少回退的中文",
+        "bbox": {
+          "x": 24,
+          "y": 215,
+          "width": 112,
+          "height": 17
+        }
+      },
+      "signature": "sha256:1cfb33493a585405f43c9930fb45fac2b7e1d6088ec6e7ee87283e243fc2fcd8",
+      "status": "pass",
+      "measured": {
+        "contrast": 12.63,
+        "fontSizePx": 16,
+        "fontWeight": 400,
+        "large": false
+      },
+      "threshold": {
+        "type": "wcag-text",
+        "min": 4.5,
+        "large": false
+      }
+    },
+    {
+      "ruleId": "CJK-R3.overflow.clip",
+      "severity": "error",
+      "routeId": "home",
+      "path": "/",
+      "state": "default",
+      "viewport": "mobile",
+      "colorScheme": "light",
+      "locator": {
+        "selector": "#latin",
+        "textSample": "缺少回退的中文",
+        "bbox": {
+          "x": 24,
+          "y": 215,
+          "width": 112,
+          "height": 17
+        }
+      },
+      "signature": "sha256:4f996bc57c4fea83844d298bc7dc59c3afb1268d3a35fd57af88d0c12b98d987",
+      "status": "pass",
+      "measured": {
+        "horizontal": false,
+        "clipped": false,
+        "scrollWidth": 342,
+        "clientWidth": 342
+      },
+      "threshold": {
+        "type": "overflow",
+        "tolerancePx": 1
+      }
+    },
+    {
+      "ruleId": "CJK-R1.font.resolved",
+      "severity": "error",
+      "routeId": "home",
+      "path": "/",
+      "state": "default",
+      "viewport": "mobile",
+      "colorScheme": "light",
+      "locator": {
+        "selector": "#latin",
+        "textSample": "缺少回退的中文",
+        "bbox": {
+          "x": 24,
+          "y": 215,
+          "width": 112,
+          "height": 17
+        }
+      },
+      "signature": "sha256:b5498f72b4043d86c197aa290fda3d3779ea1488b5014daa5136fd483d93d786",
+      "status": "fail",
+      "reason": "cjk-fallback-missing",
+      "threshold": {
+        "type": "cjk-fallback-and-loaded"
+      },
+      "evidence": {
+        "screenshot": "artifacts\\2026-12-27T07-24-16-646Z-03512c\\home-mobile-light.png"
+      }
+    },
+    {
+      "ruleId": "CJK-R2.contrast.cjk",
+      "severity": "error",
+      "routeId": "home",
+      "path": "/",
+      "state": "default",
+      "viewport": "mobile",
+      "colorScheme": "dark",
+      "locator": {
+        "selector": "#ok",
+        "textSample": "设置",
+        "bbox": {
+          "x": 24,
+          "y": 40,
+          "width": 32,
+          "height": 21
+        }
+      },
+      "signature": "sha256:0f76c94e763cf55ff8ea3ac31016d5b9cafa47d6666419776ac185712a8a8b49",
+      "status": "pass",
+      "measured": {
+        "contrast": 15.31,
+        "fontSizePx": 16,
+        "fontWeight": 400,
+        "large": false
+      },
+      "threshold": {
+        "type": "wcag-text",
+        "min": 4.5,
+        "large": false
+      }
+    },
+    {
+      "ruleId": "CJK-R3.overflow.clip",
+      "severity": "error",
+      "routeId": "home",
+      "path": "/",
+      "state": "default",
+      "viewport": "mobile",
+      "colorScheme": "dark",
+      "locator": {
+        "selector": "#ok",
+        "textSample": "设置",
+        "bbox": {
+          "x": 24,
+          "y": 40,
+          "width": 32,
+          "height": 21
+        }
+      },
+      "signature": "sha256:709eddb86ab18cb54f04129da272e15cf29cc1fe1634f1af33384fb80e7ba8b3",
+      "status": "pass",
+      "measured": {
+        "horizontal": false,
+        "clipped": false,
+        "scrollWidth": 342,
+        "clientWidth": 342
+      },
+      "threshold": {
+        "type": "overflow",
+        "tolerancePx": 1
+      }
+    },
+    {
+      "ruleId": "CJK-R1.font.resolved",
+      "severity": "error",
+      "routeId": "home",
+      "path": "/",
+      "state": "default",
+      "viewport": "mobile",
+      "colorScheme": "dark",
+      "locator": {
+        "selector": "#ok",
+        "textSample": "设置",
+        "bbox": {
+          "x": 24,
+          "y": 40,
+          "width": 32,
+          "height": 21
+        }
+      },
+      "signature": "sha256:0bf72958ff7c9845d7c3c9a1b69eb4bc971f2b0609c05fc14db2f2f4982e0853",
+      "status": "pass",
+      "measured": {
+        "fontFamily": "\"Noto Sans CJK SC\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+      },
+      "threshold": {
+        "type": "cjk-fallback-and-loaded"
+      }
+    },
+    {
+      "ruleId": "CJK-R2.contrast.cjk",
+      "severity": "error",
+      "routeId": "home",
+      "path": "/",
+      "state": "default",
+      "viewport": "mobile",
+      "colorScheme": "dark",
+      "locator": {
+        "selector": "#bad",
+        "textSample": "保存更改",
+        "bbox": {
+          "x": 24,
+          "y": 77,
+          "width": 64,
+          "height": 21
+        }
+      },
+      "signature": "sha256:50358902431498da3dc9bbf36213f3785481074305a7f3a15d943f38c4227b81",
+      "status": "fail",
+      "measured": {
+        "contrast": 1.07,
+        "fontSizePx": 16,
+        "fontWeight": 400,
+        "large": false
+      },
+      "threshold": {
+        "type": "wcag-text",
+        "min": 4.5,
+        "large": false
+      },
+      "evidence": {
+        "screenshot": "artifacts\\2026-12-27T07-24-16-646Z-03512c\\home-mobile-dark.png"
+      }
+    },
+    {
+      "ruleId": "CJK-R3.overflow.clip",
+      "severity": "error",
+      "routeId": "home",
+      "path": "/",
+      "state": "default",
+      "viewport": "mobile",
+      "colorScheme": "dark",
+      "locator": {
+        "selector": "#bad",
+        "textSample": "保存更改",
+        "bbox": {
+          "x": 24,
+          "y": 77,
+          "width": 64,
+          "height": 21
+        }
+      },
+      "signature": "sha256:6c2f829a0e40fd05b60aac2c8a1fdfc55d25299e9412529a9e4f749d221fe713",
+      "status": "pass",
+      "measured": {
+        "horizontal": false,
+        "clipped": false,
+        "scrollWidth": 342,
+        "clientWidth": 342
+      },
+      "threshold": {
+        "type": "overflow",
+        "tolerancePx": 1
+      }
+    },
+    {
+      "ruleId": "CJK-R1.font.resolved",
+      "severity": "error",
+      "routeId": "home",
+      "path": "/",
+      "state": "default",
+      "viewport": "mobile",
+      "colorScheme": "dark",
+      "locator": {
+        "selector": "#bad",
+        "textSample": "保存更改",
+        "bbox": {
+          "x": 24,
+          "y": 77,
+          "width": 64,
+          "height": 21
+        }
+      },
+      "signature": "sha256:718cbf14386ac9ebb6ea10bde23f355f500c9d822a5fa8ff105327e1650d61e2",
+      "status": "pass",
+      "measured": {
+        "fontFamily": "\"Noto Sans CJK SC\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+      },
+      "threshold": {
+        "type": "cjk-fallback-and-loaded"
+      }
+    },
+    {
+      "ruleId": "CJK-R2.contrast.cjk",
+      "severity": "error",
+      "routeId": "home",
+      "path": "/",
+      "state": "default",
+      "viewport": "mobile",
+      "colorScheme": "dark",
+      "locator": {
+        "selector": "#gradient > span:nth-of-type(1)",
+        "textSample": "渐变背景上的中文说明",
+        "bbox": {
+          "x": 32,
+          "y": 122,
+          "width": 160,
+          "height": 21
+        }
+      },
+      "signature": "sha256:95a681feb83b37688d59b7252f3b27a28b9189469aaa9e4187e1ec6e26de0a7b",
+      "status": "unknown",
+      "reason": "background-unresolvable:background-image",
+      "threshold": {
+        "type": "wcag-text",
+        "min": 4.5,
+        "large": false
+      }
+    },
+    {
+      "ruleId": "CJK-R3.overflow.clip",
+      "severity": "error",
+      "routeId": "home",
+      "path": "/",
+      "state": "default",
+      "viewport": "mobile",
+      "colorScheme": "dark",
+      "locator": {
+        "selector": "#gradient > span:nth-of-type(1)",
+        "textSample": "渐变背景上的中文说明",
+        "bbox": {
+          "x": 32,
+          "y": 122,
+          "width": 160,
+          "height": 21
+        }
+      },
+      "signature": "sha256:ea7e0ac0b29e2279b728b78fd9d37f851f1384b90dc31aea6a820dc9508437a8",
+      "status": "pass",
+      "measured": {
+        "horizontal": false,
+        "clipped": false,
+        "scrollWidth": 0,
+        "clientWidth": 0
+      },
+      "threshold": {
+        "type": "overflow",
+        "tolerancePx": 1
+      }
+    },
+    {
+      "ruleId": "CJK-R1.font.resolved",
+      "severity": "error",
+      "routeId": "home",
+      "path": "/",
+      "state": "default",
+      "viewport": "mobile",
+      "colorScheme": "dark",
+      "locator": {
+        "selector": "#gradient > span:nth-of-type(1)",
+        "textSample": "渐变背景上的中文说明",
+        "bbox": {
+          "x": 32,
+          "y": 122,
+          "width": 160,
+          "height": 21
+        }
+      },
+      "signature": "sha256:24915d42ecefb57085306f321eaf8b0ab4e4e72e29afe7e317973b71a7670403",
+      "status": "pass",
+      "measured": {
+        "fontFamily": "\"Noto Sans CJK SC\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+      },
+      "threshold": {
+        "type": "cjk-fallback-and-loaded"
+      }
+    },
+    {
+      "ruleId": "CJK-R2.contrast.cjk",
+      "severity": "error",
+      "routeId": "home",
+      "path": "/",
+      "state": "default",
+      "viewport": "mobile",
+      "colorScheme": "dark",
+      "locator": {
+        "selector": "#clip",
+        "textSample": "这是一段会被裁切的中文按钮文字",
+        "bbox": {
+          "x": 28,
+          "y": 171,
+          "width": 240,
+          "height": 21
+        }
+      },
+      "signature": "sha256:4fb57edab501e3e2385ddd4a04568915cc082605766046d4ddb548420d438071",
+      "status": "pass",
+      "measured": {
+        "contrast": 15.31,
+        "fontSizePx": 16,
+        "fontWeight": 400,
+        "large": false
+      },
+      "threshold": {
+        "type": "wcag-text",
+        "min": 4.5,
+        "large": false
+      }
+    },
+    {
+      "ruleId": "CJK-R3.overflow.clip",
+      "severity": "error",
+      "routeId": "home",
+      "path": "/",
+      "state": "default",
+      "viewport": "mobile",
+      "colorScheme": "dark",
+      "locator": {
+        "selector": "#clip",
+        "textSample": "这是一段会被裁切的中文按钮文字",
+        "bbox": {
+          "x": 28,
+          "y": 171,
+          "width": 240,
+          "height": 21
+        }
+      },
+      "signature": "sha256:a25a2fcb59cf261aa9343ffeae2affe47433b4b94d20806a17af36da9551c206",
+      "status": "fail",
+      "measured": {
+        "horizontal": true,
+        "clipped": true,
+        "scrollWidth": 248,
+        "clientWidth": 80
+      },
+      "threshold": {
+        "type": "overflow",
+        "tolerancePx": 1
+      },
+      "evidence": {
+        "screenshot": "artifacts\\2026-12-27T07-24-16-646Z-03512c\\home-mobile-dark.png"
+      }
+    },
+    {
+      "ruleId": "CJK-R1.font.resolved",
+      "severity": "error",
+      "routeId": "home",
+      "path": "/",
+      "state": "default",
+      "viewport": "mobile",
+      "colorScheme": "dark",
+      "locator": {
+        "selector": "#clip",
+        "textSample": "这是一段会被裁切的中文按钮文字",
+        "bbox": {
+          "x": 28,
+          "y": 171,
+          "width": 240,
+          "height": 21
+        }
+      },
+      "signature": "sha256:3ec25f0cab47f2d9bf970e57ab3ae4c2ffb0d120b75c0f77efdd4fa280fb12ac",
+      "status": "pass",
+      "measured": {
+        "fontFamily": "\"Noto Sans CJK SC\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+      },
+      "threshold": {
+        "type": "cjk-fallback-and-loaded"
+      }
+    },
+    {
+      "ruleId": "CJK-R2.contrast.cjk",
+      "severity": "error",
+      "routeId": "home",
+      "path": "/",
+      "state": "default",
+      "viewport": "mobile",
+      "colorScheme": "dark",
+      "locator": {
+        "selector": "#latin",
+        "textSample": "缺少回退的中文",
+        "bbox": {
+          "x": 24,
+          "y": 215,
+          "width": 112,
+          "height": 17
+        }
+      },
+      "signature": "sha256:bf465bde72b5af909616346115747cf6357be028e0748d428ed263079705b33f",
+      "status": "pass",
+      "measured": {
+        "contrast": 15.31,
+        "fontSizePx": 16,
+        "fontWeight": 400,
+        "large": false
+      },
+      "threshold": {
+        "type": "wcag-text",
+        "min": 4.5,
+        "large": false
+      }
+    },
+    {
+      "ruleId": "CJK-R3.overflow.clip",
+      "severity": "error",
+      "routeId": "home",
+      "path": "/",
+      "state": "default",
+      "viewport": "mobile",
+      "colorScheme": "dark",
+      "locator": {
+        "selector": "#latin",
+        "textSample": "缺少回退的中文",
+        "bbox": {
+          "x": 24,
+          "y": 215,
+          "width": 112,
+          "height": 17
+        }
+      },
+      "signature": "sha256:2d1a213ad14d98781a047725c9988e600e827d6db2dd03b53b5c1bb98ed7812d",
+      "status": "pass",
+      "measured": {
+        "horizontal": false,
+        "clipped": false,
+        "scrollWidth": 342,
+        "clientWidth": 342
+      },
+      "threshold": {
+        "type": "overflow",
+        "tolerancePx": 1
+      }
+    },
+    {
+      "ruleId": "CJK-R1.font.resolved",
+      "severity": "error",
+      "routeId": "home",
+      "path": "/",
+      "state": "default",
+      "viewport": "mobile",
+      "colorScheme": "dark",
+      "locator": {
+        "selector": "#latin",
+        "textSample": "缺少回退的中文",
+        "bbox": {
+          "x": 24,
+          "y": 215,
+          "width": 112,
+          "height": 17
+        }
+      },
+      "signature": "sha256:bc6b86e172ebe699c301f79edfbd23a56d862e2af15a4bc6b0039af743c78356",
+      "status": "fail",
+      "reason": "cjk-fallback-missing",
+      "threshold": {
+        "type": "cjk-fallback-and-loaded"
+      },
+      "evidence": {
+        "screenshot": "artifacts\\2026-12-27T07-24-16-646Z-03512c\\home-mobile-dark.png"
+      }
+    },
+    {
+      "ruleId": "CJK-R4.mode.both",
+      "severity": "error",
+      "status": "pass",
+      "routeId": "__run__",
+      "path": "/",
+      "state": "",
+      "viewport": "",
+      "colorScheme": "both",
+      "locator": null,
+      "measured": {
+        "ran": [
+          "light",
+          "dark"
+        ]
+      },
+      "threshold": {
+        "required": [
+          "light",
+          "dark"
+        ]
+      },
+      "signature": "sha256:7a50d88349efabc6d93e7b1b2599d16d3b4008a45c857291fed7eae15c81bafe"
+    }
+  ],
+  "reproduce": "npx ztheme-render@0.1.0 --config .tmp/fixture-run.json --profile cjk",
+  "baseline": {
+    "present": true,
+    "path": ".tmp/render-out/fixture-baseline.json",
+    "updatedAt": "2026-12-27T07:03:07.740Z",
+    "compatible": true,
+    "configChanged": false,
+    "newRegressions": 0,
+    "fixed": 0,
+    "persisting": 6,
+    "newUnknown": 0,
+    "newFindings": 0,
+    "resolved": 0,
+    "regressionSignatures": [],
+    "fixedSignatures": [],
+    "newUnknownSignatures": []
+  }
+}

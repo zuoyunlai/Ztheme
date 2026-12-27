@@ -15,7 +15,7 @@ export function Footer() {
               <span>Ztheme</span>
             </Link>
             <p className="text-muted-foreground text-sm">
-              可视化的设计系统编辑器，为任何 Tailwind 项目生成配色、排版与组件主题，让你的界面脱颖而出。
+              AI 编程时代可验证的主题层：为任何 Tailwind 项目生成配色、排版与组件主题——设计时生成，提交前验收，升级时不跑偏。
             </p>
             <div className="flex gap-4">
               <a
@@ -81,6 +81,14 @@ export function Footer() {
                   className="text-muted-foreground hover:text-foreground transition-colors"
                 >
                   CLI
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/render-check"
+                  className="text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  渲染验收
                 </Link>
               </li>
               <li>

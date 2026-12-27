@@ -2,11 +2,11 @@
 
 > 面向参与 **M2 主题回归 CI 私有 alpha** 的伙伴。目标：**30 分钟内**让一个真实项目的 PR 跑上渲染检查，并基于基线看到「新增退化 / 已修复 / 持续失败 / 新增无法判定」。
 > 规格：[`docs/specs/ztheme-cjk-render.md`](../specs/ztheme-cjk-render.md)；运行器包：[`render/README.md`](../../render/README.md)。
-> 当前状态：alpha。**尚未**在 npm 发布 `ztheme-render`（本仓 `render/` 为 0.1.0 源码）；本地用 `node render/bin/ztheme-render.mjs` 或 `npm link ./render`。判定站点需已包含 `POST /r/render-check`（本仓最新 main；自托管或已部署实例，用 `--api-base` / `ZTHEME_BASE` 指定；线上旧版本会 404）。
+> 当前状态：alpha。**已发布 npm**：`ztheme-render@0.1.0`（`npm i -D ztheme-render@0.1.0`；也可用本仓 `node render/bin/ztheme-render.mjs` 或 `npm link ./render`）。判定站点已上线 `POST /r/render-check`（线上 https://www.ztheme.com.cn；自托管用 `--api-base` / `ZTHEME_BASE` 指定）。主 CLI `ztheme-cli@0.0.18` 新增 `ztheme render` 薄转发与 `ztheme passport`。
 
 ## 1. 一次性接入（约 20–30 分钟）
 
-1. 装浏览器（一次）：`npx playwright install chromium`（CI 里加 `--with-deps`）。
+1. 装运行器与浏览器（一次）：`npm i -D ztheme-render@0.1.0`，然后 `npx playwright install chromium`（CI 里加 `--with-deps`）。
 2. 生成配置并改：
    ```bash
    node render/bin/ztheme-render.mjs init --dir . --base-url http://127.0.0.1:3000
@@ -74,7 +74,7 @@
 
 ```bash
 # 方式 A：先产出 audit JSON，再传入（离线/自定义范围）
-npx ztheme-cli@0.0.17 audit . --json > .ztheme/audit.json
+npx ztheme-cli@0.0.18 audit . --json > .ztheme/audit.json
 node render/bin/ztheme-render.mjs --config .ztheme/render.json --profile theme --api-base … --audit-json .ztheme/audit.json
 
 # 方式 B：运行器自己调同仓/已配置的 ztheme-cli（找不到可设 ZTHEME_CLI_BIN）

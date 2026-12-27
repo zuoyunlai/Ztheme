@@ -27,6 +27,10 @@ const navbarItems = [
     href: "/ai",
   },
   {
+    label: "渲染验收",
+    href: "/render-check",
+  },
+  {
     label: "定价",
     href: "/pricing",
   },

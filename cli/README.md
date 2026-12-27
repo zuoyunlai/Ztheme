@@ -4,7 +4,7 @@
 > CLI 是本仓原创代码，与 upstream tweakcn 无关。
 
 不依赖 shadcn 的主题 CLI。只走 HTTP，不需要 shadcn CLI、不需要 MCP、不需要登录。
-当前版本 **0.0.17**（`npm i -g ztheme-cli` 或 `npx ztheme-cli@0.0.17` 都行，下文统一写 `ztheme`）。
+当前版本 **0.0.18**（`npm i -g ztheme-cli` 或 `npx ztheme-cli@0.0.18` 都行，下文统一写 `ztheme`）。
 
 ## 前提：告诉它站点在哪
 
@@ -139,7 +139,7 @@ ztheme upgrade --pr --write    # 建分支 ztheme/upgrade-<slug>、重写 ztheme
 ## 7. CI 里最小接入
 
 ```yaml
-- run: npx ztheme-cli@0.0.17 check --file app/globals.css --rules 你的主题 --strict
+- run: npx ztheme-cli@0.0.18 check --file app/globals.css --rules 你的主题 --strict
   # 默认连线上站点；自托管部署加 env: ZTHEME_BASE=你的实例地址
 ```
 
@@ -302,6 +302,18 @@ error / 超过 `--max-warnings`；`2` audit 的参数、配置或扫描错误，
 - **数据面与站点同一套**：`/r/themes/<slug>` 的 `cssVars` 就是站点门禁校验过的产物
 
 ## 变更记录
+
+### 0.0.18
+
+- 新增 `ztheme render …`：渲染验收的薄转发入口。真实页面采集与 Playwright 依赖在独立包
+  `ztheme-render`（`npm i -D ztheme-render`，另需 `npx playwright install chromium`），主 CLI 不背包体；
+  找不到渲染包时打印准确的 `npx ztheme-render@0.1.0 …` 命令并以 exit 2 退出。判定走站点
+  `POST /r/render-check`，支持 `--profile cjk|theme`、`--strict`、`--update-baseline`、
+  `--markdown`、`--audit-json` / `--with-audit`，报告为 `ztheme.render-report/1`。
+- 新增 `ztheme passport [slug]`：从 `.ztheme/theme-lock.json` 生成 `ztheme.passport/1`
+  可复算档案（来源/许可、provenance、锁定时点验证快照、`digest` + `reproduce`；**不做密码学签名**）。
+- 参数白名单补充 render / passport 的 flag；站点对应能力与前端报告查看页见
+  `/render-check` 与 [`docs/specs/ztheme-cjk-render.md`](../docs/specs/ztheme-cjk-render.md)。
 
 ### 0.0.17
 
@@ -491,9 +503,9 @@ curl -s https://registry.npmjs.org/ztheme-cli | node -e "let s='';process.stdin.
 npm unpublish ztheme-cli@<version> --force --registry=https://registry.npmjs.org
 ```
 
-## 未发布的源码命令（main 分支；npm 0.0.17 包不含）
+## 渲染验收与主题护照（0.0.18 起）
 
-> 下面两个命令已在当前仓库 `cli/` 源码里实现并通过测试/实跑，但**尚未发布到 npm**；装 `ztheme-cli@0.0.17` 的用户看不到它们，发版前请勿在对外文档中写作已发布能力。
+> 下面两个命令随 `ztheme-cli@0.0.18` 发布；渲染采集与 Playwright 依赖仍在独立包 `ztheme-render@0.1.0` 里。
 
 ### `ztheme render …` —— 渲染验收的薄转发（M1）
 

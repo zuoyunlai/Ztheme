@@ -70,6 +70,14 @@ const COMMANDS = [
     command: "ztheme audit",
     description: "扫描页面源码，检查硬编码颜色与场景 token 契约",
   },
+  {
+    command: "ztheme render",
+    description: "渲染验收（薄转发到独立包 ztheme-render；真实页面采集 + /r/render-check 判定）",
+  },
+  {
+    command: "ztheme passport <slug>",
+    description: "从主题锁文件生成 ztheme.passport/1 可复算档案（无签名）",
+  },
 ] as const;
 
 const REASONS = [
@@ -139,7 +147,8 @@ export default function CliPage() {
           </p>
           <p className="text-muted-foreground mx-auto max-w-2xl text-sm text-balance">
             CLI 的判定由站点计算。0.0.17 起默认连接线上站点 https://www.ztheme.com.cn，
-            开箱即用；自托管部署用 ZTHEME_BASE 指向你自己的实例。
+            开箱即用；0.0.18 起新增渲染验收转发（ztheme render）与主题护照（ztheme passport）。
+            自托管部署用 ZTHEME_BASE 指向你自己的实例。
           </p>
           <div className="mx-auto max-w-xl">
             <CodeBlock>{`npx ztheme-cli@${CLI_VERSION} --help`}</CodeBlock>
@@ -279,6 +288,9 @@ export default function CliPage() {
             </Button>
             <Button asChild variant="ghost">
               <Link href="/community">先看看社区主题</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/render-check">了解渲染验收</Link>
             </Button>
           </div>
         </section>

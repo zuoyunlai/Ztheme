@@ -16,7 +16,7 @@ import { LOCK_FILE, die, flags, positionals } from "../runtime.mjs";
  * - 无密码学签名（Q6）；`digest` 只是内容摘要，任何人可重算但不等同签发证明。
  * - AI 参与信息为自愿声明（--ai-model / --prompt-digest），站方未验证。
  */
-const CLI_VERSION = "0.0.17";
+const CLI_VERSION = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
 function valueOf(flag) {
   const i = process.argv.indexOf(flag);
