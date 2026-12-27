@@ -1,7 +1,7 @@
 import { Ratelimit } from "@upstash/ratelimit";
-import { Redis } from "@upstash/redis";
 
 import { createLogger } from "@/lib/logger";
+import { getRedis, hasUpstashRedisConfig } from "@/lib/redis";
 import { RateLimitUnavailableError } from "@/types/errors";
 
 const logger = createLogger("rate-limit");
@@ -171,7 +171,7 @@ const upstashLimiters = new Map<string, Ratelimit>();
 let warnedAboutFallback = false;
 
 function hasUpstashConfig(): boolean {
-  return Boolean(process.env.KV_REST_API_URL && process.env.KV_REST_API_TOKEN);
+  return hasUpstashRedisConfig();
 }
 
 function memoryLimiterFor(config: RateLimitConfig) {
@@ -188,13 +188,8 @@ function upstashLimiterFor(config: RateLimitConfig): Ratelimit {
   const key = `${config.limit}:${config.windowSeconds}`;
   let limiter = upstashLimiters.get(key);
   if (!limiter) {
-    // 沿用 Vercel KV 时代的环境变量名：迁移时不需要改部署配置
-    const redis = new Redis({
-      url: process.env.KV_REST_API_URL,
-      token: process.env.KV_REST_API_TOKEN,
-    });
     limiter = new Ratelimit({
-      redis,
+      redis: getRedis(),
       limiter: Ratelimit.fixedWindow(config.limit, `${config.windowSeconds}s`),
     });
     upstashLimiters.set(key, limiter);
@@ -218,7 +213,7 @@ export async function rateLimit(
     if (!warnedAboutFallback) {
       warnedAboutFallback = true;
       logger.warn(
-        "未配置 KV_REST_API_URL/KV_REST_API_TOKEN，使用进程内固定窗口（单实例可用，多实例不共享；多实例生产请配置 Upstash KV）"
+        "未配置 UPSTASH_REDIS_REST_URL/UPSTASH_REDIS_REST_TOKEN（或 KV_REST_API_URL/KV_REST_API_TOKEN），使用进程内固定窗口（单实例可用，多实例不共享；多实例生产请配置 Upstash Redis）"
       );
     }
     return memoryLimiterFor(config).consume(key);

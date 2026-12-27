@@ -22,16 +22,30 @@ test("进程内限流在窗口内封顶，并在窗口结束后重置", () => {
 });
 
 test("未配置 KV 时 rateLimit 退化为进程内限流而不是抛错", async () => {
-  delete process.env.KV_REST_API_URL;
-  delete process.env.KV_REST_API_TOKEN;
+  const keys = [
+    "UPSTASH_REDIS_REST_URL",
+    "UPSTASH_REDIS_REST_TOKEN",
+    "KV_REST_API_URL",
+    "KV_REST_API_TOKEN",
+  ] as const;
+  const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
+  for (const key of keys) delete process.env[key];
 
-  const key = `no-kv-${Date.now()}-${Math.random()}`;
-  const first = await rateLimit(key, { limit: 1, windowSeconds: 60 });
-  const second = await rateLimit(key, { limit: 1, windowSeconds: 60 });
+  try {
+    const key = `no-kv-${Date.now()}-${Math.random()}`;
+    const first = await rateLimit(key, { limit: 1, windowSeconds: 60 });
+    const second = await rateLimit(key, { limit: 1, windowSeconds: 60 });
 
-  assert.equal(first.success, true);
-  assert.equal(second.success, false);
-  assert.equal(second.limit, 1);
+    assert.equal(first.success, true);
+    assert.equal(second.success, false);
+    assert.equal(second.limit, 1);
+  } finally {
+    for (const key of keys) {
+      const value = saved[key];
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
 });
 
 /**

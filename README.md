@@ -42,7 +42,7 @@ npm run dev                  # http://localhost:3001
 | `AUTH_SECRET` / `BETTER_AUTH_SECRET` | 必须 | ≥ 32 字符且不能是示例占位值；用于会话、私有主题令牌与短时链接 |
 | `NEXT_PUBLIC_SITE_URL`（或 `BASE_URL`） | 必须 | 对外 HTTPS 地址；sitemap、OG、OAuth 绝对链接与支付宝异步通知都用它 |
 | `TRUSTED_PROXY_HOPS` + `TRUSTED_PROXY_CIDRS` | 反代部署必须 | 前面有反代时按层数设置 `Hops`，并用 `CIDRS` 声明可信反代网段；直连部署保持 `0` |
-| `KV_REST_API_URL` + `KV_REST_API_TOKEN` | 多实例必须 | Upstash Redis；未配置时限流退化为进程内固定窗口，多实例各自计数 |
+| `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN`（兼容 `KV_REST_API_URL` + `KV_REST_API_TOKEN`） | 多实例必须 | Upstash Redis；未配置时限流退化为进程内固定窗口，多实例各自计数 |
 
 ### 常用命令
 

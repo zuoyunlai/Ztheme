@@ -34,7 +34,35 @@ test("可选项缺失只产生 warning，不阻止启动", () => {
   });
 
   assert.equal(result.errors.length, 0);
-  assert.ok(result.warnings.some((issue) => issue.key.startsWith("KV_")));
+  assert.ok(result.warnings.some((issue) => issue.key === "UPSTASH_REDIS_REST_URL"));
+});
+
+test("Upstash Redis 标准命名与旧 KV 命名都能通过体检", () => {
+  const base = {
+    NODE_ENV: "production",
+    DATABASE_URL: "postgres://user:pass@db:5432/ztheme",
+    BETTER_AUTH_SECRET: "a".repeat(40),
+    NEXT_PUBLIC_SITE_URL: "https://ztheme.example.com",
+    GOOGLE_API_KEY: "test-key",
+  };
+  const warnKey = "UPSTASH_REDIS_REST_URL";
+
+  const withStandardNames = inspectEnv({
+    ...base,
+    UPSTASH_REDIS_REST_URL: "https://example.upstash.io",
+    UPSTASH_REDIS_REST_TOKEN: "token",
+  });
+  assert.equal(withStandardNames.warnings.some((issue) => issue.key === warnKey), false);
+
+  const withLegacyNames = inspectEnv({
+    ...base,
+    KV_REST_API_URL: "https://example.upstash.io",
+    KV_REST_API_TOKEN: "token",
+  });
+  assert.equal(withLegacyNames.warnings.some((issue) => issue.key === warnKey), false);
+
+  const incomplete = inspectEnv({ ...base, UPSTASH_REDIS_REST_URL: "https://example.upstash.io" });
+  assert.equal(incomplete.warnings.some((issue) => issue.key === warnKey), true);
 });
 
 test("开发环境不因缺少生产密钥而报 error", () => {

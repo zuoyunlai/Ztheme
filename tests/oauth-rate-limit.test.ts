@@ -150,11 +150,15 @@ test("连续错误 secret 触发失败限流 429", async () => {
 });
 
 test("限流后端（KV）故障且 failClosed 时返回 503 而不是裸 500", async () => {
+  const savedUpstashUrl = process.env.UPSTASH_REDIS_REST_URL;
+  const savedUpstashToken = process.env.UPSTASH_REDIS_REST_TOKEN;
   const savedUrl = process.env.KV_REST_API_URL;
   const savedToken = process.env.KV_REST_API_TOKEN;
   // 非法 URL 让 Upstash 客户端构造立即失败，走 rateLimit 的 failClosed 分支
-  process.env.KV_REST_API_URL = "not-a-url";
-  process.env.KV_REST_API_TOKEN = "x";
+  process.env.UPSTASH_REDIS_REST_URL = "not-a-url";
+  process.env.UPSTASH_REDIS_REST_TOKEN = "x";
+  delete process.env.KV_REST_API_URL;
+  delete process.env.KV_REST_API_TOKEN;
 
   try {
     const { oauthRateLimit, oauthAuthFailureLimit } = await import("../lib/oauth");
@@ -174,6 +178,10 @@ test("限流后端（KV）故障且 failClosed 时返回 503 而不是裸 500", 
     assert.equal(failureLimited?.status, 503);
     assert.equal(failureLimited?.headers.get("retry-after"), "5");
   } finally {
+    if (savedUpstashUrl === undefined) delete process.env.UPSTASH_REDIS_REST_URL;
+    else process.env.UPSTASH_REDIS_REST_URL = savedUpstashUrl;
+    if (savedUpstashToken === undefined) delete process.env.UPSTASH_REDIS_REST_TOKEN;
+    else process.env.UPSTASH_REDIS_REST_TOKEN = savedUpstashToken;
     if (savedUrl === undefined) delete process.env.KV_REST_API_URL;
     else process.env.KV_REST_API_URL = savedUrl;
     if (savedToken === undefined) delete process.env.KV_REST_API_TOKEN;

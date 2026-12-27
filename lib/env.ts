@@ -81,11 +81,15 @@ export function inspectEnv(env: EnvLike): EnvInspection {
     }
   }
 
-  if (!env.KV_REST_API_URL || !env.KV_REST_API_TOKEN) {
+  const upstashConfigured = Boolean(
+    (env.UPSTASH_REDIS_REST_URL?.trim() && env.UPSTASH_REDIS_REST_TOKEN?.trim()) ||
+      (env.KV_REST_API_URL?.trim() && env.KV_REST_API_TOKEN?.trim())
+  );
+  if (!upstashConfigured) {
     add(
       "warn",
-      "KV_REST_API_URL",
-      "未配置 Upstash KV：限流退化为进程内固定窗口（单实例可用，多实例不共享；多实例生产必须配置）"
+      "UPSTASH_REDIS_REST_URL",
+      "未配置 Upstash Redis（UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN，兼容 KV_REST_API_URL / KV_REST_API_TOKEN）：限流退化为进程内固定窗口（单实例可用，多实例不共享；多实例生产必须配置）"
     );
   }
 
