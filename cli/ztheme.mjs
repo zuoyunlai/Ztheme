@@ -17,6 +17,8 @@
 import { auditTheme } from "./commands/audit.mjs";
 import { checkTheme } from "./commands/check.mjs";
 import { initTheme } from "./commands/init.mjs";
+import { passportCommand } from "./commands/passport.mjs";
+import { renderCommand } from "./commands/render.mjs";
 import { addTheme, listThemes, showTheme } from "./commands/themes.mjs";
 import { upgradeTheme } from "./commands/upgrade.mjs";
 import { verifyThemeCommand } from "./commands/verify.mjs";
@@ -33,10 +35,12 @@ const COMMANDS = {
   check: checkTheme,
   verify: verifyThemeCommand,
   audit: auditTheme,
+  render: renderCommand,
+  passport: passportCommand,
 };
 
 const main = async () => {
-  if (!cmd || cmd === "help" || flags.has("help")) {
+  if (!cmd || cmd === "help" || (flags.has("help") && cmd !== "render")) {
     console.log(`ztheme CLI（不依赖 shadcn）
 用法：
   ztheme list                       列出全部主题
@@ -69,6 +73,14 @@ const main = async () => {
   ztheme audit [path] --explain [--token <PAT>]  让站点 AI 解释发现（只读，不写盘）
                                     扫描 TSX/JSX/TS/JS 里的硬编码颜色与任意值；
                                     --json 只输出 JSON；默认只告警，不阻断
+  ztheme render <init|--profile cjk|theme ...>
+                                    渲染验收（薄转发到独立包 ztheme-render）：
+                                    真实页面采集 + 站点 /r/render-check 判定；需要
+                                    Playwright，不在主 CLI 依赖里（未安装时提示 npx 命令并 exit 2）
+  ztheme passport [slug] [--json] [--out FILE] [--origin preset|user|import|ai-assisted]
+                       [--license Apache-2.0] [--ai-model NAME] [--prompt-digest SHA]
+                                    从 .ztheme/theme-lock.json 生成主题护照 ztheme.passport/1
+                                    （可复算快照；无签名，Q6）
 环境变量：
   ZTHEME_BASE            站点地址，默认 ${BASE}
   ZTHEME_THEME           audit 的对照主题（等价 --theme）

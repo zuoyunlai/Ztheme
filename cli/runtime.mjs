@@ -23,9 +23,14 @@ export const BASE = (process.env.ZTHEME_BASE ?? DEFAULT_BASE).replace(/\/$/, "")
 const BOOL_FLAGS = new Set([
   "help", "print", "dry-run", "strict", "check", "pr", "write", "force", "fix", "json", "quiet",
   "explain", "allow-missing", "allow-unknown",
+  "update-baseline", "with-audit", "audit-strict", "markdown", "no-screenshot",
 ]);
 // lock/rules/a11y 的值可省略（省略时取默认锁文件或位置参数），其余带值参数必须给值。
-const VALUE_FLAGS = new Set(["out", "patch", "dir", "file", "theme", "max-warnings", "token"]);
+const VALUE_FLAGS = new Set([
+  "out", "patch", "dir", "file", "theme", "max-warnings", "token",
+  "config", "base-url", "api-base", "profile", "report", "routes", "scheme", "max-nodes", "audit-json",
+  "origin", "license", "attribution", "ai-model", "prompt-digest",
+]);
 const OPTIONAL_VALUE_FLAGS = new Set(["lock", "rules", "a11y"]);
 const COMMAND_FLAGS = {
   add: ["out", "print", "patch", "dry-run", "force"],
@@ -34,6 +39,12 @@ const COMMAND_FLAGS = {
   verify: ["allow-missing", "allow-unknown"],
   upgrade: ["check", "pr", "lock", "strict", "write", "force", "file"],
   audit: ["json", "quiet", "fix", "write", "theme", "max-warnings", "explain", "token"],
+  render: [
+    "help", "config", "profile", "base-url", "api-base", "report", "routes", "scheme", "max-nodes",
+    "json", "markdown", "strict", "update-baseline", "with-audit", "audit-json", "audit-strict",
+    "no-screenshot", "dir", "force",
+  ],
+  passport: ["json", "out", "lock", "origin", "license", "attribution", "ai-model", "prompt-digest"],
   list: [],
   show: [],
 };

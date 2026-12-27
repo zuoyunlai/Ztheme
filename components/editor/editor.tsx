@@ -14,6 +14,7 @@ import { Theme, ThemeStyles } from "@/types/theme";
 import { Sliders } from "lucide-react";
 import React, { use, useEffect } from "react";
 import { ActionBar } from "./action-bar/action-bar";
+import { EditorFunnelBeacon } from "./editor-funnel-beacon";
 import ThemeControlPanel from "./theme-control-panel";
 import ThemePreviewPanel from "./theme-preview-panel";
 
@@ -166,6 +167,7 @@ const Editor: React.FC<EditorProps> = ({ themePromise, highlight = null }) => {
   // Desktop layout
   return (
     <DialogActionsProvider>
+      <EditorFunnelBeacon />
       <div className="relative isolate flex flex-1 overflow-hidden">
         <div className="size-full">
           <ResizablePanelGroup orientation="horizontal" className="isolate">

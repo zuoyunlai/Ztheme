@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "baseUrl": "http://127.0.0.1:3000",
+  "routes": [
+    { "id": "home", "path": "/" },
+    { "id": "settings", "path": "/settings" }
+  ],
+  "viewports": [
+    { "name": "desktop", "width": 1440, "height": 900 },
+    { "name": "mobile", "width": 390, "height": 844 }
+  ],
+  "colorSchemes": ["light", "dark"],
+  "locale": "zh-CN",
+  "timezone": "Asia/Shanghai",
+  "includeSelectors": [],
+  "excludeSelectors": ["[data-ztheme-ignore]"],
+  "thresholds": { "textContrast": 4.5, "largeTextContrast": 3 },
+  "waitFor": { "selector": "main", "timeoutMs": 15000 },
+  "maxNodesPerPage": 300,
+  "baseline": ".ztheme/render-baseline.json",
+  "artifactsDir": ".ztheme/artifacts"
+}

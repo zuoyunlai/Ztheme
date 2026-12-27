@@ -2,12 +2,13 @@
 /**
  * CLI 版本一致性门禁（只报告，不改写）。
  *
- * CLI 是本仓独立发布的 npm 包，版本号散落在 5 个面：
+ * CLI 是本仓独立发布的 npm 包，版本号散落在 6 个面：
  *   1. cli/package.json            ← 真源
  *   2. lib/cli-version.ts          ← 站点侧镜像
  *   3. cli/README.md               ← 文档里的命令
  *   4. .github/workflows/ztheme-audit.yml ← CI 片段
  *   5. 产品页面（/cli 落地页、首页工具链卡片）← 用户直接照抄的地方
+ *   6. 根 README.md                ← 仓库首页的 CLI 命令与默认连接说明
  *
  * 第 5 面最容易漏：页面上的版本号不会因为 CLI 发版而自动更新，
  * 照抄的人会被钉在旧版本——而旧版本可能正带着已修的缺陷
@@ -15,7 +16,8 @@
  *
  * 规则：
  *   - lib/cli-version.ts 必须等于 cli/package.json 的 version
- *   - README 与 workflow 里出现的 ztheme-cli@x.y.z 必须都等于真源
+ *   - 根 README、cli README 与 workflow 里出现的 ztheme-cli@x.y.z 必须都等于真源
+ *     （根 README 的 CLI 片段曾停在 0.0.16 且把默认站点写成 localhost，2026-12-27 修）
  *   - 产品页面里**不得**出现 ztheme-cli@x.y.z 字面量，必须改用 CLI_VERSION 常量
  *   - 两个产品页面必须真的引用了 CLI_VERSION（防止有人把常量删掉再写回字面量）
  *
@@ -27,6 +29,7 @@ import { readFileSync } from "node:fs";
 const PKG = "cli/package.json";
 const MIRROR = "lib/cli-version.ts";
 const README = "cli/README.md";
+const ROOT_README = "README.md";
 const WORKFLOW = ".github/workflows/ztheme-audit.yml";
 
 /** 必须使用 CLI_VERSION 常量、不得硬写版本号的产品页面。 */
@@ -60,8 +63,8 @@ if (!mirrorMatch) {
   );
 }
 
-// 2. README 与 workflow 里的版本号
-for (const rel of [README, WORKFLOW]) {
+// 2. 根 README、cli README 与 workflow 里的版本号
+for (const rel of [ROOT_README, README, WORKFLOW]) {
   const text = read(rel);
   text
     .split("\n")
@@ -96,7 +99,7 @@ for (const rel of PRODUCT_PAGES) {
 
 console.log(`== CLI 版本一致性：真源 ${PKG} = ${source}`);
 if (findings.length === 0) {
-  console.log(`   5 个面一致（${PRODUCT_PAGES.length} 个产品页面使用常量）`);
+  console.log(`   6 个面一致（${PRODUCT_PAGES.length} 个产品页面使用常量）`);
 } else {
   for (const f of findings) console.log("   " + f);
 }

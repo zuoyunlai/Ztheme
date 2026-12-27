@@ -1,0 +1,41 @@
+{
+  "name": "ztheme-render",
+  "version": "0.1.0",
+  "description": "Ztheme 渲染验收运行器（alpha）：Playwright 采集真实页面事实，判定走站点 POST /r/render-check",
+  "type": "module",
+  "main": "./src/cli.mjs",
+  "exports": {
+    ".": "./src/cli.mjs"
+  },
+  "bin": {
+    "ztheme-render": "bin/ztheme-render.mjs"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "examples/",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "playwright": "^1.65.2"
+  },
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zuoyunlai/Ztheme.git"
+  },
+  "keywords": [
+    "ztheme",
+    "render",
+    "cjk",
+    "playwright",
+    "theme"
+  ]
+}

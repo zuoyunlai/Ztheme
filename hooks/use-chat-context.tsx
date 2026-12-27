@@ -12,6 +12,7 @@ import { parseAiSdkTransportError } from "@/lib/ai/parse-ai-sdk-transport-error"
 import { useChat } from "@ai-sdk/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { DefaultChatTransport } from "ai";
+import posthog from "posthog-js";
 import { createContext, useContext, useEffect, useRef } from "react";
 
 interface ChatContext extends ReturnType<typeof useChat<ChatMessage>> {
@@ -68,7 +69,16 @@ export function ChatProvider({
     onData: (dataPart) => {
       const { type, data } = dataPart;
       if (type === "data-generated-theme-styles") {
-        if (data.status === "ready") applyGeneratedTheme(data.themeStyles);
+        if (data.status === "ready") {
+          // M0 最小仪表：AI 成功生成一套主题（不是请求/提示词），用于观察免费→付费转化。
+          // 只记计数与来源类型，不发送提示词或生成结果。
+          try {
+            posthog.capture("AI_THEME_GENERATED", { editorType: "theme" });
+          } catch (error) {
+            console.error("记录 AI 生成事件失败：", error);
+          }
+          applyGeneratedTheme(data.themeStyles);
+        }
       }
     },
     onFinish: () => {

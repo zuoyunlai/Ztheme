@@ -2,7 +2,7 @@
 
 # Ztheme
 
-**中文可视化设计系统编辑器**：为任意 Tailwind + CSS 变量项目生成配色、排版与组件主题，并给出可复算的对比度、规则与 CJK 结论。
+**AI 编程时代可验证的主题层**：设计时生成，提交前验收，升级时不跑偏。为任意 Tailwind + CSS 变量项目生成配色、排版与组件主题，并给出可复算的对比度、规则与 CJK 结论。
 
 </div>
 
@@ -10,7 +10,7 @@
 
 ## 这是什么
 
-Ztheme 是一个可自托管的设计系统编辑器与主题库：
+Ztheme 是可自托管的设计系统编辑器与主题库，定位是**可验证的主题层**：
 
 - **42 套 shadcn/ui 兼容主题**：亮暗两套 CSS 变量、圆角、字体与图表色。
 - **可视化编辑器**：调色、字体、圆角、间距、阴影，实时预览，导出 CSS / JSON / DTCG / 平台令牌。
@@ -48,15 +48,21 @@ npm run check:verified  # 校验已发布 verified.json 与现算结论一致
 
 ```bash
 # 挑主题、落进项目
-npx ztheme-cli@0.0.16 list
-npx ztheme-cli@0.0.16 init modern-minimal --dir .
-npx ztheme-cli@0.0.16 check --file app/globals.css --rules modern-minimal --strict
+npx ztheme-cli@0.0.17 list
+npx ztheme-cli@0.0.17 init modern-minimal --dir .
+npx ztheme-cli@0.0.17 check --file app/globals.css --rules modern-minimal --strict
 
 # 扫描组件里的硬编码颜色 / 任意尺寸
-npx ztheme-cli@0.0.16 audit . --json
+npx ztheme-cli@0.0.17 audit . --json
 ```
 
-CLI 默认连接 `http://localhost:3001`，用 `ZTHEME_BASE` 指向自托管实例。完整用法见 [cli/README.md](cli/README.md)。
+CLI 默认连接线上站点 `https://www.ztheme.com.cn`；本地开发或自托管部署时用 `ZTHEME_BASE` 覆盖。完整用法见 [cli/README.md](cli/README.md)。
+
+## 在 DSH 里使用 ztheme 主题
+
+已安装 `dsh-zhuoer-theme` 插件时，把 ztheme 主题分享链接粘贴到插件管理面板的输入框，DSH 即可使用这套主题。导入是**单向、只读、免登录**的：插件只抓取 ztheme 的公开 registry 与分享页标题，不会写回 ztheme，也没有账号打通。
+
+版本要求：导入自插件 **0.7.34** 起可用；**当前要求 `dsh-zhuoer-theme ≥ 0.7.38`**（0.7.36 / 0.7.37 的 npm 包缺 `themes.mjs`，安装后插件无法加载，issue #9）。
 
 ## HTTP 入口
 

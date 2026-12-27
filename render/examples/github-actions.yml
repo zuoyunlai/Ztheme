@@ -1,0 +1,56 @@
+# ztheme-render alpha 示例（M2）—— 复制到 .github/workflows/ 后按你的项目改启动命令。
+# 判定站点：--api-base 指向已包含 POST /r/render-check 的 ztheme 实例（本仓最新 main 自托管或已部署）。
+name: ztheme-render
+
+on:
+  pull_request:
+
+jobs:
+  render-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      # 方式 A：从 npm 装（发布后）；当前 alpha 未发 npm，可改为 git 依赖或复制 render/ 包
+      - run: npm i -D ztheme-render@0.1.0 || npm i -D github:zuoyunlai/Ztheme#main
+      - run: npx playwright install --with-deps chromium
+
+      - run: npm run build
+
+      # 启动应用并在后台等待就绪；按你的项目替换 start 命令与端口
+      - name: Start app
+        run: |
+          npm run start -- -p 3000 > /tmp/app.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:3000/ > /dev/null; then break; fi
+            sleep 2
+          done
+          curl -sf http://127.0.0.1:3000/ > /dev/null || (cat /tmp/app.log; exit 1)
+
+      # 基线必须入版本库（.ztheme/render-baseline.json）；没有就先本地/首轮 --update-baseline 再提交
+      - name: Render check
+        env:
+          ZTHEME_BASE: ${{ vars.ZTHEME_BASE || 'https://www.ztheme.com.cn' }}
+        run: |
+          npx ztheme-render --config .ztheme/render.json --profile theme --strict
+          # 也可以先看 CJK 就绪度：npx ztheme-render --config .ztheme/render.json --profile cjk --strict
+          # 可选合并源码审计：加 --with-audit（或 --audit-json .ztheme/audit.json）
+
+      - name: Upload render artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ztheme-render
+          path: |
+            .ztheme/render-report.json
+            .ztheme/artifacts/
+          if-no-files-found: ignore

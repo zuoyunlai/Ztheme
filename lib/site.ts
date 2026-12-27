@@ -123,7 +123,7 @@ export const SITE_CONTACT_EMAIL = "zuoyunlai@outlook.com";
 export const SITE_TITLE = `${SITE_NAME} — 可视化设计系统编辑器`;
 
 export const SITE_DESCRIPTION =
-  "用 Ztheme 的可视化编辑器定制配色、排版与细节，为任何 Tailwind + CSS 变量项目生成可落地、可验证的设计系统，对比度、规则与 CJK 判定同源。shadcn/ui 是其最佳拍档之一。";
+  "Ztheme 是 AI 编程时代可验证的主题层：用可视化编辑器定制配色、排版与细节，为任何 Tailwind + CSS 变量项目生成可落地、可验证的设计系统，对比度、规则与 CJK 判定同源——设计时生成，提交前验收，升级时不跑偏。shadcn/ui 是其最佳拍档之一。";
 
 /**
  * 首页 OG 图文案，与首页 hero 大标题对齐。
@@ -143,7 +143,7 @@ export const HOME_OG_ALT = `${SITE_NAME} — ${HOME_OG.title}${HOME_OG.titleAcce
 export const SITE_TITLE_EN = `${SITE_NAME} — Visual Design System Editor`;
 
 export const SITE_DESCRIPTION_EN =
-  "Design and ship a verifiable Tailwind + CSS-variable design system with Ztheme's visual editor: colors, typography, radius and shadow, with contrast, rule and CJK checks. Built for shadcn/ui and any Tailwind project.";
+  "Ztheme is the verifiable theme layer for the AI coding era: generate in the editor, verify before you ship, and keep upgrades from drifting. Customize colors, typography, radius and shadow for any Tailwind + CSS-variable project, with contrast, rule and CJK checks. Built for shadcn/ui and any Tailwind project.";
 
 export const HOME_OG_EN = {
   title: "Design your",

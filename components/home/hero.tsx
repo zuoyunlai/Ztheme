@@ -43,7 +43,7 @@ export function Hero() {
             className="mt-6 max-w-2xl text-lg text-muted-foreground md:text-xl leading-relaxed"
           >
             可视化定制配色、排版与细节，为任何 Tailwind 项目生成可直接落地的主题，
-            并给出可验证的对比度与 CJK 结果。无需注册，上手即用。
+            并给出可验证的对比度与 CJK 结果——设计时生成，提交前验收，升级时不跑偏。无需注册，上手即用。
           </motion.p>
 
           {/* Buttons */}

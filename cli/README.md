@@ -490,3 +490,21 @@ curl -s https://registry.npmjs.org/ztheme-cli | node -e "let s='';process.stdin.
 ```bash
 npm unpublish ztheme-cli@<version> --force --registry=https://registry.npmjs.org
 ```
+
+## 未发布的源码命令（main 分支；npm 0.0.17 包不含）
+
+> 下面两个命令已在当前仓库 `cli/` 源码里实现并通过测试/实跑，但**尚未发布到 npm**；装 `ztheme-cli@0.0.17` 的用户看不到它们，发版前请勿在对外文档中写作已发布能力。
+
+### `ztheme render …` —— 渲染验收的薄转发（M1）
+
+渲染采集与 Playwright 依赖在独立包 `ztheme-render`（本仓 `render/`，alpha 0.1.0），主 CLI 不依赖 Playwright：
+
+- 同仓有 `render/`、或已安装/可解析 `ztheme-render` 时，主 CLI 把参数原样转交给它（退出码 0/1/2 沿用）；
+- 找不到时打印准确的 `npx ztheme-render@0.1.0 …` 命令并以 exit 2 退出（不假装成功）；
+- 例：`node cli/ztheme.mjs render --config .ztheme/render.json --profile cjk --api-base http://127.0.0.1:3101 --strict`。
+
+判定走站点 `POST /r/render-check`；接入指南见 [`docs/deploy/render-ci-alpha.md`](../docs/deploy/render-ci-alpha.md)，规格见 [`docs/specs/ztheme-cjk-render.md`](../docs/specs/ztheme-cjk-render.md)。
+
+### `ztheme passport [slug]` —— Theme Passport（M3）
+
+从 `.ztheme/theme-lock.json` 生成 `ztheme.passport/1` 可复算档案（无签名，Q6 已拍板）；默认写 `.ztheme/passport.json`，`--json` 打印 JSON。参数：`--lock FILE`、`--out FILE`、`--origin …`、`--license …`、`--attribution …`、`--ai-model NAME`、`--prompt-digest SHA`。规格见 [`docs/specs/ztheme-passport-v1.md`](../docs/specs/ztheme-passport-v1.md)。

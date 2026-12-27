@@ -1,0 +1,119 @@
+{
+  "schema": "ztheme.render-report/1",
+  "runId": "2026-12-27T07-03-41-664Z-2e2e2e",
+  "generatedAt": "2026-12-27T07:03:42.280Z",
+  "engine": {
+    "name": "ztheme-render",
+    "version": "0.1.0",
+    "contract": "ztheme.render-contract/1",
+    "ruleset": "ztheme.render-rules.theme/1",
+    "thresholds": {
+      "textContrast": 4.5,
+      "largeTextContrast": 3
+    }
+  },
+  "target": {
+    "baseUrl": "http://127.0.0.1:3211",
+    "profile": "theme",
+    "locale": "en-US",
+    "timezone": "Asia/Shanghai",
+    "viewports": [
+      {
+        "name": "mobile",
+        "width": 390,
+        "height": 844
+      }
+    ],
+    "colorSchemes": [
+      "light"
+    ]
+  },
+  "ok": false,
+  "summary": {
+    "pass": 0,
+    "fail": 1,
+    "unknown": 0,
+    "total": 1,
+    "truncatedPages": 0,
+    "errorPages": 0,
+    "newRegressions": 1,
+    "fixed": 0,
+    "persisting": 0,
+    "newUnknown": 0,
+    "newFindings": 0,
+    "resolved": 0
+  },
+  "coverage": {
+    "glyphs": "unchecked",
+    "truncated": false,
+    "pages": [
+      {
+        "routeId": "home",
+        "path": "/",
+        "state": "default",
+        "viewport": "mobile",
+        "colorScheme": "light",
+        "status": "ok",
+        "totalTextNodes": 1,
+        "collectedFacts": 1,
+        "truncated": false
+      }
+    ]
+  },
+  "findings": [
+    {
+      "ruleId": "RR-1.contrast.composited",
+      "severity": "error",
+      "routeId": "home",
+      "path": "/",
+      "state": "default",
+      "viewport": "mobile",
+      "colorScheme": "light",
+      "locator": {
+        "selector": "#t",
+        "textSample": "Settings page",
+        "bbox": {
+          "x": 24,
+          "y": 24,
+          "width": 97.86,
+          "height": 17
+        }
+      },
+      "signature": "sha256:792f30adb5c028c8500f89f5abeee4aecd6f2a911775cc1fb6467e7b4e948d14",
+      "status": "fail",
+      "measured": {
+        "contrast": 1.14,
+        "fontSizePx": 16,
+        "fontWeight": 400,
+        "large": false
+      },
+      "threshold": {
+        "type": "wcag-text",
+        "min": 4.5,
+        "large": false
+      },
+      "evidence": {
+        "screenshot": "artifacts\\2026-12-27T07-03-41-664Z-2e2e2e\\home-mobile-light.png"
+      }
+    }
+  ],
+  "reproduce": "npx ztheme-render@0.1.0 --config .tmp/clean-render.json --profile theme",
+  "baseline": {
+    "present": true,
+    "path": ".tmp/render-out/clean-baseline.json",
+    "updatedAt": "2026-12-27T07:03:41.380Z",
+    "compatible": true,
+    "configChanged": false,
+    "newRegressions": 1,
+    "fixed": 0,
+    "persisting": 0,
+    "newUnknown": 0,
+    "newFindings": 0,
+    "resolved": 0,
+    "regressionSignatures": [
+      "sha256:792f30adb5c028c8500f89f5abeee4aecd6f2a911775cc1fb6467e7b4e948d14"
+    ],
+    "fixedSignatures": [],
+    "newUnknownSignatures": []
+  }
+}
