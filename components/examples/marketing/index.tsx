@@ -13,20 +13,6 @@ import { Testimonials } from "@/components/examples/marketing/testimonials";
 export default function MarketingDemo() {
   return (
     <div className="flex flex-col">
-      <div className="mx-auto w-full max-w-7xl px-5 py-2 lg:px-8">
-        <p className="text-muted-foreground text-xs">
-          Marketing blocks from{" "}
-          <a
-            href="https://shadcncraft.com?atp=Ztheme&src=marketing-preview"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hover:text-foreground underline underline-offset-4"
-          >
-            shadcncraft 专业版
-          </a>
-        </p>
-      </div>
-
       <Nav />
       <Hero />
       <LogoStrip />

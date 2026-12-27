@@ -177,7 +177,7 @@ function Controls() {
           placeholder={
             !allowCrossOrigin
               ? "Enter same-origin URL for direct theme injection"
-              : "Enter website URL (e.g. http://localhost:3000/login)"
+              : "Enter website URL (e.g. https://your-site.com)"
           }
           value={inputUrl}
           onChange={(e) => setInputUrl(e.target.value)}
@@ -271,7 +271,7 @@ function NoWebsitePreviewLoaded() {
             <span className="text-foreground font-semibold">2.</span>
             <span>
               粘贴你的网站地址（例如{" "}
-              <code className="code-inline">http://localhost:3000</code>）即可实时预览应用主题后的效果
+              <code className="code-inline">https://your-site.com</code>）即可实时预览应用主题后的效果
             </span>
           </div>
         </div>

@@ -56,7 +56,7 @@
       "entry": "components/examples/marketing/index.tsx",
       "include": ["components/examples/marketing/**/*.tsx"],
       "intent": "验证主题在大面积留白、标题层级与 CTA 上的表现",
-      "tokens": ["background", "foreground", "primary", "muted-foreground"],
+      "tokens": ["background", "primary", "muted-foreground"],
       "components": ["Button", "Badge"],
       "states": ["hover"],
       "cjkMin": 40,
