@@ -92,6 +92,7 @@ jobs:
           npm run check:fonts -- --strict
           npm run check:publish-readiness
           npm run check:verify-parity
+          npm run check:render-contract
 
       - name: AI 评测
         if: always()

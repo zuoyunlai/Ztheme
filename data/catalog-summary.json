@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "verifiedAt": "2026-12-26",
+  "verifiedAt": "2026-12-27",
   "counts": {
     "presets": 42,
     "licenseEntries": 42,
@@ -25,7 +25,7 @@
     "data/preset-index.json": "735c35f3b96b0146b4092f9f0baa502f117781d946996f3f61a0f8723e6f28ed",
     "data/preset-licenses.json": "b9cb7a29afec6689c44ae0ea70949e7441459c776696d2b0922fe99f1f67efe4",
     "data/local-fonts.json": "f6f89446d771088f2f083718cbfde8a3772ebaf713c469fb5e8c35b2992316b4",
-    "data/cjk-glyph-coverage.json": "b27715e22eaef4bc5891e3036bfcd2a14306fd908481d18e525b345db7248b05",
+    "data/cjk-glyph-coverage.json": "ed565beae9c01d0b4dc50e149f9ddf29b726bb3e792707fe5cea5ae5a90795cc",
     "data/upstream-palettes.json": "cc007d5cd65053c09d511b8ce7a281ecbe1d259492bc2dd8235a56b975c8be12",
     "data/preset-lifecycle.json": "9731b87f9442cbc09b4b3b68fb5add47e2df5378e192b1d8864855177cf9e5eb",
     "lib/ai/prompts.ts": "7b2777c09908f8be913c1a647fbcc87eac52966a1a1b1ca8b3b4d95e08b3b894",
