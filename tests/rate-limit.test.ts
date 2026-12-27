@@ -85,3 +85,26 @@ test("声明反代层数后才采信代理头，且从右侧数", () => {
     else process.env.TRUSTED_PROXY_HOPS = previous;
   }
 });
+
+test("内存限流桶有硬上限：满桶后新 key 进入溢出桶，不移除既有桶", async () => {
+  const { MAX_MEMORY_RATE_LIMIT_BUCKETS } = await import("../lib/rate-limit");
+  let now = 1_000_000;
+  const limiter = createMemoryRateLimiter({ limit: 1, windowSeconds: 60 }, () => now);
+
+  // 填满所有独立桶
+  for (let i = 0; i < MAX_MEMORY_RATE_LIMIT_BUCKETS; i += 1) {
+    assert.equal(limiter.consume(`key-${i}`).success, true, `第 ${i} 个 key 应放行`);
+  }
+
+  // 满桶后的新 key 共用溢出桶：第一个放行，第二个（即使 key 不同）被拒
+  assert.equal(limiter.consume("overflow-a").success, true);
+  assert.equal(limiter.consume("overflow-b").success, false);
+
+  // 既有桶没有被移除：已经用过的 key 仍然封顶
+  assert.equal(limiter.consume("key-0").success, false);
+
+  // 窗口过期后清理旧桶，新 key 恢复独立计数
+  now += 61_000;
+  assert.equal(limiter.consume("fresh-a").success, true);
+  assert.equal(limiter.consume("fresh-b").success, true);
+});

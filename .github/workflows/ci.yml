@@ -43,11 +43,7 @@ jobs:
         if: always()
         run: npm run lint
 
-      - name: 测试
-        if: always()
-        run: npm run test
-
-      - name: 覆盖率基线
+      - name: 测试与覆盖率
         if: always()
         run: npm run check:coverage
 

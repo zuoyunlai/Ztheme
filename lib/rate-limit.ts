@@ -74,53 +74,91 @@ export function clientIp(headers: Headers): string | null {
   return null;
 }
 
+/** 进程内限流最多跟踪的桶数：防止大量一次性 key（如随机邮箱）让 Map 无界增长。 */
+export const MAX_MEMORY_RATE_LIMIT_BUCKETS = 10_000;
+
+/** 桶满后的过期清理节流间隔：避免每个新 key 都遍历整张表（CPU 放大）。 */
+const BUCKET_PRUNE_INTERVAL_MS = 1_000;
+
+type MemoryBucket = { count: number; resetAt: number };
+
 /**
  * 进程内固定窗口限流。
  *
  * 自托管没有 Upstash/Vercel KV 时的降级实现：单实例可用，多实例各自计数。
  * 它的目标不是替代分布式限流，而是让「没配 KV」从 500 变成可用的功能。
+ *
+ * 内存上界：最多 MAX_MEMORY_RATE_LIMIT_BUCKETS 个桶 + 1 个溢出桶。桶数达到上限后
+ * 新 key 共用溢出桶（不移除既有桶，避免攻击者用大量新 key 冲掉目标用户的计数）。
  */
 export function createMemoryRateLimiter(
   config: RateLimitConfig,
   now: () => number = Date.now
 ) {
   const windowMs = config.windowSeconds * 1000;
-  const buckets = new Map<string, { count: number; resetAt: number }>();
+  const buckets = new Map<string, MemoryBucket>();
+  let overflowBucket: MemoryBucket | null = null;
+  let lastPruneAt = -Infinity;
+
+  const freshBucket = (current: number): MemoryBucket => ({
+    count: 0,
+    resetAt: current + windowMs,
+  });
+
+  const consumeBucket = (bucket: MemoryBucket): RateLimitResult => {
+    if (bucket.count >= config.limit) {
+      return {
+        success: false,
+        limit: config.limit,
+        remaining: 0,
+        reset: bucket.resetAt,
+      };
+    }
+
+    bucket.count += 1;
+    return {
+      success: true,
+      limit: config.limit,
+      remaining: Math.max(0, config.limit - bucket.count),
+      reset: bucket.resetAt,
+    };
+  };
 
   return {
     consume(key: string): RateLimitResult {
       const current = now();
 
-      // 低频清理：避免大量一次性 IP 让 Map 无限增长
-      if (buckets.size > 10_000) {
+      // 桶满后按节流间隔清理过期桶，避免每次新 key 都遍历整张表
+      if (
+        buckets.size >= MAX_MEMORY_RATE_LIMIT_BUCKETS &&
+        current - lastPruneAt >= BUCKET_PRUNE_INTERVAL_MS
+      ) {
+        lastPruneAt = current;
         for (const [bucketKey, value] of buckets) {
           if (value.resetAt <= current) buckets.delete(bucketKey);
         }
       }
 
-      let bucket = buckets.get(key);
-
-      if (!bucket || bucket.resetAt <= current) {
-        bucket = { count: 0, resetAt: current + windowMs };
-        buckets.set(key, bucket);
+      const existing = buckets.get(key);
+      if (existing) {
+        if (existing.resetAt <= current) {
+          const fresh = freshBucket(current);
+          buckets.set(key, fresh);
+          return consumeBucket(fresh);
+        }
+        return consumeBucket(existing);
       }
 
-      if (bucket.count >= config.limit) {
-        return {
-          success: false,
-          limit: config.limit,
-          remaining: 0,
-          reset: bucket.resetAt,
-        };
+      if (buckets.size < MAX_MEMORY_RATE_LIMIT_BUCKETS) {
+        const fresh = freshBucket(current);
+        buckets.set(key, fresh);
+        return consumeBucket(fresh);
       }
 
-      bucket.count += 1;
-      return {
-        success: true,
-        limit: config.limit,
-        remaining: Math.max(0, config.limit - bucket.count),
-        reset: bucket.resetAt,
-      };
+      if (!overflowBucket || overflowBucket.resetAt <= current) {
+        overflowBucket = freshBucket(current);
+      }
+      return consumeBucket(overflowBucket);
     },
   };
 }
@@ -179,7 +217,9 @@ export async function rateLimit(
   if (!hasUpstashConfig()) {
     if (!warnedAboutFallback) {
       warnedAboutFallback = true;
-      logger.warn("未配置 KV_REST_API_URL/KV_REST_API_TOKEN，使用进程内固定窗口（多实例不共享）");
+      logger.warn(
+        "未配置 KV_REST_API_URL/KV_REST_API_TOKEN，使用进程内固定窗口（单实例可用，多实例不共享；多实例生产请配置 Upstash KV）"
+      );
     }
     return memoryLimiterFor(config).consume(key);
   }

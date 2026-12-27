@@ -47,9 +47,10 @@ npm run dev                  # http://localhost:3001
 ### 常用命令
 
 ```bash
-npm run verify          # 类型、lint、测试、覆盖率、契约、许可、AI 端点、a11y 冒烟等 29 道门禁
+npm run verify          # 类型、lint、测试（含覆盖率）、契约、许可、AI 端点、a11y 冒烟等 28 道门禁
 npm run build           # 生产构建
-npm run test            # node:test 单元/集成/组件测试
+npm run test            # node:test 单元/集成/组件测试（快速迭代，不带覆盖率门禁）
+npm run check:coverage  # 测试 + lib/utils 覆盖率基线门禁（verify 与 CI 使用）
 npm run check:a11y-smoke # Playwright + axe 冒烟（首次需 npx playwright install chromium）
 npm run check:a11y-themes # 42 套主题 × 亮暗的严格矩阵（同上，需要浏览器）
 npm run check:presets   # 42 套预设的对比度与结构门禁
